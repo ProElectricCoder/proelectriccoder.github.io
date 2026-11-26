@@ -6,8 +6,15 @@
 	<meta name="mobile-web-app-capable" content="yes">
 	<meta name="apple-mobile-web-app-capable" content="yes">
 	<meta name="theme-color" content="#000000">
-	<title>P2P Chat — ProElectricCoder</title>
+	<title>ChatRooms — ProElectricCoder</title>
 	<link rel="icon" href="/Favicon.svg">
+	<meta name="description" content="ChatRooms: peer-to-peer chat over WebRTC with groups, polls, voice messages, calls and disappearing messages.">
+	<meta property="og:title" content="ChatRooms — ProElectricCoder">
+	<meta property="og:description" content="Peer-to-peer chat over WebRTC: groups, polls, voice messages and calls.">
+	<meta property="og:type" content="website">
+	<meta property="og:image" content="https://proelectriccoder.github.io/Projects/Chat/Preview.jpg">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=JetBrains+Mono:wght@300;400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet">
@@ -269,12 +276,12 @@
 		<div id="welcomePanel" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
 			<div class="mobile-only" style="padding:0 12px;height:52px;background:rgba(0,0,0,.5);backdrop-filter:blur(16px);border-bottom:1px solid var(--tb);flex-shrink:0;align-items:center;justify-content:space-between;gap:10px">
 				<button class="icon-btn" onclick="App.openSidebar()"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg></button>
-				<span style="font-family:'Syne',sans-serif;font-size:.88rem;font-weight:800">P2P Chat</span>
+				<span style="font-family:'Syne',sans-serif;font-size:.88rem;font-weight:800">ChatRooms</span>
 				<button class="icon-btn active" onclick="App.newChat('direct')"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg></button>
 			</div>
 			<div class="welcome" style="flex:1">
 				<div class="welcome-icon">💬</div>
-				<h1 style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800">P2P Chat</h1>
+				<h1 style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800">ChatRooms</h1>
 				<p style="font-size:.83rem;color:var(--dim);max-width:340px;line-height:1.65">WebRTC peer-to-peer messaging. No servers, no tracking.</p>
 				<div class="row" style="flex-wrap:wrap;justify-content:center;margin-top:6px;gap:8px">
 					<button class="btn btn-p" onclick="App.newChat('direct')">Direct Chat</button>

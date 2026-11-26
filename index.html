@@ -19,7 +19,6 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
 
-	<link rel="stylesheet" href="/header.css">
 	<script src="/header.js" defer></script>
 
 	<style>
@@ -274,17 +273,14 @@
 			box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
 		}
 
-		.card-icon {
-			width: 44px;
-			height: 44px;
+		.card-img {
+			aspect-ratio: 1200 / 630;
 			border-radius: 10px;
-			background: rgba(0, 255, 255, 0.07);
+			overflow: hidden;
 			border: 1px solid rgba(0, 255, 255, 0.15);
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			font-size: 1.3rem;
+			background: rgba(0, 255, 255, 0.04);
 		}
+		.card-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
 		.card-title {
 			font-family: 'Syne', sans-serif;
 			font-weight: 700;
@@ -450,63 +446,63 @@
 
 	<div class="projects-grid">
 		<a class="project-card reveal" href="/Projects/NewTab/">
-			<div class="card-icon">🌐</div>
+			<div class="card-img"><img src="/Projects/NewTab/Preview.jpg" alt="Ampere preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">Ampere</div>
 			<div class="card-desc">A customisable Chrome new tab page with a live clock, gradient or picture backgrounds, multi-engine search, shortcuts, news and a weather card. Eight optional add-ons, staged updates, no sign-in.</div>
 			<span class="card-link">View project</span>
 		</a>
 
-		<a class="project-card reveal" href="/Projects/Chat/">
-			<div class="card-icon">💬</div>
-			<div class="card-title">P2P Chat</div>
-			<div class="card-desc">A WebRTC chat app and the reusable engine under it. Signaling over Firebase, a Cloudflare Durable Object, or no backend at all, with groups, polls, voice messages, calls and disappearing messages.</div>
+		<a class="project-card reveal" href="/Projects/Chat/App/">
+			<div class="card-img"><img src="/Projects/Chat/Preview.jpg" alt="ChatRooms preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">ChatRooms</div>
+			<div class="card-desc">Peer-to-peer chat over WebRTC. Signaling over Firebase, a Cloudflare Durable Object, or no backend at all, with groups, polls, voice messages, calls and disappearing messages.</div>
 			<span class="card-link">View project</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/IDE/">
-			<div class="card-icon">🧑‍💻</div>
+			<div class="card-img"><img src="/Projects/IDE/Preview.png" alt="DeepBlue IDE preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">DeepBlue IDE</div>
 			<div class="card-desc">A web-based IDE in a single HTML file. GitHub integration, AI assistance, in-browser Python and JSX, live preview, real-time collaboration and zero-knowledge encryption.</div>
 			<span class="card-link">View project</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/SEP/">
-			<div class="card-icon">🔐</div>
+			<div class="card-img"><img src="/Projects/SEP/Preview.jpg" alt="SEP Encryptor preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">SEP Encryptor</div>
 			<div class="card-desc">Multi-file and directory encryption using a 1024-byte base-256 stream key, with optional AES-256-GCM double-layer protection. Everything runs in your browser.</div>
 			<span class="card-link">View project</span>
 		</a>
 
 		<a class="project-card reveal" href="/ElectronCSS/">
-			<div class="card-icon">🎨</div>
+			<div class="card-img"><img src="/Preview.png" alt="ElectronCSS preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">ElectronCSS</div>
 			<div class="card-desc">A small CSS toolkit: CubicGradient for power-curve eased gradients with pruned color stops, FireStorm for animated flame backdrops, and the ElectronThemes stylesheet.</div>
 			<span class="card-link">View project</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/Games/Cards/">
-			<div class="card-icon">🃏</div>
+			<div class="card-img"><img src="/Projects/Games/Cards/Preview.jpg" alt="Getaway preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">Getaway</div>
 			<div class="card-desc">A shedding trick-taking card game for 3–10 players. Play solo against bots or online with friends.</div>
 			<span class="card-link">Play now</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/Games/StickmanLauncher/">
-			<div class="card-icon">💥</div>
+			<div class="card-img"><img src="/Projects/Games/StickmanLauncher/landscape_thumbnail.png" alt="Stickman Launcher preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">Stickman Launcher</div>
 			<div class="card-desc">Launch your stickman across procedurally generated terrain, smash destructible forts and spend your winnings on upgrades.</div>
 			<span class="card-link">Play now</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/">
-			<div class="card-icon">📦</div>
+			<div class="card-img"><img src="/Preview.png" alt="All Projects preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">All Projects</div>
 			<div class="card-desc">Browse everything in one place and filter by apps, tools, libraries and games.</div>
 			<span class="card-link">Browse all</span>
 		</a>
 
 		<a class="project-card reveal" href="/Library/">
-			<div class="card-icon">📚</div>
+			<div class="card-img"><img src="/Preview.png" alt="Library preview" width="1200" height="630" loading="lazy"></div>
 			<div class="card-title">Library</div>
 			<div class="card-desc">Shared audio and image assets used across the projects.</div>
 			<span class="card-link">View library</span>

@@ -9,7 +9,7 @@ import { selectSess, getActiveSess } from './sessions.js';
 import { renderChatList } from './chat-render.js';
 import { markActiveRead } from './receipts.js';
 
-let baseTitle = 'P2P Chat';
+let baseTitle = 'ChatRooms';
 const supported = () => typeof Notification !== 'undefined';
 
 export async function setNotify(on) {
