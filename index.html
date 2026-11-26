@@ -158,7 +158,10 @@
 			box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
 			transform: translateY(-2px);
 		}
-		.link-btn img { width: 15px; height: 15px; object-fit: contain; }
+		.link-btn.primary {
+			background: rgba(0, 255, 255, 0.1);
+			border-color: rgba(0, 255, 255, 0.35);
+		}
 
 		/* ── Hero Right: Animated Logo ── */
 		.hero-right {
@@ -352,6 +355,8 @@
 			color: var(--faint);
 			letter-spacing: 0.08em;
 		}
+		footer a { color: var(--dim); text-decoration: none; }
+		footer a:hover { color: var(--cyan); }
 
 		/* ── Animations ── */
 		@keyframes fadeUp {
@@ -390,27 +395,21 @@
 <!-- ══ HERO ══════════════════════════════════════════════════════ -->
 <section class="hero">
 	<div class="hero-left">
-		<div class="hero-eyebrow">Programmer · Web Developer · Game DEveloper</div>
+		<div class="hero-eyebrow">Programmer · Web Developer · Game Developer</div>
 		<h1 class="hero-name">
 			<span>ProElectric<br>Coder</span>
 		</h1>
 		<p class="hero-tagline">
-			Building open-source tools, browser extensions, and web experiments.
+			Building browser-based tools, a Chrome extension, a peer-to-peer chat engine and HTML5 games.
 			Also known as <strong>ProElectricCannon</strong> on the game community.
 		</p>
 		<div class="hero-links">
-			<a href="#" target="_blank" rel="noopener" class="link-btn">
-				<img src="#" alt="">
-				[...]
-			</a>
-			<a href="#" target="_blank" rel="noopener" class="link-btn">
-				<img src="#" alt="">
-				[...]
-			</a>
+			<a href="/Projects/" class="link-btn primary">Browse Projects</a>
 			<a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener" class="link-btn">
 				<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
 				GitHub
 			</a>
+			<a href="/Info/" class="link-btn">Info &amp; Legal</a>
 		</div>
 	</div>
 
@@ -428,16 +427,16 @@
 <div class="section" style="padding-top:60px; padding-bottom:60px">
 	<div class="stats-strip reveal">
 		<div class="stat">
-			<div class="stat-val">3+</div>
+			<div class="stat-val">7</div>
 			<div class="stat-label">Live Projects</div>
+		</div>
+		<div class="stat">
+			<div class="stat-val">8</div>
+			<div class="stat-label">Ampere Add-ons</div>
 		</div>
 		<div class="stat">
 			<div class="stat-val">MV3</div>
 			<div class="stat-label">Chrome Extension</div>
-		</div>
-		<div class="stat">
-			<div class="stat-val">0</div>
-			<div class="stat-label">Trackers / Ads</div>
 		</div>
 	</div>
 </div>
@@ -447,48 +446,69 @@
 <section class="section" id="projects">
 	<p class="section-label reveal">Portfolio</p>
 	<h2 class="section-title reveal">Featured Projects</h2>
-	<p class="section-sub reveal">Open-source tools built for the web.</p>
+	<p class="section-sub reveal">Tools, libraries and games built for the web.</p>
 
 	<div class="projects-grid">
 		<a class="project-card reveal" href="/Projects/NewTab/">
 			<div class="card-icon">🌐</div>
 			<div class="card-title">Ampere</div>
-			<div class="card-desc">Custom Chrome new-tab page with a live clock, gradient backgrounds, multi-engine search, and drag-and-drop shortcuts. Supports silent auto-updates via File System Access API.</div>
+			<div class="card-desc">A customisable Chrome new tab page with a live clock, gradient or picture backgrounds, multi-engine search, shortcuts, news and a weather card. Eight optional add-ons, staged updates, no sign-in.</div>
 			<span class="card-link">View project</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/Chat/">
 			<div class="card-icon">💬</div>
-			<div class="card-title">P2P Chat Engine</div>
-			<div class="card-desc">Real-time peer-to-peer chat built on WebRTC data channels with Firebase signaling. Supports direct mode (no sign-in) for completely offline-capable messaging.</div>
+			<div class="card-title">P2P Chat</div>
+			<div class="card-desc">A WebRTC chat app and the reusable engine under it. Signaling over Firebase, a Cloudflare Durable Object, or no backend at all, with groups, polls, voice messages, calls and disappearing messages.</div>
 			<span class="card-link">View project</span>
 		</a>
 
-		<a class="project-card reveal" href="/ElectronCSS/">
-			<div class="card-icon">🎨</div>
-			<div class="card-title">ElectronCSS — CubicGradient</div>
-			<div class="card-desc">A power-curve eased CSS gradient generator with automatic stop optimization. Produces minimal linear-gradient() strings with intelligently pruned color stops.</div>
+		<a class="project-card reveal" href="/Projects/IDE/">
+			<div class="card-icon">🧑‍💻</div>
+			<div class="card-title">DeepBlue IDE</div>
+			<div class="card-desc">A web-based IDE in a single HTML file. GitHub integration, AI assistance, in-browser Python and JSX, live preview, real-time collaboration and zero-knowledge encryption.</div>
 			<span class="card-link">View project</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/SEP/">
 			<div class="card-icon">🔐</div>
 			<div class="card-title">SEP Encryptor</div>
-			<div class="card-desc">Secure multi-file encryption using a 1024-byte base-256 stream key. Supports double-layer SEP + AES-GCM encryption with PBKDF2 key derivation.</div>
+			<div class="card-desc">Multi-file and directory encryption using a 1024-byte base-256 stream key, with optional AES-256-GCM double-layer protection. Everything runs in your browser.</div>
 			<span class="card-link">View project</span>
+		</a>
+
+		<a class="project-card reveal" href="/ElectronCSS/">
+			<div class="card-icon">🎨</div>
+			<div class="card-title">ElectronCSS</div>
+			<div class="card-desc">A small CSS toolkit: CubicGradient for power-curve eased gradients with pruned color stops, FireStorm for animated flame backdrops, and the ElectronThemes stylesheet.</div>
+			<span class="card-link">View project</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/Games/Cards/">
+			<div class="card-icon">🃏</div>
+			<div class="card-title">Getaway</div>
+			<div class="card-desc">A shedding trick-taking card game for 3–10 players. Play solo against bots or online with friends.</div>
+			<span class="card-link">Play now</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/Games/StickmanLauncher/">
+			<div class="card-icon">💥</div>
+			<div class="card-title">Stickman Launcher</div>
+			<div class="card-desc">Launch your stickman across procedurally generated terrain, smash destructible forts and spend your winnings on upgrades.</div>
+			<span class="card-link">Play now</span>
 		</a>
 
 		<a class="project-card reveal" href="/Projects/">
 			<div class="card-icon">📦</div>
 			<div class="card-title">All Projects</div>
-			<div class="card-desc">Browse the full collection of tools, experiments, and libraries built and maintained by ProElectricCoder.</div>
+			<div class="card-desc">Browse everything in one place and filter by apps, tools, libraries and games.</div>
 			<span class="card-link">Browse all</span>
 		</a>
 
 		<a class="project-card reveal" href="/Library/">
 			<div class="card-icon">📚</div>
 			<div class="card-title">Library</div>
-			<div class="card-desc">A collection of reusable scripts, utilities, and code snippets maintained for use across projects.</div>
+			<div class="card-desc">Shared audio and image assets used across the projects.</div>
 			<span class="card-link">View library</span>
 		</a>
 	</div>
@@ -496,7 +516,7 @@
 
 <!-- ══ FOOTER ════════════════════════════════════════════════════ -->
 <footer>
-	ProElectricCoder · Also known as Unknown9856 · Built with ElectronCSS
+	ProElectricCoder · Also known as Unknown9856 · Built with ElectronCSS · <a href="/Info/">Info &amp; Legal</a>
 </footer>
 
 <script type="module">
