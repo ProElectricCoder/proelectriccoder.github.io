@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stickman Launcher - Level Editor</title>
+<style>
+  :root { --bg:#0b0f1a; --panel:#141b2d; --panel2:#1b2440; --line:#2a3556; --ink:#e8ecf8; --mute:#8e9bb8; --gold:#FFC94C; --teal:#43D9C8; --red:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:16px; margin:0 8px 0 0; letter-spacing:.04em; }
+  main { display:grid; grid-template-columns: 330px 1fr; gap:14px; padding:14px 16px 40px; max-width:1300px; margin:0 auto; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+  h2 { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); margin:0 0 10px; }
+  label { display:block; font-size:12px; color:var(--mute); margin:8px 0 3px; }
+  input[type=text], input[type=number], select, textarea { width:100%; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; }
+  textarea { font-family: ui-monospace, Menlo, monospace; font-size:12px; min-height:150px; resize:vertical; }
+  .row { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; }
+  .row > * { flex:1 1 70px; }
+  button { background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px 12px; font:inherit; font-weight:600; cursor:pointer; display:inline-flex; gap:6px; align-items:center; justify-content:center; min-height:36px; }
+  button:hover { border-color:var(--teal); }
+  button.primary { background:var(--gold); color:#2a1d00; border-color:var(--gold); }
+  button.danger { color:#fca5a5; }
+  button.small { padding:3px 8px; min-height:28px; font-size:12px; }
+  .card { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; }
+  .card-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; font-weight:700; }
+  .card-head .grow { flex:1; }
+  .palette { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .tool { padding:5px 9px 5px 6px; font-size:12px; }
+  .tool.on { border-color:var(--gold); background:#2b2a1a; }
+  .sw { width:16px; height:16px; border-radius:4px; border:1px solid rgba(255,255,255,.3); display:inline-block; }
+  canvas { display:block; max-width:100%; border-radius:8px; background:#10182e; touch-action:none; }
+  .scroll { overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .hint { color:var(--mute); font-size:12px; margin:6px 0 0; }
+  #issues div { padding:4px 0; font-size:13px; }
+  .bad { color:#fca5a5; } .warn { color:var(--gold); } .good { color:#86efac; }
+  svg { flex:none; }
+  #testMsg a { color:var(--gold); font-weight:700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LEVEL EDITOR</h1>
+  <select id="lvlSelect" style="max-width:220px"></select>
+  <button id="newBtn">New</button>
+  <button id="dupBtn">Duplicate</button>
+  <button id="delBtn" class="danger">Delete</button>
+  <span style="flex:1"></span>
+  <button id="testBtn" class="primary">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play test</button>
+</header>
+
+<div id="testMsg" hidden style="padding:8px 16px;background:#1b2440;border-bottom:1px solid var(--line);font-size:13px"></div>
+<main>
+  <div>
+    <section>
+      <h2>Level</h2>
+      <label for="name">Name</label><input type="text" id="name" maxlength="40">
+      <div class="row">
+        <div><label for="power">Cannon power (1-25)</label><input type="number" id="power" min="1" max="25"></div>
+        <div><label for="hills">Hills (0-1)</label><input type="number" id="hills" min="0" max="1" step="0.1"></div>
+      </div>
+      <div class="row">
+        <div><label for="par">Par launches</label><input type="number" id="par" min="1" max="12"></div>
+        <div><label for="reward">Cash reward</label><input type="number" id="reward" min="0" max="5000" step="10"></div>
+      </div>
+      <label><input type="checkbox" id="gives"> Give a Bomb every launch</label>
+      <p class="hint" id="rangeHint"></p>
+    </section>
+
+    <section>
+      <h2>Goals</h2>
+      <div id="goals"></div>
+      <div class="row">
+        <button id="addReach">+ Reach</button><button id="addDestroy">+ Destroy</button><button id="addKill">+ Kill</button>
+      </div>
+      <p class="hint">Goals add up across launches. The player must complete all of them within par + 2 launches.</p>
+    </section>
+
+    <section>
+      <h2>Check</h2>
+      <div id="issues"></div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Level map (side view)</h2>
+      <div class="scroll"><canvas id="mapCv" height="190"></canvas></div>
+      <p class="hint">The launcher is at 0m. The dashed line is the rough maximum range for this power (a flat shot at the best angle).</p>
+    </section>
+
+    <section>
+      <h2>Forts</h2>
+      <div id="forts"></div>
+      <div class="row">
+        <button id="addFort">+ Fort</button><button id="addIsland">+ Sky island</button><button id="addBoss">+ Boss fort</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Save / share</h2>
+      <p class="hint" style="margin-top:0">Drafts are saved automatically in this browser. To put your levels in the game, copy the JSON below and send it over.</p>
+      <div class="row">
+        <button id="copyThis">Copy this level</button>
+        <button id="copyAll">Copy all levels</button>
+        <button id="dlAll">Download .json</button>
+      </div>
+      <label for="json">JSON (edit or paste, then Load)</label>
+      <textarea id="json" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px"><button id="loadJson">Load into editor</button><button id="loadAdd">Add as new level(s)</button></div>
+      <p class="hint" id="jsonMsg"></p>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const MATS = {
+  '.': { name: 'Erase', c: null },
+  w: { name: 'Wood', c: '#c98a4b' }, s: { name: 'Stone', c: '#8b93a6' }, t: { name: 'TNT', c: '#dc2626' },
+  p: { name: 'Spring', c: '#22c55e' }, x: { name: 'Spike', c: '#7f1d1d' }, i: { name: 'Ice', c: '#7dd3fc' }, m: { name: 'Moving', c: '#a78bfa' },
+};
+const MAXW = 13, MAXH = 12, CELL = 30;
+const KEY = 'sl_editor_drafts', TESTKEY = 'sl_editor_level';
+const $ = (id) => document.getElementById(id);
+
+const blank = () => ({ name: 'New level', power: 8, hills: 0, par: 3, reward: 100, gives: false, seed: 1000 + Math.floor(Math.random() * 9000),
+  goals: [{ t: 'destroy', n: 1 }], forts: [newFort('grid', 40)] });
+function newFort(kind, m) {
+  if (kind === 'boss') return { m, boss: true, cols: 6, scale: 0.4, guardEvery: 2 };
+  let f = { m, grid: ['www', 'www', 'w.w'], guards: [] };
+  if (kind === 'island') { f.island = true; f.heightM = 8; }
+  return f;
+}
+let levels, cur = 0, tool = 'w', activeFort = 0;
+try { levels = JSON.parse(localStorage.getItem(KEY)); } catch (e) { levels = null; }
+if (!Array.isArray(levels) || !levels.length) levels = [blank()];
+const L = () => levels[cur];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(levels)); } catch (e) {} };
+const maxRange = (p) => 7 + 12 * p;
+
+// ---------- export format (bottom row first, as the game expects) ----------
+function exportLevel(l) {
+  let o = { name: l.name, power: l.power, hills: l.hills, par: l.par, reward: l.reward, seed: l.seed };
+  if (l.gives) o.gives = 'bomb';
+  o.goals = l.goals.map((g) => Object.assign({}, g));
+  o.forts = l.forts.map((f) => {
+    if (f.boss) return { m: f.m, boss: true, cols: f.cols, scale: f.scale, guardEvery: f.guardEvery };
+    let r = { m: f.m, grid: f.grid.slice(), guards: f.guards.map((g) => ({ col: g.col, type: g.type })) };
+    if (f.island) { r.island = true; r.heightM = f.heightM; }
+    return r;
+  });
+  return o;
+}
+// Editor keeps grids bottom-first as strings; drawing flips them.
+const rowsTopDown = (f) => f.grid.slice().reverse();
+
+// ---------- UI: level props ----------
+function bindProps() {
+  const l = L();
+  $('name').value = l.name; $('power').value = l.power; $('hills').value = l.hills; $('par').value = l.par; $('reward').value = l.reward; $('gives').checked = !!l.gives;
+}
+['name', 'power', 'hills', 'par', 'reward'].forEach((id) => $(id).addEventListener('input', () => {
+  const l = L(), v = $(id).value;
+  l[id] = id === 'name' ? v : (parseFloat(v) || 0);
+  refresh(false);
+}));
+$('gives').addEventListener('change', () => { L().gives = $('gives').checked; refresh(false); });
+
+function fillSelect() {
+  $('lvlSelect').innerHTML = levels.map((l, i) => `<option value="${i}">${i + 1}. ${l.name.replace(/</g, '&lt;')}</option>`).join('');
+  $('lvlSelect').value = cur;
+}
+$('lvlSelect').addEventListener('change', () => { cur = +$('lvlSelect').value; activeFort = 0; fullRender(); });
+$('newBtn').onclick = () => { levels.push(blank()); cur = levels.length - 1; activeFort = 0; fullRender(); };
+$('dupBtn').onclick = () => { let c = JSON.parse(JSON.stringify(L())); c.name += ' copy'; levels.splice(cur + 1, 0, c); cur++; fullRender(); };
+$('delBtn').onclick = () => { if (levels.length === 1) { levels = [blank()]; } else { levels.splice(cur, 1); cur = Math.max(0, cur - 1); } activeFort = 0; fullRender(); };
+
+// ---------- goals ----------
+function renderGoals() {
+  const l = L();
+  $('goals').innerHTML = l.goals.map((g, i) => {
+    let body;
+    if (g.t === 'reach') body = `<select data-k="mode"><option value="m"${g.island ? '' : ' selected'}>Reach a flag at (m)</option><option value="island"${g.island ? ' selected' : ''}>Reach the sky island</option></select>` + (g.island ? '' : `<input type="number" data-k="m" min="10" max="400" value="${g.m || 50}">`);
+    else if (g.t === 'destroy') body = `<select data-k="mode"><option value="n"${g.of ? '' : ' selected'}>Completely destroy N forts</option><option value="boss"${g.of ? ' selected' : ''}>Destroy the boss fort</option></select>` + (g.of ? '' : `<input type="number" data-k="n" min="1" max="20" value="${g.n || 1}">`);
+    else body = `<select data-k="mode"><option value="any"${g.kind ? '' : ' selected'}>Kill N guards</option><option value="armed"${g.kind ? ' selected' : ''}>Kill N armed guards</option></select><input type="number" data-k="n" min="1" max="30" value="${g.n || 1}">`;
+    return `<div class="card" data-i="${i}"><div class="card-head"><span class="grow">${g.t[0].toUpperCase() + g.t.slice(1)}</span><button class="small danger" data-del>Remove</button></div>${body}</div>`;
+  }).join('') || '<p class="hint">No goals yet. A level needs at least one.</p>';
+  $('goals').querySelectorAll('.card').forEach((card) => {
+    const g = l.goals[+card.dataset.i];
+    card.querySelector('[data-del]').onclick = () => { l.goals.splice(+card.dataset.i, 1); renderGoals(); refresh(false); };
+    card.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', () => {
+      const k = el.dataset.k;
+      if (k === 'mode') {
+        if (g.t === 'reach') { delete g.m; delete g.island; if (el.value === 'island') g.island = true; else g.m = 60; }
+        if (g.t === 'destroy') { delete g.n; delete g.of; if (el.value === 'boss') g.of = 'boss'; else g.n = 1; }
+        if (g.t === 'kill') { delete g.kind; if (el.value === 'armed') g.kind = 'armed'; }
+        renderGoals();
+      } else g[k] = parseFloat(el.value) || 0;
+      refresh(false);
+    }));
+  });
+}
+$('addReach').onclick = () => { L().goals.push({ t: 'reach', m: 60 }); renderGoals(); refresh(false); };
+$('addDestroy').onclick = () => { L().goals.push({ t: 'destroy', n: 1 }); renderGoals(); refresh(false); };
+$('addKill').onclick = () => { L().goals.push({ t: 'kill', n: 2 }); renderGoals(); refresh(false); };
+
+// ---------- forts ----------
+function colTop(f, c) { let top = -1; f.grid.forEach((r, row) => { if (r[c] && r[c] !== '.') top = row; }); return top; }
+function fortWidth(f) { return f.grid.reduce((m, r) => Math.max(m, r.length), 0); }
+function setCell(f, row, col, ch) {
+  while (f.grid.length <= row) f.grid.push('');
+  let r = f.grid[row].padEnd(fortWidth(f), '.').split('');
+  r[col] = ch;
+  f.grid[row] = r.join('');
+}
+function resize(f, w, h) {
+  w = Math.max(2, Math.min(MAXW, w)); h = Math.max(1, Math.min(MAXH, h));
+  f.grid = f.grid.slice(0, h);
+  while (f.grid.length < h) f.grid.push('.'.repeat(w));
+  f.grid = f.grid.map((r) => r.slice(0, w).padEnd(w, '.'));
+  f.guards = f.guards.filter((g) => g.col < w);
+}
+
+function renderForts() {
+  const l = L();
+  const pal = Object.keys(MATS).map((k) => `<button class="tool${tool === k ? ' on' : ''}" data-tool="${k}"><span class="sw" style="background:${MATS[k].c || 'transparent'}"></span>${MATS[k].name}</button>`).join('')
+    + `<button class="tool${tool === 'g1' ? ' on' : ''}" data-tool="g1"><span class="sw" style="background:#f8fafc;border-radius:50%"></span>Guard</button>`
+    + `<button class="tool${tool === 'g2' ? ' on' : ''}" data-tool="g2"><span class="sw" style="background:#f87171;border-radius:50%"></span>Armed guard</button>`;
+  $('forts').innerHTML = `<div class="palette">${pal}</div>` + l.forts.map((f, i) => {
+    const kind = f.boss ? 'Boss fort' : f.island ? 'Sky island' : 'Fort';
+    let body;
+    if (f.boss) {
+      body = `<div class="row"><div><label>Columns</label><input type="number" data-k="cols" min="3" max="14" value="${f.cols}"></div><div><label>Height (0.2-1)</label><input type="number" data-k="scale" min="0.2" max="1" step="0.1" value="${f.scale}"></div><div><label>Guard every N cols</label><input type="number" data-k="guardEvery" min="1" max="6" value="${f.guardEvery}"></div></div>`;
+    } else {
+      body = `<div class="row"><div><label>Width</label><input type="number" data-k="w" min="2" max="${MAXW}" value="${fortWidth(f)}"></div><div><label>Height</label><input type="number" data-k="h" min="1" max="${MAXH}" value="${f.grid.length}"></div>`
+        + (f.island ? `<div><label>Height above ground (m)</label><input type="number" data-k="heightM" min="3" max="20" value="${f.heightM}"></div>` : '') + `</div>`
+        + `<div class="scroll" style="margin-top:8px"><canvas data-grid="${i}"></canvas></div>`
+        + `<p class="hint">Paint with the tools above (drag to paint). With a Guard tool, click a column to add or remove a guard standing on it.${f.island ? ' Sky islands use one guard, on the tallest column.' : ''}</p>`;
+    }
+    return `<div class="card" data-f="${i}"><div class="card-head"><span class="grow">${kind} ${i + 1}</span><button class="small danger" data-del>Remove</button></div>
+      <div class="row"><div><label>Distance from launcher (m)</label><input type="number" data-k="m" min="20" max="400" value="${f.m}"></div></div>${body}</div>`;
+  }).join('');
+
+  $('forts').querySelectorAll('[data-tool]').forEach((b) => b.onclick = () => { tool = b.dataset.tool; renderForts(); });
+  $('forts').querySelectorAll('.card').forEach((card) => {
+    const i = +card.dataset.f, f = l.forts[i];
+    card.querySelector('[data-del]').onclick = () => { l.forts.splice(i, 1); renderForts(); refresh(false); };
+    card.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('change', () => {
+      const k = el.dataset.k, v = parseFloat(el.value) || 0;
+      if (k === 'w') resize(f, v, f.grid.length); else if (k === 'h') resize(f, fortWidth(f), v); else f[k] = v;
+      renderForts(); refresh(false);
+    }));
+    const cv = card.querySelector('canvas');
+    if (cv) setupGrid(cv, f);
+  });
+}
+
+function drawGrid(cv, f) {
+  const w = fortWidth(f), h = f.grid.length, rows = rowsTopDown(f);
+  cv.width = w * CELL; cv.height = (h + 1) * CELL;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#10182e'; g.fillRect(0, 0, cv.width, cv.height);
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const ch = rows[r][c] || '.', x = c * CELL, y = CELL + r * CELL;
+    g.strokeStyle = '#243056'; g.strokeRect(x + 0.5, y + 0.5, CELL - 1, CELL - 1);
+    if (ch !== '.') { g.fillStyle = MATS[ch].c; g.fillRect(x + 2, y + 2, CELL - 4, CELL - 4); drawGlyph(g, ch, x, y); }
+  }
+  f.guards.forEach((gd) => {
+    const top = colTop(f, gd.col);
+    if (top < 0) return;
+    const cx = gd.col * CELL + CELL / 2, cy = CELL + (h - 1 - top) * CELL - 10;
+    g.fillStyle = gd.type === 'shooter' ? '#f87171' : '#f8fafc'; g.strokeStyle = '#000';
+    g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(cx, cy + 6); g.lineTo(cx, cy + 16); g.stroke();
+  });
+}
+function drawGlyph(g, ch, x, y) {
+  g.save(); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 2; g.lineCap = 'round';
+  g.beginPath();
+  if (ch === 't') { g.moveTo(x + 9, y + 9); g.lineTo(x + 21, y + 21); g.moveTo(x + 21, y + 9); g.lineTo(x + 9, y + 21); }
+  if (ch === 'x') { for (let k = 0; k < 3; k++) { g.moveTo(x + 6 + k * 8, y + 22); g.lineTo(x + 10 + k * 8, y + 8); g.lineTo(x + 14 + k * 8, y + 22); } }
+  if (ch === 'm') { g.moveTo(x + 7, y + 15); g.lineTo(x + 23, y + 15); g.moveTo(x + 7, y + 15); g.lineTo(x + 11, y + 11); g.moveTo(x + 23, y + 15); g.lineTo(x + 19, y + 11); }
+  if (ch === 'p') { g.moveTo(x + 8, y + 20); g.lineTo(x + 12, y + 10); g.lineTo(x + 18, y + 20); g.lineTo(x + 22, y + 10); }
+  if (ch === 'i') { g.moveTo(x + 8, y + 22); g.lineTo(x + 22, y + 8); }
+  g.stroke(); g.restore();
+}
+function setupGrid(cv, f) {
+  drawGrid(cv, f);
+  const h = () => f.grid.length;
+  const at = (e) => {
+    const r = cv.getBoundingClientRect(), sx = cv.width / r.width, sy = cv.height / r.height;
+    const col = Math.floor(((e.clientX - r.left) * sx) / CELL), rowTop = Math.floor(((e.clientY - r.top) * sy) / CELL) - 1;
+    return { col, row: h() - 1 - rowTop, rowTop };
+  };
+  let down = false;
+  const paint = (e, first) => {
+    const { col, row, rowTop } = at(e);
+    if (col < 0 || col >= fortWidth(f) || rowTop < 0 || rowTop >= h()) return;
+    if (tool === 'g1' || tool === 'g2') {
+      if (!first) return;
+      const type = tool === 'g2' ? 'shooter' : 'passive';
+      const k = f.guards.findIndex((g) => g.col === col);
+      if (k >= 0) f.guards.splice(k, 1); else if (colTop(f, col) >= 0) f.guards.push({ col, type });
+    } else setCell(f, row, col, tool);
+    f.guards = f.guards.filter((g) => colTop(f, g.col) >= 0);
+    drawGrid(cv, f); refresh(false);
+  };
+  cv.addEventListener('pointerdown', (e) => { down = true; cv.setPointerCapture(e.pointerId); paint(e, true); });
+  cv.addEventListener('pointermove', (e) => { if (down) paint(e, false); });
+  cv.addEventListener('pointerup', () => { down = false; });
+}
+$('addFort').onclick = () => { const l = L(); l.forts.push(newFort('grid', (l.forts.length ? Math.max(...l.forts.map((f) => f.m)) : 30) + 15)); renderForts(); refresh(false); };
+$('addIsland').onclick = () => { const l = L(); l.forts.push(newFort('island', (l.forts.length ? Math.max(...l.forts.map((f) => f.m)) : 30) + 15)); renderForts(); refresh(false); };
+$('addBoss').onclick = () => { const l = L(); l.forts.push(newFort('boss', (l.forts.length ? Math.max(...l.forts.map((f) => f.m)) : 30) + 20)); renderForts(); refresh(false); };
+
+// ---------- map preview ----------
+function drawMap() {
+  const l = L(), cv = $('mapCv');
+  const ends = l.forts.map((f) => f.m + (f.boss ? f.cols : fortWidth(f)) * 0.6 + 8).concat(l.goals.map((g) => (g.m || 0) + 6), [maxRange(l.power) + 8, 60]);
+  const span = Math.max(...ends), PPM = 9;
+  cv.width = Math.max(560, span * PPM + 40); cv.height = 190;
+  const g = cv.getContext('2d'), gy = 150, x0 = 24;
+  g.fillStyle = '#10182e'; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#166534'; g.fillRect(0, gy, cv.width, 40);
+  g.fillStyle = '#4ade80'; g.fillRect(0, gy, cv.width, 4);
+  g.fillStyle = '#8e9bb8'; g.font = '10px ui-monospace, monospace'; g.textAlign = 'center';
+  for (let m = 0; m <= span; m += 20) { g.fillRect(x0 + m * PPM, gy + 4, 1, 6); g.fillText(m + 'm', x0 + m * PPM, gy + 22); }
+  // cannon
+  g.fillStyle = '#334155'; g.fillRect(x0 - 8, gy - 12, 16, 12);
+  // range
+  g.setLineDash([4, 4]); g.strokeStyle = '#43D9C8'; g.beginPath(); g.moveTo(x0 + maxRange(l.power) * PPM, 20); g.lineTo(x0 + maxRange(l.power) * PPM, gy); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#43D9C8'; g.textAlign = 'left'; g.fillText('max range ~' + maxRange(l.power) + 'm', x0 + maxRange(l.power) * PPM + 4, 30);
+  l.forts.forEach((f) => {
+    const cx = x0 + f.m * PPM;
+    if (f.boss) {
+      const w = f.cols * 0.6 * PPM, h = 24 + f.scale * 70;
+      g.fillStyle = '#b45309'; g.fillRect(cx - w / 2, gy - h, w, h); return;
+    }
+    const w = fortWidth(f), hh = f.grid.length, bs = 0.6 * PPM, lift = f.island ? f.heightM * 3 : 0;
+    const rows = rowsTopDown(f);
+    for (let r = 0; r < hh; r++) for (let c = 0; c < w; c++) {
+      const ch = rows[r][c]; if (!ch || ch === '.') continue;
+      g.fillStyle = MATS[ch].c; g.fillRect(cx - (w * bs) / 2 + c * bs, gy - lift - (hh - r) * bs, bs - 0.5, bs - 0.5);
+    }
+    f.guards.forEach((gd) => { const t = colTop(f, gd.col); if (t < 0) return; g.fillStyle = gd.type === 'shooter' ? '#f87171' : '#fff'; g.fillRect(cx - (w * bs) / 2 + gd.col * bs, gy - lift - (t + 1) * bs - 5, bs, 5); });
+    if (f.island) { g.fillStyle = '#6b7280'; g.fillRect(cx - (w * bs) / 2 - 4, gy - lift, w * bs + 8, 4); }
+  });
+  l.goals.forEach((gl) => {
+    if (gl.t === 'reach' && !gl.island) {
+      const fx = x0 + gl.m * PPM; g.fillStyle = '#FFC94C'; g.fillRect(fx, gy - 44, 2, 44); g.fillRect(fx + 2, gy - 44, 14, 9);
+    }
+  });
+}
+
+// ---------- checks ----------
+function check() {
+  const l = L(), msgs = [], R = maxRange(l.power);
+  const add = (cls, t) => msgs.push(`<div class="${cls}">${t}</div>`);
+  if (!l.goals.length) add('bad', 'Add at least one goal.');
+  const normal = l.forts.filter((f) => !f.boss && !f.island), forts = l.forts.length;
+  const guards = l.forts.reduce((s, f) => s + (f.boss ? Math.floor(f.cols / f.guardEvery) : f.guards.length), 0);
+  const armed = l.forts.reduce((s, f) => s + (f.boss ? 0 : f.guards.filter((g) => g.type === 'shooter').length), 0);
+  l.goals.forEach((g) => {
+    if (g.t === 'destroy' && g.of === 'boss' && !l.forts.some((f) => f.boss)) add('bad', 'A "destroy the boss" goal needs a boss fort.');
+    if (g.t === 'destroy' && !g.of && g.n > forts) add('bad', `Destroy ${g.n} forts, but there are only ${forts}.`);
+    if (g.t === 'kill' && g.kind === 'armed' && g.n > armed) add('bad', `Kill ${g.n} armed guards, but only ${armed} are placed.`);
+    if (g.t === 'kill' && !g.kind && g.n > guards) add('bad', `Kill ${g.n} guards, but only ${guards} are placed.`);
+    if (g.t === 'reach' && g.island && !l.forts.some((f) => f.island)) add('bad', 'A "reach the island" goal needs a sky island.');
+    if (g.t === 'reach' && !g.island && g.m > R) add('bad', `Flag at ${g.m}m is beyond the max range (~${R}m). Raise the power.`);
+  });
+  l.forts.forEach((f, i) => { if (f.m > R) add('bad', `Fort ${i + 1} (${f.m}m) is beyond the max range (~${R}m).`); else if (f.m > R * 0.92) add('warn', `Fort ${i + 1} is at the very edge of the range.`); });
+  l.forts.forEach((f, i) => {
+    if (f.boss) return;
+    if (!f.grid.some((r) => /[^.]/.test(r))) add('bad', `Fort ${i + 1} is empty.`);
+    if (f.grid.some((r) => /x/.test(r)) && !f.grid[f.grid.length - 1].includes('.') && f.grid.length) { /* spikes fine */ }
+    const bottom = f.grid[0] || '';
+    if (/m/.test(bottom)) add('warn', `Fort ${i + 1}: a moving platform on the bottom row has nothing to rest on.`);
+  });
+  const sorted = l.forts.map((f) => f.m).sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) if (sorted[i] - sorted[i - 1] < 10) { add('warn', 'Two forts are closer than 10m, so they may overlap.'); break; }
+  if (l.forts.some((f) => f.m < 30)) add('warn', 'A fort under 30m sits close to the launcher.');
+  if (l.par > 6) add('warn', 'Par above 6 launches is a lot.');
+  if (!msgs.length) add('good', 'No problems found. Use Play test to try it. The in-game solver can also check that it is winnable.');
+  $('issues').innerHTML = msgs.join('');
+  $('rangeHint').textContent = `Max range at power ${l.power} is about ${R}m on flat ground.`;
+}
+
+// ---------- json / io ----------
+function sync() { $('json').value = JSON.stringify(exportLevel(L()), null, 1); }
+function refresh(rerender) { save(); fillSelectKeepFocus(); drawMap(); check(); sync(); }
+function fillSelectKeepFocus() { const prev = $('lvlSelect').value; fillSelect(); $('lvlSelect').value = cur; }
+function fullRender() { fillSelect(); bindProps(); renderGoals(); renderForts(); refresh(); }
+
+function importObj(o) {
+  // Accepts the editor's export format: bottom-first rows, guards as {col,type}.
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  const l = { name: String(o.name || 'Imported'), power: num(o.power, 8), hills: num(o.hills, 0), par: num(o.par, 3), reward: num(o.reward, 100), gives: o.gives === 'bomb', seed: num(o.seed, 4242), goals: [], forts: [] };
+  (o.goals || []).forEach((g) => l.goals.push(Object.assign({}, g)));
+  (o.forts || []).forEach((f) => {
+    if (f.boss) { l.forts.push({ m: num(f.m, 60), boss: true, cols: num(f.cols, 6), scale: num(f.scale, 0.4), guardEvery: num(f.guardEvery, 2) }); return; }
+    const grid = (f.grid || []).map((r) => String(r).split('').map((c) => (MATS[c] ? c : '.')).join(''));
+    const nf = { m: num(f.m, 40), grid: grid.length ? grid : ['www'], guards: (f.guards || []).map((g) => ({ col: num(g.col, 0), type: g.type === 'shooter' ? 'shooter' : 'passive' })) };
+    if (f.island) { nf.island = true; nf.heightM = num(f.heightM, 8); }
+    l.forts.push(nf);
+  });
+  return l;
+}
+function parseInput() {
+  const v = JSON.parse($('json').value);
+  return (Array.isArray(v) ? v : [v]).map(importObj);
+}
+$('loadJson').onclick = () => { try { const arr = parseInput(); levels[cur] = arr[0]; $('jsonMsg').textContent = 'Loaded.'; fullRender(); } catch (e) { $('jsonMsg').textContent = 'Could not read that JSON: ' + e.message; } };
+$('loadAdd').onclick = () => { try { const arr = parseInput(); levels.push(...arr); cur = levels.length - arr.length; $('jsonMsg').textContent = `Added ${arr.length} level(s).`; fullRender(); } catch (e) { $('jsonMsg').textContent = 'Could not read that JSON: ' + e.message; } };
+const copy = async (text, msg) => { try { await navigator.clipboard.writeText(text); $('jsonMsg').textContent = msg; } catch (e) { $('json').value = text; $('json').select(); $('jsonMsg').textContent = 'Press Ctrl+C to copy the selected text.'; } };
+$('copyThis').onclick = () => copy(JSON.stringify(exportLevel(L()), null, 1), 'Copied this level.');
+$('copyAll').onclick = () => copy(JSON.stringify(levels.map(exportLevel), null, 1), `Copied ${levels.length} level(s).`);
+$('dlAll').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(levels.map(exportLevel), null, 1)], { type: 'application/json' })); a.download = 'stickman-levels.json'; a.click(); };
+$('testBtn').onclick = () => {
+  const json = JSON.stringify(exportLevel(L()));
+  try { localStorage.setItem(TESTKEY, json); } catch (e) { /* the URL carries the level anyway */ }
+  const url = 'index.html?test=1#L=' + encodeURIComponent(btoa(unescape(encodeURIComponent(json))));
+  let w = null;
+  try { w = window.open(url, '_blank'); } catch (e) { w = null; }
+  const msg = $('testMsg');
+  msg.innerHTML = w ? 'Opened the game in a new tab. <a href="' + url + '" target="_blank">Open again</a>'
+    : 'The browser blocked the new tab. <a href="' + url + '" target="_blank">Click here to play-test</a>';
+  msg.hidden = false;
+};
+
+fullRender();
+window.__editor = { levels: () => levels, exportLevel, importObj, cur: () => cur };
+})();
+</script>
+</body>
+</html>
