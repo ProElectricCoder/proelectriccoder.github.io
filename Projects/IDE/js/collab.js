@@ -49,38 +49,20 @@ import { isGdriveConnected } from './gdrive.js';
 import { initFirebase } from './github.js';
 import { refreshActiveFileForCollab } from './editor.js';
 
-// ─── Collaboration library imports ─────────────────────────────────────────────
-// yjs, y-protocols, and y-codemirror.next come from js/vendor/collab-libs.bundle.js
-// — a locally pre-built, single-copy bundle of all four — instead of separate
-// esm.sh CDN URLs. That's not the original design: separate pinned-version CDN
-// imports (with esm.sh's `?deps=` override telling y-codemirror.next/y-protocols
-// to resolve yjs to the same pinned version this file imports) were tried first,
-// on the theory that identical version strings would make esm.sh serve identical
-// URLs and let the browser's module cache dedupe them into one instance. In
-// practice that didn't hold — esm.sh's exact resolved/redirected URL for a
-// `?deps=`-pinned transitive import isn't guaranteed to string-match a separate
-// top-level import of that same version, and two DIFFERENT yjs module instances
-// loaded is exactly what breaks this integration: Yjs's classes (Y.Doc, Y.Text,
-// Y.UndoManager, …) are matched with `instanceof` internally, so a second copy
-// causes the "Yjs was already imported" console warning and knock-on failures
-// like UndoManager logging "[yjs#509] Not same Y.Doc" and refusing to track a
-// Y.Text it doesn't recognise as belonging to its own doc's class hierarchy.
-// Bundling those four packages together at build time with esbuild sidesteps
-// the CDN-resolution question entirely — see the vendor file's own header
-// comment for exactly how it's built and how to regenerate it.
-//
-// @codemirror/state and @codemirror/view have this SAME singleton requirement
-// (CM6 Facets/ViewPlugins are also matched by reference identity) but are
-// handled differently: the vendor bundle deliberately does NOT bundle them in,
-// and instead imports them from the exact same URL js/editor.js uses
-// (`https://esm.sh/@codemirror/state@6` / `https://esm.sh/@codemirror/view@6`),
-// baked in at build time. `keymap` below is imported directly from that
-// identical URL for the same reason — so all three references (editor.js, the
-// vendor bundle's internal CM6 imports, and this file's own `keymap` import)
-// resolve to one browser module-cache entry. If editor.js's pinned CM6 URL
-// ever changes, the vendor bundle needs rebuilding to match — see its header.
-import { Y, yCollab, yUndoManagerKeymap, awarenessProtocol, syncProtocol, encoding, decoding } from './vendor/collab-libs.bundle.js';
-import { keymap } from 'https://esm.sh/@codemirror/view@6';
+// ─── Collaboration libraries (lazy) ───────────────────────────────────────────
+// yjs, y-protocols, lib0 and y-codemirror.next live in js/vendor/collab-libs.js,
+// which is only fetched when a session is started or joined, so the editor starts
+// without them. It is built together with the editor bundle (build/build.mjs), so
+// CodeMirror's state/view and Yjs each exist exactly once: both libraries match
+// their own classes by identity, and a second copy breaks collaboration.
+import { keymap } from './vendor/editor-libs.js';
+
+let Y, yCollab, yUndoManagerKeymap, awarenessProtocol, syncProtocol, encoding, decoding;
+async function loadCollabLibs() {
+  if (Y) return;
+  ({ Y, yCollab, yUndoManagerKeymap, awarenessProtocol, syncProtocol, encoding, decoding } =
+    await import('./vendor/collab-libs.js'));
+}
 
 // ─── Outer transport envelope (first byte of every payload we hand the engine) ─
 const MESSAGE_SYNC      = 0;
@@ -449,6 +431,7 @@ export async function startCollabSession() {
     return;
   }
 
+  await loadCollabLibs();
   const session = new CollabSession({ engine, identity, isHost: true });
   S.collab.session = session;
   S.collab.roomId  = roomId;
@@ -489,6 +472,7 @@ export async function joinCollabSession(roomId) {
     return;
   }
 
+  await loadCollabLibs();
   const session = new CollabSession({ engine, identity, isHost: false });
   S.collab.session = session;
   S.collab.roomId  = roomId;

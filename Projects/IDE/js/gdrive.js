@@ -42,7 +42,7 @@
 const GOOGLE_CLIENT_ID = '629115974151-be9vfilk42ou68lctco3sa2h44ioolqr.apps.googleusercontent.com';
 const GOOGLE_APP_ID    = '629115974151';
 const DRIVE_SCOPE      = 'https://www.googleapis.com/auth/drive.file';
-const PICKER_SCRIPT_URL = 'https://unpkg.com/@googleworkspace/drive-picker-element@latest/dist/index.js';
+const PICKER_SCRIPT_URL = 'https://unpkg.com/@googleworkspace/drive-picker-element@0.7.3/dist/index.js';
 
 // ── Token helpers ─────────────────────────────────────────────────────────────
 function _getTokens() {

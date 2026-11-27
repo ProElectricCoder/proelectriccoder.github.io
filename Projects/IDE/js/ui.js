@@ -6,6 +6,8 @@ import { S } from './state.js';
 import { switchFile, renderEditorTabs } from './editor.js';
 import { isGdriveConnected, toggleGdriveAuth, openFileInWorkspace } from './gdrive.js';
 import { customConfirm, customAlert } from './dialogs.js';
+import { icon } from './icons.js';
+import { loadMarked } from './loader.js';
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 export function renderSidebar() {
@@ -38,7 +40,6 @@ export function renderSidebar() {
   });
 
   _renderTree(tree, list, 0, '');
-  if (typeof lucide !== 'undefined') lucide.createIcons({ root: list });
 }
 
 function _renderTree(node, container, depth, pathPrefix) {
@@ -59,20 +60,20 @@ function _renderTree(node, container, depth, pathPrefix) {
 
     const folderIconHTML = isRepo
       ? `<svg class="icon-github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>`
-      : `<i data-lucide="${isOpen ? 'folder-open' : 'folder'}" class="icon-folder"></i>`;
+      : `${icon(isOpen ? 'folder-open' : 'folder', 'icon-folder')}`;
 
     const isRoot        = folderPath === 'DeepBlue' || isRepo;
-    const renameBtn     = isRoot ? '' : `<button class="btn-icon" onclick="event.stopPropagation();IDE.renameFolder('${folderPath}')" title="Rename"><i data-lucide="edit-2" style="width:12px;height:12px"></i></button>`;
-    const deleteBtn     = isRoot ? '' : `<button class="btn-icon" onclick="event.stopPropagation();IDE.deleteFolder('${folderPath}')" style="color:#ef4444" title="Delete"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button>`;
+    const renameBtn     = isRoot ? '' : `<button class="btn-icon" onclick="event.stopPropagation();IDE.renameFolder('${folderPath}')" title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>`;
+    const deleteBtn     = isRoot ? '' : `<button class="btn-icon" onclick="event.stopPropagation();IDE.deleteFolder('${folderPath}')" style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>`;
 
     header.innerHTML = `
       <div class="folder-name-container">
-        <i data-lucide="chevron-right" class="chevron"></i>
+        ${icon('chevron-right', 'chevron')}
         ${folderIconHTML}
         ${folderName}
       </div>
       <div class="folder-actions">
-        <button class="btn-icon" onclick="event.stopPropagation();IDE.openAddMenu('${folderPath}')" title="Add"><i data-lucide="plus" style="width:12px;height:12px"></i></button>
+        <button class="btn-icon" onclick="event.stopPropagation();IDE.openAddMenu('${folderPath}')" title="Add">${icon('plus', '', `width:12px;height:12px`)}</button>
         ${renameBtn}${deleteBtn}
       </div>`;
 
@@ -87,7 +88,7 @@ function _renderTree(node, container, depth, pathPrefix) {
       content.classList.toggle('open', willOpen);
       if (!isRepo) {
         const iconEl = header.querySelector('.icon-folder');
-        if (iconEl) { iconEl.setAttribute('data-lucide', willOpen ? 'folder-open' : 'folder'); lucide.createIcons({ root: header }); }
+        if (iconEl) iconEl.outerHTML = icon(willOpen ? 'folder-open' : 'folder', 'icon-folder');
       }
     };
 
@@ -125,12 +126,12 @@ function _renderTree(node, container, depth, pathPrefix) {
 
     div.innerHTML = `
       <div class="tab-name">
-        <i data-lucide="${iconName}" style="color:${iconColor};width:14px;height:14px"></i>
+        ${icon(iconName, '', `color:${iconColor};width:14px;height:14px`)}
         ${file.name}${modDot}
       </div>
       <div class="tab-actions">
-        <button class="btn-icon" onclick="IDE.renameFile('${file.path}')" title="Rename"><i data-lucide="edit-2" style="width:12px;height:12px"></i></button>
-        <button class="btn-icon" onclick="IDE.deleteFile('${file.path}')" style="color:#ef4444" title="Delete"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button>
+        <button class="btn-icon" onclick="IDE.renameFile('${file.path}')" title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>
+        <button class="btn-icon" onclick="IDE.deleteFile('${file.path}')" style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>
       </div>`;
     container.appendChild(div);
   });
@@ -205,7 +206,7 @@ export function renderWorkspaceActions(filePath) {
 
   const btn = document.createElement('button');
   btn.className = 'btn btn-secondary';
-  btn.innerHTML = `<img src="icons/Google_${WORKSPACE_LABEL[app]}.svg" style="width:14px;height:14px;margin-right:6px;vertical-align:-2px;" alt="">Edit in ${WORKSPACE_LABEL[app]}`;
+  btn.innerHTML = `<img src="/Projects/icons/Google_${WORKSPACE_LABEL[app]}.svg" style="width:14px;height:14px;margin-right:6px;vertical-align:-2px;" alt="">Edit in ${WORKSPACE_LABEL[app]}`;
   btn.onclick = () => _handleWorkspaceClick(filePath, app, btn);
   ctr.appendChild(btn);
   ctr.style.display = 'flex';
@@ -394,21 +395,29 @@ export function addAiMessage(role, text) {
   if (!box) return;
   const div = document.createElement('div');
   div.className = `ai-msg ${role}`;
-  div.innerHTML = marked.parse(text);
-  div.querySelectorAll('pre').forEach(pre => {
-    const codeEl  = pre.querySelector('code');
-    const rawCode = codeEl ? codeEl.innerText : pre.innerText;
-    const wrapper = document.createElement('div'); wrapper.className = 'code-block-wrapper';
-    const header  = document.createElement('div'); header.className  = 'code-block-header';
-    header.innerHTML = `<span>Code</span><div class="code-block-actions"><button class="insert-btn">Insert</button><button class="replace-btn">Replace</button></div>`;
-    header.querySelector('.insert-btn').onclick = () => { S.cmEditor?.replaceRange(rawCode, S.cmEditor.getCursor()); S.cmEditor?.focus(); };
-    header.querySelector('.replace-btn').onclick = () => { S.cmEditor?.setValue(rawCode); S.cmEditor?.focus(); };
-    const content = document.createElement('div'); content.className = 'code-block-content';
-    pre.parentNode.insertBefore(wrapper, pre);
-    content.appendChild(pre); wrapper.appendChild(header); wrapper.appendChild(content);
-    pre.style.margin = pre.style.background = pre.style.padding = pre.style.border = '';
-  });
-  box.appendChild(div);
+  box.appendChild(div);                       // append first so messages keep their order
+  const render = () => {
+    div.innerHTML = marked.parse(text);
+    div.querySelectorAll('pre').forEach(pre => {
+      const codeEl  = pre.querySelector('code');
+      const rawCode = codeEl ? codeEl.innerText : pre.innerText;
+      const wrapper = document.createElement('div'); wrapper.className = 'code-block-wrapper';
+      const header  = document.createElement('div'); header.className  = 'code-block-header';
+      header.innerHTML = `<span>Code</span><div class="code-block-actions"><button class="insert-btn">Insert</button><button class="replace-btn">Replace</button></div>`;
+      header.querySelector('.insert-btn').onclick = () => { S.cmEditor?.replaceRange(rawCode, S.cmEditor.getCursor()); S.cmEditor?.focus(); };
+      header.querySelector('.replace-btn').onclick = () => { S.cmEditor?.setValue(rawCode); S.cmEditor?.focus(); };
+      const content = document.createElement('div'); content.className = 'code-block-content';
+      pre.parentNode.insertBefore(wrapper, pre);
+      content.appendChild(pre); wrapper.appendChild(header); wrapper.appendChild(content);
+      pre.style.margin = pre.style.background = pre.style.padding = pre.style.border = '';
+    });
+    box.scrollTop = box.scrollHeight;
+  };
+  if (window.marked) render();
+  else {
+    div.textContent = text;                   // show the plain text now, Markdown once the library arrives
+    loadMarked().then(render).catch(() => {});
+  }
   box.scrollTop = box.scrollHeight;
 }
 

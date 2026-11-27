@@ -5,7 +5,7 @@
 
 import { S } from './state.js';
 import { syncDocsToContent } from './editor.js';
-import { resolveVirtualPath, loadBabel } from './preview.js';
+import { resolveVirtualPath, loadBabel, projectNeedsBabel } from './preview.js';
 import { customAlert, customPrompt } from './dialogs.js';
 
 // ─── Gzip helpers (native CompressionStream) ──────────────────────────────────
@@ -55,7 +55,7 @@ async function buildInlinedHTML(targetFile) {
     htmlContent = await S._callbacks.fetchWithProgress?.(S.fileSystem[targetFile].ghUrl) ?? '';
   }
 
-  const needsBabel = Object.keys(S.fileSystem).some(f => f.endsWith('.jsx')) || targetFile.endsWith('.jsx');
+  const needsBabel = projectNeedsBabel(targetFile);
   if (needsBabel) await loadBabel();
 
   // Inline <link rel="stylesheet">
@@ -108,7 +108,7 @@ export async function shareProject() {
   let targetFile = S.activeFile;
   let isVirtualJSX = false;
 
-  const needsBabel = Object.keys(S.fileSystem).some(f => f.endsWith('.jsx')) || (targetFile && targetFile.endsWith('.jsx'));
+  const needsBabel = projectNeedsBabel(targetFile) || projectNeedsBabel('index.html');
   if (needsBabel) await loadBabel();
 
   // JSX virtual shell

@@ -3,6 +3,7 @@
  */
 
 import { S } from './state.js';
+import { loadJSZip, loadFileSaver } from './loader.js';
 import { customAlert, customConfirm, customPrompt } from './dialogs.js';
 import { syncDocsToContent, clearModifiedFlags, closeEditorTab, renderEditorTabs, switchFile } from './editor.js';
 
@@ -109,6 +110,7 @@ export async function saveToHandle(dirHandle) {
 }
 
 export async function saveToZip() {
+  await Promise.all([loadJSZip(), loadFileSaver()]);
   const zip = new JSZip();
   const promises = [];
   for (const [name, file] of Object.entries(S.fileSystem)) {

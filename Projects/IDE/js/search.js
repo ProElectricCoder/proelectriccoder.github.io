@@ -8,7 +8,7 @@
  */
 
 import { S } from './state.js';
-import { SearchCursor } from 'https://cdn.jsdelivr.net/npm/@codemirror/search@6/+esm';
+import { SearchCursor } from './vendor/editor-libs.js';
 
 const _norm = s => s.toLowerCase();
 

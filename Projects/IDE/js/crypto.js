@@ -4,6 +4,7 @@
 
 import { S } from './state.js';
 import { customAlert } from './dialogs.js';
+import { loadJSZip } from './loader.js';
 import { syncDocsToContent } from './editor.js';
 import { renderEditorTabs } from './editor.js';
 
@@ -135,7 +136,7 @@ export function getFileBytes(path) {
 
 // ─── Zip a folder into bytes ───────────────────────────────────────────────────
 export async function folderToZipBytes(folderPath) {
-  await syncDocsToContent();
+  await Promise.all([syncDocsToContent(), loadJSZip()]);
   const zip = new JSZip();
   for (const [path, fObj] of Object.entries(S.fileSystem)) {
     if (!path.startsWith(folderPath + '/')) continue;
@@ -151,6 +152,7 @@ export async function folderToZipBytes(folderPath) {
 
 // ─── Extract zip bytes into virtual FS ────────────────────────────────────────
 export async function extractZipToFolder(zipBytes, folderPath) {
+  await loadJSZip();
   const zip = await JSZip.loadAsync(zipBytes);
   if (!S.explicitFolders.includes(folderPath)) S.explicitFolders.push(folderPath);
   for (const relativePath of Object.keys(zip.files)) {

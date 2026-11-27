@@ -21,23 +21,42 @@
  */
 
 import { S } from './state.js';
+import { loadBabel, loadMarked, loadFileSaver, VERSIONS } from './loader.js';
 import { syncDocsToContent } from './editor.js';
 import { customAlert } from './dialogs.js';
 import { getSafePreviewParams } from './routing.js';
 
-// ─── Lazy Babel ───────────────────────────────────────────────────────────────
-let _babelLoading = false;
-export async function loadBabel() {
-  if (window.Babel) return;
-  if (_babelLoading) { while (!window.Babel) await _sleep(100); return; }
-  _babelLoading = true;
-  return new Promise((res, rej) => {
-    const s = document.createElement('script');
-    s.src = 'https://unpkg.com/@babel/standalone/babel.min.js';
-    s.onload  = () => res();
-    s.onerror = () => rej(new Error('Failed to load Babel'));
-    document.head.appendChild(s);
-  });
+// ─── Lazy Babel (loaded by loader.js, pinned) ───────────────────────────────
+export { loadBabel };
+
+/**
+ * True when previewing/sharing `targetFile` can reach a .jsx file, i.e. Babel (~3 MB) is actually needed.
+ * Follows filename references from the target through the project's text files, so a project that merely
+ * *contains* a .jsx file (like the default one) does not download Babel for every preview. If a reachable
+ * file's content has not been fetched yet (lazy GitHub import) we cannot know, so we answer "yes" when any
+ * .jsx file exists, which is the old behaviour.
+ */
+export function projectNeedsBabel(targetFile) {
+  const fsys = S.fileSystem;
+  if (!targetFile || !fsys[targetFile]) return false;
+  if (targetFile.endsWith('.jsx')) return true;
+  const paths = Object.keys(fsys).filter(p => fsys[p].type !== 'asset');
+  const anyJsx = paths.some(p => p.endsWith('.jsx'));
+  if (!anyJsx) return false;
+  const base = p => p.split('/').pop();
+  const seen = new Set([targetFile]), queue = [targetFile];
+  while (queue.length) {
+    const cur = queue.pop();
+    const text = S.editorDocs[cur] ? S.editorDocs[cur].getValue() : fsys[cur].content;
+    if (text == null) return true;                 // not fetched yet: be safe
+    if (/text\/babel/.test(text)) return true;
+    for (const p of paths) {
+      if (seen.has(p) || !text.includes(base(p))) continue;
+      if (p.endsWith('.jsx')) return true;
+      seen.add(p); queue.push(p);
+    }
+  }
+  return false;
 }
 
 // ─── Path resolution ──────────────────────────────────────────────────────────
@@ -409,6 +428,7 @@ export async function runWeb(overrideFile = null, queryParams = '', inPlace = fa
       let mime = 'text/plain';
       if (ext === 'md') {
         mime = 'text/html';
+        await loadMarked();
         const body = marked.parse(content);
         // Fenced code blocks (```lang ... ```) get highlighted via highlight.js,
         // coloured to match the editor's Cobalt theme (see css/cm6-cobalt.css
@@ -416,7 +436,7 @@ export async function runWeb(overrideFile = null, queryParams = '', inPlace = fa
         // already tags <code> with `language-<lang>` from the text right
         // after the opening fence, and hljs.highlightAll() picks that up.
         finalContent = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/${VERSIONS.highlightjs}/highlight.min.js"><\/script>
 <style>
 body{font-family:system-ui;line-height:1.6;padding:2rem;max-width:800px;margin:0 auto;color:#e2f1f8;background:#000;}
 pre{background:#000;border:1px solid #283548;padding:1rem;border-radius:6px;overflow-x:auto;}
@@ -450,7 +470,7 @@ a{color:#00e5ff;}
 
     // JSX virtual shell
     let isVirtualJSX = false, htmlContent = '';
-    const needsBabel = Object.keys(S.fileSystem).some(f => f.endsWith('.jsx')) || targetFile.endsWith('.jsx');
+    const needsBabel = projectNeedsBabel(targetFile);
     if (needsBabel) await loadBabel();
 
     if (ext === 'jsx') {
@@ -463,7 +483,7 @@ a{color:#00e5ff;}
       // the href/src rewrite pass found no blobMap entry and left the broken
       // path in place. The basename round-trips correctly.
       const jsxBaseName = targetFile.split('/').pop();
-      htmlContent  = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui;}</style><script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin><\/script><script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin><\/script></head><body><div id="react-root"></div><script type="module" src="${jsxBaseName}"><\/script></body></html>`;
+      htmlContent  = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui;}</style><script src="https://unpkg.com/react@${VERSIONS.react}/umd/react.development.js" crossorigin><\/script><script src="https://unpkg.com/react-dom@${VERSIONS.react}/umd/react-dom.development.js" crossorigin><\/script></head><body><div id="react-root"></div><script type="module" src="${jsxBaseName}"><\/script></body></html>`;
     } else if (!S.fileSystem[targetFile] || S.fileSystem[targetFile].type !== 'html') {
       if (S.fileSystem['index.html']) targetFile = 'index.html';
       else { if (!inPlace) _clearPreview(); return; }
@@ -673,6 +693,7 @@ export async function runPython(targetFile) {
     );
     if (act === 'extra') {
       const blob = new Blob([PY_SERVER_CODE], { type: 'text/plain' });
+      await loadFileSaver();
       saveAs(blob, 'DeepBluePython.py');
       localStorage.setItem('deepBlue_python_setup', 'true');
       return;

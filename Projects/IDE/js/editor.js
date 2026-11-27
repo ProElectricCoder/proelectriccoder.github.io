@@ -2,8 +2,8 @@
  * editor.js — CodeMirror 6 initialisation, document tab management, file switching.
  *
  * ── CM5 → CM6 migration ───────────────────────────────────────────────────────
- * CM6 is loaded straight from jsdelivr's ESM CDN (no bundler, no <script> tags
- * in index.html at all — everything below is a normal ES module import).
+ * CM6 comes from a vendored bundle (js/vendor/editor-libs.js, built by
+ * build/build.mjs), so there are no CDN requests and no <script> tags for it.
  * Because the rest of the app (fs.js, crypto.js, github.js, share.js,
  * preview.js, ui.js) all talk to `S.cmEditor` / `S.editorDocs[path]` using
  * the old CM5-style API (`.getValue()`, `.setValue()`, `.setCursor()`,
@@ -38,31 +38,22 @@
 
 import { S } from './state.js';
 import { customAlert } from './dialogs.js';
+import { loadPrettier } from './loader.js';
 
-import { EditorState }            from 'https://esm.sh/@codemirror/state@6';
+// CodeMirror 6 and the common languages come from one vendored bundle (built by
+// build/build.mjs). Less common languages are loaded on demand from lang-extra.js.
 import {
+  EditorState,
   EditorView, keymap, lineNumbers, highlightActiveLine,
-  highlightActiveLineGutter, drawSelection
-}                                  from 'https://esm.sh/@codemirror/view@6';
-import {
-  defaultKeymap, history, historyKeymap, indentWithTab
-}                                  from 'https://esm.sh/@codemirror/commands@6';
-import {
+  highlightActiveLineGutter, drawSelection,
+  defaultKeymap, history, historyKeymap, indentWithTab,
   syntaxHighlighting, HighlightStyle, bracketMatching, foldGutter,
-  foldKeymap, indentOnInput, indentUnit, StreamLanguage
-}                                  from 'https://esm.sh/@codemirror/language@6';
-import {
+  foldKeymap, indentOnInput, indentUnit, StreamLanguage,
   closeBrackets, closeBracketsKeymap, autocompletion,
-  completionKeymap, startCompletion
-}                                  from 'https://esm.sh/@codemirror/autocomplete@6';
-import { tags as t }              from 'https://esm.sh/@lezer/highlight@1';
-
-import { javascript } from 'https://esm.sh/@codemirror/lang-javascript@6';
-import { html }       from 'https://esm.sh/@codemirror/lang-html@6';
-import { css }        from 'https://esm.sh/@codemirror/lang-css@6';
-import { python }     from 'https://esm.sh/@codemirror/lang-python@6';
-import { markdown }   from 'https://esm.sh/@codemirror/lang-markdown@6';
-import { json }       from 'https://esm.sh/@codemirror/lang-json@6';
+  completionKeymap, startCompletion,
+  tags as t,
+  javascript, html, css, python, markdown, json
+} from './vendor/editor-libs.js';
 
 // ─── Cobalt syntax highlight style (colours live in css/cm6-cobalt.css) ───────
 const cobaltHighlightStyle = HighlightStyle.define([
@@ -157,6 +148,7 @@ function baseExtensions(langExt, { includeHistory = true } = {}) {
 // so unlike the old CM5 sequential-script-loader, no manual dependency
 // ordering is needed here (php/clike etc. resolve their own deps via ESM).
 const _langCache = new Map();
+const _langExtra = () => import('./vendor/lang-extra.js');   // one lazy chunk for xml, sql, c/c++, java, php, c#, go, rust
 
 async function getLanguageExtension(ext) {
   ext = (ext || '').toLowerCase();
@@ -174,34 +166,31 @@ async function getLanguageExtension(ext) {
       case 'json': result = json(); break;
       case 'py':   result = python(); break;
       case 'md':   result = markdown(); break;
-      case 'svg':  result = (await import('https://esm.sh/@codemirror/lang-xml@6')).xml(); break;
+      case 'svg':  result = (await _langExtra()).xml(); break;
       case 'sql': {
-        const { sql } = await import('https://esm.sh/@codemirror/lang-sql@6');
+        const { sql } = await _langExtra();
         result = sql(); break;
       }
       case 'c': case 'h': case 'cpp': case 'cc': case 'cxx': case 'hpp': {
-        const { cpp } = await import('https://esm.sh/@codemirror/lang-cpp@6');
+        const { cpp } = await _langExtra();
         result = cpp(); break;
       }
       case 'java': {
-        const { java } = await import('https://esm.sh/@codemirror/lang-java@6');
+        const { java } = await _langExtra();
         result = java(); break;
       }
       case 'php': {
-        const { php } = await import('https://esm.sh/@codemirror/lang-php@6');
+        const { php } = await _langExtra();
         result = php(); break;
       }
       case 'cs': {
-        const clikeMod = await import('https://esm.sh/@codemirror/legacy-modes@6/mode/clike.js');
-        result = StreamLanguage.define(clikeMod.csharp); break;
+        result = StreamLanguage.define((await _langExtra()).csharp); break;
       }
       case 'go': {
-        const goMod = await import('https://esm.sh/@codemirror/legacy-modes@6/mode/go.js');
-        result = StreamLanguage.define(goMod.go); break;
+        result = StreamLanguage.define((await _langExtra()).go); break;
       }
       case 'rs': {
-        const rustMod = await import('https://esm.sh/@codemirror/legacy-modes@6/mode/rust.js');
-        result = StreamLanguage.define(rustMod.rust); break;
+        result = StreamLanguage.define((await _langExtra()).rust); break;
       }
       default: result = [];
     }
@@ -606,6 +595,7 @@ export async function formatCurrentFile() {
 
   if (parser) {
     try {
+      await loadPrettier();
       const formatted = prettier.format(content, {
         parser,
         plugins: prettierPlugins,

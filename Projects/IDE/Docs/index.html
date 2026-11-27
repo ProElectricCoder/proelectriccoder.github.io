@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>DeepBlue IDE Docs — ProElectricCoder</title>
+	<link rel="icon" href="/Favicon.svg">
+	<meta name="description" content="Documentation for DeepBlue IDE: architecture, lazy loading, the console API, integrations, and how to build and test it.">
+	<meta name="author" content="ProElectricCoder">
+	<meta property="og:title" content="DeepBlue IDE Docs — ProElectricCoder">
+	<meta property="og:description" content="How DeepBlue IDE is built: modules, state, integrations, build and tests.">
+	<meta property="og:type" content="website">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500&display=swap" rel="stylesheet">
+	<script src="/header.js" defer></script>
+	<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+:root {
+			--cyan:       #00ffff;
+			--blue:       #3d6eff;
+			--green:      #00ff99;
+			--yellow:     #ffdd55;
+			--border:     rgba(0, 255, 255, 0.10);
+			--border-hi:  rgba(0, 255, 255, 0.25);
+			--card:       rgba(0, 255, 255, 0.025);
+			--card-hi:    rgba(0, 255, 255, 0.05);
+			--text:       #e8edf8;
+			--dim:        rgba(232, 237, 248, 0.55);
+			--faint:      rgba(232, 237, 248, 0.25);
+			--code-bg:    rgba(0, 0, 0, 0.50);
+		}
+body {
+			font-family: 'DM Sans', sans-serif;
+			color: var(--text);
+			min-height: 100vh;
+			font-size: 14px;
+			line-height: 1.65;
+		}
+body::after {
+			content: '';
+			position: fixed;
+			inset: 0;
+			background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+			opacity: 0.025;
+			pointer-events: none;
+			z-index: 0;
+		}
+/* ── Page layout ── */
+		.page {
+			max-width: 900px;
+			margin: 0 auto;
+			padding: 100px 32px 120px;
+			position: relative;
+			z-index: 1;
+		}
+/* ── Hero ── */
+		.hero {
+			padding: 60px 0 56px;
+			border-bottom: 1px solid var(--border);
+			margin-bottom: 60px;
+		}
+.hero-eyebrow {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.68rem;
+			letter-spacing: 0.22em;
+			text-transform: uppercase;
+			color: var(--cyan);
+			margin-bottom: 16px;
+			display: flex;
+			align-items: center;
+			gap: 10px;
+		}
+.hero-eyebrow::before {
+			content: '';
+			width: 24px;
+			height: 1px;
+			background: var(--cyan);
+			box-shadow: 0 0 6px var(--cyan);
+		}
+.hero-title {
+			font-family: 'Syne', sans-serif;
+			font-size: clamp(2.4rem, 5vw, 4rem);
+			font-weight: 900;
+			letter-spacing: -0.03em;
+			line-height: 1.05;
+			background: linear-gradient(130deg, #fff 30%, var(--cyan) 100%);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+			margin-bottom: 20px;
+		}
+.hero-sub {
+			font-size: 1.0rem;
+			color: var(--dim);
+			max-width: 560px;
+			line-height: 1.75;
+			margin-bottom: 32px;
+		}
+/* ── Launch CTA ── */
+		.launch-btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 10px;
+			padding: 14px 28px;
+			background: var(--cyan);
+			color: #000;
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.82rem;
+			font-weight: 700;
+			letter-spacing: 0.06em;
+			border-radius: 10px;
+			text-decoration: none;
+			transition: all 0.2s ease;
+			box-shadow: 0 0 30px rgba(0, 255, 255, 0.25);
+		}
+.launch-btn:hover {
+			background: #fff;
+			box-shadow: 0 0 40px rgba(0, 255, 255, 0.4);
+			transform: translateY(-2px);
+		}
+.launch-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+/* ── Section divider ── */
+		.sec {
+			margin: 56px 0 28px;
+			padding-top: 56px;
+			border-top: 1px solid var(--border);
+		}
+.sec:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+.sec-label {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.65rem;
+			letter-spacing: 0.22em;
+			text-transform: uppercase;
+			color: var(--cyan);
+			margin-bottom: 10px;
+		}
+.sec-title {
+			font-family: 'Syne', sans-serif;
+			font-size: 1.5rem;
+			font-weight: 800;
+			letter-spacing: -0.02em;
+			margin-bottom: 16px;
+		}
+.sec-body {
+			font-size: 0.88rem;
+			color: var(--dim);
+			line-height: 1.72;
+			margin-bottom: 24px;
+		}
+.sec-body + .sec-body { margin-top: -12px; }
+/* ── Code blocks ── */
+		pre {
+			background: var(--code-bg);
+			border: 1px solid var(--border);
+			border-radius: 10px;
+			padding: 20px 22px;
+			overflow-x: auto;
+			margin: 16px 0;
+		}
+code {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.79rem;
+			line-height: 1.75;
+			color: #c9d1e0;
+		}
+pre code { color: inherit; }
+.t-kw   { color: #c792ea; }
+.t-str  { color: #c3e88d; }
+.t-fn   { color: #82aaff; }
+.t-var  { color: #eeffff; }
+.t-num  { color: #f78c6c; }
+.t-cmt  { color: #546e7a; font-style: italic; }
+.t-cls  { color: #ffcb6b; }
+/* ── API table ── */
+		.api-table {
+			width: 100%;
+			border-collapse: collapse;
+			margin: 20px 0;
+			font-size: 0.83rem;
+		}
+.api-table th {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.65rem;
+			letter-spacing: 0.15em;
+			text-transform: uppercase;
+			color: var(--faint);
+			text-align: left;
+			padding: 10px 14px;
+			border-bottom: 1px solid var(--border);
+		}
+.api-table td {
+			padding: 11px 14px;
+			border-bottom: 1px solid rgba(0,255,255,0.05);
+			color: var(--dim);
+			vertical-align: top;
+		}
+.api-table tr:last-child td { border-bottom: none; }
+.api-table tr:hover td { background: var(--card); }
+.api-table .method {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.79rem;
+			color: var(--cyan);
+			white-space: nowrap;
+		}
+.api-table .sym { color: var(--text); font-size: 0.83rem; }
+.api-table .returns {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.75rem;
+			color: var(--green);
+		}
+/* ── Info boxes ── */
+		.note {
+			display: flex;
+			gap: 14px;
+			background: rgba(0,255,255,0.04);
+			border: 1px solid rgba(0,255,255,0.15);
+			border-radius: 10px;
+			padding: 16px 18px;
+			margin: 20px 0;
+			font-size: 0.84rem;
+			color: var(--dim);
+			line-height: 1.65;
+		}
+.note-icon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; color: var(--cyan); }
+/* ── Inline code ── */
+		:not(pre) > code {
+			background: rgba(0,255,255,0.08);
+			border: 1px solid rgba(0,255,255,0.15);
+			border-radius: 4px;
+			padding: 1px 6px;
+			font-size: 0.81em;
+			color: var(--cyan);
+		}
+/* ── TOC ── */
+		.toc {
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 20px 22px;
+			margin-bottom: 56px;
+		}
+.toc-title {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.68rem;
+			letter-spacing: 0.18em;
+			text-transform: uppercase;
+			color: var(--faint);
+			margin-bottom: 12px;
+		}
+.toc ol { padding-left: 18px; }
+.toc li { margin: 6px 0; }
+.toc a {
+			color: var(--dim);
+			text-decoration: none;
+			font-size: 0.85rem;
+			transition: color 0.15s;
+		}
+.toc a:hover { color: var(--cyan); }
+/* ── Feature grid ── */
+		.feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 22px 0 8px; }
+.feat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.feat h4 { font-family: 'Syne', sans-serif; font-size: 0.92rem; margin-bottom: 6px; color: var(--cyan); }
+.feat p { font-size: 0.8rem; color: var(--dim); line-height: 1.6; }
+.note a, .sec-body a { color: var(--cyan); }
+@media (max-width: 600px) {
+			.page { padding: 84px 16px 80px; }
+			.hero { padding: 36px 0 40px; }
+			.api-table { display: block; overflow-x: auto; }
+		}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,255,255,0.15); border-radius: 4px; }
+pre.tree code { color: var(--dim); white-space: pre; }
+.sec-body li { margin: 4px 0; }
+.sec-body strong { color: var(--text); }
+	</style>
+</head>
+<body>
+
+<div id="header"></div>
+
+<div class="page">
+
+	<div class="hero">
+		<div class="hero-eyebrow">Projects / IDE / Docs</div>
+		<h1 class="hero-title">DeepBlue IDE Docs</h1>
+		<p class="hero-sub">
+			A code editor that runs entirely in the browser: a virtual file system, CodeMirror 6,
+			live preview for web, React and Python, GitHub and Google Drive, real-time collaboration
+			and file encryption. These pages explain how it is built and how to work on it.
+		</p>
+		<a href="/Projects/IDE/" class="launch-btn">
+			<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></svg>
+			Launch DeepBlue IDE
+		</a>
+	</div>
+
+	<nav class="toc">
+		<div class="toc-title">Contents</div>
+		<ol>
+			<li><a href="#overview">Overview</a></li>
+			<li><a href="#features">Features</a></li>
+			<li><a href="#loading">What loads, and when</a></li>
+			<li><a href="#modules">Module map</a></li>
+			<li><a href="#state">Shared state</a></li>
+			<li><a href="#console-api">The <code>deepBlue</code> console API</a></li>
+			<li><a href="#urls">URL parameters</a></li>
+			<li><a href="#integrations">GitHub, Drive, Gemini and collaboration</a></li>
+			<li><a href="#encryption">Encryption</a></li>
+			<li><a href="#python">Python runner</a></li>
+			<li><a href="#storage">Stored data</a></li>
+			<li><a href="#build">Build and test</a></li>
+			<li><a href="#extend">Adding an icon or a language</a></li>
+			<li><a href="#limits">Known limitations</a></li>
+		</ol>
+	</nav>
+
+	<div class="sec" id="overview">
+		<div class="sec-label">01 / Overview</div>
+		<h2 class="sec-title">How it is put together</h2>
+		<p class="sec-body">
+			DeepBlue IDE is plain ES modules served as static files. There is no framework and no bundler
+			at runtime: <code>index.html</code> loads <code>js/main.js</code>, which imports the other modules.
+			The only generated code is the vendor bundle in <code>js/vendor/</code> (CodeMirror and Yjs),
+			which is built with esbuild and committed, so the site deploys as-is on GitHub Pages or Cloudflare Pages.
+		</p>
+<pre class="tree"><code>Projects/IDE/
+├─ index.html            page shell, no blocking third-party scripts
+├─ css/                  ide.css, cm6-cobalt.css, collab.css, tour.css
+├─ js/
+│  ├─ main.js            entry point, init sequence, window.deepBlue
+│  ├─ state.js           the shared state object S + default project
+│  ├─ editor.js  fs.js  ui.js  preview.js  search.js  ...
+│  ├─ loader.js          lazy loaders for pinned CDN scripts
+│  ├─ icons.js           generated inline SVG icons
+│  └─ vendor/            generated by build/ (committed)
+├─ build/                esbuild config + entry files (node_modules ignored)
+├─ tests/smoke.mjs       Playwright smoke test
+└─ Docs/                 this page</code></pre>
+	</div>
+
+	<div class="sec" id="features">
+		<div class="sec-label">02 / Features</div>
+		<h2 class="sec-title">What it does</h2>
+		<div class="feat-grid">
+			<div class="feat"><h4>Editor</h4><p>CodeMirror 6 with tabs, search and replace, folding, autocompletion, Prettier formatting and a cobalt theme.</p></div>
+			<div class="feat"><h4>Live preview</h4><p>HTML, Markdown and React (JSX) run in a sandboxed iframe with a console. Files that reference each other are resolved through blob URLs.</p></div>
+			<div class="feat"><h4>Python</h4><p>Run <code>.py</code> files through a small local server, with input and output in the console.</p></div>
+			<div class="feat"><h4>GitHub</h4><p>Sign in with GitHub, import repositories lazily, edit and commit back.</p></div>
+			<div class="feat"><h4>Google Drive</h4><p>Open and save files in Drive through a picker and Cloudflare Functions.</p></div>
+			<div class="feat"><h4>AI assistant</h4><p>Ask Gemini about your project with your own API key.</p></div>
+			<div class="feat"><h4>Collaboration</h4><p>Edit together over Yjs. Share an invite link and see each other's cursors.</p></div>
+			<div class="feat"><h4>Encryption</h4><p>Lock single files with SEP or a password, with the key kept in the project.</p></div>
+			<div class="feat"><h4>Sharing</h4><p>Turn a project into one self-contained link, compressed with the browser's native gzip.</p></div>
+			<div class="feat"><h4>Mobile</h4><p>A three-panel swipe layout (files, editor, preview) with a slide-up console, plus an onboarding tour.</p></div>
+		</div>
+	</div>
+
+	<div class="sec" id="loading">
+		<div class="sec-label">03 / Loading</div>
+		<h2 class="sec-title">What loads, and when</h2>
+		<p class="sec-body">
+			Startup downloads only local files (about 900 KB raw, 300 KB gzipped) and makes no third-party requests.
+			Everything heavier is fetched the first time it is used. Every CDN URL is pinned to an exact version in <code>js/loader.js</code>.
+		</p>
+		<table class="api-table">
+			<tr><th>Library</th><th>Loaded from</th><th>When</th></tr>
+			<tr><td class="method">CodeMirror 6 core</td><td class="sym">js/vendor/editor-libs.js</td><td>Startup</td></tr>
+			<tr><td class="method">Icons</td><td class="sym">js/icons.js (inline SVG)</td><td>Startup</td></tr>
+			<tr><td class="method">XML, SQL, C++, Java, PHP, C#, Go, Rust</td><td class="sym">js/vendor/lang-extra.js</td><td>First file of one of those types</td></tr>
+			<tr><td class="method">Yjs, y-codemirror.next</td><td class="sym">js/vendor/collab-libs.js</td><td>Starting or joining a session</td></tr>
+			<tr><td class="method">Prettier 2.8.8</td><td class="sym">unpkg</td><td>First Format</td></tr>
+			<tr><td class="method">JSZip 3.10.1, FileSaver 2.0.5</td><td class="sym">cdnjs</td><td>First ZIP import or export</td></tr>
+			<tr><td class="method">marked 12.0.2</td><td class="sym">jsDelivr</td><td>First AI reply or Markdown preview</td></tr>
+			<tr><td class="method">Babel standalone 7.28.4 (about 3 MB)</td><td class="sym">unpkg</td><td>Only when the previewed page actually uses JSX</td></tr>
+			<tr><td class="method">React 18.3.1</td><td class="sym">unpkg, inside the preview iframe</td><td>JSX previews</td></tr>
+			<tr><td class="method">drive-picker-element 0.7.3</td><td class="sym">CDN</td><td>Clicking the Drive button</td></tr>
+		</table>
+		<div class="note">
+			<svg class="note-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
+			<div>The default project contains a <code>.jsx</code> file, so Babel used to download on every start.
+			<code>projectNeedsBabel()</code> in <code>preview.js</code> now follows the file references from the page being run and loads Babel only if one of them is JSX or <code>text/babel</code>.</div>
+		</div>
+	</div>
+
+	<div class="sec" id="modules">
+		<div class="sec-label">04 / Modules</div>
+		<h2 class="sec-title">Module map</h2>
+		<table class="api-table">
+			<tr><th>File</th><th>Responsibility</th></tr>
+			<tr><td class="method">main.js</td><td>Imports every module, wires <code>S._callbacks</code>, runs the init sequence, defines <code>window.deepBlue</code> and <code>window.IDE</code>.</td></tr>
+			<tr><td class="method">state.js</td><td>The shared state object <code>S</code>, the default project and the Firebase config.</td></tr>
+			<tr><td class="method">editor.js</td><td>CodeMirror setup, language selection, document tabs, switching files, formatting.</td></tr>
+			<tr><td class="method">fs.js</td><td>Virtual file system operations, autosave and persistence to <code>localStorage</code>.</td></tr>
+			<tr><td class="method">ui.js</td><td>Sidebar, drag and drop, the AI assistant, resizers.</td></tr>
+			<tr><td class="method">preview.js</td><td>Running web, React and Python files, preview tabs, console, dependency resolver, open in new tab.</td></tr>
+			<tr><td class="method">search.js</td><td>Find and replace toolbar on top of <code>SearchCursor</code>.</td></tr>
+			<tr><td class="method">github.js</td><td>Firebase GitHub sign-in, repository import and commit.</td></tr>
+			<tr><td class="method">gdrive.js</td><td>Drive picker, open and save through the Cloudflare endpoints.</td></tr>
+			<tr><td class="method">collab.js</td><td>The collaboration session: Y.Doc, awareness, WebSocket engine, invite links.</td></tr>
+			<tr><td class="method">crypto.js</td><td>The encryption and decryption dialogs and file operations.</td></tr>
+			<tr><td class="method">share.js</td><td>Share links built with <code>CompressionStream</code>.</td></tr>
+			<tr><td class="method">routing.js</td><td>URL parameter handling.</td></tr>
+			<tr><td class="method">mobile.js, tour.js, dialogs.js</td><td>Mobile layout, onboarding tour, custom alert/confirm/prompt dialogs (no dependencies).</td></tr>
+			<tr><td class="method">loader.js, icons.js</td><td>Lazy script loaders and generated icons (see below).</td></tr>
+		</table>
+	</div>
+
+	<div class="sec" id="state">
+		<div class="sec-label">05 / State</div>
+		<h2 class="sec-title">Shared state</h2>
+		<p class="sec-body">
+			Modules do not pass state to each other. They import the single object <code>S</code> from <code>state.js</code> and change its properties directly.
+			Where a module needs to call one that would create an import cycle, it goes through <code>S._callbacks</code>, which <code>main.js</code> fills in.
+		</p>
+<pre><code><span class="t-cmt">// the main fields</span>
+S.<span class="t-var">fileSystem</span>      <span class="t-cmt">// { 'DeepBlue/index.html': { type, content, modified } }</span>
+S.<span class="t-var">explicitFolders</span> <span class="t-cmt">// folders that exist even when empty</span>
+S.<span class="t-var">activeFile</span>, S.<span class="t-var">openEditorTabs</span>, S.<span class="t-var">editorDocs</span>
+S.<span class="t-var">cmEditor</span>        <span class="t-cmt">// { view } the CodeMirror instance</span>
+S.<span class="t-var">openTabs</span>        <span class="t-cmt">// preview tabs</span>
+S.<span class="t-var">collab</span>          <span class="t-cmt">// { session, roomId, isHost }</span></code></pre>
+		<p class="sec-body">
+			File types are <code>html</code>, <code>css</code>, <code>js</code>, <code>text</code> and <code>asset</code> (images, SVG and other binaries, with a <code>src</code> or data content).
+		</p>
+	</div>
+
+	<div class="sec" id="console-api">
+		<div class="sec-label">06 / Scripting</div>
+		<h2 class="sec-title">The <code>deepBlue</code> console API</h2>
+		<p class="sec-body">
+			Available from the browser DevTools and from the System tab of the IDE's own console. These calls skip confirmation dialogs, so they suit scripting.
+		</p>
+		<table class="api-table">
+			<tr><th>Call</th><th>Does</th><th>Returns</th></tr>
+			<tr><td class="method">deepBlue.init()</td><td>Asks, then wipes the saved project and reloads with the default one.</td><td class="returns">Promise</td></tr>
+			<tr><td class="method">deepBlue.create(path, content?)</td><td>Creates a file at a full virtual path.</td><td class="returns">boolean</td></tr>
+			<tr><td class="method">deepBlue.del(path)</td><td>Deletes a file and closes its tab.</td><td class="returns">boolean</td></tr>
+			<tr><td class="method">deepBlue.rename(from, to)</td><td>Full path to full path.</td><td class="returns">boolean</td></tr>
+			<tr><td class="method">deepBlue.move(from, to)</td><td>Moves into a folder if <code>to</code> looks like one, otherwise renames.</td><td class="returns">boolean</td></tr>
+		</table>
+<pre><code>deepBlue.<span class="t-fn">create</span>(<span class="t-str">'DeepBlue/notes.md'</span>, <span class="t-str">'# Notes'</span>);
+deepBlue.<span class="t-fn">move</span>(<span class="t-str">'DeepBlue/notes.md'</span>, <span class="t-str">'DeepBlue/docs'</span>);</code></pre>
+	</div>
+
+	<div class="sec" id="urls">
+		<div class="sec-label">07 / URLs</div>
+		<h2 class="sec-title">URL parameters</h2>
+		<table class="api-table">
+			<tr><th>Parameter</th><th>Effect</th></tr>
+			<tr><td class="method">?file=path</td><td>Opens that file on load.</td></tr>
+			<tr><td class="method">?action=github</td><td>Opens the GitHub import dialog.</td></tr>
+			<tr><td class="method">?action=new</td><td>Starts a fresh default project.</td></tr>
+			<tr><td class="method">?collab=roomId</td><td>Joins a collaboration session.</td></tr>
+		</table>
+		<p class="sec-body">These parameters are consumed by the IDE and are never forwarded to the preview iframe, so a previewed page sees its own query string only.</p>
+	</div>
+
+	<div class="sec" id="integrations">
+		<div class="sec-label">08 / Integrations</div>
+		<h2 class="sec-title">GitHub, Drive, Gemini and collaboration</h2>
+		<table class="api-table">
+			<tr><th>Feature</th><th>How it works</th></tr>
+			<tr><td class="method">GitHub</td><td>Sign-in goes through Firebase Auth (project <code>proelectriccoder</code>). The token is kept in <code>localStorage</code>; repositories are imported lazily and committed back through the REST API.</td></tr>
+			<tr><td class="method">Google Drive</td><td>Cloudflare Pages Functions at <code>/api/save-drive</code>, <code>/api/read-drive</code> and <code>/api/callback</code> handle OAuth and file transfer. The picker is created only when you click the Drive button.</td></tr>
+			<tr><td class="method">Gemini</td><td>Calls <code>gemini-2.5-flash-preview-09-2025</code> with an API key you enter yourself. It is stored only in your browser.</td></tr>
+			<tr><td class="method">Collaboration</td><td>Yjs documents bound to CodeMirror with <code>y-codemirror.next</code>, synced through a Cloudflare WebSocket engine. The host shares an invite link containing <code>?collab=&lt;roomId&gt;</code>.</td></tr>
+		</table>
+	</div>
+
+	<div class="sec" id="encryption">
+		<div class="sec-label">09 / Security</div>
+		<h2 class="sec-title">Encryption</h2>
+		<p class="sec-body">
+			<code>crypto.js</code> encrypts and decrypts individual files with the SEP scheme, with password and key-file variants.
+			Unlocked keys live only in memory (<code>S.unlockedKeys</code>) for the current session. Encryption happens in your browser; the content is never sent anywhere.
+			See <a href="/Projects/SEP/">SEP Encryptor</a> for the format.
+		</p>
+	</div>
+
+	<div class="sec" id="python">
+		<div class="sec-label">10 / Python</div>
+		<h2 class="sec-title">Python runner</h2>
+		<p class="sec-body">
+			Browsers cannot run CPython, so <code>.py</code> files go to a small local server (<code>DeepBluePython.py</code>) listening on <code>127.0.0.1:8765</code>.
+			The IDE posts the code to <code>/execute</code>, answers <code>input()</code> prompts through <code>/input</code> and streams output by polling <code>/poll</code>.
+			The IDE generates <code>DeepBluePython.py</code> for you to download the first time; run it on your own computer, then click Run File.
+		</p>
+	</div>
+
+	<div class="sec" id="storage">
+		<div class="sec-label">11 / Storage</div>
+		<h2 class="sec-title">Stored data</h2>
+		<p class="sec-body">Everything stays in this browser's <code>localStorage</code>. Nothing is saved on a server unless you commit, save to Drive or share.</p>
+		<table class="api-table">
+			<tr><th>Key</th><th>Holds</th></tr>
+			<tr><td class="method">deepBlueFS, deepBlueFolders</td><td>The project's files and folders.</td></tr>
+			<tr><td class="method">deepBlueDeleted, deepBlueRepoFolders</td><td>Deleted paths and imported repository folders.</td></tr>
+			<tr><td class="method">deepBlue_autorun</td><td>Auto-run setting (HTML and Markdown only).</td></tr>
+			<tr><td class="method">deepBlue_gh_token, deepBlue_gh_repos</td><td>GitHub token and linked repositories.</td></tr>
+			<tr><td class="method">gemini_api_key</td><td>Your Gemini key.</td></tr>
+			<tr><td class="method">google_drive_tokens</td><td>Drive access tokens.</td></tr>
+			<tr><td class="method">deepBlue_collab_identity</td><td>Your name and cursor colour in sessions.</td></tr>
+			<tr><td class="method">deepBlue_python_setup</td><td>Whether the Python setup hint was shown.</td></tr>
+		</table>
+	</div>
+
+	<div class="sec" id="build">
+		<div class="sec-label">12 / Build and test</div>
+		<h2 class="sec-title">Build and test</h2>
+		<p class="sec-body">
+			You only need to build when a dependency or the list of exported names changes. Editing the IDE's own modules needs no build step.
+			Three entry points (<code>editor-libs</code>, <code>lang-extra</code>, <code>collab-libs</code>) are bundled together with code splitting so that CodeMirror state and Yjs exist exactly once.
+		</p>
+<pre><code><span class="t-fn">cd</span> Projects/IDE/build
+npm install
+npm run build   <span class="t-cmt"># writes js/vendor/ and js/icons.js</span>
+npm test        <span class="t-cmt"># Playwright smoke test (needs Chromium)</span></code></pre>
+		<p class="sec-body">
+			The smoke test serves the pinned CDN files from local npm copies and checks that: startup is error-free with no external requests, images load,
+			sidebar icons render, Prettier, JSZip, FileSaver, marked and Babel load only on use, a Rust file pulls in <code>lang-extra</code>,
+			Yjs and CodeMirror sync through the bundles, and no chunk is duplicated.
+		</p>
+	</div>
+
+	<div class="sec" id="extend">
+		<div class="sec-label">13 / Extending</div>
+		<h2 class="sec-title">Adding an icon or a language</h2>
+		<p class="sec-body"><strong>Icon.</strong> Add the Lucide name to the <code>ICONS</code> map in <code>build/build.mjs</code>, run <code>npm run build</code>, then call <code>icon('name', 'class')</code> from <code>js/icons.js</code>. Do not edit the generated file.</p>
+<pre><code><span class="t-cmt">// build/build.mjs</span>
+<span class="t-kw">const</span> <span class="t-var">ICONS</span> = { <span class="t-str">'folder'</span>: <span class="t-str">'folder'</span>, <span class="t-str">'edit-2'</span>: <span class="t-str">'pencil-line'</span>, ... };</code></pre>
+		<p class="sec-body"><strong>Language.</strong> Add its package to <code>build/package.json</code>, export it from <code>build/entries/lang-extra.js</code> (or <code>editor-libs.js</code> if it should load at startup), map the file extension in <code>editor.js</code>, then rebuild.</p>
+	</div>
+
+	<div class="sec" id="limits">
+		<div class="sec-label">14 / Limitations</div>
+		<h2 class="sec-title">Known limitations</h2>
+		<ul class="sec-body" style="padding-left:20px">
+			<li>The default project's picture is loaded from <code>placehold.co</code>.</li>
+			<li>CDN scripts need a network connection the first time they are used.</li>
+			<li>The Python runner needs a local server and cannot run in the browser alone.</li>
+			<li>Modules share one mutable object, so changes can have effects in several places.</li>
+			<li>The Gemini model name is fixed in the source.</li>
+		</ul>
+	</div>
+
+</div>
+
+<script type="module">
+	import { cubicGradient } from 'https://proelectriccoder.github.io/ElectronCSS/CubicGradient.js';
+	document.body.style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#004455', steps: 24, power: 2.5 });
+</script>
+</body>
+</html>
