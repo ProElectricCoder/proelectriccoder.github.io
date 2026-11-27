@@ -362,21 +362,21 @@ pre.tree code { color: var(--dim); white-space: pre; }
 		<div class="sec-label">03 / Loading</div>
 		<h2 class="sec-title">What loads, and when</h2>
 		<p class="sec-body">
-			Startup downloads only local files (about 900 KB raw, 300 KB gzipped) and makes no third-party requests.
-			Everything heavier is fetched the first time it is used. Every CDN URL is pinned to an exact version in <code>js/loader.js</code>.
+			Every library is served from this site, so no CDN is involved and versions cannot change underneath the IDE. Startup downloads about 900 KB (300 KB gzipped); everything heavier is fetched the first time it is used by <code>js/loader.js</code>.
 		</p>
 		<table class="api-table">
-			<tr><th>Library</th><th>Loaded from</th><th>When</th></tr>
+			<tr><th>Library</th><th>Served from</th><th>When</th></tr>
 			<tr><td class="method">CodeMirror 6 core</td><td class="sym">js/vendor/editor-libs.js</td><td>Startup</td></tr>
 			<tr><td class="method">Icons</td><td class="sym">js/icons.js (inline SVG)</td><td>Startup</td></tr>
 			<tr><td class="method">XML, SQL, C++, Java, PHP, C#, Go, Rust</td><td class="sym">js/vendor/lang-extra.js</td><td>First file of one of those types</td></tr>
 			<tr><td class="method">Yjs, y-codemirror.next</td><td class="sym">js/vendor/collab-libs.js</td><td>Starting or joining a session</td></tr>
-			<tr><td class="method">Prettier 2.8.8</td><td class="sym">unpkg</td><td>First Format</td></tr>
-			<tr><td class="method">JSZip 3.10.1, FileSaver 2.0.5</td><td class="sym">cdnjs</td><td>First ZIP import or export</td></tr>
-			<tr><td class="method">marked 12.0.2</td><td class="sym">jsDelivr</td><td>First AI reply or Markdown preview</td></tr>
-			<tr><td class="method">Babel standalone 7.28.4 (about 3 MB)</td><td class="sym">unpkg</td><td>Only when the previewed page actually uses JSX</td></tr>
-			<tr><td class="method">React 18.3.1</td><td class="sym">unpkg, inside the preview iframe</td><td>JSX previews</td></tr>
-			<tr><td class="method">drive-picker-element 0.7.3</td><td class="sym">CDN</td><td>Clicking the Drive button</td></tr>
+			<tr><td class="method">Drive picker element 0.7.3</td><td class="sym">js/vendor/drive-picker.js</td><td>Clicking the Drive button</td></tr>
+			<tr><td class="method">Prettier 2.8.8 (about 1.1 MB with parsers)</td><td class="sym">js/vendor/static/prettier-*.js</td><td>First Format</td></tr>
+			<tr><td class="method">JSZip 3.10.1, FileSaver 2.0.5</td><td class="sym">js/vendor/static/</td><td>First ZIP import or export</td></tr>
+			<tr><td class="method">marked 12.0.2</td><td class="sym">js/vendor/static/marked.min.js</td><td>First AI reply or Markdown preview</td></tr>
+			<tr><td class="method">Babel standalone 7.28.4 (about 3 MB)</td><td class="sym">js/vendor/static/babel.min.js</td><td>Only when the previewed page actually uses JSX</td></tr>
+			<tr><td class="method">React 18.3.1, ReactDOM</td><td class="sym">js/vendor/static/react*.js</td><td>JSX previews (inside the preview iframe)</td></tr>
+			<tr><td class="method">highlight.js 11.9.0</td><td class="sym">js/vendor/static/highlight.min.js</td><td>Markdown previews</td></tr>
 		</table>
 		<div class="note">
 			<svg class="note-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
@@ -512,15 +512,15 @@ deepBlue.<span class="t-fn">move</span>(<span class="t-str">'DeepBlue/notes.md'<
 		<h2 class="sec-title">Build and test</h2>
 		<p class="sec-body">
 			You only need to build when a dependency or the list of exported names changes. Editing the IDE's own modules needs no build step.
-			Three entry points (<code>editor-libs</code>, <code>lang-extra</code>, <code>collab-libs</code>) are bundled together with code splitting so that CodeMirror state and Yjs exist exactly once.
+			Four entry points (<code>editor-libs</code>, <code>lang-extra</code>, <code>collab-libs</code>, <code>drive-picker</code>) are bundled together with code splitting so that CodeMirror state and Yjs exist exactly once.
 		</p>
 <pre><code><span class="t-fn">cd</span> Projects/IDE/build
 npm install
-npm run build   <span class="t-cmt"># writes js/vendor/ and js/icons.js</span>
+npm run build   <span class="t-cmt"># writes js/vendor/ (bundles + static/) and js/icons.js</span>
 npm test        <span class="t-cmt"># Playwright smoke test (needs Chromium)</span></code></pre>
 		<p class="sec-body">
 			The smoke test serves the pinned CDN files from local npm copies and checks that: startup is error-free with no external requests, images load,
-			sidebar icons render, Prettier, JSZip, FileSaver, marked and Babel load only on use, a Rust file pulls in <code>lang-extra</code>,
+			sidebar icons render, Prettier, JSZip, FileSaver, marked and Babel load only on use, no request leaves the site, a Rust file pulls in <code>lang-extra</code>,
 			Yjs and CodeMirror sync through the bundles, and no chunk is duplicated.
 		</p>
 	</div>
@@ -539,7 +539,6 @@ npm test        <span class="t-cmt"># Playwright smoke test (needs Chromium)</sp
 		<h2 class="sec-title">Known limitations</h2>
 		<ul class="sec-body" style="padding-left:20px">
 			<li>The default project's picture is loaded from <code>placehold.co</code>.</li>
-			<li>CDN scripts need a network connection the first time they are used.</li>
 			<li>The Python runner needs a local server and cannot run in the browser alone.</li>
 			<li>Modules share one mutable object, so changes can have effects in several places.</li>
 			<li>The Gemini model name is fixed in the source.</li>

@@ -21,7 +21,7 @@
  */
 
 import { S } from './state.js';
-import { loadBabel, loadMarked, loadFileSaver, VERSIONS } from './loader.js';
+import { loadBabel, loadMarked, loadFileSaver, vendorUrl } from './loader.js';
 import { syncDocsToContent } from './editor.js';
 import { customAlert } from './dialogs.js';
 import { getSafePreviewParams } from './routing.js';
@@ -436,7 +436,7 @@ export async function runWeb(overrideFile = null, queryParams = '', inPlace = fa
         // already tags <code> with `language-<lang>` from the text right
         // after the opening fence, and hljs.highlightAll() picks that up.
         finalContent = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/${VERSIONS.highlightjs}/highlight.min.js"><\/script>
+<script src="${vendorUrl('static/highlight.min.js')}"><\/script>
 <style>
 body{font-family:system-ui;line-height:1.6;padding:2rem;max-width:800px;margin:0 auto;color:#e2f1f8;background:#000;}
 pre{background:#000;border:1px solid #283548;padding:1rem;border-radius:6px;overflow-x:auto;}
@@ -483,7 +483,7 @@ a{color:#00e5ff;}
       // the href/src rewrite pass found no blobMap entry and left the broken
       // path in place. The basename round-trips correctly.
       const jsxBaseName = targetFile.split('/').pop();
-      htmlContent  = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui;}</style><script src="https://unpkg.com/react@${VERSIONS.react}/umd/react.development.js" crossorigin><\/script><script src="https://unpkg.com/react-dom@${VERSIONS.react}/umd/react-dom.development.js" crossorigin><\/script></head><body><div id="react-root"></div><script type="module" src="${jsxBaseName}"><\/script></body></html>`;
+      htmlContent  = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui;}</style><script src="${vendorUrl('static/react.development.js')}"><\/script><script src="${vendorUrl('static/react-dom.development.js')}"><\/script></head><body><div id="react-root"></div><script type="module" src="${jsxBaseName}"><\/script></body></html>`;
     } else if (!S.fileSystem[targetFile] || S.fileSystem[targetFile].type !== 'html') {
       if (S.fileSystem['index.html']) targetFile = 'index.html';
       else { if (!inPlace) _clearPreview(); return; }

@@ -6,7 +6,7 @@
 // (esbuild puts the shared code in vendor/chunks/), so editor, search and collab can never
 // end up with duplicate instances. Commit the output; the site itself needs no build step.
 import { build } from 'esbuild';
-import { rmSync, statSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { rmSync, statSync, writeFileSync, readFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const out  = path.join(here, '..', 'js', 'vendor');
 
 // Remove only what this script generates (and the old single-file collab bundle).
-for (const f of ['editor-libs.js', 'lang-extra.js', 'collab-libs.js', 'collab-libs.bundle.js']) rmSync(path.join(out, f), { force: true });
+for (const f of ['editor-libs.js', 'lang-extra.js', 'collab-libs.js', 'drive-picker.js', 'collab-libs.bundle.js']) rmSync(path.join(out, f), { force: true });
 rmSync(path.join(out, 'chunks'), { recursive: true, force: true });
 
 const result = await build({
@@ -23,6 +23,7 @@ const result = await build({
     'editor-libs': path.join(here, 'entries/editor-libs.js'),
     'lang-extra':  path.join(here, 'entries/lang-extra.js'),
     'collab-libs': path.join(here, 'entries/collab-libs.js'),
+    'drive-picker': path.join(here, 'entries/drive-picker.js'),
   },
   outdir: out,
   chunkNames: 'chunks/[name]-[hash]',
@@ -40,6 +41,34 @@ for (const file of Object.keys(result.metafile.outputs)) {
   rows.push(`${path.relative(path.join(here, '..'), p).padEnd(46)} ${(raw / 1024).toFixed(1).padStart(8)} KB  ${(gz / 1024).toFixed(1).padStart(7)} KB gz`);
 }
 console.log('\n' + rows.sort().join('\n') + `\n${'TOTAL'.padEnd(46)} ${(total / 1024).toFixed(1).padStart(8)} KB  ${(totalGz / 1024).toFixed(1).padStart(7)} KB gz`);
+
+// ── Ready-made browser builds ───────────────────────────────────────────────
+// These libraries ship as single minified files that define a global. They are copied (not rebuilt)
+// into ../js/vendor/static/ and loaded on first use by js/loader.js, so nothing comes from a CDN.
+// Key = file name in static/, value = path inside build/node_modules.
+const STATIC = {
+  'prettier-standalone.js':     'prettier/standalone.js',
+  'prettier-parser-html.js':    'prettier/parser-html.js',
+  'prettier-parser-postcss.js': 'prettier/parser-postcss.js',
+  'prettier-parser-babel.js':   'prettier/parser-babel.js',
+  'jszip.min.js':               'jszip/dist/jszip.min.js',
+  'FileSaver.min.js':           'file-saver/dist/FileSaver.min.js',
+  'marked.min.js':              'marked/marked.min.js',
+  'babel.min.js':               '@babel/standalone/babel.min.js',
+  'react.development.js':       'react/umd/react.development.js',
+  'react-dom.development.js':   'react-dom/umd/react-dom.development.js',
+  'highlight.min.js':           '@highlightjs/cdn-assets/highlight.min.js',
+};
+const staticDir = path.join(out, 'static');
+rmSync(staticDir, { recursive: true, force: true });
+mkdirSync(staticDir, { recursive: true });
+for (const [name, src] of Object.entries(STATIC)) {
+  const from = path.join(here, 'node_modules', src);
+  if (!existsSync(from)) throw new Error('Missing ' + src + ' (run npm install)');
+  copyFileSync(from, path.join(staticDir, name));
+  const raw = statSync(from).size;
+  console.log(`js/vendor/static/${name}`.padEnd(46) + ` ${(raw / 1024).toFixed(1).padStart(8)} KB  ${(gzipSync(readFileSync(from)).length / 1024).toFixed(1).padStart(7)} KB gz`);
+}
 
 // ── Icons ────────────────────────────────────────────────────────────────────
 // The sidebar uses a few Lucide icons. Instead of loading the whole Lucide library from a CDN,

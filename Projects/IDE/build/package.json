@@ -33,13 +33,17 @@
     "yjs": "13.6.24"
   },
   "devDependencies": {
+    "@babel/standalone": "7.28.4",
+    "@googleworkspace/drive-picker-element": "0.7.3",
+    "@highlightjs/cdn-assets": "11.9.0",
     "esbuild": "0.25.5",
-    "lucide-static": "0.511.0",
-    "prettier": "2.8.8",
-    "jszip": "3.10.1",
     "file-saver": "2.0.5",
+    "jszip": "3.10.1",
+    "lucide-static": "0.511.0",
     "marked": "12.0.2",
     "playwright": "1.63.0",
-    "@babel/standalone": "7.28.4"
+    "prettier": "2.8.8",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }

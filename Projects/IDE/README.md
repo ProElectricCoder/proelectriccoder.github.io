@@ -36,16 +36,17 @@ There is no runtime bundler. The site is static files and deploys as-is.
 
 ## Loading
 
-Startup loads about 900 KB (300 KB gzipped) of local files and makes no third-party requests. Everything else loads on first use:
+Every library is vendored in `js/vendor/`, so no CDN is involved. Startup loads about 900 KB (300 KB gzipped); everything else loads on first use:
 
 | Library | When |
 | --- | --- |
 | Extra languages (XML, SQL, C++, Java, PHP, C#, Go, Rust) | first file of that type |
 | Yjs | starting or joining a collaboration session |
-| Prettier, JSZip, FileSaver, marked | first use of Format, ZIP, Markdown |
+| Prettier, JSZip, FileSaver, marked, highlight.js | first use of Format, ZIP, Markdown |
+| Drive picker | first click of the Drive button |
 | Babel | only when the previewed page uses JSX |
 
-All CDN versions are pinned in `js/loader.js`.
+Versions are pinned in `build/package.json`; `js/loader.js` loads the files.
 
 ## Build and test
 
@@ -54,7 +55,7 @@ Rebuild the vendor bundle only when a dependency changes:
 ```sh
 cd Projects/IDE/build
 npm install
-npm run build   # writes js/vendor/ and js/icons.js
+npm run build   # writes js/vendor/ (bundles and static/) and js/icons.js
 npm test        # Playwright smoke test (needs Chromium)
 ```
 

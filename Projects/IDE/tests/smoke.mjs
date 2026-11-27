@@ -33,15 +33,6 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-// Pinned CDN URL -> local file from the same package version.
-const CDN = [
-  [/^https:\/\/unpkg\.com\/prettier@2\.8\.8\/(.+)$/,                                 m => nm('prettier', m[1])],
-  [/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/jszip\/3\.10\.1\/jszip\.min\.js$/, () => nm('jszip', 'dist', 'jszip.min.js')],
-  [/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/FileSaver\.js\/2\.0\.5\/FileSaver\.min\.js$/, () => nm('file-saver', 'dist', 'FileSaver.min.js')],
-  [/^https:\/\/cdn\.jsdelivr\.net\/npm\/marked@12\.0\.2\/marked\.min\.js$/,            () => nm('marked', 'marked.min.js')],
-  [/^https:\/\/unpkg\.com\/@babel\/standalone@7\.28\.4\/babel\.min\.js$/,                () => nm('@babel', 'standalone', 'babel.min.js')],
-];
-
 let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) failures++; };
 
@@ -57,14 +48,6 @@ await page.route('**/*', route => {
   const url = route.request().url();
   if (url.startsWith(origin)) { local.push(url.replace(origin, '')); return route.continue(); }
   external.push(url);
-  for (const [re, file] of CDN) {
-    const m = url.match(re);
-    if (m) {
-      const f = file(m);
-      if (fs.existsSync(f)) return route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(f) });
-      console.log('      missing local copy for', url);
-    }
-  }
   return route.abort();
 });
 
@@ -79,7 +62,7 @@ try {
      'starts without script errors' + (pageErrors.length ? '  (' + pageErrors.join(' | ').slice(0, 200) + ')' : ''));
   ok(!external.some(u => cdnHosts.test(u)), 'startup loads nothing from a CDN' + (external.some(u => cdnHosts.test(u)) ? '  (' + external.filter(u => cdnHosts.test(u)).join(', ') + ')' : ''));
   ok(!local.some(u => /lang-extra|collab-libs/.test(u)), 'extra languages and collaboration libraries are not loaded at startup');
-  ok(!external.some(u => /babel/.test(u)), 'Babel (~3 MB) is not loaded at startup, even though the default project contains a .jsx file');
+  ok(!local.some(u => /babel/.test(u)), 'Babel (~3 MB) is not loaded at startup, even though the default project contains a .jsx file');
   ok(local.some(u => u.includes('/js/vendor/editor-libs.js')), 'editor bundle is served from js/vendor');
 
   const editorText = await page.evaluate(() => document.querySelector('.cm-content')?.textContent.length || 0);
@@ -104,7 +87,7 @@ try {
   ok(/lucide-folder\b.*lucide-folder-open|lucide-folder-open.*lucide-folder\b/.test(toggled), 'folder icon changes when a folder is toggled  (' + toggled + ')');
 
   // ── Lazy libraries ─────────────────────────────────────────────────────────
-  ok(!external.some(u => /prettier/.test(u)), 'Prettier is not loaded before Format is used');
+  ok(!local.some(u => /prettier/.test(u)), 'Prettier is not loaded before Format is used');
   await page.evaluate(async () => {
     const { S } = await import('/Projects/IDE/js/state.js');
     const { switchFile } = await import('/Projects/IDE/js/editor.js');
@@ -113,16 +96,16 @@ try {
     await window.formatCurrentFile();
   });
   const formatted = await page.evaluate(async () => (await import('/Projects/IDE/js/state.js')).S.cmEditor.getValue());
-  ok(external.some(u => /prettier@2\.8\.8\/standalone\.js/.test(u)) && /body \{/.test(formatted), 'Format downloads Prettier on first use and formats the file');
+  ok(local.some(u => /static\/prettier-standalone\.js/.test(u)) && /body \{/.test(formatted), 'Format downloads Prettier on first use and formats the file');
 
-  ok(!external.some(u => /jszip|FileSaver/.test(u)), 'JSZip and FileSaver are not loaded before an export');
+  ok(!local.some(u => /jszip|FileSaver/.test(u)), 'JSZip and FileSaver are not loaded before an export');
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 10000 }),
     page.evaluate(async () => (await import('/Projects/IDE/js/fs.js')).saveToZip()),
   ]);
-  ok(download.suggestedFilename() === 'project.zip' && external.some(u => /jszip/.test(u)) && external.some(u => /FileSaver/.test(u)), 'zip export loads JSZip and FileSaver on demand and downloads project.zip');
+  ok(download.suggestedFilename() === 'project.zip' && local.some(u => /static\/jszip/.test(u)) && local.some(u => /static\/FileSaver/.test(u)), 'zip export loads JSZip and FileSaver on demand and downloads project.zip');
 
-  ok(!external.some(u => /marked/.test(u)), 'marked is not loaded before it is needed');
+  ok(!local.some(u => /marked/.test(u)), 'marked is not loaded before it is needed');
   const md = await page.evaluate(async () => {
     const { addAiMessage } = await import('/Projects/IDE/js/ui.js');
     addAiMessage('bot', '**bold** and\n\n```js\nlet a = 1;\n```');
@@ -130,7 +113,7 @@ try {
     const last = document.querySelector('#ai-chat-box .ai-msg:last-child');
     return { strong: !!last?.querySelector('strong'), wrapped: !!last?.querySelector('.code-block-wrapper') };
   });
-  ok(md.strong && md.wrapped && external.some(u => /marked@12\.0\.2/.test(u)), 'AI replies render Markdown (marked loaded on demand, code blocks get Insert/Replace)');
+  ok(md.strong && md.wrapped && local.some(u => /static\/marked\.min\.js/.test(u)), 'AI replies render Markdown (marked loaded on demand, code blocks get Insert/Replace)');
 
   ok(!local.some(u => /lang-extra/.test(u)), 'extra languages are not loaded before they are needed');
   const rust = await page.evaluate(async () => {
@@ -154,7 +137,7 @@ try {
     return { plain, withJsx, loaded: !!window.Babel };
   });
   ok(babel.plain === false && babel.withJsx === true, `previewing a page that does not use JSX does not need Babel; one that references a .jsx file does`);
-  ok(babel.loaded && external.some(u => /babel@?.*\/babel\.min\.js|standalone@7\.28\.4/.test(u)), 'Babel is downloaded when a JSX page is previewed');
+  ok(babel.loaded && local.some(u => /static\/babel\.min\.js/.test(u)), 'Babel is downloaded when a JSX page is previewed');
 
   // ── Collaboration libraries: one CodeMirror, one Yjs ───────────────────────
   ok(!local.some(u => /collab-libs/.test(u)), 'collaboration libraries are not loaded before a session starts');
@@ -176,6 +159,8 @@ try {
 
   ok(!notFound.some(u => false), 'no missing image requests');
   const missing = await page.evaluate(() => performance.getEntriesByType('resource').filter(e => e.responseStatus === 404).map(e => e.name));
+  const leaked = external.filter(u => !/placehold\.co|fonts\.(googleapis|gstatic)\.com|gstatic|firebase|googleapis\.com\/identitytoolkit/.test(u));
+  ok(leaked.length === 0, 'nothing is requested from any third-party host (all libraries are vendored)' + (leaked.length ? '  (' + leaked.join(', ') + ')' : ''));
   ok(missing.length === 0, 'no 404 responses' + (missing.length ? '  (' + missing.join(', ') + ')' : ''));
 } catch (e) {
   console.log('FAIL  test crashed: ' + e.message);

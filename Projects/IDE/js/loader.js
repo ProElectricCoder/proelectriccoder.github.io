@@ -1,7 +1,7 @@
 /**
  * loader.js — loads third-party scripts the first time they are needed, instead of
- * blocking startup with <script> tags in index.html. Every URL is pinned to an exact
- * version, so an upstream release can never change what the IDE runs.
+ * blocking startup with <script> tags in index.html. Everything is served from
+ * js/vendor/static/ (copied from pinned npm versions by build/build.mjs), so there are no CDN requests.
  *
  *   await loadPrettier();   // Format
  *   await loadJSZip();      // zip export / SEP folder encryption
@@ -23,6 +23,10 @@ export const VERSIONS = {
   drivePicker:'0.7.3',
 };
 
+// Absolute URLs into js/vendor/static/. They are absolute because the preview iframe is a blob page
+// and cannot resolve relative paths. Run `npm run build` in Projects/IDE/build to refresh the files.
+export const vendorUrl = (file) => new URL('./vendor/' + file, import.meta.url).href;
+
 const _loading = new Map();
 
 export function loadScript(url) {
@@ -31,7 +35,7 @@ export function loadScript(url) {
     const s = document.createElement('script');
     s.src = url;
     s.onload  = () => resolve();
-    s.onerror = () => { _loading.delete(url); s.remove(); reject(new Error('Could not load ' + url.split('/').slice(2, 5).join('/'))); };
+    s.onerror = () => { _loading.delete(url); s.remove(); reject(new Error('Could not load ' + url.split('/').slice(-2).join('/'))); };
     document.head.appendChild(s);
   });
   _loading.set(url, p);
@@ -40,27 +44,26 @@ export function loadScript(url) {
 
 export async function loadJSZip() {
   if (window.JSZip) return;
-  await loadScript(`https://cdnjs.cloudflare.com/ajax/libs/jszip/${VERSIONS.jszip}/jszip.min.js`);
+  await loadScript(vendorUrl('static/jszip.min.js'));
 }
 
 export async function loadFileSaver() {
   if (window.saveAs) return;
-  await loadScript(`https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/${VERSIONS.filesaver}/FileSaver.min.js`);
+  await loadScript(vendorUrl('static/FileSaver.min.js'));
 }
 
 export async function loadMarked() {
   if (window.marked) return;
-  await loadScript(`https://cdn.jsdelivr.net/npm/marked@${VERSIONS.marked}/marked.min.js`);
+  await loadScript(vendorUrl('static/marked.min.js'));
 }
 
 export async function loadPrettier() {
   if (window.prettier && window.prettierPlugins?.babel && window.prettierPlugins?.html && window.prettierPlugins?.postcss) return;
-  const base = `https://unpkg.com/prettier@${VERSIONS.prettier}`;
-  await loadScript(`${base}/standalone.js`);                 // the parsers register themselves on top of this
-  await Promise.all(['parser-html', 'parser-postcss', 'parser-babel'].map(f => loadScript(`${base}/${f}.js`)));
+  await loadScript(vendorUrl('static/prettier-standalone.js'));   // the parsers register themselves on top of this
+  await Promise.all(['html', 'postcss', 'babel'].map(f => loadScript(vendorUrl(`static/prettier-parser-${f}.js`))));
 }
 
 export async function loadBabel() {
   if (window.Babel) return;
-  await loadScript(`https://unpkg.com/@babel/standalone@${VERSIONS.babel}/babel.min.js`);
+  await loadScript(vendorUrl('static/babel.min.js'));
 }
