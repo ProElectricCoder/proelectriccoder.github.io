@@ -7,6 +7,7 @@ import { S } from './state.js';
 import { syncDocsToContent } from './editor.js';
 import { resolveVirtualPath, loadBabel, projectNeedsBabel } from './preview.js';
 import { customAlert, customPrompt } from './dialogs.js';
+import { vendorUrl } from './loader.js';
 
 // ─── Gzip helpers (native CompressionStream) ──────────────────────────────────
 async function gzipCompress(str) {
@@ -121,7 +122,7 @@ export async function shareProject() {
 
   let htmlContent;
   if (isVirtualJSX) {
-    htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui}</style><script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin><\/script><script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin><\/script></head><body><div id="react-root"></div><script src="${targetFile}"><\/script></body></html>`;
+    htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui}</style><script src="${vendorUrl('static/react.development.js')}"><\/script><script src="${vendorUrl('static/react-dom.development.js')}"><\/script></head><body><div id="react-root"></div><script src="${targetFile}"><\/script></body></html>`;
     targetFile = S.activeFile;
   } else {
     htmlContent = await buildInlinedHTML(targetFile);
