@@ -20,6 +20,8 @@ const JOBS = [
 	['chatrooms.html', 'Chat/Preview.jpg'],
 	['sep.html',       'SEP/Preview.jpg'],
 	['getaway.html',   'Games/Cards/Preview.jpg'],
+	['engine.html',    'Chat/EnginePreview.jpg'],
+	['electroncss.html', '../ElectronCSS/Preview.jpg'],
 ];
 
 (async () => {
