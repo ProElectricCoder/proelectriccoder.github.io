@@ -7,8 +7,8 @@ import { switchFile, renderEditorTabs } from './editor.js';
 import { isGdriveConnected, toggleGdriveAuth, openFileInWorkspace } from './gdrive.js';
 import { customConfirm, customAlert } from './dialogs.js';
 import { icon } from './icons.js';
-import { loadMarked } from './loader.js';
 import { evalInFrame } from './sandbox.js';
+import { setRemember, isRemembering } from './secrets.js';
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 export function renderSidebar() {
@@ -178,6 +178,8 @@ export function toggleSettings() {
 }
 
 // ─── Auto-run (Settings toggle) ───────────────────────────────────────────────
+export function toggleRememberSecrets(on) { setRemember(!!on); }
+
 export function toggleAutoRun(enabled) {
   S.autoRun = enabled;
   localStorage.setItem('deepBlue_autorun', enabled ? '1' : '0');
@@ -366,97 +368,3 @@ export function initAIResizer() {
   document.addEventListener('mouseup',   () => { if (!active) return; active = false; document.body.style.cursor = ''; document.body.style.userSelect = ''; document.querySelectorAll('iframe').forEach(f => (f.style.pointerEvents = '')); });
 }
 
-// ─── AI Assistant ─────────────────────────────────────────────────────────────
-export function toggleAI() {
-  document.getElementById('ai-sidebar')?.classList.toggle('open');
-  checkApiKey();
-}
-
-export function checkApiKey() {
-  const key = localStorage.getItem('gemini_api_key');
-  const ctr = document.getElementById('apikey-container');
-  if (!ctr) return;
-  ctr.classList.toggle('visible', !key);
-}
-
-export function saveApiKey() {
-  const input = document.getElementById('apikey-input');
-  if (input?.value.trim()) { localStorage.setItem('gemini_api_key', input.value.trim()); checkApiKey(); addAiMessage('bot', 'API Key saved!'); }
-}
-
-export function addAiMessage(role, text) {
-  const box = document.getElementById('ai-chat-box');
-  if (!box) return;
-  const div = document.createElement('div');
-  div.className = `ai-msg ${role}`;
-  box.appendChild(div);                       // append first so messages keep their order
-  const render = () => {
-    div.innerHTML = marked.parse(text);
-    div.querySelectorAll('pre').forEach(pre => {
-      const codeEl  = pre.querySelector('code');
-      const rawCode = codeEl ? codeEl.innerText : pre.innerText;
-      const wrapper = document.createElement('div'); wrapper.className = 'code-block-wrapper';
-      const header  = document.createElement('div'); header.className  = 'code-block-header';
-      header.innerHTML = `<span>Code</span><div class="code-block-actions"><button class="insert-btn">Insert</button><button class="replace-btn">Replace</button></div>`;
-      header.querySelector('.insert-btn').onclick = () => { S.cmEditor?.replaceRange(rawCode, S.cmEditor.getCursor()); S.cmEditor?.focus(); };
-      header.querySelector('.replace-btn').onclick = () => { S.cmEditor?.setValue(rawCode); S.cmEditor?.focus(); };
-      const content = document.createElement('div'); content.className = 'code-block-content';
-      pre.parentNode.insertBefore(wrapper, pre);
-      content.appendChild(pre); wrapper.appendChild(header); wrapper.appendChild(content);
-      pre.style.margin = pre.style.background = pre.style.padding = pre.style.border = '';
-    });
-    box.scrollTop = box.scrollHeight;
-  };
-  if (window.marked) render();
-  else {
-    div.textContent = text;                   // show the plain text now, Markdown once the library arrives
-    loadMarked().then(render).catch(() => {});
-  }
-  box.scrollTop = box.scrollHeight;
-}
-
-export async function callGemini() {
-  const input  = document.getElementById('ai-user-input');
-  const prompt = input?.value.trim();
-  const apiKey = localStorage.getItem('gemini_api_key') || '';
-  if (!prompt || !input) return;
-
-  addAiMessage('user', prompt);
-  input.value = '';
-
-  // @mention file inclusion
-  let extraContext = '';
-  const fileRegex  = /@([\w./-]+)/g;
-  let m;
-  while ((m = fileRegex.exec(prompt)) !== null) {
-    const fn = m[1];
-    if (S.fileSystem[fn]?.content) extraContext += `\n--- Included: ${fn} ---\n\`\`\`\n${S.fileSystem[fn].content}\n\`\`\`\n`;
-  }
-
-  let context = `Current File: ${S.activeFile}\nCode:\n\`\`\`\n${S.cmEditor?.getValue() ?? ''}\n\`\`\``;
-  const sel   = S.cmEditor?.getSelection();
-  if (sel)    context += `\nSelected:\n\`\`\`\n${sel}\n\`\`\``;
-  if (extraContext) context += extraContext;
-  context += `\nUser Request: ${prompt}`;
-
-  const loadDiv = document.createElement('div');
-  loadDiv.className = 'ai-msg bot'; loadDiv.innerText = 'Thinking…'; loadDiv.id = 'ai-loading';
-  document.getElementById('ai-chat-box')?.appendChild(loadDiv);
-
-  try {
-    const url     = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-    const payload = {
-      systemInstruction: { parts: [{ text: 'You are an AI coding assistant integrated into DeepBlue IDE by ProElectricCoder.' }] },
-      contents: [{ parts: [{ text: context }] }]
-    };
-    const res    = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    if (!res.ok) throw new Error(`API Error: ${res.status}`);
-    const result = await res.json();
-    const text   = result.candidates?.[0]?.content?.parts?.[0]?.text;
-    document.getElementById('ai-loading')?.remove();
-    addAiMessage('bot', text || 'No response');
-  } catch (e) {
-    document.getElementById('ai-loading')?.remove();
-    addAiMessage('bot', 'Error: ' + e.message);
-  }
-}

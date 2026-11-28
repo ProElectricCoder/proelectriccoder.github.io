@@ -83,7 +83,7 @@ let _engineLib = null;
 async function loadEngineLib() {
   if (_engineLib) return _engineLib;
   try {
-    _engineLib = await import('https://proelectriccoder.github.io/Projects/Chat/engine.js');
+    _engineLib = await import('/Projects/Chat/engine.js');
   } catch {
     // Adjust this path if DeepBlue IDE and the Chat app aren't deployed in a
     // way that makes this relative path resolve (see js/crypto.js's
@@ -345,8 +345,7 @@ function _waitForAuthReady() {
 }
 
 async function _signInForCollab(providerChoice) {
-  const { GoogleAuthProvider, GithubAuthProvider, signInWithPopup } =
-    await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+  const { GoogleAuthProvider, GithubAuthProvider, signInWithPopup } = await import('./vendor/firebase-libs.js');
 
   const current = await _waitForAuthReady();
   const wantsProviderId = providerChoice === 'github' ? 'github.com' : 'google.com';

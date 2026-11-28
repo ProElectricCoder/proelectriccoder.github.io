@@ -38,6 +38,7 @@
     "@highlightjs/cdn-assets": "11.9.0",
     "esbuild": "0.25.5",
     "file-saver": "2.0.5",
+    "firebase": "11.6.1",
     "jszip": "3.10.1",
     "lucide-static": "0.511.0",
     "marked": "12.0.2",

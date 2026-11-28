@@ -3,6 +3,7 @@
  */
 
 import { S, FIREBASE_CONFIG } from './state.js';
+import { setSecret, removeSecret } from './secrets.js';
 import { customAlert, customConfirm, customPrompt, showCustomDialog } from './dialogs.js';
 import { syncDocsToContent } from './editor.js';
 import { clearModifiedFlags } from './editor.js';
@@ -14,8 +15,7 @@ import { clearModifiedFlags } from './editor.js';
 // ("proelectriccoder"), same FIREBASE_CONFIG, same S.firebaseApp/S.firebaseAuth.
 export async function initFirebase() {
   if (S.firebaseApp) return;
-  const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
-  const { getAuth }       = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+  const { initializeApp, getAuth } = await import('./vendor/firebase-libs.js');
   S.firebaseApp  = initializeApp(FIREBASE_CONFIG);
   S.firebaseAuth = getAuth(S.firebaseApp);
 }
@@ -30,14 +30,14 @@ export async function confirmGithubAuth() {
 export async function openGithubAuth() {
   try {
     await initFirebase();
-    const { signInWithPopup, GithubAuthProvider } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+    const { signInWithPopup, GithubAuthProvider } = await import('./vendor/firebase-libs.js');
     const provider = new GithubAuthProvider();
     provider.addScope('repo');
     const result     = await signInWithPopup(S.firebaseAuth, provider);
     const credential = GithubAuthProvider.credentialFromResult(result);
     if (credential?.accessToken) {
       S.githubToken = credential.accessToken;
-      localStorage.setItem('deepBlue_gh_token', S.githubToken);
+      setSecret('deepBlue_gh_token', S.githubToken);
       await customAlert(`Logged in as ${result.user.displayName || result.user.email}`, 'Success');
     }
   } catch (e) {
@@ -48,7 +48,7 @@ export async function openGithubAuth() {
 /** Clears the local GitHub session. Imported repos/folders stay in the project. */
 export async function signOutGithub() {
   S.githubToken = '';
-  localStorage.removeItem('deepBlue_gh_token');
+  removeSecret('deepBlue_gh_token');
   try { await S.firebaseAuth?.signOut(); } catch {}
   await customAlert('Signed out of GitHub.', 'GitHub');
 }

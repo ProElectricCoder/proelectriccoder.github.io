@@ -17,10 +17,12 @@ import { runCode, runWeb, setExecLoading, logToConsole,
          resolveVirtualPath, openPreviewInNewTab, autoRunActiveFile }       from './preview.js';
 import { isPreviewWindow, handleEvalResult } from './sandbox.js';
 import { clearProject } from './storage.js';
+import { initAIPanel, toggleAI } from './ai.js';
+import { isRemembering } from './secrets.js';
 import { renderSidebar, openAddMenu, closeAddMenu, uploadToCurrentFolder,
          initDragDrop, initConsoleInput, toggleFullscreen, initResizers,
-         initAIResizer, toggleAI, callGemini, checkApiKey, saveApiKey,
-         toggleSettings, toggleAutoRun, renderWorkspaceActions }            from './ui.js';
+         initAIResizer,
+         toggleSettings, toggleAutoRun, toggleRememberSecrets, renderWorkspaceActions }            from './ui.js';
 import { confirmGithubAuth, openGithubAuth, fetchWithProgress,
          handleGithubImport, openGithubCommitModal, signOutGithub,
          closeCommitModal, executeGithubCommit }                                   from './github.js';
@@ -193,7 +195,7 @@ window.addEventListener('load', async () => {
   initConsoleInput();
   initResizers();
   initAIResizer();
-  checkApiKey();
+  initAIPanel();
 
   // 3b. The System console tab is static markup (always present), so it
   // needs its click handler wired manually — dynamic file tabs get theirs
@@ -206,6 +208,8 @@ window.addEventListener('load', async () => {
   initMobileGestures();
 
   // 3d. Auto-run toggle (Settings) reflects whatever was persisted.
+  const rememberToggle = document.getElementById('remember-toggle');
+  if (rememberToggle) rememberToggle.checked = isRemembering();
   const autoRunToggle = document.getElementById('autorun-toggle');
   if (autoRunToggle) autoRunToggle.checked = S.autoRun;
 
@@ -503,14 +507,13 @@ function _exposeGlobals() {
     // Settings sidebar
     toggleSettings,
     toggleAutoRun,
+    toggleRememberSecrets,
 
     // Mobile nav (header buttons; swiping calls setPanel directly from mobile.js)
     mobileGoToPanel: setPanel,
 
     // AI
     toggleAI,
-    callGemini,
-    saveApiKey,
 
     // Search
     toggleSearch,

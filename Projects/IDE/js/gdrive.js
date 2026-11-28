@@ -39,6 +39,8 @@
  */
 
 // ── Configuration ─────────────────────────────────────────────────────────────
+import { getSecret, removeSecret } from './secrets.js';
+
 const GOOGLE_CLIENT_ID = '629115974151-be9vfilk42ou68lctco3sa2h44ioolqr.apps.googleusercontent.com';
 const GOOGLE_APP_ID    = '629115974151';
 const DRIVE_SCOPE      = 'https://www.googleapis.com/auth/drive.file';
@@ -46,18 +48,18 @@ const PICKER_SCRIPT_URL = new URL('./vendor/drive-picker.js', import.meta.url).h
 
 // ── Token helpers ─────────────────────────────────────────────────────────────
 function _getTokens() {
-  try { return JSON.parse(localStorage.getItem('google_drive_tokens') || 'null'); }
+  try { return JSON.parse(getSecret('google_drive_tokens') || 'null'); }
   catch { return null; }
 }
 
-/** Returns true when a Drive access token is present in localStorage. */
+/** Returns true when a Drive access token is present. */
 export function isGdriveConnected() {
   return !!_getTokens()?.accessToken;
 }
 
-/** Removes Drive tokens from localStorage and updates the header button. */
+/** Removes Drive tokens and updates the header button. */
 export function gdriveSignOut() {
-  localStorage.removeItem('google_drive_tokens');
+  removeSecret('google_drive_tokens');
   _updateGdriveBtn();
 }
 

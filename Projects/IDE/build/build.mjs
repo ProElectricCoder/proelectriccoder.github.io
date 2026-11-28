@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const out  = path.join(here, '..', 'js', 'vendor');
 
 // Remove only what this script generates (and the old single-file collab bundle).
-for (const f of ['editor-libs.js', 'lang-extra.js', 'collab-libs.js', 'drive-picker.js', 'collab-libs.bundle.js']) rmSync(path.join(out, f), { force: true });
+for (const f of ['editor-libs.js', 'lang-extra.js', 'collab-libs.js', 'drive-picker.js', 'firebase-libs.js', 'collab-libs.bundle.js']) rmSync(path.join(out, f), { force: true });
 rmSync(path.join(out, 'chunks'), { recursive: true, force: true });
 
 const result = await build({
@@ -24,6 +24,7 @@ const result = await build({
     'lang-extra':  path.join(here, 'entries/lang-extra.js'),
     'collab-libs': path.join(here, 'entries/collab-libs.js'),
     'drive-picker': path.join(here, 'entries/drive-picker.js'),
+    'firebase-libs': path.join(here, 'entries/firebase-libs.js'),
   },
   outdir: out,
   chunkNames: 'chunks/[name]-[hash]',

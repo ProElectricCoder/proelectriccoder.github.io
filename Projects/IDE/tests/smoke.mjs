@@ -40,6 +40,7 @@ const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
 const page = await context.newPage();
 
+const aiCalls = [];       // requests to the mocked AI services
 const external = [];        // every request that left localhost
 const local = [];           // every local request
 const pageErrors = [];
@@ -47,6 +48,22 @@ page.on('pageerror', e => pageErrors.push(e.message));
 await page.route('**/*', route => {
   const url = route.request().url();
   if (url.startsWith(origin)) { local.push(url.replace(origin, '')); return route.continue(); }
+  const aiHost = /api\.anthropic\.com|generativelanguage\.googleapis\.com|api\.openai\.com|openrouter\.ai|localhost:11434/.exec(url);
+  if (aiHost) {   // mocked AI services: record the request, answer like the real API
+    const req = route.request();
+    aiCalls.push({ url, method: req.method(), headers: req.headers(), body: req.postData() });
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    let json;
+    if (/anthropic/.test(url) && /models/.test(url)) json = { data: [{ id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5' }, { id: 'claude-future-9', display_name: 'Claude Future 9' }] };
+    else if (/anthropic/.test(url)) json = { content: [{ type: 'text', text: 'claude says hi' }] };
+    else if (/generativelanguage/.test(url) && /models\?/.test(url)) json = { models: [{ name: 'models/gemini-9-new', displayName: 'Gemini 9', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-9-tts', supportedGenerationMethods: ['generateContent'] }] };
+    else if (/generativelanguage/.test(url)) json = { candidates: [{ content: { parts: [{ text: 'gemini says hi' }] } }] };
+    else if (/openai\.com\/v1\/responses/.test(url)) json = { output: [{ type: 'message', content: [{ type: 'output_text', text: 'openai says hi <img src=x onerror=window.__xss=1>' }] }] };
+    else if (/models/.test(url)) json = { data: [{ id: 'llama3.2' }] };
+    else json = { choices: [{ message: { content: 'local says hi' } }] };
+    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(json) });
+  }
   external.push(url);
   return route.abort();
 });
@@ -107,7 +124,7 @@ try {
 
   ok(!local.some(u => /marked/.test(u)), 'marked is not loaded before it is needed');
   const md = await page.evaluate(async () => {
-    const { addAiMessage } = await import('/Projects/IDE/js/ui.js');
+    const { addAiMessage } = await import('/Projects/IDE/js/ai.js');
     addAiMessage('bot', '**bold** and\n\n```js\nlet a = 1;\n```');
     for (let i = 0; i < 50 && !document.querySelector('#ai-chat-box .ai-msg:last-child strong'); i++) await new Promise(r => setTimeout(r, 100));
     const last = document.querySelector('#ai-chat-box .ai-msg:last-child');
@@ -214,6 +231,69 @@ try {
   const leaked = external.filter(u => !/placehold\.co|fonts\.(googleapis|gstatic)\.com|gstatic|firebase|googleapis\.com\/identitytoolkit/.test(u));
   ok(leaked.length === 0, 'nothing is requested from any third-party host (all libraries are vendored)' + (leaked.length ? '  (' + leaked.join(', ') + ')' : ''));
   ok(missing.length === 0, 'no 404 responses' + (missing.length ? '  (' + missing.join(', ') + ')' : ''));
+
+  // ── Secrets: session-only by default, optional remember ─────────────────────
+  const sec = await page.evaluate(async () => {
+    const m = await import('/Projects/IDE/js/secrets.js');
+    localStorage.clear(); sessionStorage.clear();
+    m.setRemember(false);
+    m.setSecret('ai_key_test', 'abc'); m.setSecret('deepBlue_gh_token', 'tok');
+    const session = { ls: localStorage.getItem('ai_key_test'), ss: sessionStorage.getItem('ai_key_test') };
+    localStorage.setItem('google_drive_tokens', '{"accessToken":"x"}');   // what the OAuth popup writes
+    const adopted = m.getSecret('google_drive_tokens');
+    const afterAdopt = { ls: localStorage.getItem('google_drive_tokens'), ss: sessionStorage.getItem('google_drive_tokens') };
+    m.setRemember(true);
+    const remembered = { ls: localStorage.getItem('ai_key_test'), ss: sessionStorage.getItem('ai_key_test') };
+    m.setRemember(false); m.removeSecret('ai_key_test'); m.removeSecret('deepBlue_gh_token'); m.removeSecret('google_drive_tokens');
+    return { session, adopted, afterAdopt, remembered, gone: m.getSecret('ai_key_test') };
+  });
+  ok(sec.session.ls === null && sec.session.ss === 'abc', 'secrets are kept in sessionStorage by default, not localStorage');
+  ok(sec.adopted && sec.afterAdopt.ls === null && sec.afterAdopt.ss, 'a token written to localStorage by the OAuth popup is moved to the session store');
+  ok(sec.remembered.ls === 'abc' && sec.remembered.ss === null && sec.gone === null, 'turning Remember on moves secrets to localStorage; removal clears both');
+
+  // ── AI assistant: providers, models, keys ───────────────────────────────────
+  const ai = await page.evaluate(async () => {
+    const m = await import('/Projects/IDE/js/ai-providers.js');
+    const { sendAI } = await import('/Projects/IDE/js/ai.js');
+    const sec = await import('/Projects/IDE/js/secrets.js');
+    const out = { providers: Object.keys(m.PROVIDERS), models: {} };
+    for (const id of ['anthropic', 'openai', 'gemini']) out.models[id] = m.PROVIDERS[id].models.map(x => x.id);
+    const send = async (provider, model, key, text) => {
+      localStorage.setItem('deepBlue_ai', JSON.stringify({ provider, models: { [provider]: model }, baseUrl: {} }));
+      if (key) sec.setSecret('ai_key_' + provider, key);
+      location.hash = '';
+      document.getElementById('ai-user-input').value = text;
+      await sendAI();
+      await new Promise(r => setTimeout(r, 100));
+      return document.getElementById('ai-chat-box').lastElementChild.textContent;
+    };
+    // the panel reads its config when it renders, so re-run init for a clean provider each time
+    const { initAIPanel } = await import('/Projects/IDE/js/ai.js');
+    const replies = {};
+    initAIPanel(); replies.anthropic = await send('anthropic', 'claude-opus-5-5', 'sk-ant-test', 'hello a');
+    initAIPanel(); replies.openai = await send('openai', 'gpt-6.2-sol', 'sk-test', 'hello o');
+    initAIPanel(); replies.gemini = await send('gemini', 'gemini-4-argon', 'AIza-test', 'hello g');
+    initAIPanel(); replies.custom = await send('custom', 'llama3.2', '', 'hello c');
+    out.replies = replies; out.xss = window.__xss === 1;
+    return out;
+  });
+  const call = re => aiCalls.find(c => re.test(c.url) && c.method === 'POST');
+  ok(['gemini', 'anthropic', 'openai', 'openrouter', 'mistral', 'groq', 'xai', 'deepseek', 'together', 'custom'].every(id => ai.providers.includes(id)), 'ten AI providers are available: ' + ai.providers.join(', '));
+  ok(ai.models.anthropic.includes('claude-opus-5-5') && ai.models.openai.includes('gpt-6.2-astra') && ai.models.openai.includes('gpt-6.2-sol') && ai.models.gemini.includes('gemini-4-argon'), 'built-in model lists include Claude Opus 5.5, GPT-6.2 and the current Gemini models');
+  ok(ai.replies.anthropic.includes('claude says hi') && ai.replies.openai.includes('openai says hi') && ai.replies.gemini.includes('gemini says hi') && ai.replies.custom.includes('local says hi'), 'Claude, OpenAI, Gemini and an OpenAI-compatible server all answer in the chat');
+  const ac = call(/anthropic\.com\/v1\/messages/), oc = call(/openai\.com\/v1\/responses/), gc = call(/generateContent/);
+  ok(ac && ac.headers['x-api-key'] === 'sk-ant-test' && ac.headers['anthropic-dangerous-direct-browser-access'] === 'true' && JSON.parse(ac.body).model === 'claude-opus-5-5', 'Anthropic request: key header, direct-browser header and the chosen model');
+  ok(oc && oc.headers.authorization === 'Bearer sk-test' && JSON.parse(oc.body).model === 'gpt-6.2-sol' && Array.isArray(JSON.parse(oc.body).input), 'OpenAI request: Responses API with the chosen model');
+  ok(gc && gc.headers['x-goog-api-key'] === 'AIza-test' && !gc.url.includes('AIza-test') && gc.url.includes('gemini-4-argon'), 'Gemini key travels in a header, never in the URL');
+  ok(ai.xss === false, 'HTML in a model reply cannot run script (sanitised)');
+  const listed = await page.evaluate(async () => {
+    localStorage.setItem('deepBlue_ai', JSON.stringify({ provider: 'anthropic', models: {}, baseUrl: {} }));
+    const { initAIPanel, refreshModels } = await import('/Projects/IDE/js/ai.js');
+    initAIPanel(); await refreshModels();
+    return [...document.getElementById('ai-model').options].map(o => o.value);
+  });
+  ok(listed.includes('claude-future-9') && listed.includes('claude-opus-5-5'), '“Refresh models” adds models the provider reports that are not built in');
+  await page.evaluate(() => { localStorage.removeItem('deepBlue_ai'); sessionStorage.clear(); });
 
   // ── Persistence: IndexedDB, legacy migration, failure reporting ──────────────
   const saved = await page.evaluate(async () => {

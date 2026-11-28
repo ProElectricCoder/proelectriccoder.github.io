@@ -3,6 +3,8 @@
  * All modules import from here. State is mutated via property assignment.
  */
 
+import { getSecret } from './secrets.js';
+
 // ─── Default File System ──────────────────────────────────────────────────────
 export function getDefaultFileSystem() {
   return {
@@ -91,7 +93,7 @@ export const S = {
   autoRun: localStorage.getItem('deepBlue_autorun') === '1',
 
   // ─ GitHub
-  githubToken: localStorage.getItem('deepBlue_gh_token') || '',
+  githubToken: getSecret('deepBlue_gh_token') || '',
   githubRepos: (() => {
     try { return JSON.parse(localStorage.getItem('deepBlue_gh_repos') || '{}'); } catch { return {}; }
   })(),
