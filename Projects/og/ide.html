@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DeepBlue IDE – Open Graph image (1200×630)</title>
+<!-- Source of ../IDE/Preview.jpg. Regenerate with:  node make-og.js -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1200px; height: 630px; overflow: hidden; background: #060b16; }
+body {
+	position: relative; color: #fff;
+	font-family: 'Inter Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+	background:
+		radial-gradient(700px 520px at 78% 55%, rgba(0,122,255,0.38) 0%, transparent 70%),
+		radial-gradient(520px 380px at 0% 0%, rgba(0,229,255,0.12) 0%, transparent 70%),
+		#060b16;
+}
+.left { position: absolute; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
+.eyebrow { font-family: 'DejaVu Sans Mono', monospace; font-size: 17px; letter-spacing: 0.18em; text-transform: uppercase; color: #5fb2ff; margin-bottom: 20px; }
+h1 { font-size: 104px; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; background: linear-gradient(135deg, #fff 35%, #6cc0ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 8px; }
+.tag { margin-top: 22px; font-size: 29px; line-height: 1.32; color: rgba(255,255,255,0.8); }
+.chips { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(95,178,255,0.35); background: rgba(0,122,255,0.12); font-size: 16px; color: #cfe6ff; white-space: nowrap; }
+.by { position: absolute; left: 72px; bottom: 40px; font-family: 'DejaVu Sans Mono', monospace; font-size: 16px; color: rgba(255,255,255,0.45); letter-spacing: 0.04em; }
+.by b { color: #5fb2ff; font-weight: normal; }
+
+/* the IDE, tilted */
+.stage { position: absolute; left: 575px; top: 50px; width: 560px; height: 430px; perspective: 1600px; }
+.ide { position: absolute; inset: 0; transform: rotateY(-11deg) rotateX(4deg) rotateZ(1deg); transform-origin: 30% 50%; border-radius: 18px; overflow: hidden; background: #0b1220; border: 1px solid rgba(120,170,255,0.3); box-shadow: 0 40px 90px rgba(0,0,0,0.65), 0 0 110px rgba(0,122,255,0.3); display: grid; grid-template-rows: 42px 1fr 30px; }
+.top { display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #0f1830; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.title { margin-left: 10px; font-size: 13px; color: rgba(255,255,255,0.55); font-family: 'DejaVu Sans Mono', monospace; }
+.run { margin-left: auto; padding: 5px 14px; border-radius: 7px; background: #0a84ff; color: #fff; font-size: 13px; font-weight: 700; }
+.body { display: grid; grid-template-columns: 120px 1fr 175px; min-height: 0; }
+.tree { background: #0c1426; border-right: 1px solid rgba(255,255,255,0.07); padding: 12px 10px; font-family: 'DejaVu Sans Mono', monospace; font-size: 12.5px; color: rgba(255,255,255,0.65); line-height: 1.95; }
+.tree .sel { background: rgba(10,132,255,0.22); color: #fff; border-radius: 5px; padding: 0 6px; margin: 0 -6px; }
+.tree .ind { padding-left: 14px; } .tree .f { color: #5fb2ff; }
+.editor { position: relative; background: #0b1220; min-width: 0; }
+.tabs { display: flex; height: 32px; background: #0d1528; border-bottom: 1px solid rgba(255,255,255,0.06); font-family: 'DejaVu Sans Mono', monospace; font-size: 12px; }
+.tab { padding: 0 14px; display: flex; align-items: center; color: rgba(255,255,255,0.5); }
+.tab.on { color: #fff; background: #0b1220; border-top: 2px solid #0a84ff; }
+pre { padding: 10px 12px; font-family: 'DejaVu Sans Mono', monospace; font-size: 11.5px; line-height: 1.7; color: #d6e4ff; }
+.k { color: #ff9d5c; } .s { color: #9be58a; } .f2 { color: #ffd479; } .c { color: rgba(255,255,255,0.32); } .t { color: #6ec1ff; }
+.cursor { position: absolute; width: 2px; height: 19px; background: #ff5fa2; }
+.flag { position: absolute; padding: 1px 6px; border-radius: 4px 4px 4px 0; background: #ff5fa2; color: #1a0612; font-size: 10px; font-weight: 700; font-family: 'Inter', sans-serif; transform: translateY(-100%); white-space: nowrap; }
+.preview { background: #fff; border-left: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; }
+.pbar { height: 30px; background: #eef2f8; display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: #5b6b85; font-family: 'DejaVu Sans Mono', monospace; border-bottom: 1px solid #dbe3ef; }
+.page { flex: 1; padding: 22px 18px; background: linear-gradient(160deg, #f4f9ff, #e4f0ff); color: #0b1a33; }
+.page h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.page p { margin-top: 8px; font-size: 12.5px; color: #4a5d7c; }
+.page .btn { display: inline-block; margin-top: 14px; padding: 8px 14px; border-radius: 8px; background: #0a84ff; color: #fff; font-size: 12.5px; font-weight: 700; }
+.page .card { margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #d3e2f7; font-size: 11.5px; color: #4a5d7c; }
+.status { display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #0a84ff; font-size: 12px; font-weight: 600; font-family: 'DejaVu Sans Mono', monospace; }
+.status span:last-child { margin-left: auto; }
+
+.badges { position: absolute; left: 585px; bottom: 44px; display: flex; gap: 10px; }
+.badge { white-space: nowrap; padding: 7px 14px; border-radius: 10px; background: rgba(10,18,36,0.85); border: 1px solid rgba(120,170,255,0.3); font-family: 'DejaVu Sans Mono', monospace; font-size: 14px; color: #cfe6ff; }
+.badge b { color: #5fb2ff; }
+</style>
+</head>
+<body>
+	<div class="left">
+		<div class="eyebrow">Browser code editor</div>
+		<h1>DeepBlue<br>IDE</h1>
+		<div class="tag">A full code editor that lives in a browser tab.</div>
+		<div class="chips"><span class="chip">Nothing to install</span><span class="chip">Live preview</span><span class="chip">GitHub &amp; Drive</span></div>
+	</div>
+	<div class="by"><b>ProElectricCoder</b> / Projects / IDE</div>
+
+	<div class="stage">
+		<div class="ide">
+			<div class="top"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span class="title">my-app</span><span class="run">▶ Run</span></div>
+			<div class="body">
+				<div class="tree">
+					<div>▾ my-app</div>
+					<div class="ind sel"><span class="f">◆</span> index.html</div>
+					<div class="ind"><span class="f">◆</span> style.css</div>
+					<div class="ind"><span class="f">◆</span> app.js</div>
+					<div class="ind"><span class="f">◆</span> main.py</div>
+					<div class="ind"><span class="f">◆</span> App.jsx</div>
+					<div class="ind">▸ assets</div>
+				</div>
+				<div class="editor">
+					<div class="tabs"><span class="tab on">index.html</span><span class="tab">style.css</span></div>
+<pre><span class="c">&lt;!-- edit, and the preview updates --&gt;</span>
+<span class="t">&lt;h1&gt;</span>Hello, world<span class="t">&lt;/h1&gt;</span>
+<span class="t">&lt;p&gt;</span>Built in the browser.<span class="t">&lt;/p&gt;</span>
+<span class="t">&lt;button</span> <span class="k">id</span>=<span class="s">"go"</span><span class="t">&gt;</span>Run<span class="t">&lt;/button&gt;</span>
+
+<span class="t">&lt;script&gt;</span>
+  <span class="k">const</span> go = <span class="f2">$</span>(<span class="s">'#go'</span>);
+  go.<span class="f2">onclick</span> = () =&gt; <span class="f2">alert</span>(<span class="s">'Hi'</span>);
+<span class="t">&lt;/script&gt;</span></pre>
+					<div class="cursor" style="left:118px;top:128px"></div><div class="flag" style="left:118px;top:128px">Sam</div>
+				</div>
+				<div class="preview">
+					<div class="pbar">preview</div>
+					<div class="page"><h2>Hello, world</h2><p>Built in the browser.</p><span class="btn">Run</span><div class="card">Console: ready</div></div>
+				</div>
+			</div>
+			<div class="status"><span>● Live</span><span>2 editing</span><span>UTF-8</span></div>
+		</div>
+	</div>
+
+	<div class="badges"><span class="badge"><b>Py</b> Python</span><span class="badge"><b>⚛</b> React</span><span class="badge"><b>AI</b> Assistant</span><span class="badge"><b>⇄</b> Collab</span><span class="badge"><b>■</b> Encrypt</span></div>
+</body>
+</html>

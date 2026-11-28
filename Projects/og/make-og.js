@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes the Open Graph pictures (1200 x 630 JPEG) for ChatRooms, SEP Encryptor and Getaway.
+// Makes the Open Graph pictures (1200 x 630 JPEG) for ChatRooms, SEP Encryptor, Getaway, the P2P Chat Engine, ElectronCSS and DeepBlue IDE.
 //
 //   cd Projects/og && node make-og.js
 //
@@ -22,6 +22,7 @@ const JOBS = [
 	['getaway.html',   'Games/Cards/Preview.jpg'],
 	['engine.html',    'Chat/EnginePreview.jpg'],
 	['electroncss.html', '../ElectronCSS/Preview.jpg'],
+	['ide.html',       'IDE/Preview.jpg'],
 ];
 
 (async () => {
