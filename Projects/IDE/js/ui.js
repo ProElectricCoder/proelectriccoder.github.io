@@ -8,6 +8,7 @@ import { isGdriveConnected, toggleGdriveAuth, openFileInWorkspace } from './gdri
 import { customConfirm, customAlert } from './dialogs.js';
 import { icon } from './icons.js';
 import { loadMarked } from './loader.js';
+import { evalInFrame } from './sandbox.js';
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 export function renderSidebar() {
@@ -285,15 +286,8 @@ export function initConsoleInput() {
     }
 
     const iframe = document.getElementById(`iframe-${target}`);
-    if (iframe?.contentWindow) {
-      try {
-        const result = iframe.contentWindow.eval(cmd);
-        if (result instanceof Promise) {
-          result.then(v => { if (v !== undefined) S._callbacks.logToConsole?.('log', String(v), target); })
-                .catch(err => S._callbacks.logToConsole?.('error', String(err), target));
-        } else if (result !== undefined) { S._callbacks.logToConsole?.('log', String(result), target); }
-      } catch (err) { S._callbacks.logToConsole?.('error', err.toString(), target); }
-    } else { S._callbacks.logToConsole?.('warn', 'No active web preview.', target); }
+    if (iframe?.contentWindow) evalInFrame(iframe, cmd, target);   // runs inside the sandbox; the result comes back by postMessage
+    else S._callbacks.logToConsole?.('warn', 'No active web preview.', target);
   });
 }
 

@@ -22,6 +22,7 @@
 
 import { S } from './state.js';
 import { loadBabel, loadMarked, loadFileSaver, vendorUrl } from './loader.js';
+import { bridgeScript, loadSandboxed, refreshSandboxed, openInNewTab } from './sandbox.js';
 import { syncDocsToContent } from './editor.js';
 import { customAlert } from './dialogs.js';
 import { getSafePreviewParams } from './routing.js';
@@ -435,7 +436,7 @@ export async function runWeb(overrideFile = null, queryParams = '', inPlace = fa
         // for the live-editor equivalent of these same token colours). marked
         // already tags <code> with `language-<lang>` from the text right
         // after the opening fence, and hljs.highlightAll() picks that up.
-        finalContent = `<!DOCTYPE html><html><head><meta charset="utf-8">
+        finalContent = `<!DOCTYPE html><html><head><meta charset="utf-8">${bridgeScript(targetFile)}
 <script src="${vendorUrl('static/highlight.min.js')}"><\/script>
 <style>
 body{font-family:system-ui;line-height:1.6;padding:2rem;max-width:800px;margin:0 auto;color:#e2f1f8;background:#000;}
@@ -462,8 +463,9 @@ a{color:#00e5ff;}
       }
       const iframe = document.getElementById(`iframe-${targetFile}`);
       if (iframe) {
-        if (inPlace) _writeIframeInPlace(iframe, finalContent);
-        else iframe.src = URL.createObjectURL(new Blob([finalContent], { type: mime })) + queryParams;
+        S.lastPreviewHtml[targetFile] = finalContent;
+        if (ext === 'md') { if (inPlace) refreshSandboxed(iframe, finalContent); else loadSandboxed(iframe, finalContent); }
+        else iframe.src = URL.createObjectURL(new Blob([finalContent], { type: mime }));   // plain text / JSON: nothing can run
       }
       return;
     }
@@ -531,7 +533,7 @@ a{color:#00e5ff;}
         let fc = S.editorDocs[filePath] ? S.editorDocs[filePath].getValue() : fObj.content;
         const tExt = filePath.endsWith('.enc') ? (fObj.originalExt || '.txt').toLowerCase() : '.' + filePath.split('.').pop().toLowerCase();
         let mime = 'text/plain';
-        if (['.js','.jsx'].includes(tExt)) mime = 'application/javascript';
+        if (['.js','.jsx'].includes(tExt)) mime = 'text/javascript';
         else if (tExt === '.css') mime = 'text/css';
         else if (tExt === '.json') mime = 'application/json';
         else if (tExt === '.html') mime = 'text/html';
@@ -555,7 +557,7 @@ a{color:#00e5ff;}
             return m;
           });
         }
-        if (fc) url = URL.createObjectURL(new Blob([fc], { type: mime }));
+        if (fc) url = `data:${mime};charset=utf-8,${encodeURIComponent(fc)}`;   // data: URLs are the only sub-resources a sandboxed page can load
       }
       visiting.delete(filePath);
       if (url) blobMap[filePath] = url;
@@ -564,14 +566,11 @@ a{color:#00e5ff;}
 
     for (const fname of Object.keys(S.fileSystem)) { if (!isVirtualJSX && fname === targetFile) continue; getUrl(fname); }
 
-    // Interceptor scripts — tag every console/table message with this preview
-    // tab's id so logs route to the matching console tab, not just "system".
+    // Console / navigation / storage bridge (see sandbox.js), plus the query-string polyfill.
     const tabIdJSON = JSON.stringify(tabId);
-    const consoleScript = `<script>(function(){function fmt(x){if(typeof x==='object'&&x!==null){try{return JSON.stringify(x,null,2);}catch(e){return String(x);}}return String(x);}function s(t,a){var m=a.map(fmt).join(' ');window.parent.postMessage({type:'console',level:t,msg:m,tabId:${tabIdJSON}},'*');}['log','warn','error','info','debug'].forEach(m=>{var o=console[m];console[m]=(...a)=>{if(o)o.apply(console,a);s(m,a);};});var ot=console.table;console.table=function(data,cols){if(ot){try{ot.call(console,data,cols);}catch(e){}}window.parent.postMessage({type:'console-table',data:data,columns:cols||null,tabId:${tabIdJSON}},'*');};window.onerror=function(m,u,l){s('error',['Runtime Error: '+m+' (Line '+l+')']);};window.addEventListener('unhandledrejection',function(e){s('error',['Unhandled Promise: '+(e.reason?e.reason.toString():'Unknown')]);});})();<\/script>`;
-    const navScript     = `<script>(function(){document.addEventListener('click',function(e){const a=e.target.closest('a');if(a){const h=a.getAttribute('href');if(h&&!h.startsWith('http')&&!h.startsWith('data:')&&!h.startsWith('blob:')&&!h.startsWith('#')){e.preventDefault();window.parent.postMessage({type:'navigate',path:h},'*');}}});document.addEventListener('submit',function(e){const f=e.target;const ac=f.getAttribute('action')||'';if(!ac.startsWith('http')&&!ac.startsWith('data:')&&!ac.startsWith('blob:')){e.preventDefault();const fd=new FormData(f);const p=new URLSearchParams(fd).toString();window.parent.postMessage({type:'navigate',path:ac+(p?'?'+p:'')},'*');}});})();<\/script>`;
-    const qpPolyfill    = queryParams ? `<script>(function(){var _s="${queryParams}";if(_s){var _O=window.URLSearchParams;window.URLSearchParams=class extends _O{constructor(i){super(i===undefined||i===null||i===window.location.search?_s:i);}};}})(window._mock_search="${queryParams}");<\/script>` : '';
+    const qpPolyfill = queryParams ? `<script>(function(){var _s="${queryParams}";if(_s){var _O=window.URLSearchParams;window.URLSearchParams=class extends _O{constructor(i){super(i===undefined||i===null||i===window.location.search?_s:i);}};}})(window._mock_search="${queryParams}");<\/script>` : '';
 
-    const injected = consoleScript + navScript + qpPolyfill;
+    const injected = bridgeScript(tabId) + qpPolyfill;
     let processed  = htmlContent
       .replace(/(href|src)\s*=\s*["']([^"']+)["']/g, (m, attr, path) => {
         if (path.startsWith('http') || path.startsWith('data:') || path.startsWith('blob:') || path.startsWith('#')) return m;
@@ -598,38 +597,19 @@ a{color:#00e5ff;}
     if (processed.includes('<head>')) processed = processed.replace('<head>', '<head>' + injected);
     else processed = injected + processed;
 
+    S.lastPreviewHtml[tabId] = processed;
     const oldIframe = document.getElementById(`iframe-${tabId}`);
     if (oldIframe) {
       if (inPlace) {
-        _writeIframeInPlace(oldIframe, processed);
+        refreshSandboxed(oldIframe, processed);
       } else {
         const ni = document.createElement('iframe');
         ni.id = oldIframe.id; ni.className = oldIframe.className; ni.style.cssText = oldIframe.style.cssText;
         oldIframe.parentNode.replaceChild(ni, oldIframe);
-        const blob = new Blob([processed], { type: 'text/html' });
-        ni.src = URL.createObjectURL(blob) + queryParams;
+        loadSandboxed(ni, processed);
       }
     }
   } finally { if (!inPlace) setExecLoading(false); }
-}
-
-/**
- * Rewrites an existing iframe's document in place (document.open/write/close)
- * instead of giving it a new src — this updates the content without a
- * navigation, so there's no blank/white flash. Blob URLs created by this
- * page are same-origin for script-access purposes, so contentDocument access
- * works; if anything ever prevents that, fall back to a normal reload.
- */
-function _writeIframeInPlace(iframe, html) {
-  try {
-    const doc = iframe.contentDocument;
-    if (!doc) throw new Error('iframe document not accessible');
-    doc.open();
-    doc.write(html);
-    doc.close();
-  } catch {
-    iframe.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-  }
 }
 
 /**
@@ -651,19 +631,14 @@ export async function autoRunActiveFile() {
 // ─── Open in new tab (Task 3) ─────────────────────────────────────────────────
 export async function openPreviewInNewTab() {
   if (!S.activeFile) { await customAlert('No active file to preview.'); return; }
-  // Reuse the currently rendered blob URL if available
-  const iframe = document.getElementById(`iframe-${S.activeTabId}`);
-  if (iframe?.src?.startsWith('blob:')) {
-    window.open(iframe.src, '_blank');
-    return;
+  // Reuse the last rendered page of the active preview tab, otherwise build it fresh.
+  if (!S.lastPreviewHtml[S.activeTabId]) {
+    await syncDocsToContent();
+    await runWeb(null, getSafePreviewParams());
   }
-  // Otherwise build fresh
-  await syncDocsToContent();
-  const qp = getSafePreviewParams();
-  // Temporarily capture: create a temp tab, get the blob URL, open, remove tab
-  await runWeb(null, qp);
-  const newIframe = document.getElementById(`iframe-${S.activeTabId}`);
-  if (newIframe?.src) window.open(newIframe.src, '_blank');
+  const html = S.lastPreviewHtml[S.activeTabId];
+  if (html) openInNewTab(html, S.activeTabId || 'Preview');
+  else await customAlert('This file has no web preview to open.');
 }
 
 // ─── Python runner ────────────────────────────────────────────────────────────
@@ -780,11 +755,12 @@ export async function renderAssetPreview(filename) {
     const mimeMap = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', mp3:'audio/mpeg', wav:'audio/wav', mp4:'video/mp4', webm:'video/webm', pdf:'application/pdf', svg:'image/svg+xml' };
     const ext  = dec.ext.replace('.','');
     const mime = mimeMap[ext] || 'application/octet-stream';
-    iframe.src = URL.createObjectURL(new Blob([dec.data], { type: mime }));
+    if (ext === 'svg') iframe.src = 'data:image/svg+xml;base64,' + btoa(String.fromCharCode(...new Uint8Array(dec.data)));
+    else iframe.src = URL.createObjectURL(new Blob([dec.data], { type: mime }));
     return;
   }
 
-  if (asset.subtype === 'svg') iframe.src = URL.createObjectURL(new Blob([asset.content], { type: 'image/svg+xml' }));
+  if (asset.subtype === 'svg') iframe.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(asset.content);   // data: URL = opaque origin, so SVG scripts cannot touch the IDE
   else iframe.src = asset.src;
 }
 

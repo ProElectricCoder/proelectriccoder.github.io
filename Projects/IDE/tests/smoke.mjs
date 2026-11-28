@@ -139,6 +139,58 @@ try {
   ok(babel.plain === false && babel.withJsx === true, `previewing a page that does not use JSX does not need Babel; one that references a .jsx file does`);
   ok(babel.loaded && local.some(u => /static\/babel\.min\.js/.test(u)), 'Babel is downloaded when a JSX page is previewed');
 
+  // ── Sandboxed preview ───────────────────────────────────────────────────────
+  await page.evaluate(async () => {
+    localStorage.setItem('deepBlue_gh_token', 'SECRET-TOKEN');
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { runWeb } = await import('/Projects/IDE/js/preview.js');
+    S.fileSystem['DeepBlue/sb.js'] = { type: 'js', content: `
+      let leak = 'none';
+      try { leak = String(localStorage.getItem('deepBlue_gh_token')); } catch (e) { leak = 'threw'; }
+      localStorage.setItem('mine', '42');
+      let parentAccess = 'blocked';
+      try { parentAccess = typeof parent.document.title; } catch (e) {}
+      document.getElementById('out').textContent = JSON.stringify({ leak, own: localStorage.getItem('mine'), parentAccess, cookie: (document.cookie = 'a=1', document.cookie) });
+      console.log('hello from the sandbox');` };
+    S.fileSystem['DeepBlue/sb.css'] = { type: 'css', content: '#out { color: rgb(1, 2, 3); }' };
+    S.fileSystem['DeepBlue/sb.html'] = { type: 'html', content: '<!DOCTYPE html><html><head><link rel="stylesheet" href="sb.css"></head><body><div id="out"></div><script type="module" src="sb.js"><\/script></body></html>' };
+    await runWeb('DeepBlue/sb.html');
+    await new Promise(r => setTimeout(r, 1200));
+  });
+  const sbFrame = await (await page.$('iframe[id="iframe-DeepBlue/sb.html"]'))?.contentFrame();
+  const sbAttr = await page.evaluate(() => document.getElementById('iframe-DeepBlue/sb.html')?.getAttribute('sandbox'));
+  ok(sbAttr && sbAttr.includes('allow-scripts') && !sbAttr.includes('allow-same-origin'), 'preview iframe is sandboxed without allow-same-origin  (' + sbAttr + ')');
+  const sbOut = sbFrame ? JSON.parse(await sbFrame.evaluate(() => document.getElementById('out')?.textContent || '{}')) : {};
+  ok(sbOut.leak === 'null', 'previewed code cannot read the IDE\'s localStorage (token reads as ' + sbOut.leak + ')');
+  ok(sbOut.own === '42' && sbOut.parentAccess === 'blocked', 'previewed code still has its own localStorage and cannot reach window.parent');
+  ok(sbOut.cookie === 'a=1', 'document.cookie works inside the sandbox through the shim');
+  ok(sbFrame && await sbFrame.evaluate(() => getComputedStyle(document.getElementById('out')).color) === 'rgb(1, 2, 3)', 'linked CSS and module scripts load inside the sandbox');
+  const consoleText = await page.evaluate(() => document.body.innerText);
+  ok(consoleText.includes('hello from the sandbox'), 'console output from the sandbox reaches the IDE console');
+  await page.evaluate(async () => {
+    const { evalInFrame } = await import('/Projects/IDE/js/sandbox.js');
+    evalInFrame(document.getElementById('iframe-DeepBlue/sb.html'), '6 * 7', 'DeepBlue/sb.html');
+    await new Promise(r => setTimeout(r, 500));
+  });
+  ok((await page.evaluate(() => document.body.innerText)).includes('42'), 'the IDE console can evaluate code inside the sandbox (postMessage)');
+  await page.evaluate(() => localStorage.removeItem('deepBlue_gh_token'));
+
+  // React (JSX) and Markdown previews also run in the sandbox
+  await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { runWeb } = await import('/Projects/IDE/js/preview.js');
+    S.fileSystem['DeepBlue/note.md'] = { type: 'text', content: '# Title\n\n<b id="raw">raw html</b>\n\n<script>document.title = typeof localStorage.getItem("deepBlue_gh_token")<\/script>' };
+    const { switchFile } = await import('/Projects/IDE/js/editor.js');
+    await switchFile('DeepBlue/Component.jsx');
+    await runWeb('DeepBlue/Component.jsx');
+    await runWeb('DeepBlue/note.md');
+    await new Promise(r => setTimeout(r, 1500));
+  });
+  const jsxFrame = await (await page.$('iframe[id="iframe-DeepBlue/Component.jsx"]'))?.contentFrame();
+  ok(jsxFrame && await jsxFrame.evaluate(() => document.getElementById('react-root')?.children.length > 0), 'a JSX component renders inside the sandbox (React and Babel from the local vendor files)');
+  const mdFrame = await (await page.$('iframe[id="iframe-DeepBlue/note.md"]'))?.contentFrame();
+  ok(mdFrame && await mdFrame.evaluate(() => !!document.getElementById('raw')) && /sandbox/.test(await page.evaluate(() => document.getElementById('iframe-DeepBlue/note.md').getAttribute('sandbox') || '')), 'Markdown previews are sandboxed too');
+
   // ── Collaboration libraries: one CodeMirror, one Yjs ───────────────────────
   ok(!local.some(u => /collab-libs/.test(u)), 'collaboration libraries are not loaded before a session starts');
   const collab = await page.evaluate(async () => {
@@ -162,6 +214,50 @@ try {
   const leaked = external.filter(u => !/placehold\.co|fonts\.(googleapis|gstatic)\.com|gstatic|firebase|googleapis\.com\/identitytoolkit/.test(u));
   ok(leaked.length === 0, 'nothing is requested from any third-party host (all libraries are vendored)' + (leaked.length ? '  (' + leaked.join(', ') + ')' : ''));
   ok(missing.length === 0, 'no 404 responses' + (missing.length ? '  (' + missing.join(', ') + ')' : ''));
+
+  // ── Persistence: IndexedDB, legacy migration, failure reporting ──────────────
+  const saved = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { persistProjectNow } = await import('/Projects/IDE/js/fs.js');
+    const st = await import('/Projects/IDE/js/storage.js');
+    S.fileSystem['DeepBlue/persist.txt'] = { type: 'text', content: 'kept' };
+    S.unsavedChanges = true;
+    const okSave = await persistProjectNow();
+    const back = await st.loadProject();
+    return { okSave, source: back.source, has: !!back.fs?.['DeepBlue/persist.txt'], legacyLeft: !!localStorage.getItem('deepBlueFS') };
+  });
+  ok(saved.okSave && saved.source === 'indexeddb' && saved.has && !saved.legacyLeft, 'autosave writes the project to IndexedDB and leaves nothing in localStorage');
+
+  await page.evaluate(async () => {   // pretend an older version saved the project
+    const st = await import('/Projects/IDE/js/storage.js');
+    await st.clearProject();
+    localStorage.setItem('deepBlueFS', JSON.stringify({ 'DeepBlue/legacy.txt': { type: 'text', content: 'old' } }));
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.IDE && document.querySelector('.cm-editor'), null, { timeout: 15000 });
+  const migrated = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const st = await import('/Projects/IDE/js/storage.js');
+    const loaded = !!S.fileSystem['DeepBlue/legacy.txt'];
+    for (let i = 0; i < 80; i++) { if ((await st.loadProject()).source === 'indexeddb') break; await new Promise(r => setTimeout(r, 100)); }
+    return { loaded, source: (await st.loadProject()).source, legacyLeft: !!localStorage.getItem('deepBlueFS') };
+  });
+  ok(migrated.loaded && migrated.source === 'indexeddb' && !migrated.legacyLeft, 'a project saved in localStorage by an older version is loaded, then moved to IndexedDB');
+
+  const failed = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { persistProjectNow } = await import('/Projects/IDE/js/fs.js');
+    const q = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    const put = IDBObjectStore.prototype.put, set = Storage.prototype.setItem;
+    IDBObjectStore.prototype.put = q; Storage.prototype.setItem = q;
+    S.unsavedChanges = true;
+    const okSave = await persistProjectNow();
+    IDBObjectStore.prototype.put = put; Storage.prototype.setItem = set;
+    const bar = document.getElementById('save-warning');
+    return { okSave, still: S.unsavedChanges, shown: !!bar && getComputedStyle(bar).display !== 'none', text: bar?.textContent || '' };
+  });
+  ok(!failed.okSave && failed.still && failed.shown && /storage is full/i.test(failed.text), 'when storage is full the user sees a warning and the unsaved-changes guard stays on');
+
 } catch (e) {
   console.log('FAIL  test crashed: ' + e.message);
   failures++;

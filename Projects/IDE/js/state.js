@@ -75,6 +75,7 @@ export const S = {
   ctxTarget: null,
   ctxType:   null,
   activeTabId: null,                // current preview tab id
+  lastPreviewHtml: {},              // tab id → the sandboxed page last rendered there (used by Open in new tab)
   openTabs:    [],                  // preview tabs
   viewMode:    'responsive',
 

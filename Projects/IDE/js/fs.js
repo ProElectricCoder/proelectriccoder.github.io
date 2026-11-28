@@ -5,27 +5,53 @@
 import { S } from './state.js';
 import { loadJSZip, loadFileSaver } from './loader.js';
 import { customAlert, customConfirm, customPrompt } from './dialogs.js';
+import { loadProject as loadStoredProject, saveProject as saveToStorage, requestPersistence } from './storage.js';
 import { syncDocsToContent, clearModifiedFlags, closeEditorTab, renderEditorTabs, switchFile } from './editor.js';
 
-// ─── Auto-save (localStorage) ─────────────────────────────────────────────────
-export function initAutoSave() {
-  const loadKey = (k, def, parse = false) => {
-    try {
-      const v = localStorage.getItem(k);
-      if (!v) return def;
-      return parse ? JSON.parse(v) : v;
-    } catch { return def; }
-  };
+// ─── Auto-save (IndexedDB, see storage.js) ────────────────────────────────────
+let _saveWarning = null;   // message currently shown in the warning bar, if any
 
-  const savedFS      = loadKey('deepBlueFS',          null, true);
-  const savedFolders = loadKey('deepBlueFolders',     null, true);
-  const savedDeleted = loadKey('deepBlueDeleted',     null, true);
-  const savedRepos   = loadKey('deepBlueRepoFolders', null, true);
+function _showSaveWarning(msg) {
+  let bar = document.getElementById('save-warning');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'save-warning';
+    bar.setAttribute('role', 'alert');
+    document.body.appendChild(bar);
+  }
+  bar.textContent = '⚠ Autosave failed: ' + msg + ' Your changes are only in this tab until saved.';
+  bar.style.display = 'block';
+  _saveWarning = msg;
+}
+function _clearSaveWarning() {
+  if (_saveWarning) { const bar = document.getElementById('save-warning'); if (bar) bar.style.display = 'none'; _saveWarning = null; }
+}
+
+/** Writes the project to browser storage now. Returns true on success; on failure shows a warning and keeps the unsaved flag. */
+export async function persistProjectNow() {
+  try {
+    await syncDocsToContent();
+    await saveToStorage({ fs: S.fileSystem, folders: S.explicitFolders, deleted: S.deletedFiles, repoFolders: S.importedRepoFolders });
+    S.unsavedChanges = false;
+    _clearSaveWarning();
+    return true;
+  } catch (err) {
+    console.error('Autosave failed:', err);
+    _showSaveWarning(err.message || 'unknown error.');
+    return false;
+  }
+}
+
+export async function initAutoSave() {
+  const saved = await loadStoredProject();
+  const savedFS = saved.fs, savedFolders = saved.folders, savedDeleted = saved.deleted, savedRepos = saved.repoFolders;
 
   if (savedFS)      Object.assign(S.fileSystem, savedFS);
   if (savedFolders) { S.explicitFolders = savedFolders; if (!S.explicitFolders.includes('DeepBlue')) S.explicitFolders.push('DeepBlue'); }
   if (savedDeleted) S.deletedFiles = savedDeleted;
   if (savedRepos)   S.importedRepoFolders = savedRepos;
+  if (saved.source === 'localstorage') S.unsavedChanges = true;   // copy it to IndexedDB on the first tick
+  requestPersistence();
 
   // Migrate old GitHub config
   const oldRepo   = localStorage.getItem('deepBlue_gh_repo');
@@ -39,15 +65,8 @@ export function initAutoSave() {
     if (!S.importedRepoFolders.includes(folder)) S.importedRepoFolders.push(folder);
   }
 
-  setInterval(async () => {
-    if (!S.unsavedChanges) return;
-    await syncDocsToContent();
-    localStorage.setItem('deepBlueFS',          JSON.stringify(S.fileSystem));
-    localStorage.setItem('deepBlueFolders',     JSON.stringify(S.explicitFolders));
-    localStorage.setItem('deepBlueDeleted',     JSON.stringify(S.deletedFiles));
-    localStorage.setItem('deepBlueRepoFolders', JSON.stringify(S.importedRepoFolders));
-    S.unsavedChanges = false;
-  }, 5000);
+  setInterval(() => { if (S.unsavedChanges) persistProjectNow(); }, 5000);
+  window.addEventListener('pagehide', () => { if (S.unsavedChanges) persistProjectNow(); });   // best effort on close
 }
 
 // ─── Save project (File System Access API or ZIP fallback) ────────────────────

@@ -15,6 +15,8 @@ import { runCode, runWeb, setExecLoading, logToConsole,
          logTableToConsole, installSystemConsoleBridge, activateConsoleTab,
          createTab, closePreviewTab, setPresetSize, updateZoom,
          resolveVirtualPath, openPreviewInNewTab, autoRunActiveFile }       from './preview.js';
+import { isPreviewWindow, handleEvalResult } from './sandbox.js';
+import { clearProject } from './storage.js';
 import { renderSidebar, openAddMenu, closeAddMenu, uploadToCurrentFolder,
          initDragDrop, initConsoleInput, toggleFullscreen, initResizers,
          initAIResizer, toggleAI, callGemini, checkApiKey, saveApiKey,
@@ -98,7 +100,8 @@ window.deepBlue = {
   /** Wipes local autosave state and reloads with the default project. */
   init: async () => {
     if (!await customConfirm('Reset IDE? All current files will be replaced with defaults.', 'System Reset')) return;
-    ['deepBlueFS','deepBlueFolders','deepBlueDeleted','deepBlueRepoFolders'].forEach(k => localStorage.removeItem(k));
+    S.unsavedChanges = false;   // so the pagehide autosave does not write the old project back
+    await clearProject();
     console.log('IDE Initialized. Reloading…');
     location.reload();
   },
@@ -183,7 +186,7 @@ window.addEventListener('load', async () => {
   if (editorEl) initCodeMirror(editorEl);
 
   // 2. Persist state (localStorage auto-save)
-  initAutoSave();
+  await initAutoSave();
 
   // 3. UI wiring
   initDragDrop();
@@ -295,6 +298,8 @@ window.addEventListener('load', async () => {
 
   // 8. iframe → IDE message bridge
   window.addEventListener('message', e => {
+    if (!isPreviewWindow(e.source)) return;   // only the IDE's own preview iframes may talk to it
+    if (handleEvalResult(e.data)) return;
     if (e.data?.type === 'console')        logToConsole(e.data.level, e.data.msg, e.data.tabId);
     if (e.data?.type === 'console-table')  logTableToConsole(e.data.data, e.data.columns, e.data.tabId);
     if (e.data?.type === 'navigate') {

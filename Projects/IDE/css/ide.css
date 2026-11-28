@@ -740,3 +740,11 @@ iframe.fixed { position: static; transform-origin: center center; }
 @media (min-width: 769px) {
 	.mobile-nav-btn { display: none !important; }
 }
+
+/* ── Autosave failure bar (fs.js) ── */
+#save-warning {
+  display: none; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  max-width: min(92vw, 640px); padding: 10px 16px; z-index: 10000;
+  background: #3a1216; color: #ffd6d6; border: 1px solid #ff5c6c; border-radius: 8px;
+  font-size: 13px; line-height: 1.4; box-shadow: 0 8px 30px rgba(0,0,0,.5);
+}
