@@ -5,7 +5,7 @@
  */
 
 import { S }                                                                       from './state.js';
-import { customAlert, customConfirm }                                              from './dialogs.js';
+import { customAlert }                                                            from './dialogs.js';
 import { initCodeMirror, switchFile, syncDocsToContent, renderEditorTabs,
          closeEditorTab, formatCurrentFile, clearModifiedFlags }                   from './editor.js';
 import { initAutoSave, saveProject, createNewFile, createNewFolder, renameFile,
@@ -16,8 +16,8 @@ import { runCode, runWeb, setExecLoading, logToConsole,
          createTab, closePreviewTab, setPresetSize, updateZoom,
          resolveVirtualPath, openPreviewInNewTab, autoRunActiveFile }       from './preview.js';
 import { isPreviewWindow, handleEvalResult } from './sandbox.js';
-import { clearProject } from './storage.js';
 import { registerActions, initActions } from './actions.js';
+import { ide, legacyApi } from './console-api.js';
 import { initAIPanel, toggleAI } from './ai.js';
 import { isRemembering } from './secrets.js';
 import { getPythonMode, setPythonMode } from './python.js';
@@ -96,91 +96,15 @@ console.destroy = async function(target) {
   } catch { console.error('Satellite uplink failed. Airstrike aborted.'); }
 };
 
-// ─── window.deepBlue — IDE debug / scripting API ──────────────────────────────
-// Reachable both from the browser DevTools console and from the System tab
-// of DeepBlue's own console panel (its input box runs indirect eval() against
-// this same global scope).
-window.deepBlue = {
-  /** Wipes local autosave state and reloads with the default project. */
-  init: async () => {
-    if (!await customConfirm('Reset IDE? All current files will be replaced with defaults.', 'System Reset')) return;
-    S.unsavedChanges = false;   // so the pagehide autosave does not write the old project back
-    await clearProject();
-    console.log('IDE Initialized. Reloading…');
-    location.reload();
-  },
-
-  // ── Direct virtual-FS operations (no confirm dialogs — for scripting) ──────
-
-  /** deepBlue.del("DeepBlue/old.js") — deletes a file by full virtual path. */
-  del(path) {
-    if (!S.fileSystem[path]) { console.warn(`deepBlue.del: '${path}' not found.`); return false; }
-    delete S.fileSystem[path];
-    S.deletedFiles.push(path);
-    if (S.editorDocs[path]) delete S.editorDocs[path];
-    const idx = S.openEditorTabs.indexOf(path);
-    if (idx > -1) S.openEditorTabs.splice(idx, 1);
-    if (S.activeFile === path) S.activeFile = null;
-    renderSidebar();
-    renderEditorTabs();
-    S.unsavedChanges = true;
-    console.log(`Deleted '${path}'.`);
-    return true;
-  },
-
-  /** deepBlue.create("DeepBlue/new.js", "// optional initial content") */
-  create(path, content = '') {
-    if (S.fileSystem[path]) { console.warn(`deepBlue.create: '${path}' already exists.`); return false; }
-    const ext = path.split('.').pop().toLowerCase();
-    let type = 'text';
-    if (ext === 'html') type = 'html';
-    else if (ext === 'css') type = 'css';
-    else if (['js','jsx'].includes(ext)) type = 'js';
-    S.fileSystem[path] = { type, content, modified: true };
-    renderSidebar();
-    S.unsavedChanges = true;
-    console.log(`Created '${path}'.`);
-    return true;
-  },
-
-  /** deepBlue.rename("DeepBlue/old.js", "DeepBlue/new.js") — full path → full path. */
-  rename(from, to) {
-    if (!S.fileSystem[from]) { console.warn(`deepBlue.rename: '${from}' not found.`); return false; }
-    if (S.fileSystem[to])    { console.warn(`deepBlue.rename: '${to}' already exists.`); return false; }
-    S.fileSystem[to] = { ...S.fileSystem[from], modified: true };
-    delete S.fileSystem[from];
-    S.deletedFiles.push(from);
-    if (S.editorDocs[from]) { S.editorDocs[to] = S.editorDocs[from]; delete S.editorDocs[from]; }
-    const idx = S.openEditorTabs.indexOf(from);
-    if (idx > -1) S.openEditorTabs[idx] = to;
-    if (S.activeFile === from) S.activeFile = to;
-    renderSidebar();
-    renderEditorTabs();
-    S.unsavedChanges = true;
-    console.log(`Renamed '${from}' → '${to}'.`);
-    return true;
-  },
-
-  /**
-   * deepBlue.move("DeepBlue/script.js", "DeepBlue/utils")
-   * If `to` looks like a folder (no file extension on its last segment, or
-   * it's a known explicit folder), the file is moved INTO that folder under
-   * its original name. Otherwise `to` is treated as an exact destination
-   * path, identical to deepBlue.rename().
-   */
-  move(from, to) {
-    if (!S.fileSystem[from]) { console.warn(`deepBlue.move: '${from}' not found.`); return false; }
-    const baseName       = from.split('/').pop();
-    const lastSeg         = to.split('/').pop();
-    const looksLikeFolder = !lastSeg.includes('.') || S.explicitFolders.includes(to);
-    const destPath        = looksLikeFolder ? `${to.replace(/\/$/, '')}/${baseName}` : to;
-    return window.deepBlue.rename(from, destPath);
-  },
-
+// ─── Console API ──────────────────────────────────────────────────────────────
+// `ide` (see console-api.js; type ide.help()) is reachable from the browser DevTools and from the System
+// tab of DeepBlue's own console. `deepBlue` keeps the older command names working.
+window.ide = ide;
+window.deepBlue = legacyApi({
   // ── Easter eggs (aliases for console.hack / console.destroy) ───────────────
   hack:    async ()       => { await console.hack(); },
   destroy: async (target) => { await console.destroy(target); },
-};
+});
 
 // ─── Main init ────────────────────────────────────────────────────────────────
 window.addEventListener('load', async () => {
@@ -231,7 +155,7 @@ window.addEventListener('load', async () => {
   // bug where the sign-in screen could pop open right after page load.
   _updateGdriveBtn();
   setDrivePickedHandler(async (fileId, fileName, content) => {
-    const path = S.targetFolderForAdd ? `${S.targetFolderForAdd}/${fileName}` : `DeepBlue/${fileName}`;
+    const path = S.targetFolderForAdd ? `${S.targetFolderForAdd}/${fileName}` : `${S.rootName}/${fileName}`;
     const ext  = fileName.split('.').pop().toLowerCase();
     let type = 'text';
     if (ext === 'html') type = 'html';
@@ -281,10 +205,11 @@ window.addEventListener('load', async () => {
     menu.style.left = e.pageX + 'px';
     menu.style.top  = e.pageY + 'px';
     const isEnc  = S.ctxTarget?.endsWith('.enc');
-    const isRoot = S.ctxTarget === 'DeepBlue' || S.importedRepoFolders.includes(S.ctxTarget);
+    const isRepo = S.importedRepoFolders.includes(S.ctxTarget);
+    const isRoot = S.ctxTarget === S.rootName || isRepo;
     document.getElementById('ctx-encrypt')?.style.setProperty('display', isEnc   ? 'none' : 'flex');
     document.getElementById('ctx-decrypt')?.style.setProperty('display', isEnc   ? 'flex' : 'none');
-    document.getElementById('ctx-rename') ?.style.setProperty('display', isRoot  ? 'none' : 'flex');
+    document.getElementById('ctx-rename') ?.style.setProperty('display', isRepo  ? 'none' : 'flex');
     document.getElementById('ctx-delete') ?.style.setProperty('display', isRoot  ? 'none' : 'flex');
     document.querySelector('.ctx-sep')    ?.style.setProperty('display', isRoot  ? 'none' : 'block');
   });
@@ -340,7 +265,7 @@ window.addEventListener('load', async () => {
   // async, same fire-and-forget treatment as the action-param handlers above.
   if (collabParam) { consumeCollabParam(); joinCollabSession(collabParam); }
 
-  const initialFile = (fileParam && S.fileSystem[fileParam]) ? fileParam : 'DeepBlue/index.html';
+  const initialFile = (fileParam && S.fileSystem[fileParam]) ? fileParam : `${S.rootName}/index.html`;
   await switchFile(initialFile);
   await runWeb(null, getSafePreviewParams());
 

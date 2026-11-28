@@ -56,6 +56,7 @@ export function getDefaultFileSystem() {
 export const S = {
   // ─ File system
   fileSystem:          getDefaultFileSystem(),
+  rootName:            'DeepBlue',   // name of the top project folder; the user can rename it (saved with the project)
   explicitFolders:     ['DeepBlue'],
   folderStates:        {},          // path → boolean (open/closed)
   importedRepoFolders: [],

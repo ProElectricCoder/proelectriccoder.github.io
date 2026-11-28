@@ -65,7 +65,7 @@ Edits to the modules in `js/` need no build step.
 
 ## Development
 
-Serve the repository root with any static server and open `/Projects/IDE/`. The console exposes `window.deepBlue` (`init`, `create`, `del`, `rename`, `move`) for scripting; see the docs. Buttons use `data-action` attributes handled in `js/actions.js` (no inline handlers).
+Serve the repository root with any static server and open `/Projects/IDE/`. The console exposes `window.ide` (type `ide.help()`; friendly relative paths, folder support, `ide.renameRoot()`), with the older `window.deepBlue` names kept as aliases; see the docs. The root folder can be renamed from the sidebar. Buttons use `data-action` attributes handled in `js/actions.js` (no inline handlers).
 
 ## Notes
 

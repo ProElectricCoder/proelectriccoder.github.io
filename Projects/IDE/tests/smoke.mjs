@@ -395,6 +395,43 @@ print(random.randint(1, 1000000) == random.randint(1, 1000000) or "ok")
   });
   ok(!failed.okSave && failed.still && failed.shown && /storage is full/i.test(failed.text), 'when storage is full the user sees a warning and the unsaved-changes guard stays on');
 
+  // ── console API + configurable root ──
+  const api = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { persistProjectNow } = await import('/Projects/IDE/js/fs.js');
+    const r = {};
+    const err = fn => { try { fn(); return null; } catch (e) { return e.message; } };
+    r.write = window.ide.write('notes/a.txt', 'hi');
+    r.read = window.ide.read('notes/a.txt');
+    r.dupErr = err(() => window.ide.create('notes/a.txt'));
+    r.missErr = err(() => window.ide.read('nope.txt'));
+    r.rename = window.ide.rename('notes/a.txt', 'b.txt');
+    r.move = window.ide.move('notes/b.txt', 'other');
+    r.files = window.ide.files('other');
+    r.del = window.ide.delete('other');
+    r.gone = !Object.keys(S.fileSystem).some(f => f.includes('other/'));
+    r.legacy = window.deepBlue.create('legacy.js', '1') && !window.deepBlue.create('legacy.js', '2');
+    window.ide.write('keep.txt', 'k');
+    window.ide.renameRoot('Workspace');
+    r.root = window.ide.root;
+    r.hasIndex = S.fileSystem['Workspace/keep.txt']?.content === 'k' && !Object.keys(S.fileSystem).some(f => f.startsWith('DeepBlue/'));
+    r.rootDelErr = err(() => window.ide.delete('Workspace'));
+    r.saved = await persistProjectNow();
+    return r;
+  });
+  ok(api.write === 'DeepBlue/notes/a.txt' && api.read === 'hi' && /already exists/.test(api.dupErr) && /not found/.test(api.missErr), 'ide.write/read resolve against the root and fail with plain errors');
+  ok(api.rename === 'DeepBlue/notes/b.txt' && api.move === 'DeepBlue/other/b.txt' && api.files.length === 1 && api.del && api.gone, 'ide.rename/move/delete handle files and folders');
+  ok(api.legacy, 'the older deepBlue.create keeps returning true/false');
+  ok(api.root === 'Workspace' && api.hasIndex && /root folder/.test(api.rootDelErr), 'the root folder can be renamed (and not deleted)');
+  await page.reload();
+  await page.waitForFunction(() => window.ide);
+  const after = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    for (let i = 0; i < 80 && S.rootName !== 'Workspace'; i++) await new Promise(r => setTimeout(r, 100));
+    return { root: S.rootName, idx: S.fileSystem['Workspace/keep.txt']?.content === 'k', old: Object.keys(S.fileSystem).some(f => f.startsWith('DeepBlue/')) };
+  });
+  ok(after.root === 'Workspace' && after.idx && !after.old, 'the renamed root and its files survive a reload');
+
 } catch (e) {
   console.log('FAIL  test crashed: ' + e.message);
   failures++;

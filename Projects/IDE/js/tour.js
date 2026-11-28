@@ -50,7 +50,7 @@ const DEFAULT_STEPS = [
   {
     target: null,
     title: 'You\'re All Set 🚀',
-    message: 'Open <code>DeepBlue/index.html</code>, create a new file, or import a GitHub project to begin. DeepBlue is ready when you are.',
+    message: 'Open <code>index.html</code> in the file tree, create a new file, or import a GitHub project to begin. DeepBlue is ready when you are.',
     placement: 'center',
   },
 ];

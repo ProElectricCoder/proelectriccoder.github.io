@@ -32,7 +32,7 @@ function _clearSaveWarning() {
 export async function persistProjectNow() {
   try {
     await syncDocsToContent();
-    await saveToStorage({ fs: S.fileSystem, folders: S.explicitFolders, deleted: S.deletedFiles, repoFolders: S.importedRepoFolders });
+    await saveToStorage({ fs: S.fileSystem, folders: S.explicitFolders, deleted: S.deletedFiles, repoFolders: S.importedRepoFolders, rootName: S.rootName });
     S.unsavedChanges = false;
     _clearSaveWarning();
     return true;
@@ -47,8 +47,10 @@ export async function initAutoSave() {
   const saved = await loadStoredProject();
   const savedFS = saved.fs, savedFolders = saved.folders, savedDeleted = saved.deleted, savedRepos = saved.repoFolders;
 
-  if (savedFS)      Object.assign(S.fileSystem, savedFS);
-  if (savedFolders) { S.explicitFolders = savedFolders; if (!S.explicitFolders.includes('DeepBlue')) S.explicitFolders.push('DeepBlue'); }
+  if (saved.rootName) S.rootName = saved.rootName;
+  // A saved project replaces the built-in example files (merging them brought deleted examples back on every load).
+  if (savedFS && Object.keys(savedFS).length) S.fileSystem = savedFS;
+  if (savedFolders) { S.explicitFolders = savedFolders; if (!S.explicitFolders.includes(S.rootName)) S.explicitFolders.push(S.rootName); }
   if (savedDeleted) S.deletedFiles = savedDeleted;
   if (savedRepos)   S.importedRepoFolders = savedRepos;
   if (saved.source === 'localstorage') S.unsavedChanges = true;   // copy it to IndexedDB on the first tick
@@ -169,7 +171,7 @@ export async function processFileHandleLoad(handles) {
   for (const handle of handles) {
     try {
       const file = await handle.getFile();
-      const name = 'DeepBlue/' + file.name;
+      const name = S.rootName + '/' + file.name;
       const ext = name.split('.').pop().toLowerCase();
 
       const isBinary = await isBinaryFile(file);
@@ -210,7 +212,7 @@ export async function processFileHandleLoad(handles) {
     }
   }
   if (lastFile) {
-    if (!S.explicitFolders.includes('DeepBlue')) S.explicitFolders.push('DeepBlue');
+    if (!S.explicitFolders.includes(S.rootName)) S.explicitFolders.push(S.rootName);
     S._callbacks.renderSidebar?.();
     S.unsavedChanges = true;
     await switchFile(lastFile);
@@ -330,7 +332,8 @@ export async function deleteFile(name) {
 }
 
 export async function renameFolder(oldPath) {
-  if (oldPath === 'DeepBlue' || S.importedRepoFolders.includes(oldPath)) return;
+  if (S.importedRepoFolders.includes(oldPath)) return;
+  const isRoot = oldPath === S.rootName;
   const parts   = oldPath.split('/');
   const oldName = parts.pop();
   const parent  = parts.join('/');
@@ -338,7 +341,7 @@ export async function renameFolder(oldPath) {
   if (!newName || newName === oldName) return;
   if (newName.includes('/')) { await customAlert('Folder names cannot contain slashes.', 'Error'); return; }
   const newPath = parent ? `${parent}/${newName}` : newName;
-  if (S.explicitFolders.includes(newPath)) { await customAlert('Folder already exists!', 'Error'); return; }
+  if (S.explicitFolders.includes(newPath) || (isRoot && S.importedRepoFolders.includes(newPath))) { await customAlert('A folder with that name already exists.', 'Error'); return; }
 
   S.explicitFolders = S.explicitFolders.map(f =>
       f === oldPath ? newPath : f.startsWith(oldPath + '/') ? newPath + f.slice(oldPath.length) : f
@@ -355,6 +358,7 @@ export async function renameFolder(oldPath) {
   }
 
   S.openEditorTabs = S.openEditorTabs.map(p => p.startsWith(oldPath + '/') ? newPath + p.slice(oldPath.length) : p);
+  if (isRoot) S.rootName = newPath;
 
   const newStates = {};
   for (const [p, v] of Object.entries(S.folderStates)) {
@@ -370,7 +374,7 @@ export async function renameFolder(oldPath) {
 }
 
 export async function deleteFolder(folderPath) {
-  if (folderPath === 'DeepBlue') return;
+  if (folderPath === S.rootName) return;
   if (!await customConfirm(`Delete folder '${folderPath}' and all its contents?`, 'Confirm')) return;
 
   if (S.importedRepoFolders.includes(folderPath)) {

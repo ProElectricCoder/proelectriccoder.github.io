@@ -12,7 +12,7 @@
  */
 
 const DB_NAME = 'deepblue-ide', STORE = 'kv';
-const KEYS = { fs: 'deepBlueFS', folders: 'deepBlueFolders', deleted: 'deepBlueDeleted', repoFolders: 'deepBlueRepoFolders' };
+const KEYS = { fs: 'deepBlueFS', folders: 'deepBlueFolders', deleted: 'deepBlueDeleted', repoFolders: 'deepBlueRepoFolders', rootName: 'deepBlueRootName' };
 
 let _dbPromise = null;
 function _db() {
@@ -41,9 +41,9 @@ function _legacy(key) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
 }
 
-/** Returns { fs, folders, deleted, repoFolders, source } — values are null when nothing is saved. */
+/** Returns { fs, folders, deleted, repoFolders, rootName, source } — values are null when nothing is saved. */
 export async function loadProject() {
-  const out = { fs: null, folders: null, deleted: null, repoFolders: null, source: 'none' };
+  const out = { fs: null, folders: null, deleted: null, repoFolders: null, rootName: null, source: 'none' };
   try {
     const db = await _db();
     for (const k of Object.keys(KEYS)) out[k] = (await _tx(db, 'readonly', s => s.get(k))) ?? null;

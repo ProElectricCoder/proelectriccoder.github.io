@@ -64,8 +64,8 @@ function _renderTree(node, container, depth, pathPrefix) {
       ? `<svg class="icon-github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>`
       : `${icon(isOpen ? 'folder-open' : 'folder', 'icon-folder')}`;
 
-    const isRoot        = folderPath === 'DeepBlue' || isRepo;
-    const renameBtn     = isRoot ? '' : `<button class="btn-icon" data-action="renameFolder" data-arg="${escAttr(folderPath)}" data-stop title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>`;
+    const isRoot        = folderPath === S.rootName || isRepo;   // the root can be renamed but not deleted
+    const renameBtn     = isRepo ? '' : `<button class="btn-icon" data-action="renameFolder" data-arg="${escAttr(folderPath)}" data-stop title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>`;
     const deleteBtn     = isRoot ? '' : `<button class="btn-icon" data-action="deleteFolder" data-arg="${escAttr(folderPath)}" data-stop style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>`;
 
     header.innerHTML = `

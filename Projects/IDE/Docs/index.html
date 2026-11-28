@@ -306,7 +306,7 @@ pre.tree code { color: var(--dim); white-space: pre; }
 			<li><a href="#loading">What loads, and when</a></li>
 			<li><a href="#modules">Module map</a></li>
 			<li><a href="#state">Shared state</a></li>
-			<li><a href="#console-api">The <code>deepBlue</code> console API</a></li>
+			<li><a href="#console-api">The <code>ide</code> console API</a></li>
 			<li><a href="#urls">URL parameters</a></li>
 			<li><a href="#integrations">GitHub, Drive, AI and collaboration</a></li>
 			<li><a href="#ai">AI providers and models</a></li>
@@ -332,7 +332,7 @@ pre.tree code { color: var(--dim); white-space: pre; }
 ├─ index.html            page shell, no blocking third-party scripts
 ├─ css/                  ide.css, cm6-cobalt.css, collab.css, tour.css
 ├─ js/
-│  ├─ main.js            entry point, init sequence, window.deepBlue
+│  ├─ main.js            entry point, init sequence, window.ide / deepBlue
 │  ├─ state.js           the shared state object S + default project
 │  ├─ editor.js  fs.js  ui.js  preview.js  search.js  ...
 │  ├─ loader.js          lazy loaders for pinned CDN scripts
@@ -423,6 +423,7 @@ pre.tree code { color: var(--dim); white-space: pre; }
 			<tr><td class="method">ui.js</td><td>Sidebar, drag and drop, the AI assistant, resizers.</td></tr>
 			<tr><td class="method">preview.js</td><td>Running web and React files, the dependency resolver, asset previews. Re-exports the next two.</td></tr>
 			<tr><td class="method">preview-tabs.js, console.js</td><td>Preview tabs, zoom and device sizes; the console panel and its output formatting.</td></tr>
+			<tr><td class="method">console-api.js</td><td>The <code>ide</code> scripting API and the legacy <code>deepBlue</code> aliases.</td></tr>
 			<tr><td class="method">python.js, python-terminal.js, py-worker.js</td><td>Python runners (Pyodide worker or local server) and the terminal tab.</td></tr>
 			<tr><td class="method">ai.js, ai-providers.js</td><td>The assistant sidebar and the adapters for each AI service.</td></tr>
 			<tr><td class="method">storage.js, secrets.js</td><td>Saving the project (IndexedDB) and keeping keys and tokens.</td></tr>
@@ -460,20 +461,26 @@ S.<span class="t-var">collab</span>          <span class="t-cmt">// { session, r
 
 	<div class="sec" id="console-api">
 		<div class="sec-label">06 / Scripting</div>
-		<h2 class="sec-title">The <code>deepBlue</code> console API</h2>
-		<p class="sec-body">
-			Available from the browser DevTools and from the System tab of the IDE's own console. These calls skip confirmation dialogs, so they suit scripting.
-		</p>
+		<h2 class="sec-title">The <code>ide</code> console API</h2>
+		<p>Open DevTools (or the System tab of the IDE console) and type <code>ide.help()</code>. Paths are relative to the root folder (<code>"DeepBlue"</code> unless you renamed it): <code>index.html</code> means <code>&lt;root&gt;/index.html</code>; full paths also work. Commands throw plain-language errors instead of returning <code>false</code>.</p>
 		<table class="api-table">
-			<tr><th>Call</th><th>Does</th><th>Returns</th></tr>
-			<tr><td class="method">deepBlue.init()</td><td>Asks, then wipes the saved project and reloads with the default one.</td><td class="returns">Promise</td></tr>
-			<tr><td class="method">deepBlue.create(path, content?)</td><td>Creates a file at a full virtual path.</td><td class="returns">boolean</td></tr>
-			<tr><td class="method">deepBlue.del(path)</td><td>Deletes a file and closes its tab.</td><td class="returns">boolean</td></tr>
-			<tr><td class="method">deepBlue.rename(from, to)</td><td>Full path to full path.</td><td class="returns">boolean</td></tr>
-			<tr><td class="method">deepBlue.move(from, to)</td><td>Moves into a folder if <code>to</code> looks like one, otherwise renames.</td><td class="returns">boolean</td></tr>
+			<tr><td class="method">ide.files(folder?)</td><td>List file paths.</td><td class="returns">string[]</td></tr>
+			<tr><td class="method">ide.tree()</td><td>Print the file tree.</td><td class="returns">&ndash;</td></tr>
+			<tr><td class="method">ide.read(path)</td><td>A file's text.</td><td class="returns">string</td></tr>
+			<tr><td class="method">ide.write(path, text)</td><td>Create or replace a file; parent folders are created.</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.create(path, text?)</td><td>Create a file; errors if it exists.</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.mkdir(path)</td><td>Create a folder.</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.rename(from, to)</td><td>Rename a file or folder; a bare name keeps the folder.</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.move(from, folder)</td><td>Move a file or folder into a folder.</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.delete(path)</td><td>Delete a file or folder.</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.open(path) / ide.run(path?)</td><td>Open in the editor / run it.</td><td class="returns">Promise</td></tr>
+			<tr><td class="method">ide.root / ide.renameRoot(name)</td><td>Read or change the root folder's name (also in the sidebar: right-click the root &rarr; Rename).</td><td class="returns">string</td></tr>
+			<tr><td class="method">ide.save() / ide.reset()</td><td>Save now / replace the project with the examples (asks first).</td><td class="returns">Promise</td></tr>
 		</table>
-<pre><code>deepBlue.<span class="t-fn">create</span>(<span class="t-str">'DeepBlue/notes.md'</span>, <span class="t-str">'# Notes'</span>);
-deepBlue.<span class="t-fn">move</span>(<span class="t-str">'DeepBlue/notes.md'</span>, <span class="t-str">'DeepBlue/docs'</span>);</code></pre>
+<pre><code>ide.<span class="t-fn">write</span>(<span class="t-str">'docs/notes.md'</span>, <span class="t-str">'# Notes'</span>);
+ide.<span class="t-fn">move</span>(<span class="t-str">'docs/notes.md'</span>, <span class="t-str">'archive'</span>);
+ide.<span class="t-fn">renameRoot</span>(<span class="t-str">'my-site'</span>);</code></pre>
+		<p>The old <code>deepBlue.init / create / del / rename / move</code> still work and return <code>true</code>/<code>false</code>.</p>
 	</div>
 
 	<div class="sec" id="urls">

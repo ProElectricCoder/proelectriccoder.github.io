@@ -87,7 +87,7 @@ export function openCryptoModalAsync(action, title, defaultStrategy = 'double_pa
         const file = e.target.files[0]; if (!file) { keySelect.value = ''; return; }
         const r = new FileReader();
         r.onload = ev => {
-          const path = 'DeepBlue/' + file.name;
+          const path = S.rootName + '/' + file.name;
           S.fileSystem[path] = { type: 'text', content: ev.target.result, modified: true };
           S._callbacks.renderSidebar?.();
           // Re-populate
