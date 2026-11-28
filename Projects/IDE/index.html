@@ -49,27 +49,27 @@
 			<polyline points="16 18 22 12 16 6"></polyline>
 			<polyline points="8 6 2 12 8 18"></polyline>
 		</svg>
-		<span>DeepBlue Editor</span>
+		<span>DeepBlue IDE</span>
 	</div>
 
 	<div class="controls">
 		<!-- Mobile-only panel nav (Files / Editor) — hidden on desktop, sticky on mobile -->
 		<div class="mobile-nav-group">
-			<button class="btn btn-secondary btn-icon mobile-nav-btn" data-panel="0" onclick="mobileGoToPanel(0)" title="Files">
+			<button class="btn btn-secondary btn-icon mobile-nav-btn" data-panel="0" data-action="mobileGoToPanel" data-arg="0" title="Files">
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
 			</button>
-			<button class="btn btn-secondary btn-icon mobile-nav-btn active" data-panel="1" onclick="mobileGoToPanel(1)" title="Editor">
+			<button class="btn btn-secondary btn-icon mobile-nav-btn active" data-panel="1" data-action="mobileGoToPanel" data-arg="1" title="Editor">
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
 			</button>
 		</div>
 
 		<!-- Find & Replace -->
-		<button class="btn btn-secondary btn-icon" onclick="toggleSearch()" title="Find & Replace (Ctrl+F)">
+		<button class="btn btn-secondary btn-icon" data-action="toggleSearch" title="Find & Replace (Ctrl+F)">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
 		</button>
 
 		<!-- Share -->
-		<button class="btn btn-secondary btn-icon" onclick="shareProject()" title="Share (Compressed Data URL)">
+		<button class="btn btn-secondary btn-icon" data-action="shareProject" title="Share (Compressed Data URL)">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 				<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
 				<line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
@@ -82,20 +82,20 @@
 				<img src="/Projects/icons/Google_Drive.svg" width="16" height="16" alt="">
 			</button>
 			<div class="hdr-menu" id="drive-menu">
-				<div class="hdr-menu-item" id="drive-menu-connect" onclick="closeHeaderDropdowns();toggleGdriveAuth()">
+				<div class="hdr-menu-item" id="drive-menu-connect" data-action="toggleGdriveAuth" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
 					Connect Google Drive
 				</div>
-				<div class="hdr-menu-item" id="drive-menu-save" onclick="closeHeaderDropdowns();saveActiveFileToDrive()">
+				<div class="hdr-menu-item" id="drive-menu-save" data-action="saveActiveFileToDrive" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
 					Save Current File to Drive
 				</div>
-				<div class="hdr-menu-item" id="drive-menu-load" onclick="closeHeaderDropdowns();openDrivePicker()">
+				<div class="hdr-menu-item" id="drive-menu-load" data-action="openDrivePicker" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
 					Load File from Drive
 				</div>
 				<div class="hdr-menu-sep" id="drive-menu-sep"></div>
-				<div class="hdr-menu-item danger" id="drive-menu-signout" onclick="closeHeaderDropdowns();gdriveSignOutUI()">
+				<div class="hdr-menu-item danger" id="drive-menu-signout" data-action="gdriveSignOutUI" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
 					Sign Out of Drive
 				</div>
@@ -108,20 +108,20 @@
 				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
 			</button>
 			<div class="hdr-menu" id="github-menu">
-				<div class="hdr-menu-item" id="gh-menu-connect" onclick="closeHeaderDropdowns();confirmGithubAuth()">
+				<div class="hdr-menu-item" id="gh-menu-connect" data-action="confirmGithubAuth" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
 					Connect GitHub
 				</div>
-				<div class="hdr-menu-item" id="gh-menu-import" onclick="closeHeaderDropdowns();handleGithubImport()">
+				<div class="hdr-menu-item" id="gh-menu-import" data-action="handleGithubImport" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
 					Import Repository
 				</div>
-				<div class="hdr-menu-item" id="gh-menu-commit" onclick="closeHeaderDropdowns();openGithubCommitModal()">
+				<div class="hdr-menu-item" id="gh-menu-commit" data-action="openGithubCommitModal" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v14"/><polyline points="7 12 12 17 17 12"/><path d="M21 21H3"/></svg>
 					Commit to GitHub
 				</div>
 				<div class="hdr-menu-sep" id="gh-menu-sep"></div>
-				<div class="hdr-menu-item danger" id="gh-menu-signout" onclick="closeHeaderDropdowns();signOutGithub()">
+				<div class="hdr-menu-item danger" id="gh-menu-signout" data-action="signOutGithub" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
 					Sign Out of GitHub
 				</div>
@@ -136,22 +136,22 @@
 			</button>
 			<div class="hdr-menu" id="collab-menu">
 				<div class="hdr-menu-status" id="collab-status">Not connected</div>
-				<div class="hdr-menu-item" id="collab-menu-start" onclick="closeHeaderDropdowns();startCollabSession()">
+				<div class="hdr-menu-item" id="collab-menu-start" data-action="startCollabSession" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
 					Start Session
 				</div>
-				<div class="hdr-menu-item" id="collab-menu-join" onclick="closeHeaderDropdowns();joinCollabSessionPrompt()">
+				<div class="hdr-menu-item" id="collab-menu-join" data-action="joinCollabSessionPrompt" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
 					Join Session
 				</div>
-				<div class="hdr-menu-item" id="collab-menu-invite" onclick="closeHeaderDropdowns();copyCollabInviteLink()">
+				<div class="hdr-menu-item" id="collab-menu-invite" data-action="copyCollabInviteLink" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
 					Copy Invite Link
 				</div>
 				<div class="hdr-menu-sep" id="collab-menu-presence-sep"></div>
 				<div id="collab-presence-list" class="collab-presence-list"></div>
 				<div class="hdr-menu-sep" id="collab-menu-leave-sep"></div>
-				<div class="hdr-menu-item danger" id="collab-menu-leave" onclick="closeHeaderDropdowns();leaveCollabSession()">
+				<div class="hdr-menu-item danger" id="collab-menu-leave" data-action="leaveCollabSession" data-close-menus>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
 					Leave Session
 				</div>
@@ -159,19 +159,19 @@
 		</div>
 
 		<!-- AI Assistant -->
-		<button class="btn btn-secondary" onclick="toggleAI()" title="AI Assistant">
+		<button class="btn btn-secondary" data-action="toggleAI" title="AI Assistant">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
 			AI
 		</button>
 
 		<!-- Settings -->
-		<button class="btn btn-secondary btn-icon" onclick="toggleSettings()" title="Settings">
+		<button class="btn btn-secondary btn-icon" data-action="toggleSettings" title="Settings">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 		</button>
 
-		<button class="btn btn-secondary" onclick="formatCurrentFile()" title="Format Code">Format</button>
-		<button class="btn btn-secondary" id="save-btn" onclick="saveProject(false)" title="Save Project">Save</button>
-		<button class="btn" onclick="runCode()">
+		<button class="btn btn-secondary" data-action="formatCurrentFile" title="Format Code">Format</button>
+		<button class="btn btn-secondary" id="save-btn" data-action="saveProject" data-arg="false" title="Save Project">Save</button>
+		<button class="btn" data-action="runCode">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
 			Run
 		</button>
@@ -201,16 +201,16 @@
 		<!-- Find & Replace toolbar -->
 		<div id="search-toolbar">
 			<div class="search-row">
-				<input id="search-input" placeholder="Find" onkeyup="if(event.key==='Enter')findNext()">
+				<input id="search-input" placeholder="Find" data-enter="findNext">
 				<span id="search-count"></span>
-				<button class="search-btn" onclick="findNext()"    title="Next (Enter)">↓</button>
-				<button class="search-btn" onclick="findPrev()"    title="Previous">↑</button>
-				<button class="search-btn" onclick="toggleSearch()" title="Close">✕</button>
+				<button class="search-btn" data-action="findNext"    title="Next (Enter)">↓</button>
+				<button class="search-btn" data-action="findPrev"    title="Previous">↑</button>
+				<button class="search-btn" data-action="toggleSearch" title="Close">✕</button>
 			</div>
 			<div class="search-row">
 				<input id="replace-input" placeholder="Replace">
-				<button class="search-btn" onclick="replaceOne()">Replace</button>
-				<button class="search-btn" onclick="replaceAll()">All</button>
+				<button class="search-btn" data-action="replaceOne">Replace</button>
+				<button class="search-btn" data-action="replaceAll">All</button>
 			</div>
 		</div>
 
@@ -223,7 +223,7 @@
 			<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom:10px"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
 			<div id="binary-info" style="margin-bottom:15px">Binary File</div>
 			<div id="binary-workspace-actions" style="margin-bottom:15px"></div>
-			<button class="btn btn-secondary" onclick="uploadToCurrentFolder()">
+			<button class="btn btn-secondary" data-action="uploadToCurrentFolder">
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
 				Upload New File
 			</button>
@@ -248,33 +248,33 @@
 			<!-- Device / zoom controls -->
 			<div class="device-controls" id="device-controls">
 				<div class="zoom-control">
-					<input type="range" id="zoom-slider" class="zoom-slider" min="0.25" max="2" step="0.05" value="1" oninput="updateZoom(this.value)">
+					<input type="range" id="zoom-slider" class="zoom-slider" min="0.25" max="2" step="0.05" value="1" data-input="updateZoom">
 					<span id="zoom-val">100%</span>
 				</div>
 
 				<div style="width:1px;background:rgba(255,255,255,0.1);margin:0 6px;height:14px;"></div>
 
-				<button class="device-btn active" onclick="setPresetSize('desktop')" title="Desktop (Responsive)">
+				<button class="device-btn active" data-action="setPresetSize" data-arg="desktop" title="Desktop (Responsive)">
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
 				</button>
-				<button class="device-btn" onclick="setPresetSize('tablet')" title="Tablet">
+				<button class="device-btn" data-action="setPresetSize" data-arg="tablet" title="Tablet">
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
 				</button>
-				<button class="device-btn" onclick="setPresetSize('mobile')" title="Mobile">
+				<button class="device-btn" data-action="setPresetSize" data-arg="mobile" title="Mobile">
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
 				</button>
 
 				<div style="width:1px;background:rgba(255,255,255,0.1);margin:0 4px;"></div>
 
 				<!-- ── Task 3: Open preview in new tab ────────────────────────── -->
-				<button class="device-btn" onclick="openPreviewInNewTab()" title="Open Preview in New Tab">
+				<button class="device-btn" data-action="openPreviewInNewTab" title="Open Preview in New Tab">
 					<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 						<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
 					</svg>
 				</button>
 
 				<!-- Fullscreen -->
-				<button class="device-btn" id="fullscreen-btn" onclick="toggleFullscreen()" title="Fullscreen (Esc to exit)">
+				<button class="device-btn" id="fullscreen-btn" data-action="toggleFullscreen" title="Fullscreen (Esc to exit)">
 					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 15 6 6"/><path d="m15 9 6-6"/><path d="M21 16v5h-5"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/><path d="m3 21 6-6"/><path d="M3 8V3h5"/><path d="M9 9 3 3"/></svg>
 				</button>
 			</div>
@@ -349,7 +349,7 @@
 	<div class="settings-sidebar" id="settings-sidebar">
 		<div class="settings-header">
 			<span>Settings</span>
-			<button class="btn-icon" onclick="toggleSettings()">✕</button>
+			<button class="btn-icon" data-action="toggleSettings">✕</button>
 		</div>
 		<div class="settings-content">
 			<div class="settings-section-label">Documentation</div>
@@ -362,17 +362,27 @@
 			<label class="settings-toggle-row">
 				<span>Auto-Run on Edit</span>
 				<span class="settings-switch">
-					<input type="checkbox" id="autorun-toggle" onchange="toggleAutoRun(this.checked)">
+					<input type="checkbox" id="autorun-toggle" data-change="toggleAutoRun">
 					<span class="settings-switch-slider"></span>
 				</span>
 			</label>
 			<div class="settings-toggle-hint">Live-refreshes an already-open HTML or Markdown preview as you type, with no reload flash.</div>
 
+			<div class="settings-section-label">Python</div>
+			<label class="settings-toggle-row">
+				<span>Run Python</span>
+				<select id="python-mode" class="ai-input" style="height:30px;padding:0 6px;max-width:150px;">
+					<option value="browser">In the browser</option>
+					<option value="local">Local server</option>
+				</select>
+			</label>
+			<div class="settings-toggle-hint">In the browser: nothing to install, has a Stop button, standard library only. Local server: uses Python on your computer (any package) via DeepBluePython.py.</div>
+
 			<div class="settings-section-label">Privacy</div>
 			<label class="settings-toggle-row">
 				<span>Remember keys &amp; sign-ins</span>
 				<span class="settings-switch">
-					<input type="checkbox" id="remember-toggle" onchange="toggleRememberSecrets(this.checked)">
+					<input type="checkbox" id="remember-toggle" data-change="toggleRememberSecrets">
 					<span class="settings-switch-slider"></span>
 				</span>
 			</label>
@@ -417,32 +427,32 @@
 	<div class="modal">
 		<div class="modal-title" id="modal-title">Add New</div>
 
-		<div class="modal-option" onclick="handleCreateNew()">
+		<div class="modal-option" data-action="handleCreateNew">
 			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
 			<div><h4>Create New File</h4><p>Start from scratch</p></div>
 		</div>
 
-		<div class="modal-option" onclick="handleCreateFolder()">
+		<div class="modal-option" data-action="handleCreateFolder">
 			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
 			<div><h4>Create Folder</h4><p>Organise your project</p></div>
 		</div>
 
-		<div class="modal-option" onclick="handleUpload()">
+		<div class="modal-option" data-action="handleUpload">
 			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
 			<div><h4>Upload File</h4><p>Import from computer</p></div>
 		</div>
 
-		<div class="modal-option" onclick="handleFolderUpload()">
+		<div class="modal-option" data-action="handleFolderUpload">
 			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
 			<div><h4>Upload Folder</h4><p>Import a directory</p></div>
 		</div>
 
-		<div class="modal-option" id="import-url-option" onclick="handleGithubImport()" style="display:none;">
+		<div class="modal-option" id="import-url-option" data-action="handleGithubImport" style="display:none;">
 			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
 			<div><h4>Import from GitHub</h4><p>Clone a repository</p></div>
 		</div>
 
-		<button class="modal-close" onclick="closeAddMenu()">Cancel</button>
+		<button class="modal-close" data-action="closeAddMenu">Cancel</button>
 	</div>
 </div>
 
@@ -507,15 +517,15 @@
 			<textarea id="commit-desc-input" class="ai-input" style="width:100%;height:80px;"></textarea>
 		</div>
 		<div style="display:flex;gap:10px;justify-content:flex-end;">
-			<button class="btn btn-secondary" onclick="closeCommitModal()">Cancel</button>
-			<button class="btn" onclick="executeGithubCommit()" id="commit-confirm-btn">Commit</button>
+			<button class="btn btn-secondary" data-action="closeCommitModal">Cancel</button>
+			<button class="btn" data-action="executeGithubCommit" id="commit-confirm-btn">Commit</button>
 		</div>
 	</div>
 </div>
 
 <!-- ══ Hidden inputs ══════════════════════════════════════════════════════════ -->
-<input type="file" id="file-upload"       style="display:none" onchange="processUpload(event)">
-<input type="file" id="folder-upload"     style="display:none" webkitdirectory directory onchange="processFolderUpload(event)">
+<input type="file" id="file-upload"       style="display:none" data-change="processUpload">
+<input type="file" id="folder-upload"     style="display:none" webkitdirectory directory data-change="processFolderUpload">
 <input type="file" id="crypto-key-upload" accept=".sep"         style="display:none">
 
 <!-- ══ Entry point ═══════════════════════════════════════════════════════════ -->

@@ -17,8 +17,10 @@ import { runCode, runWeb, setExecLoading, logToConsole,
          resolveVirtualPath, openPreviewInNewTab, autoRunActiveFile }       from './preview.js';
 import { isPreviewWindow, handleEvalResult } from './sandbox.js';
 import { clearProject } from './storage.js';
+import { registerActions, initActions } from './actions.js';
 import { initAIPanel, toggleAI } from './ai.js';
 import { isRemembering } from './secrets.js';
+import { getPythonMode, setPythonMode } from './python.js';
 import { renderSidebar, openAddMenu, closeAddMenu, uploadToCurrentFolder,
          initDragDrop, initConsoleInput, toggleFullscreen, initResizers,
          initAIResizer,
@@ -208,6 +210,8 @@ window.addEventListener('load', async () => {
   initMobileGestures();
 
   // 3d. Auto-run toggle (Settings) reflects whatever was persisted.
+  const pyMode = document.getElementById('python-mode');
+  if (pyMode) { pyMode.value = getPythonMode(); pyMode.addEventListener('change', () => setPythonMode(pyMode.value)); }
   const rememberToggle = document.getElementById('remember-toggle');
   if (rememberToggle) rememberToggle.checked = isRemembering();
   const autoRunToggle = document.getElementById('autorun-toggle');
@@ -450,9 +454,9 @@ async function saveActiveFileToDrive() {
   }
 }
 
-// ─── Global exposure for HTML onclick handlers ────────────────────────────────
+// ─── Console API and event handlers ───────────────────────────────────────────────────────────────────────
 function _exposeGlobals() {
-  // IDE namespace (used by dynamically-generated sidebar HTML)
+  // window.IDE: kept for scripting from the console (the sidebar no longer needs it)
   window.IDE = {
     openAddMenu,
     closeEditorTab,
@@ -464,74 +468,78 @@ function _exposeGlobals() {
     openPreviewInNewTab,
   };
 
-  // Legacy flat globals (used by static onclick="" attributes in the HTML)
-  Object.assign(window, {
-    // File modal
+  // Handlers for data-action / data-change / data-input / data-enter attributes (see actions.js).
+  registerActions({
+    // Add menu
     handleCreateNew:      () => { closeAddMenu(); setTimeout(createNewFile,   250); },
     handleCreateFolder:   () => { closeAddMenu(); setTimeout(createNewFolder, 250); },
     handleUpload:         () => { closeAddMenu(); document.getElementById('file-upload')?.click(); },
     handleFolderUpload:   () => { closeAddMenu(); document.getElementById('folder-upload')?.click(); },
-    handleGithubImport,
-    closeAddMenu,
-    uploadToCurrentFolder,
+    handleGithubImport:   () => handleGithubImport(),
+    closeAddMenu:         () => closeAddMenu(),
+    uploadToCurrentFolder: () => uploadToCurrentFolder(),
+    openAddMenu:          path => openAddMenu(path),
 
     // Header controls
-    formatCurrentFile,
-    saveProject,
-    runCode: async () => { await runCode(); showPreviewOnMobile(); },
-    shareProject,
-    openPreviewInNewTab,
+    formatCurrentFile:    () => formatCurrentFile(),
+    saveProject:          arg => saveProject(arg === 'true'),
+    runCode:              async () => { await runCode(); showPreviewOnMobile(); },
+    shareProject:         () => shareProject(),
+    openPreviewInNewTab:  () => openPreviewInNewTab(),
 
     // GitHub
-    confirmGithubAuth,
-    openGithubCommitModal,
-    closeCommitModal,
-    executeGithubCommit,
-    signOutGithub,
+    confirmGithubAuth:       () => confirmGithubAuth(),
+    openGithubCommitModal:   () => openGithubCommitModal(),
+    closeCommitModal:        () => closeCommitModal(),
+    executeGithubCommit:     () => executeGithubCommit(),
+    signOutGithub:           () => signOutGithub(),
 
     // Google Drive
-    toggleGdriveAuth,
-    openDrivePicker,
-    saveActiveFileToDrive,
-    gdriveSignOutUI,
+    toggleGdriveAuth:        () => toggleGdriveAuth(),
+    openDrivePicker:         () => openDrivePicker(),
+    saveActiveFileToDrive:   () => saveActiveFileToDrive(),
+    gdriveSignOutUI:         () => gdriveSignOutUI(),
 
-    // Collaboration (real-time editing — see js/collab.js)
-    startCollabSession,
-    joinCollabSessionPrompt,
-    copyCollabInviteLink,
-    leaveCollabSession,
+    // Collaboration (see js/collab.js)
+    startCollabSession:      () => startCollabSession(),
+    joinCollabSessionPrompt: () => joinCollabSessionPrompt(),
+    copyCollabInviteLink:    () => copyCollabInviteLink(),
+    leaveCollabSession:      () => leaveCollabSession(),
 
-    // Header dropdowns
-    closeHeaderDropdowns: _closeAllHeaderDropdowns,
-
-    // Settings sidebar
-    toggleSettings,
-    toggleAutoRun,
-    toggleRememberSecrets,
-
-    // Mobile nav (header buttons; swiping calls setPanel directly from mobile.js)
-    mobileGoToPanel: setPanel,
-
-    // AI
-    toggleAI,
+    // Menus and panels
+    closeHeaderDropdowns:    () => _closeAllHeaderDropdowns(),
+    toggleSettings:          () => toggleSettings(),
+    toggleAutoRun:           (_, el) => toggleAutoRun(el.checked),
+    toggleRememberSecrets:   (_, el) => toggleRememberSecrets(el.checked),
+    toggleAI:                () => toggleAI(),
+    mobileGoToPanel:         arg => setPanel(Number(arg)),
 
     // Search
-    toggleSearch,
-    findNext,
-    findPrev,
-    replaceOne,
-    replaceAll,
+    toggleSearch:  () => toggleSearch(),
+    findNext:      () => findNext(),
+    findPrev:      () => findPrev(),
+    replaceOne:    () => replaceOne(),
+    replaceAll:    () => replaceAll(),
 
     // Preview controls
-    setPresetSize,
-    updateZoom,
-    toggleFullscreen,
+    setPresetSize:    arg => setPresetSize(arg),
+    updateZoom:       (_, el) => updateZoom(el.value),
+    toggleFullscreen: () => toggleFullscreen(),
 
     // File inputs
-    processUpload,
-    processFolderUpload,
+    processUpload:       (_, __, e) => processUpload(e),
+    processFolderUpload: (_, __, e) => processFolderUpload(e),
 
     // Crypto
-    closeCryptoModal,
+    closeCryptoModal: () => closeCryptoModal(),
+
+    // Rows and tabs generated by the sidebar / tab code
+    closeEditorTab:  path => closeEditorTab(path),
+    closePreviewTab: id   => closePreviewTab(id),
+    renameFile:      path => renameFile(path),
+    deleteFile:      path => deleteFile(path),
+    renameFolder:    path => renameFolder(path),
+    deleteFolder:    path => deleteFolder(path),
   });
+  initActions();
 }

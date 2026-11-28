@@ -21,11 +21,12 @@
  */
 
 import { S } from './state.js';
-import { loadBabel, loadMarked, loadFileSaver, vendorUrl } from './loader.js';
+import { loadBabel, loadMarked, vendorUrl } from './loader.js';
 import { bridgeScript, loadSandboxed, refreshSandboxed, openInNewTab } from './sandbox.js';
 import { syncDocsToContent } from './editor.js';
 import { customAlert } from './dialogs.js';
 import { getSafePreviewParams } from './routing.js';
+import { runPython } from './python.js';
 
 // ─── Lazy Babel (loaded by loader.js, pinned) ───────────────────────────────
 export { loadBabel };
@@ -83,295 +84,11 @@ export function resolveVirtualPath(baseFile, relativePath) {
   return resolved;
 }
 
-// ─── Tab management (preview) ─────────────────────────────────────────────────
-export function setTabsEmptyState(isEmpty) {
-  const controls = document.getElementById('device-controls');
-  const tabsCtr  = document.getElementById('preview-tabs');
-  if (isEmpty) {
-    controls?.classList.add('disabled');
-    controls?.setAttribute('title', 'Run a file to enable controls');
-    if (tabsCtr) tabsCtr.innerHTML = '<div class="empty-tabs-msg">Execute a file to preview</div>';
-  } else {
-    controls?.classList.remove('disabled');
-    controls?.removeAttribute('title');
-    tabsCtr?.querySelector('.empty-tabs-msg')?.remove();
-  }
-}
-
-export function createTab(id, type) {
-  setTabsEmptyState(false);
-  if (S.openTabs.includes(id)) { activateTab(id); return; }
-  S.openTabs.push(id);
-
-  const tabCtr = document.getElementById('preview-tabs');
-  const tabEl  = document.createElement('div');
-  tabEl.className = 'preview-tab';
-  tabEl.id = `tab-header-${id}`;
-  tabEl.onclick = e => { if (!e.target.closest('.tab-close')) activateTab(id); };
-  tabEl.innerHTML = `<div class="preview-tab-title" title="${id}">&lrm;${id}</div><div class="tab-close" onclick="IDE.closePreviewTab('${id}')">✕</div>`;
-  tabCtr?.appendChild(tabEl);
-
-  const contentArea = document.getElementById('content-area');
-  const contentEl   = document.createElement('div');
-  contentEl.className = 'tab-content';
-  contentEl.id = `tab-content-${id}`;
-  if (type === 'web') {
-    contentEl.className += ' web-mode-container';
-    contentEl.innerHTML = `<div class="iframe-wrapper"><iframe id="iframe-${id}" class="responsive"></iframe></div>`;
-  }
-  contentArea?.appendChild(contentEl);
-
-  // ── Console tab lifecycle: mirror the preview tab 1:1 ──────────────────────
-  createConsoleTab(id);
-  activateTab(id);
-
-  if (type === 'web') {
-    const zs = document.getElementById('zoom-slider');
-    const zv = document.getElementById('zoom-val');
-    if (zs) zs.value = '1';
-    if (zv) zv.innerText = '100%';
-    updateZoom(1);
-  }
-}
-
-export function activateTab(id) {
-  S.activeTabId = id;
-  document.querySelectorAll('.preview-tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(`tab-header-${id}`)?.classList.add('active');
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  document.getElementById(`tab-content-${id}`)?.classList.add('active');
-  activateConsoleTab(id);
-}
-
-export function closePreviewTab(id) {
-  const idx = S.openTabs.indexOf(id);
-  if (idx > -1) S.openTabs.splice(idx, 1);
-  document.getElementById(`tab-header-${id}`)?.remove();
-  document.getElementById(`tab-content-${id}`)?.remove();
-  closeConsoleTab(id);
-  if (S.activeTabId === id) {
-    if (S.openTabs.length) { const nid = S.openTabs[idx - 1] || S.openTabs[0]; activateTab(nid); }
-    else {
-      S.activeTabId = null;
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      setTabsEmptyState(true);
-      activateConsoleTab('system');
-    }
-  }
-}
-
-// ─── Console panel (tabs: System + one per open preview tab) ─────────────────
-function _findConsoleTab(id) {
-  return document.querySelector(`#console-tabs .console-tab[data-console-tab="${id}"]`);
-}
-function _findConsolePanel(id) {
-  return document.querySelector(`#console-panels .console-panel[data-console-tab="${id}"]`);
-}
-
-export function createConsoleTab(id) {
-  const tabsCtr   = document.getElementById('console-tabs');
-  const panelsCtr = document.getElementById('console-panels');
-  if (!tabsCtr || !panelsCtr || _findConsoleTab(id)) return;
-
-  const label = id.split('/').pop();
-  const tabEl = document.createElement('div');
-  tabEl.className = 'console-tab';
-  tabEl.dataset.consoleTab = id;
-  tabEl.innerHTML = `<span class="console-tab-title" title="${id}">&lrm;${label}</span><span class="console-tab-close" title="Close">✕</span>`;
-  tabEl.querySelector('.console-tab-close').onclick = e => { e.stopPropagation(); closePreviewTab(id); };
-  tabEl.onclick = () => activateTab(id);
-  tabsCtr.appendChild(tabEl);
-
-  const panelEl = document.createElement('div');
-  panelEl.className = 'console-panel';
-  panelEl.dataset.consoleTab = id;
-  panelEl.innerHTML = '<div class="console-log-container"></div>';
-  panelsCtr.appendChild(panelEl);
-}
-
-export function activateConsoleTab(id) {
-  S.activeConsoleTab = id;
-  document.querySelectorAll('#console-tabs .console-tab')
-    .forEach(t => t.classList.toggle('active', t.dataset.consoleTab === id));
-  document.querySelectorAll('#console-panels .console-panel')
-    .forEach(p => p.classList.toggle('active', p.dataset.consoleTab === id));
-}
-
-export function closeConsoleTab(id) {
-  if (id === 'system') return; // permanent tab, never closed
-  _findConsoleTab(id)?.remove();
-  _findConsolePanel(id)?.remove();
-  if (S.activeConsoleTab === id) activateConsoleTab('system');
-}
-
-// ─── Console logging ──────────────────────────────────────────────────────────
-export function logToConsole(level, msg, tabId = 'system') {
-  const panel = _findConsolePanel(tabId) || _findConsolePanel('system');
-  const container = panel?.querySelector('.console-log-container');
-  if (!container) return;
-  const e = document.createElement('div');
-  e.className = `console-entry ${level}`;
-  e.innerText = msg;
-  container.appendChild(e);
-  container.scrollTop = container.scrollHeight;
-}
-
-/** Renders a console.table()-style grid into the given console tab. */
-export function logTableToConsole(data, columns, tabId = 'system') {
-  const panel = _findConsolePanel(tabId) || _findConsolePanel('system');
-  const container = panel?.querySelector('.console-log-container');
-  if (!container) return;
-  const entry = document.createElement('div');
-  entry.className = 'console-entry table';
-  entry.appendChild(_buildTableElement(data, columns));
-  container.appendChild(entry);
-  container.scrollTop = container.scrollHeight;
-}
-
-function _buildTableElement(data, columns) {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'console-table-wrapper';
-
-  if (data === null || typeof data !== 'object') {
-    wrapper.innerText = String(data);
-    return wrapper;
-  }
-
-  const rows = Array.isArray(data)
-    ? data.map((v, i) => ({ idx: String(i), value: v }))
-    : Object.entries(data).map(([k, v]) => ({ idx: k, value: v }));
-
-  let cols = columns;
-  if (!cols) {
-    const colSet = new Set();
-    rows.forEach(r => {
-      if (r.value && typeof r.value === 'object' && !Array.isArray(r.value)) {
-        Object.keys(r.value).forEach(k => colSet.add(k));
-      } else {
-        colSet.add('Values');
-      }
-    });
-    cols = Array.from(colSet);
-  }
-
-  const table = document.createElement('table');
-  table.className = 'console-table';
-
-  const thead = document.createElement('thead');
-  const headRow = document.createElement('tr');
-  headRow.appendChild(_th('(index)'));
-  cols.forEach(c => headRow.appendChild(_th(c)));
-  thead.appendChild(headRow);
-  table.appendChild(thead);
-
-  const tbody = document.createElement('tbody');
-  rows.forEach(r => {
-    const tr = document.createElement('tr');
-    tr.appendChild(_td(r.idx));
-    cols.forEach(c => {
-      let cell = '';
-      if (r.value && typeof r.value === 'object' && !Array.isArray(r.value)) {
-        if (c in r.value) cell = _cellFmt(r.value[c]);
-      } else if (c === 'Values') {
-        cell = _cellFmt(r.value);
-      }
-      tr.appendChild(_td(cell));
-    });
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-  wrapper.appendChild(table);
-  return wrapper;
-}
-function _th(text) { const th = document.createElement('th'); th.innerText = text; return th; }
-function _td(text) { const td = document.createElement('td'); td.innerText = text; return td; }
-function _cellFmt(v) {
-  if (v === null) return 'null';
-  if (v === undefined) return '';
-  if (typeof v === 'object') { try { return JSON.stringify(v); } catch { return String(v); } }
-  return String(v);
-}
-
-/**
- * Mirrors the top-level (IDE's own) console.* calls into the System console
- * tab, so the System tab "works on the IDE itself" — any internal log,
- * warning, error, or console.table() call made by DeepBlue's own code (or
- * typed into the System console input) shows up here, in addition to
- * whatever the real browser DevTools console shows.
- */
-export function installSystemConsoleBridge() {
-  const fmt = x => {
-    if (typeof x === 'object' && x !== null) { try { return JSON.stringify(x, null, 2); } catch { return String(x); } }
-    return String(x);
-  };
-
-  ['log', 'warn', 'error', 'info', 'debug'].forEach(level => {
-    const orig = console[level];
-    if (typeof orig !== 'function') return; // Skip if console method doesn't exist
-    
-    console[level] = function (...args) {
-      try { orig.apply(console, args); } catch (e) { /* silently fail if console unavailable */ }
-      try { logToConsole(level, args.map(fmt).join(' '), 'system'); } catch {}
-    };
-  });
-
-  const origTable = console.table;
-  if (typeof origTable === 'function') {
-    console.table = function (data, columns) {
-      try { origTable.call(console, data, columns); } catch {} 
-      try { logTableToConsole(data, columns, 'system'); } catch {}
-    };
-  }
-
-  window.addEventListener('error', e => {
-    logToConsole('error', `IDE Error: ${e.message} (${e.filename}:${e.lineno})`, 'system');
-  });
-  window.addEventListener('unhandledrejection', e => {
-    logToConsole('error', `IDE Unhandled Promise: ${e.reason}`, 'system');
-  });
-}
-
-// ─── Execution loading indicator ──────────────────────────────────────────────
-export function setExecLoading(state) {
-  const bar = document.getElementById('execution-loading-bar');
-  if (bar) bar.style.display = state ? 'block' : 'none';
-}
-
-// ─── Zoom / device ────────────────────────────────────────────────────────────
-export function updateZoom(value) {
-  const iframe = document.getElementById(`iframe-${S.activeTabId}`);
-  if (!iframe) return;
-  if (S.viewMode === 'responsive') {
-    const pct = 100 / value;
-    iframe.style.width  = `${pct}%`;
-    iframe.style.height = `${pct}%`;
-    iframe.style.transform = `scale(${value})`;
-  } else {
-    iframe.style.transform = `scale(${value})`;
-  }
-  const zv = document.getElementById('zoom-val');
-  if (zv) zv.innerText = Math.round(value * 100) + '%';
-}
-
-export function setPresetSize(mode) {
-  if (!S.activeTabId) return;
-  const iframe = document.getElementById(`iframe-${S.activeTabId}`);
-  if (!iframe) return;
-  iframe.style.width = iframe.style.height = iframe.style.borderLeft = iframe.style.borderRight = '';
-  iframe.classList.remove('responsive', 'fixed');
-  if (mode === 'desktop') { S.viewMode = 'responsive'; iframe.classList.add('responsive'); }
-  else {
-    S.viewMode = mode;
-    iframe.classList.add('fixed');
-    if (mode === 'tablet') { iframe.style.width = '768px';  iframe.style.height = '1024px'; }
-    else if (mode === 'mobile') { iframe.style.width = '375px'; iframe.style.height = '667px'; }
-    iframe.style.borderLeft = iframe.style.borderRight = '1px solid #333';
-  }
-  const zs = document.getElementById('zoom-slider');
-  if (zs) updateZoom(parseFloat(zs.value));
-  document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('active'));
-  if (event?.currentTarget) event.currentTarget.classList.add('active');
-}
+// The tab, console and loading helpers moved to their own modules; re-exported so existing imports keep working.
+export * from './preview-tabs.js';
+export * from './console.js';
+import { createTab, setExecLoading, setTabsEmptyState } from './preview-tabs.js';
+import { logToConsole, _findConsolePanel } from './console.js';
 
 // ─── Main run dispatch ────────────────────────────────────────────────────────
 export async function runCode() {
@@ -379,7 +96,7 @@ export async function runCode() {
   await syncDocsToContent();
 
   // Animate button
-  const btn = document.querySelector('.btn[onclick*="runCode"]');
+  const btn = document.querySelector('.btn[data-action="runCode"]');
   if (btn) { btn.style.transform = 'scale(0.95)'; setTimeout(() => (btn.style.transform = ''), 150); }
 
   const queryParams = getSafePreviewParams();
@@ -567,7 +284,6 @@ a{color:#00e5ff;}
     for (const fname of Object.keys(S.fileSystem)) { if (!isVirtualJSX && fname === targetFile) continue; getUrl(fname); }
 
     // Console / navigation / storage bridge (see sandbox.js), plus the query-string polyfill.
-    const tabIdJSON = JSON.stringify(tabId);
     const qpPolyfill = queryParams ? `<script>(function(){var _s="${queryParams}";if(_s){var _O=window.URLSearchParams;window.URLSearchParams=class extends _O{constructor(i){super(i===undefined||i===null||i===window.location.search?_s:i);}};}})(window._mock_search="${queryParams}");<\/script>` : '';
 
     const injected = bridgeScript(tabId) + qpPolyfill;
@@ -639,91 +355,6 @@ export async function openPreviewInNewTab() {
   const html = S.lastPreviewHtml[S.activeTabId];
   if (html) openInNewTab(html, S.activeTabId || 'Preview');
   else await customAlert('This file has no web preview to open.');
-}
-
-// ─── Python runner ────────────────────────────────────────────────────────────
-const PY_SERVER_CODE = `import http.server,json,sys,io,threading\nclass ES:\n def __init__(self):self.out,self.err,self.status,self.inp,self.ev,self.lock=io.StringIO(),io.StringIO(),'idle',None,threading.Event(),threading.Lock()\nstate=ES()\ndef ci(p=''):\n print(p,end='',flush=True)\n with state.lock:state.status,_='waiting_input',state.ev.clear()\n state.ev.wait()\n with state.lock:state.status='running';return state.inp\ndef rc(code):\n global state;env={'input':ci}\n class SC(io.StringIO):\n  def __init__(self,b):super().__init__();self.b=b\n  def write(self,s):\n   with state.lock:self.b.write(s)\n  def flush(self):pass\n old_o,old_e=sys.stdout,sys.stderr;sys.stdout,sys.stderr=SC(state.out),SC(state.err)\n with state.lock:state.status='running'\n try:exec(code,env)\n except Exception as e:print(e,file=sys.stderr)\n finally:\n  sys.stdout,sys.stderr=old_o,old_e\n  with state.lock:state.status='finished'\nclass H(http.server.SimpleHTTPRequestHandler):\n def log_message(self,f,*a):pass\n def do_OPTIONS(self):self.send_response(200);[self.send_header(k,v) for k,v in [('Access-Control-Allow-Origin','*'),('Access-Control-Allow-Methods','POST,GET,OPTIONS'),('Access-Control-Allow-Headers','Content-Type')]];self.end_headers()\n def sj(self,d):self.send_response(200);self.send_header('Access-Control-Allow-Origin','*');self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(d).encode())\n def do_POST(self):\n  n=int(self.headers.get('Content-Length',0));d=json.loads(self.rfile.read(n)) if n else {}\n  if self.path=='/execute':\n   with state.lock:state.out,state.err=io.StringIO(),io.StringIO()\n   threading.Thread(target=rc,args=(d.get('code',''),),daemon=True).start()\n  elif self.path=='/input':\n   with state.lock:state.inp=d.get('input','');state.ev.set()\n  self.sj({'success':True})\n def do_GET(self):\n  if self.path=='/poll':\n   with state.lock:\n    o,e=state.out.getvalue(),state.err.getvalue();state.out.seek(0);state.out.truncate(0);state.err.seek(0);state.err.truncate(0)\n    self.sj({'status':state.status,'stdout':o,'stderr':e})\nprint('DeepBlue Python Server');http.server.HTTPServer(('127.0.0.1',8765),H).serve_forever()`;
-
-export async function runPython(targetFile) {
-  let code = S.fileSystem[targetFile].content;
-  if (code === null && S.fileSystem[targetFile].ghUrl) {
-    code = await S._callbacks.fetchWithProgress?.(S.fileSystem[targetFile].ghUrl) ?? '';
-    S.fileSystem[targetFile].content = code;
-  }
-  const tryRun = async () => {
-    try { const r = await fetch('http://127.0.0.1:8765/execute', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ code }) }); return r.ok; }
-    catch { return false; }
-  };
-
-  setExecLoading(true);
-  let running = await tryRun();
-  setExecLoading(false);
-
-  const hasSetup = localStorage.getItem('deepBlue_python_setup');
-  if (!running || !hasSetup) {
-    const { showCustomDialog } = await import('./dialogs.js');
-    const act = await showCustomDialog('confirm', 'Python Execution Required',
-      'Run DeepBluePython.py first, then click Run File.',
-      { okText: 'Run File', cancelText: 'Cancel', extraText: 'Download Runner' }
-    );
-    if (act === 'extra') {
-      const blob = new Blob([PY_SERVER_CODE], { type: 'text/plain' });
-      await loadFileSaver();
-      saveAs(blob, 'DeepBluePython.py');
-      localStorage.setItem('deepBlue_python_setup', 'true');
-      return;
-    } else if (act) {
-      setExecLoading(true); running = await tryRun(); setExecLoading(false);
-      if (!running) { await customAlert('Run DeepBluePython.py first.', 'Execution Failed'); return; }
-      localStorage.setItem('deepBlue_python_setup', 'true');
-    } else { return; }
-  }
-
-  createTab(targetFile, 'web');
-  const termHTML = `<!DOCTYPE html><html><head><style>body{background:#000;color:#e2e8f0;font-family:monospace;padding:1rem;margin:0;height:100vh;box-sizing:border-box;overflow-y:auto;font-size:14px;}.err{color:#f87171;}#tc{white-space:pre-wrap;word-break:break-all;}#ai{color:#fff;white-space:pre-wrap;}#cur{display:none;width:6px;height:12px;background:#e2e8f0;vertical-align:bottom;animation:blink 1s step-end infinite;margin-left:1px;}@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}#hi{position:absolute;opacity:0;width:1px;height:1px;}</style></head><body><span id="tc"></span><span id="ai"></span><span id="cur"></span><input id="hi" autocomplete="off" spellcheck="false"></body></html>`;
-  const blob   = new Blob([termHTML], { type: 'text/html' });
-  const iframe = document.getElementById(`iframe-${targetFile}`);
-  if (iframe) iframe.src = URL.createObjectURL(blob);
-
-  await _sleep(100);
-  const poll = async () => {
-    try {
-      const r = await fetch('http://127.0.0.1:8765/poll');
-      if (!r.ok) throw new Error();
-      const data  = await r.json();
-      const doc   = iframe.contentDocument;
-      if (!doc) return;
-      const tc = doc.getElementById('tc'), ai = doc.getElementById('ai');
-      const cur = doc.getElementById('cur'), hi = doc.getElementById('hi');
-      if (!doc.body.hasAttribute('data-bound')) {
-        doc.body.setAttribute('data-bound','1');
-        doc.addEventListener('click', () => { if (cur.style.display === 'inline-block') hi.focus(); });
-        hi.addEventListener('input', () => { ai.textContent = hi.value; doc.body.scrollTop = doc.body.scrollHeight; });
-      }
-      if (data.stdout && tc) { tc.appendChild(doc.createTextNode(data.stdout)); doc.body.scrollTop = doc.body.scrollHeight; }
-      if (data.stderr && tc) { const s = doc.createElement('span'); s.className='err'; s.textContent=data.stderr; tc.appendChild(s); doc.body.scrollTop = doc.body.scrollHeight; }
-      if (data.status === 'waiting_input') {
-        cur.style.display = 'inline-block'; hi.focus();
-        hi.onkeydown = async e => {
-          if (e.key !== 'Enter') return;
-          const val = hi.value; hi.value = ''; ai.textContent = ''; cur.style.display = 'none';
-          tc.appendChild(doc.createTextNode(val + '\n')); doc.body.scrollTop = doc.body.scrollHeight;
-          hi.onkeydown = null;
-          await fetch('http://127.0.0.1:8765/input', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ input: val }) });
-          poll();
-        };
-      } else if (data.status === 'finished') {
-        setExecLoading(false);
-        const d = doc.createElement('div'); d.style = 'color:#64748b;margin-top:10px;font-style:italic'; d.textContent='--- Program finished ---';
-        tc.appendChild(d); doc.body.scrollTop = doc.body.scrollHeight;
-      } else { S.pythonPollTimer = setTimeout(poll, 200); }
-    } catch {
-      setExecLoading(false);
-      const doc = iframe.contentDocument;
-      if (doc?.getElementById('tc')) { const s = doc.createElement('span'); s.className='err'; s.textContent='\n[Disconnected from Python Server]\n'; doc.getElementById('tc').appendChild(s); }
-    }
-  };
-  poll();
 }
 
 // ─── Asset preview ────────────────────────────────────────────────────────────

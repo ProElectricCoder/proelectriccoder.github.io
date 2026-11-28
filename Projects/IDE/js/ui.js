@@ -3,12 +3,13 @@
  */
 
 import { S } from './state.js';
+import { escAttr } from './actions.js';
 import { switchFile, renderEditorTabs } from './editor.js';
 import { isGdriveConnected, toggleGdriveAuth, openFileInWorkspace } from './gdrive.js';
 import { customConfirm, customAlert } from './dialogs.js';
 import { icon } from './icons.js';
 import { evalInFrame } from './sandbox.js';
-import { setRemember, isRemembering } from './secrets.js';
+import { setRemember } from './secrets.js';
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 export function renderSidebar() {
@@ -64,8 +65,8 @@ function _renderTree(node, container, depth, pathPrefix) {
       : `${icon(isOpen ? 'folder-open' : 'folder', 'icon-folder')}`;
 
     const isRoot        = folderPath === 'DeepBlue' || isRepo;
-    const renameBtn     = isRoot ? '' : `<button class="btn-icon" onclick="event.stopPropagation();IDE.renameFolder('${folderPath}')" title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>`;
-    const deleteBtn     = isRoot ? '' : `<button class="btn-icon" onclick="event.stopPropagation();IDE.deleteFolder('${folderPath}')" style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>`;
+    const renameBtn     = isRoot ? '' : `<button class="btn-icon" data-action="renameFolder" data-arg="${escAttr(folderPath)}" data-stop title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>`;
+    const deleteBtn     = isRoot ? '' : `<button class="btn-icon" data-action="deleteFolder" data-arg="${escAttr(folderPath)}" data-stop style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>`;
 
     header.innerHTML = `
       <div class="folder-name-container">
@@ -74,7 +75,7 @@ function _renderTree(node, container, depth, pathPrefix) {
         ${folderName}
       </div>
       <div class="folder-actions">
-        <button class="btn-icon" onclick="event.stopPropagation();IDE.openAddMenu('${folderPath}')" title="Add">${icon('plus', '', `width:12px;height:12px`)}</button>
+        <button class="btn-icon" data-action="openAddMenu" data-arg="${escAttr(folderPath)}" data-stop title="Add">${icon('plus', '', `width:12px;height:12px`)}</button>
         ${renameBtn}${deleteBtn}
       </div>`;
 
@@ -131,8 +132,8 @@ function _renderTree(node, container, depth, pathPrefix) {
         ${file.name}${modDot}
       </div>
       <div class="tab-actions">
-        <button class="btn-icon" onclick="IDE.renameFile('${file.path}')" title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>
-        <button class="btn-icon" onclick="IDE.deleteFile('${file.path}')" style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>
+        <button class="btn-icon" data-action="renameFile" data-arg="${escAttr(file.path)}" data-stop title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>
+        <button class="btn-icon" data-action="deleteFile" data-arg="${escAttr(file.path)}" data-stop style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>
       </div>`;
     container.appendChild(div);
   });

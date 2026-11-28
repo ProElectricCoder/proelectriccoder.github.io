@@ -4,13 +4,14 @@
  */
 
 import { getSecret } from './secrets.js';
+import { PLAYER_PNG } from './default-images.js';
 
 // ─── Default File System ──────────────────────────────────────────────────────
 export function getDefaultFileSystem() {
   return {
     'DeepBlue/player.png': {
       type: 'asset', subtype: 'image',
-      src: 'https://placehold.co/100/001122/cyan/png?text=DeepBlue', content: null
+      src: PLAYER_PNG, content: null
     },
     'DeepBlue/logo.svg': {
       type: 'asset', subtype: 'svg',

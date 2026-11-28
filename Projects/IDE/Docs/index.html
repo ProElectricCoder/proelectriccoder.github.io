@@ -302,12 +302,14 @@ pre.tree code { color: var(--dim); white-space: pre; }
 		<ol>
 			<li><a href="#overview">Overview</a></li>
 			<li><a href="#features">Features</a></li>
+			<li><a href="#security">Preview sandbox and secrets</a></li>
 			<li><a href="#loading">What loads, and when</a></li>
 			<li><a href="#modules">Module map</a></li>
 			<li><a href="#state">Shared state</a></li>
 			<li><a href="#console-api">The <code>deepBlue</code> console API</a></li>
 			<li><a href="#urls">URL parameters</a></li>
-			<li><a href="#integrations">GitHub, Drive, Gemini and collaboration</a></li>
+			<li><a href="#integrations">GitHub, Drive, AI and collaboration</a></li>
+			<li><a href="#ai">AI providers and models</a></li>
 			<li><a href="#encryption">Encryption</a></li>
 			<li><a href="#python">Python runner</a></li>
 			<li><a href="#storage">Stored data</a></li>
@@ -346,16 +348,38 @@ pre.tree code { color: var(--dim); white-space: pre; }
 		<h2 class="sec-title">What it does</h2>
 		<div class="feat-grid">
 			<div class="feat"><h4>Editor</h4><p>CodeMirror 6 with tabs, search and replace, folding, autocompletion, Prettier formatting and a cobalt theme.</p></div>
-			<div class="feat"><h4>Live preview</h4><p>HTML, Markdown and React (JSX) run in a sandboxed iframe with a console. Files that reference each other are resolved through blob URLs.</p></div>
-			<div class="feat"><h4>Python</h4><p>Run <code>.py</code> files through a small local server, with input and output in the console.</p></div>
+			<div class="feat"><h4>Live preview</h4><p>HTML, Markdown and React (JSX) run in a sandboxed iframe that cannot reach the IDE. Files that reference each other are resolved automatically.</p></div>
+			<div class="feat"><h4>Python</h4><p>Runs in the browser with Pyodide (nothing to install, with a Stop button), or through a local server for extra packages.</p></div>
 			<div class="feat"><h4>GitHub</h4><p>Sign in with GitHub, import repositories lazily, edit and commit back.</p></div>
 			<div class="feat"><h4>Google Drive</h4><p>Open and save files in Drive through a picker and Cloudflare Functions.</p></div>
-			<div class="feat"><h4>AI assistant</h4><p>Ask Gemini about your project with your own API key.</p></div>
+			<div class="feat"><h4>AI assistant</h4><p>Gemini, Claude, GPT, OpenRouter, Mistral, Groq, xAI, DeepSeek, Together or any OpenAI-compatible server, with your own key.</p></div>
 			<div class="feat"><h4>Collaboration</h4><p>Edit together over Yjs. Share an invite link and see each other's cursors.</p></div>
 			<div class="feat"><h4>Encryption</h4><p>Lock single files with SEP or a password, with the key kept in the project.</p></div>
 			<div class="feat"><h4>Sharing</h4><p>Turn a project into one self-contained link, compressed with the browser's native gzip.</p></div>
 			<div class="feat"><h4>Mobile</h4><p>A three-panel swipe layout (files, editor, preview) with a slide-up console, plus an onboarding tour.</p></div>
 		</div>
+	</div>
+
+	<div class="sec" id="security">
+		<div class="sec-label">Security</div>
+		<h2 class="sec-title">Preview sandbox and secrets</h2>
+		<p class="sec-body">
+			Previewed code is untrusted. Each preview is an iframe with <code>sandbox</code> and <b>without</b> <code>allow-same-origin</code>,
+			so it has an opaque origin: it cannot read the IDE's storage, cookies or <code>window.parent</code>. This is done in <code>js/sandbox.js</code>.
+		</p>
+		<table class="api-table">
+			<tr><th>Because of the sandbox</th><th>What the IDE does</th></tr>
+			<tr><td class="method">Blob URLs from the IDE cannot be loaded</td><td>Linked scripts, styles, modules and images are inlined as <code>data:</code> URLs and the page is loaded with <code>srcdoc</code>.</td></tr>
+			<tr><td class="method">localStorage, sessionStorage and cookies throw</td><td>A small in-memory shim is installed first, so apps that use them keep working. The data lasts until the preview is re-run.</td></tr>
+			<tr><td class="method">No direct access to the page</td><td>Console output, link clicks, console input (<code>db-eval</code>) and live refresh (<code>db-replace</code>) use <code>postMessage</code>. The IDE only accepts messages from its own preview frames.</td></tr>
+			<tr><td class="method">Open in new tab</td><td>The new tab holds a small trusted wrapper whose only content is the sandboxed iframe.</td></tr>
+		</table>
+		<p class="sec-body">
+			<b>Secrets.</b> AI keys and GitHub / Drive sign-ins are kept in <code>sessionStorage</code> and disappear when the tab closes.
+			Turn on <i>Settings → Privacy → Remember keys &amp; sign-ins</i> to keep them in <code>localStorage</code> instead (<code>js/secrets.js</code>).
+			If you already had secrets saved before this existed, Remember is turned on for you once so you stay signed in.
+			AI replies are sanitised before they are shown, and file names are passed to buttons as data attributes rather than code.
+		</p>
 	</div>
 
 	<div class="sec" id="loading">
@@ -370,13 +394,14 @@ pre.tree code { color: var(--dim); white-space: pre; }
 			<tr><td class="method">Icons</td><td class="sym">js/icons.js (inline SVG)</td><td>Startup</td></tr>
 			<tr><td class="method">XML, SQL, C++, Java, PHP, C#, Go, Rust</td><td class="sym">js/vendor/lang-extra.js</td><td>First file of one of those types</td></tr>
 			<tr><td class="method">Yjs, y-codemirror.next</td><td class="sym">js/vendor/collab-libs.js</td><td>Starting or joining a session</td></tr>
+			<tr><td class="method">Firebase app and auth</td><td class="sym">js/vendor/firebase-libs.js</td><td>First GitHub or Google sign-in</td></tr>
 			<tr><td class="method">Drive picker element 0.7.3</td><td class="sym">js/vendor/drive-picker.js</td><td>Clicking the Drive button</td></tr>
-			<tr><td class="method">Prettier 2.8.8 (about 1.1 MB with parsers)</td><td class="sym">js/vendor/static/prettier-*.js</td><td>First Format</td></tr>
+			<tr><td class="method">Prettier 2.8.8</td><td class="sym">js/vendor/static/prettier-*.js</td><td>First Format</td></tr>
 			<tr><td class="method">JSZip 3.10.1, FileSaver 2.0.5</td><td class="sym">js/vendor/static/</td><td>First ZIP import or export</td></tr>
-			<tr><td class="method">marked 12.0.2</td><td class="sym">js/vendor/static/marked.min.js</td><td>First AI reply or Markdown preview</td></tr>
-			<tr><td class="method">Babel standalone 7.28.4 (about 3 MB)</td><td class="sym">js/vendor/static/babel.min.js</td><td>Only when the previewed page actually uses JSX</td></tr>
-			<tr><td class="method">React 18.3.1, ReactDOM</td><td class="sym">js/vendor/static/react*.js</td><td>JSX previews (inside the preview iframe)</td></tr>
-			<tr><td class="method">highlight.js 11.9.0</td><td class="sym">js/vendor/static/highlight.min.js</td><td>Markdown previews</td></tr>
+			<tr><td class="method">marked 12.0.2, highlight.js 11.9.0</td><td class="sym">js/vendor/static/</td><td>First AI reply or Markdown preview</td></tr>
+			<tr><td class="method">Babel standalone 7.28.4 (about 3 MB)</td><td class="sym">js/vendor/static/babel.min.js</td><td>Only when the previewed page uses JSX</td></tr>
+			<tr><td class="method">React 18.3.1, ReactDOM</td><td class="sym">js/vendor/static/react*.js</td><td>JSX previews (inside the sandbox)</td></tr>
+			<tr><td class="method">Pyodide (about 12 MB, standard library only)</td><td class="sym">js/vendor/pyodide/</td><td>First Python run in the browser</td></tr>
 		</table>
 		<div class="note">
 			<svg class="note-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
@@ -392,10 +417,16 @@ pre.tree code { color: var(--dim); white-space: pre; }
 			<tr><th>File</th><th>Responsibility</th></tr>
 			<tr><td class="method">main.js</td><td>Imports every module, wires <code>S._callbacks</code>, runs the init sequence, defines <code>window.deepBlue</code> and <code>window.IDE</code>.</td></tr>
 			<tr><td class="method">state.js</td><td>The shared state object <code>S</code>, the default project and the Firebase config.</td></tr>
+			<tr><td class="method">sandbox.js</td><td>Sandboxed preview frames: bridge script, storage shim, postMessage plumbing, open in new tab.</td></tr>
 			<tr><td class="method">editor.js</td><td>CodeMirror setup, language selection, document tabs, switching files, formatting.</td></tr>
 			<tr><td class="method">fs.js</td><td>Virtual file system operations, autosave and persistence to <code>localStorage</code>.</td></tr>
 			<tr><td class="method">ui.js</td><td>Sidebar, drag and drop, the AI assistant, resizers.</td></tr>
-			<tr><td class="method">preview.js</td><td>Running web, React and Python files, preview tabs, console, dependency resolver, open in new tab.</td></tr>
+			<tr><td class="method">preview.js</td><td>Running web and React files, the dependency resolver, asset previews. Re-exports the next two.</td></tr>
+			<tr><td class="method">preview-tabs.js, console.js</td><td>Preview tabs, zoom and device sizes; the console panel and its output formatting.</td></tr>
+			<tr><td class="method">python.js, python-terminal.js, py-worker.js</td><td>Python runners (Pyodide worker or local server) and the terminal tab.</td></tr>
+			<tr><td class="method">ai.js, ai-providers.js</td><td>The assistant sidebar and the adapters for each AI service.</td></tr>
+			<tr><td class="method">storage.js, secrets.js</td><td>Saving the project (IndexedDB) and keeping keys and tokens.</td></tr>
+			<tr><td class="method">actions.js</td><td>One delegated event listener for every <code>data-action</code> button.</td></tr>
 			<tr><td class="method">search.js</td><td>Find and replace toolbar on top of <code>SearchCursor</code>.</td></tr>
 			<tr><td class="method">github.js</td><td>Firebase GitHub sign-in, repository import and commit.</td></tr>
 			<tr><td class="method">gdrive.js</td><td>Drive picker, open and save through the Cloudflare endpoints.</td></tr>
@@ -460,13 +491,31 @@ deepBlue.<span class="t-fn">move</span>(<span class="t-str">'DeepBlue/notes.md'<
 
 	<div class="sec" id="integrations">
 		<div class="sec-label">08 / Integrations</div>
-		<h2 class="sec-title">GitHub, Drive, Gemini and collaboration</h2>
+		<h2 class="sec-title">GitHub, Drive, AI and collaboration</h2>
 		<table class="api-table">
 			<tr><th>Feature</th><th>How it works</th></tr>
-			<tr><td class="method">GitHub</td><td>Sign-in goes through Firebase Auth (project <code>proelectriccoder</code>). The token is kept in <code>localStorage</code>; repositories are imported lazily and committed back through the REST API.</td></tr>
+			<tr><td class="method">GitHub</td><td>Sign-in goes through Firebase Auth (project <code>proelectriccoder</code>). The token is kept as described under Secrets; repositories are imported lazily and committed back through the REST API.</td></tr>
 			<tr><td class="method">Google Drive</td><td>Cloudflare Pages Functions at <code>/api/save-drive</code>, <code>/api/read-drive</code> and <code>/api/callback</code> handle OAuth and file transfer. The picker is created only when you click the Drive button.</td></tr>
-			<tr><td class="method">Gemini</td><td>Calls <code>gemini-2.5-flash-preview-09-2025</code> with an API key you enter yourself. It is stored only in your browser.</td></tr>
+			<tr><td class="method">AI assistant</td><td>Calls the provider you choose straight from the browser with your own key (see below). Nothing goes through a DeepBlue server.</td></tr>
 			<tr><td class="method">Collaboration</td><td>Yjs documents bound to CodeMirror with <code>y-codemirror.next</code>, synced through a Cloudflare WebSocket engine. The host shares an invite link containing <code>?collab=&lt;roomId&gt;</code>.</td></tr>
+		</table>
+	</div>
+
+	<div class="sec" id="ai">
+		<div class="sec-label">AI</div>
+		<h2 class="sec-title">AI providers and models</h2>
+		<p class="sec-body">
+			Pick a provider and a model at the top of the assistant, paste that provider's key once, and chat.
+			The assistant sends your current file (and any <code>@file</code> you mention) with each request and remembers the recent turns of the chat.
+			<b>Refresh models</b> asks the provider for its live list, so new models appear without an IDE update, and <b>Other model id…</b> accepts any id.
+		</p>
+		<table class="api-table">
+			<tr><th>Provider</th><th>Built-in models</th><th>Notes</th></tr>
+			<tr><td class="method">Google Gemini</td><td>Gemini 4 Argon, 3.8 Flash, 3.6 Flash, 3.5 / 3.1 Flash-Lite</td><td>Key sent in the <code>x-goog-api-key</code> header, never in the URL.</td></tr>
+			<tr><td class="method">Anthropic Claude</td><td>Claude Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2</td><td>Direct browser access header is sent for you.</td></tr>
+			<tr><td class="method">OpenAI</td><td>GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna</td><td>Uses the Responses API.</td></tr>
+			<tr><td class="method">OpenRouter, Mistral, Groq, xAI, DeepSeek, Together</td><td>Loaded with Refresh models</td><td>OpenAI-compatible chat completions.</td></tr>
+			<tr><td class="method">Custom / local</td><td>Type a model id</td><td>Any OpenAI-compatible server, e.g. Ollama at <code>http://localhost:11434/v1</code>. The server must allow requests from this site (CORS).</td></tr>
 		</table>
 	</div>
 
@@ -481,29 +530,33 @@ deepBlue.<span class="t-fn">move</span>(<span class="t-str">'DeepBlue/notes.md'<
 	</div>
 
 	<div class="sec" id="python">
-		<div class="sec-label">10 / Python</div>
+		<div class="sec-label">Python</div>
 		<h2 class="sec-title">Python runner</h2>
 		<p class="sec-body">
-			Browsers cannot run CPython, so <code>.py</code> files go to a small local server (<code>DeepBluePython.py</code>) listening on <code>127.0.0.1:8765</code>.
-			The IDE posts the code to <code>/execute</code>, answers <code>input()</code> prompts through <code>/input</code> and streams output by polling <code>/poll</code>.
-			The IDE generates <code>DeepBluePython.py</code> for you to download the first time; run it on your own computer, then click Run File.
+			<b>In the browser (default).</b> Python runs with Pyodide (CPython compiled to WebAssembly) in a Web Worker, so nothing needs installing, a runaway loop never freezes the IDE, and the Stop button ends it.
+			Only the standard library is bundled. <code>input()</code> works: where the page is cross-origin isolated it waits for you directly; otherwise
+			(GitHub Pages) the program stops at <code>input()</code>, asks, and runs again from the top with your answers, skipping output already shown.
+			<code>random</code> is seeded the same on each pass so it looks like one continuous run. Programs with other side effects should use the local server.
+		</p>
+		<p class="sec-body">
+			<b>Local server.</b> Choose it under <i>Settings → Python</i> to use Python and packages installed on your computer. The IDE offers <code>DeepBluePython.py</code> for download;
+			it listens on <code>127.0.0.1:8765</code> (<code>/execute</code>, <code>/input</code>, <code>/poll</code>).
 		</p>
 	</div>
 
 	<div class="sec" id="storage">
-		<div class="sec-label">11 / Storage</div>
+		<div class="sec-label">Storage</div>
 		<h2 class="sec-title">Stored data</h2>
-		<p class="sec-body">Everything stays in this browser's <code>localStorage</code>. Nothing is saved on a server unless you commit, save to Drive or share.</p>
+		<p class="sec-body">
+			Everything stays in this browser. The project is saved to <b>IndexedDB</b> (database <code>deepblue-ide</code>) every few seconds after a change and when the page is hidden.
+			If saving fails, for example because storage is full, a red bar appears and the unsaved-changes warning stays on.
+			Projects saved by older versions in <code>localStorage</code> are loaded once and moved.
+		</p>
 		<table class="api-table">
-			<tr><th>Key</th><th>Holds</th></tr>
-			<tr><td class="method">deepBlueFS, deepBlueFolders</td><td>The project's files and folders.</td></tr>
-			<tr><td class="method">deepBlueDeleted, deepBlueRepoFolders</td><td>Deleted paths and imported repository folders.</td></tr>
-			<tr><td class="method">deepBlue_autorun</td><td>Auto-run setting (HTML and Markdown only).</td></tr>
-			<tr><td class="method">deepBlue_gh_token, deepBlue_gh_repos</td><td>GitHub token and linked repositories.</td></tr>
-			<tr><td class="method">gemini_api_key</td><td>Your Gemini key.</td></tr>
-			<tr><td class="method">google_drive_tokens</td><td>Drive access tokens.</td></tr>
-			<tr><td class="method">deepBlue_collab_identity</td><td>Your name and cursor colour in sessions.</td></tr>
-			<tr><td class="method">deepBlue_python_setup</td><td>Whether the Python setup hint was shown.</td></tr>
+			<tr><th>Where</th><th>Key</th><th>Holds</th></tr>
+			<tr><td class="method">IndexedDB</td><td class="sym">fs, folders, deleted, repoFolders</td><td>The project's files, folders, deleted paths and imported repository folders.</td></tr>
+			<tr><td class="method">localStorage</td><td class="sym">deepBlue_autorun, deepBlue_python_mode, deepBlue_python_setup, deepBlue_ai, deepBlue_gh_repos, deepBlue_collab_identity, deepBlue_remember_secrets</td><td>Settings and non-secret preferences.</td></tr>
+			<tr><td class="method">sessionStorage (or localStorage if Remember is on)</td><td class="sym">deepBlue_gh_token, google_drive_tokens, ai_key_&lt;provider&gt;</td><td>Secrets.</td></tr>
 		</table>
 	</div>
 
@@ -512,36 +565,40 @@ deepBlue.<span class="t-fn">move</span>(<span class="t-str">'DeepBlue/notes.md'<
 		<h2 class="sec-title">Build and test</h2>
 		<p class="sec-body">
 			You only need to build when a dependency or the list of exported names changes. Editing the IDE's own modules needs no build step.
-			Four entry points (<code>editor-libs</code>, <code>lang-extra</code>, <code>collab-libs</code>, <code>drive-picker</code>) are bundled together with code splitting so that CodeMirror state and Yjs exist exactly once.
+			Five entry points (<code>editor-libs</code>, <code>lang-extra</code>, <code>collab-libs</code>, <code>drive-picker</code>, <code>firebase-libs</code>) are bundled together with code splitting so that CodeMirror state and Yjs exist exactly once.
 		</p>
 <pre><code><span class="t-fn">cd</span> Projects/IDE/build
 npm install
 npm run build   <span class="t-cmt"># writes js/vendor/ (bundles + static/) and js/icons.js</span>
+npm run lint    <span class="t-cmt"># ESLint: undefined names, duplicate keys, unused code</span>
 npm test        <span class="t-cmt"># Playwright smoke test (needs Chromium)</span></code></pre>
 		<p class="sec-body">
-			The smoke test serves the pinned CDN files from local npm copies and checks that: startup is error-free with no external requests, images load,
-			sidebar icons render, Prettier, JSZip, FileSaver, marked and Babel load only on use, no request leaves the site, a Rust file pulls in <code>lang-extra</code>,
-			Yjs and CodeMirror sync through the bundles, and no chunk is duplicated.
-		</p>
+			The smoke test starts a static server and drives the real page in Chromium. It checks that startup is error-free with no third-party request, that heavy libraries load only on use,
+			that previews are sandboxed and cannot read the IDE's storage, that JSX, Markdown and Python run, that autosave and the old-version migration work, that secrets stay in the session store,
+			that each AI provider is called with the right request, and that buttons work through the delegated handlers. AI services are mocked, so it needs no keys.
+			</p>
 	</div>
 
 	<div class="sec" id="extend">
 		<div class="sec-label">13 / Extending</div>
-		<h2 class="sec-title">Adding an icon or a language</h2>
+		<h2 class="sec-title">Adding an icon, a language or an AI provider</h2>
 		<p class="sec-body"><strong>Icon.</strong> Add the Lucide name to the <code>ICONS</code> map in <code>build/build.mjs</code>, run <code>npm run build</code>, then call <code>icon('name', 'class')</code> from <code>js/icons.js</code>. Do not edit the generated file.</p>
 <pre><code><span class="t-cmt">// build/build.mjs</span>
 <span class="t-kw">const</span> <span class="t-var">ICONS</span> = { <span class="t-str">'folder'</span>: <span class="t-str">'folder'</span>, <span class="t-str">'edit-2'</span>: <span class="t-str">'pencil-line'</span>, ... };</code></pre>
 		<p class="sec-body"><strong>Language.</strong> Add its package to <code>build/package.json</code>, export it from <code>build/entries/lang-extra.js</code> (or <code>editor-libs.js</code> if it should load at startup), map the file extension in <code>editor.js</code>, then rebuild.</p>
+		<p class="sec-body"><strong>AI provider.</strong> If it speaks the OpenAI chat-completions protocol, add one line to <code>OPENAI_COMPATIBLE</code> in <code>js/ai-providers.js</code> (id, name, base URL, where to get a key). Otherwise write an adapter with <code>listModels()</code> and <code>chat()</code> like the Gemini or Claude ones. To add built-in models, edit that provider's <code>models</code> list, newest first.</p>
 	</div>
 
 	<div class="sec" id="limits">
 		<div class="sec-label">14 / Limitations</div>
 		<h2 class="sec-title">Known limitations</h2>
 		<ul class="sec-body" style="padding-left:20px">
-			<li>The default project's picture is loaded from <code>placehold.co</code>.</li>
-			<li>The Python runner needs a local server and cannot run in the browser alone.</li>
-			<li>Modules share one mutable object, so changes can have effects in several places.</li>
-			<li>The Gemini model name is fixed in the source.</li>
+			<li>A preview's <code>localStorage</code>, <code>sessionStorage</code> and cookies live only until it is re-run, and IndexedDB is unavailable inside it.</li>
+			<li>Python in the browser has only the standard library and, without cross-origin isolation, re-runs the program after each <code>input()</code>.</li>
+			<li>Python's local server needs a separate download and cannot run in the browser alone.</li>
+			<li>AI calls go straight from the browser, so a custom or local server must allow CORS from this site.</li>
+			<li>Firebase sign-in popups still load Google's own scripts, which cannot be bundled.</li>
+			<li>Modules share one mutable object (<code>S</code>), so a change can have effects in several places.</li>
 		</ul>
 	</div>
 

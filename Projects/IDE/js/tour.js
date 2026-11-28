@@ -24,7 +24,7 @@ const DEFAULT_STEPS = [
     placement: 'bottom',
   },
   {
-    target: ['[onclick*="runCode"]', '#save-btn', 'div[data-path$=".py"]'],
+    target: ['[data-action="runCode"]', '#save-btn', 'div[data-path$=".py"]'],
     title: 'Build Faster',
     message: 'Hit <strong>Run</strong> to preview your work instantly. <strong>Save</strong> stores your project locally or to disk. DeepBlue renders web apps live and executes <code>.py</code> files via a local server.',
     placement: 'bottom',
@@ -36,7 +36,7 @@ const DEFAULT_STEPS = [
     placement: 'left',
   },
   {
-    target: ['[onclick*="toggleAI"]', '[onclick*="AI"]'],
+    target: ['[data-action="toggleAI"]'],
     title: 'Your Coding Co-Pilot',
     message: 'Open the Gemini AI assistant for help with bugs, explanations, and code generation. It automatically reads your active file as context. Use <code>@filename</code> to include other files.',
     placement: 'bottom',

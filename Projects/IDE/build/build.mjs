@@ -71,6 +71,19 @@ for (const [name, src] of Object.entries(STATIC)) {
   console.log(`js/vendor/static/${name}`.padEnd(46) + ` ${(raw / 1024).toFixed(1).padStart(8)} KB  ${(gzipSync(readFileSync(from)).length / 1024).toFixed(1).padStart(7)} KB gz`);
 }
 
+// Pyodide (Python in the browser): runtime files copied as they are, loaded by js/py-worker.js on the first Python run.
+const pyDir = path.join(out, 'pyodide');
+rmSync(pyDir, { recursive: true, force: true });
+mkdirSync(pyDir, { recursive: true });
+let pyTotal = 0;
+for (const f of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) {
+  const from = path.join(here, 'node_modules/pyodide', f);
+  if (!existsSync(from)) throw new Error('Missing pyodide/' + f + ' (run npm install)');
+  copyFileSync(from, path.join(pyDir, f));
+  pyTotal += statSync(from).size;
+}
+console.log(`js/vendor/pyodide/ (5 files)`.padEnd(46) + ` ${(pyTotal / 1048576).toFixed(1).padStart(8)} MB`);
+
 // ── Icons ────────────────────────────────────────────────────────────────────
 // The sidebar uses a few Lucide icons. Instead of loading the whole Lucide library from a CDN,
 // the used ones are written into ../js/icons.js. To use another icon, add it to ICONS and rebuild.

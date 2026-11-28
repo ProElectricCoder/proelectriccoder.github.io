@@ -4,6 +4,7 @@
 
 import { S } from './state.js';
 import { loadJSZip, loadFileSaver } from './loader.js';
+import { NEW_IMAGE_PNG } from './default-images.js';
 import { customAlert, customConfirm, customPrompt } from './dialogs.js';
 import { loadProject as loadStoredProject, saveProject as saveToStorage, requestPersistence } from './storage.js';
 import { syncDocsToContent, clearModifiedFlags, closeEditorTab, renderEditorTabs, switchFile } from './editor.js';
@@ -253,7 +254,7 @@ export async function createNewFile() {
     S._callbacks.renderSidebar?.();
     await switchFile(name); return;
   } else if (['png','jpg','jpeg','gif','webp'].includes(ext)) {
-    S.fileSystem[name] = { type: 'asset', subtype: 'image', src: 'https://placehold.co/100x100/333/white?text=IMG', content: null, modified: true };
+    S.fileSystem[name] = { type: 'asset', subtype: 'image', src: NEW_IMAGE_PNG, content: null, modified: true };
     S.unsavedChanges = true;
     S._callbacks.renderSidebar?.();
     await switchFile(name); return;

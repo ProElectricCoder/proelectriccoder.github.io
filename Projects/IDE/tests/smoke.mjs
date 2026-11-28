@@ -21,7 +21,7 @@ const root = path.resolve(here, '..', '..', '..');                 // repository
 const nm   = (...p) => path.join(here, '..', 'build', 'node_modules', ...p);
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.wav': 'audio/wav', '.webmanifest': 'application/manifest+json' };
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.wav': 'audio/wav', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.zip': 'application/zip' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
@@ -44,6 +44,7 @@ const aiCalls = [];       // requests to the mocked AI services
 const external = [];        // every request that left localhost
 const local = [];           // every local request
 const pageErrors = [];
+page.on('console', m => { if (process.env.DBG && /error|worker|pyodide/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 300)); });
 page.on('pageerror', e => pageErrors.push(e.message));
 await page.route('**/*', route => {
   const url = route.request().url();
@@ -110,7 +111,8 @@ try {
     const { switchFile } = await import('/Projects/IDE/js/editor.js');
     await switchFile('DeepBlue/style.css');
     S.cmEditor.setValue('body{color:red;margin:0}');
-    await window.formatCurrentFile();
+    document.querySelector('[data-action="formatCurrentFile"]').click();   // the real button, through the delegated handler
+    await new Promise(r => setTimeout(r, 3000));
   });
   const formatted = await page.evaluate(async () => (await import('/Projects/IDE/js/state.js')).S.cmEditor.getValue());
   ok(local.some(u => /static\/prettier-standalone\.js/.test(u)) && /body \{/.test(formatted), 'Format downloads Prettier on first use and formats the file');
@@ -228,7 +230,7 @@ try {
 
   ok(!notFound.some(u => false), 'no missing image requests');
   const missing = await page.evaluate(() => performance.getEntriesByType('resource').filter(e => e.responseStatus === 404).map(e => e.name));
-  const leaked = external.filter(u => !/placehold\.co|fonts\.(googleapis|gstatic)\.com|gstatic|firebase|googleapis\.com\/identitytoolkit/.test(u));
+  const leaked = external.filter(u => !/fonts\.(googleapis|gstatic)\.com/.test(u));
   ok(leaked.length === 0, 'nothing is requested from any third-party host (all libraries are vendored)' + (leaked.length ? '  (' + leaked.join(', ') + ')' : ''));
   ok(missing.length === 0, 'no 404 responses' + (missing.length ? '  (' + missing.join(', ') + ')' : ''));
 
@@ -294,6 +296,61 @@ try {
   });
   ok(listed.includes('claude-future-9') && listed.includes('claude-opus-5-5'), '“Refresh models” adds models the provider reports that are not built in');
   await page.evaluate(() => { localStorage.removeItem('deepBlue_ai'); sessionStorage.clear(); });
+
+  // ── Python in the browser (Pyodide in a worker) ─────────────────────────────
+  const pyCode = `import random
+name = input("Name: ")
+age = int(input("Age: "))
+print(f"Hello {name}, next year you are {age + 1}")
+print(random.randint(1, 1000000) == random.randint(1, 1000000) or "ok")
+`;
+  const pyBefore = local.length;
+  await page.evaluate(async code => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { switchFile } = await import('/Projects/IDE/js/editor.js');
+    const { runPython } = await import('/Projects/IDE/js/python.js');
+    S.fileSystem['DeepBlue/hello.py'] = { type: 'text', content: code };
+    await switchFile('DeepBlue/hello.py');
+    window.__py = runPython('DeepBlue/hello.py');
+  }, pyCode);
+  const termText = async () => page.evaluate(() => document.getElementById('iframe-DeepBlue/hello.py')?.contentDocument?.body?.innerText || '');
+  const waitFor = async (re, ms = 25000) => { const t = Date.now(); while (Date.now() - t < ms) { const x = await termText(); if (re.test(x)) return x; await page.waitForTimeout(150); } return await termText(); };
+  const typeLine = async text => { await page.evaluate(t => { const d = document.getElementById('iframe-DeepBlue/hello.py').contentDocument; const hi = d.getElementById('hi'); hi.value = t; hi.dispatchEvent(new Event('input')); hi.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }, text); };
+  let t1 = await waitFor(/Name: ?$/m);
+  if (process.env.DBG) console.log('PYDBG', JSON.stringify(t1), pageErrors.slice(-5), external.slice(-5));
+  ok(/Name:/.test(t1), 'Python runs in the browser and stops at input() with the prompt shown');
+  await typeLine('Ada');
+  await waitFor(/Age:/);
+  await typeLine('36');
+  const t3 = await waitFor(/Program finished/);
+  ok(/Hello Ada, next year you are 37/.test(t3) && (t3.match(/Name:/g) || []).length === 1 && (t3.match(/Age:/g) || []).length === 1, 'input() answers are used and earlier output is not repeated  (' + t3.replace(/\n/g, ' | ').slice(0, 120) + ')');
+  ok(local.slice(pyBefore).some(u => /vendor\/pyodide\/pyodide\.asm\.wasm/.test(u)) && !external.some(u => /jsdelivr|pyodide/.test(u)), 'Pyodide comes from the local vendor folder');
+  await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { runPython } = await import('/Projects/IDE/js/python.js');
+    S.fileSystem['DeepBlue/loop.py'] = { type: 'text', content: 'import time\nprint("start")\nwhile True:\n    pass\n' };
+    window.__py2 = runPython('DeepBlue/loop.py');
+  });
+  const loopText = async () => page.evaluate(() => document.getElementById('iframe-DeepBlue/loop.py')?.contentDocument?.body?.innerText || '');
+  for (let i = 0; i < 300 && !/start/.test(await loopText()); i++) await page.waitForTimeout(100);
+  const stoppable = await page.evaluate(() => { const d = document.getElementById('iframe-DeepBlue/loop.py').contentDocument; d.getElementById('stop').click(); return d.body.innerText; });
+  await page.waitForTimeout(300);
+  ok(/start/.test(stoppable) && /Stopped/.test(await loopText()) && await page.evaluate(() => document.title.length >= 0), 'an endless loop can be stopped and the IDE stays responsive');
+
+  // ── Event handling: delegated data-action handlers, no inline code ──────────
+  const inline = await page.evaluate(() => document.querySelectorAll('[onclick],[onchange],[oninput],[onkeyup],[onkeydown]').length);
+  ok(inline === 0, 'the page has no inline onclick/onchange attributes (' + inline + ' found)');
+  const odd = `DeepBlue/it's "odd" <name>.js`;
+  const rowArg = await page.evaluate(async name => {
+    window.deepBlue.create(name, 'x');
+    await new Promise(r => setTimeout(r, 300));
+    const btn = [...document.querySelectorAll('[data-action="renameFile"]')].find(b => b.dataset.arg === name);
+    return btn ? btn.dataset.arg : null;
+  }, odd);
+  ok(rowArg === odd, 'a file name with quotes and angle brackets reaches its rename button intact (no code injection)');
+  await page.click('[data-action="toggleSettings"]');
+  ok(await page.evaluate(() => { const el = document.getElementById('settings-sidebar'); return !!el && (el.classList.contains('open') || getComputedStyle(el).display !== 'none'); }), 'a data-action button runs its handler (Settings opens)');
+  await page.evaluate(name => window.deepBlue.del(name), odd);
 
   // ── Persistence: IndexedDB, legacy migration, failure reporting ──────────────
   const saved = await page.evaluate(async () => {
