@@ -96,6 +96,16 @@ class Video:
         self.ctx = await self.browser.new_context(viewport={'width': self.vw, 'height': self.vh}, device_scale_factor=1,
                                                   permissions=['microphone', 'camera'])
         await self.ctx.add_init_script(path=str(HERE / 'overlay.js'))
+        PROD = 'https://proelectriccoder.pages.dev'
+        if self.base.rstrip('/') != PROD:
+            # Some pages import scripts by their full production address. When filming a local copy, serve those from
+            # the local copy too, so what you film is the code you have on disk.
+            base = self.base.rstrip('/')
+
+            async def _local(route):
+                r = await route.fetch(url=base + route.request.url[len(PROD):])
+                await route.fulfill(response=r)
+            await self.ctx.route(PROD + '/**', _local)
         self.page = await self.ctx.new_page()
         self.cdp = await self.ctx.new_cdp_session(self.page)
 
