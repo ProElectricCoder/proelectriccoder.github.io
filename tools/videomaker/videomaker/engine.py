@@ -11,6 +11,7 @@ How it works
   * ffmpeg turns the pictures into a video, using the GPU encoder when there is one, and the sound effects the script
     triggered (sfx.py) are mixed in.
 """
+import os
 import asyncio
 import base64
 import json
@@ -86,7 +87,8 @@ class Video:
     async def start(self):
         self._pw = await async_playwright().start()
         args = ['--hide-scrollbars', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required',
-                '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
+                '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+                '--disable-features=WebRtcHideLocalIpsWithMdns']   # two browsers on one machine find each other without mDNS
         if self.gpu:
             args += ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-zero-copy']
         launch = {'headless': not self.headed, 'args': args}
@@ -96,6 +98,12 @@ class Video:
         self.ctx = await self.browser.new_context(viewport={'width': self.vw, 'height': self.vh}, device_scale_factor=1,
                                                   permissions=['microphone', 'camera'])
         await self.ctx.add_init_script(path=str(HERE / 'overlay.js'))
+        await self._route_prod(self.ctx)
+        await self._preload(self.ctx)
+        self.page = await self.ctx.new_page()
+        self.cdp = await self.ctx.new_cdp_session(self.page)
+
+    async def _route_prod(self, ctx):
         PROD = 'https://proelectriccoder.pages.dev'
         if self.base.rstrip('/') != PROD:
             # Some pages import scripts by their full production address. When filming a local copy, serve those from
@@ -105,9 +113,24 @@ class Video:
             async def _local(route):
                 r = await route.fetch(url=base + route.request.url[len(PROD):])
                 await route.fulfill(response=r)
-            await self.ctx.route(PROD + '/**', _local)
-        self.page = await self.ctx.new_page()
-        self.cdp = await self.ctx.new_cdp_session(self.page)
+            await ctx.route(PROD + '/**', _local)
+
+    async def _preload(self, ctx):
+        # Debugging aid: VIDEOMAKER_PRELOAD=file.js runs that script in every page (for example to stub a blocked SDK).
+        f = os.environ.get('VIDEOMAKER_PRELOAD')
+        if f:
+            await ctx.add_init_script(path=f)
+
+    async def peer(self, path, init_script=None):
+        """A second, unfilmed browser (its own storage, like another person's computer). Returns its Playwright page."""
+        ctx = await self.browser.new_context(viewport={'width': 1280, 'height': 720}, permissions=['microphone', 'camera'])
+        if init_script:
+            await ctx.add_init_script(script=init_script)
+        await self._route_prod(ctx)
+        await self._preload(ctx)
+        page = await ctx.new_page()
+        await page.goto(self.url(path), wait_until='load')
+        return page
 
     def url(self, path):
         return path if path.startswith('http') else self.base + path
