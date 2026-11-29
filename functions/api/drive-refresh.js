@@ -1,7 +1,7 @@
 // functions/api/drive-refresh.js
 // Exchanges a Google refresh token for a fresh access token so Drive backups keep working past the
 // 1-hour access-token lifetime. The client secret never leaves the server.
-const ALLOWED = new Set(['https://proelectriccoder.pages.dev', 'https://proelectriccoder.github.io']);
+const ALLOWED = new Set(['https://proelectriccoder.pages.dev']);
 
 function corsHeaders(request) {
   const origin = request.headers.get('Origin');

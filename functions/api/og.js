@@ -16,7 +16,7 @@ const TIMEOUT_MS = 6000;
 const JSON_CACHE_S = 3600, IMAGE_CACHE_S = 86400;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']); // no SVG
 const UA = 'Mozilla/5.0 (compatible; ProElectricCoder-LinkPreview/1.0; +https://proelectriccoder.pages.dev/)';
-const ALLOWED_ORIGINS = new Set(['https://proelectriccoder.pages.dev', 'https://proelectriccoder.github.io']);
+const ALLOWED_ORIGINS = new Set(['https://proelectriccoder.pages.dev']);
 const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.lan', '.home.arpa', '.intranet', '.corp', '.private', '.test', '.invalid', '.example'];
 
 function corsHeaders(request) {

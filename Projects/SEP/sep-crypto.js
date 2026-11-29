@@ -218,7 +218,7 @@ export async function decryptFile(encryptedBytes, passwordString, keyLength = RE
 USAGE EXAMPLE:
 =============================================================================
 
-import { encryptFile, decryptFile } from 'https://proelectriccoder.github.io/Projects/sep-crypto.js';
+import { encryptFile, decryptFile } from 'https://proelectriccoder.pages.dev/Projects/sep-crypto.js';
 
 async function demo() {
 	// Mock file data (e.g., read via FileReader or fs.readFile)

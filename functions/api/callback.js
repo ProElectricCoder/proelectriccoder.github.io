@@ -87,7 +87,7 @@ export async function onRequestGet(context) {
   }
 }
 
-const CHAT_ORIGINS = new Set(['https://proelectriccoder.pages.dev', 'https://proelectriccoder.github.io']);
+const CHAT_ORIGINS = new Set(['https://proelectriccoder.pages.dev']);
 
 // JSON for embedding inside an inline <script>: "<" is escaped so no value can close the tag
 function safeJson(v) { return JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ''); }

@@ -26,7 +26,7 @@ export async function init() {
 	injectPanels();
 	initMsgUI(); initSearch(); initNotify(); initVoice(); initTtl();
 	try {
-		const mod = await import('https://proelectriccoder.github.io/ElectronCSS/CubicGradient.js');
+		const mod = await import('https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js');
 		S.cubicGradFn = mod.cubicGradient;
 	} catch {}
 	applyTheme('void', null, false);

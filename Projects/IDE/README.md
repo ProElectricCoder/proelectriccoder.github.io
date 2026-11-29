@@ -1,6 +1,6 @@
 # DeepBlue IDE
 
-A code editor that runs entirely in the browser. Live at **https://proelectriccoder.github.io/Projects/IDE/**.
+A code editor that runs entirely in the browser. Live at **https://proelectriccoder.pages.dev/Projects/IDE/**.
 
 Full documentation: [`Docs/`](Docs/index.html) (live at `/Projects/IDE/Docs/`).
 
