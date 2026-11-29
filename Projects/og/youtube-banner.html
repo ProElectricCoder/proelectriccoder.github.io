@@ -6,7 +6,7 @@
 <!-- Source of youtube-banner.jpg. Regenerate with:  node make-banner.js
      YouTube shows different crops: the whole picture on TVs, a 2560×423 strip on desktop, ~1855×423 on tablets and only the
      centre 1235×338 on phones. So the name and tagline sit inside that centre box (x 662–1897, y 551–889) and the side
-     chips are only decoration that may be cropped away. -->
+     chips are only decoration. They stay outside the phone crop (1546×423, x 507–2053), i.e. left of x 500 and right of x 2060. -->
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 2560px; height: 1440px; overflow: hidden; background: #050a14; }
@@ -37,13 +37,13 @@ h1 span { background: linear-gradient(135deg, #00e5ff, #007aff); -webkit-backgro
 
 /* side chips: only in the 423px desktop strip */
 .side { position: absolute; top: 508px; height: 424px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
-.side.l { left: 150px; align-items: flex-start; }
-.side.r { right: 150px; align-items: flex-end; }
-.chip { display: flex; align-items: center; gap: 16px; padding: 16px 26px; border-radius: 16px; border: 1px solid rgba(95,178,255,0.28); background: rgba(8,20,44,0.72); font-size: 30px; font-weight: 600; color: #dbeeff; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.side.l { left: 56px; align-items: flex-start; }
+.side.r { right: 56px; align-items: flex-end; }
+.chip { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-radius: 16px; border: 1px solid rgba(95,178,255,0.28); background: rgba(8,20,44,0.72); font-size: 27px; font-weight: 600; color: #dbeeff; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
 .chip i { width: 14px; height: 14px; border-radius: 50%; background: #00e5ff; box-shadow: 0 0 14px #00e5ff; }
-.chip small { font-family: 'DejaVu Sans Mono', monospace; font-size: 20px; font-weight: normal; color: #6f9cc6; }
-.side.l .chip:nth-child(2) { margin-left: 46px; }
-.side.r .chip:nth-child(2) { margin-right: 46px; }
+.chip small { font-family: 'DejaVu Sans Mono', monospace; font-size: 18px; font-weight: normal; color: #6f9cc6; }
+.side.l .chip:nth-child(2) { margin-left: 28px; }
+.side.r .chip:nth-child(2) { margin-right: 28px; }
 </style>
 </head>
 <body>
