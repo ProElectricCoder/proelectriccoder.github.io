@@ -59,6 +59,7 @@ function _renderTree(node, container, depth, pathPrefix) {
     header.className = `folder-header ${isOpen ? 'open' : ''}`;
     header.style.paddingLeft = `${15 + depth * 15}px`;
     header.setAttribute('data-path', folderPath);
+    header.draggable = !(folderPath === S.rootName || isRepo);
 
     const folderIconHTML = isRepo
       ? `<svg class="icon-github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>`
@@ -106,6 +107,7 @@ function _renderTree(node, container, depth, pathPrefix) {
     div.className = `tab ${file.path === S.activeFile ? 'active' : ''}`;
     div.style.paddingLeft = `${15 + depth * 15}px`;
     div.setAttribute('data-path', file.path);
+    div.draggable = true;
     div.onclick = async e => { if (!e.target.closest('.btn-icon')) await switchFile(file.path); };
 
     const ext = file.path.split('.').pop().toLowerCase();
@@ -247,10 +249,14 @@ export function initDragDrop() {
   const overlay = document.getElementById('drag-overlay');
   if (!overlay) return;
   let counter = 0;
-  window.addEventListener('dragenter',  e => { e.preventDefault(); counter++;  overlay.classList.add('active'); });
-  window.addEventListener('dragleave',  e => { e.preventDefault(); counter--;  if (counter === 0) overlay.classList.remove('active'); });
-  window.addEventListener('dragover',   e => e.preventDefault());
+  // Only drags that carry files from the computer show the "Drop files to import" overlay; moving a tab or a
+  // tree row inside the IDE is handled by dnd.js.
+  const fromOutside = e => e.dataTransfer?.types?.includes('Files');
+  window.addEventListener('dragenter',  e => { if (!fromOutside(e)) return; e.preventDefault(); counter++;  overlay.classList.add('active'); });
+  window.addEventListener('dragleave',  e => { if (!fromOutside(e)) return; e.preventDefault(); counter--;  if (counter <= 0) { counter = 0; overlay.classList.remove('active'); } });
+  window.addEventListener('dragover',   e => { if (fromOutside(e)) e.preventDefault(); });
   window.addEventListener('drop', e => {
+    if (!fromOutside(e)) return;
     e.preventDefault(); counter = 0; overlay.classList.remove('active');
     S._callbacks.handleDroppedFiles?.(e.dataTransfer.files);
   });

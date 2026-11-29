@@ -10,7 +10,7 @@ import { initCodeMirror, switchFile, syncDocsToContent, renderEditorTabs,
          closeEditorTab, formatCurrentFile, clearModifiedFlags }                   from './editor.js';
 import { initAutoSave, saveProject, createNewFile, createNewFolder, renameFile,
          deleteFile, renameFolder, deleteFolder, processUpload,
-         processFolderUpload, handleDroppedFiles }                                 from './fs.js';
+         processFolderUpload, handleDroppedFiles, downloadZip, importZipFile }       from './fs.js';
 import { runCode, runWeb, setExecLoading, logToConsole,
          logTableToConsole, installSystemConsoleBridge, activateConsoleTab,
          createTab, closePreviewTab, setPresetSize, updateZoom,
@@ -18,6 +18,9 @@ import { runCode, runWeb, setExecLoading, logToConsole,
 import { isPreviewWindow, handleEvalResult } from './sandbox.js';
 import { registerActions, initActions } from './actions.js';
 import { ide, legacyApi } from './console-api.js';
+import { initShortcuts, showShortcuts } from './shortcuts.js';
+import { initTreeDnD, initTabDnD } from './dnd.js';
+import { duplicatePath, withUndo, undoLast, toast } from './file-ops.js';
 import { initAIPanel, toggleAI } from './ai.js';
 import { isRemembering } from './secrets.js';
 import { getPythonMode, setPythonMode } from './python.js';
@@ -32,7 +35,8 @@ import { shareProject }                                                         
 import { loadCryptoLib, openCryptoModalAsync, closeCryptoModal, executeCrypto }    from './crypto.js';
 import { getFileParam, getActionParam, getCollabParam, getSafePreviewParams,
          consumeActionParam, consumeCollabParam }                                  from './routing.js';
-import { toggleSearch, findNext, findPrev, replaceOne, replaceAll }                from './search.js';
+import { toggleSearch, findNext, findPrev, replaceOne, replaceAll,
+         toggleSearchOpt, searchUpdate, searchProject, replaceInProject }         from './search.js';
 import defaultTour                                                                 from './tour.js';
 import { toggleGdriveAuth, saveCurrentFileToGoogleDrive, isGdriveConnected,
          gdriveSignOut, setDrivePickedHandler, openDrivePicker, _updateGdriveBtn } from './gdrive.js';
@@ -118,6 +122,13 @@ window.addEventListener('load', async () => {
 
   // 3. UI wiring
   initDragDrop();
+  initTreeDnD();
+  initTabDnD();
+  initShortcuts({
+    save:    () => saveProject(false),
+    run:     async () => { await runCode(); showPreviewOnMobile(); },
+    newFile: () => createNewFile(),
+  });
   initConsoleInput();
   initResizers();
   initAIResizer();
@@ -174,6 +185,15 @@ window.addEventListener('load', async () => {
     if (S.ctxType === 'file') renameFile(S.ctxTarget);
     else renameFolder(S.ctxTarget);
   });
+  document.getElementById('ctx-duplicate')?.addEventListener('click', () => {
+    document.getElementById('ctx-menu')?.classList.remove('active');
+    try {
+      const to = withUndo(`Duplicated ${S.ctxTarget.split('/').pop()}`, () => duplicatePath(S.ctxTarget));
+      renderSidebar();
+      S.unsavedChanges = true;
+      if (S.fileSystem[to]) switchFile(to);
+    } catch (err) { toast(err.message); }
+  });
   document.getElementById('ctx-delete')?.addEventListener('click', () => {
     document.getElementById('ctx-menu')?.classList.remove('active');
     if (S.ctxType === 'file') deleteFile(S.ctxTarget);
@@ -209,6 +229,7 @@ window.addEventListener('load', async () => {
     const isRoot = S.ctxTarget === S.rootName || isRepo;
     document.getElementById('ctx-encrypt')?.style.setProperty('display', isEnc   ? 'none' : 'flex');
     document.getElementById('ctx-decrypt')?.style.setProperty('display', isEnc   ? 'flex' : 'none');
+    document.getElementById('ctx-duplicate')?.style.setProperty('display', isRepo ? 'none' : 'flex');
     document.getElementById('ctx-rename') ?.style.setProperty('display', isRepo  ? 'none' : 'flex');
     document.getElementById('ctx-delete') ?.style.setProperty('display', isRoot  ? 'none' : 'flex');
     document.querySelector('.ctx-sep')    ?.style.setProperty('display', isRoot  ? 'none' : 'block');
@@ -445,6 +466,17 @@ function _exposeGlobals() {
     findPrev:      () => findPrev(),
     replaceOne:    () => replaceOne(),
     replaceAll:    () => replaceAll(),
+    toggleSearchOpt: arg => toggleSearchOpt(arg),
+    searchUpdate:  () => searchUpdate(),
+    searchProject: () => searchProject(),
+    replaceInProject: () => replaceInProject(),
+
+    // Project, undo, shortcuts (Settings)
+    downloadZip:   () => downloadZip(),
+    openZipPicker: () => document.getElementById('zip-upload')?.click(),
+    importZipFile: (_, __, e) => importZipFile(e),
+    undoFileChange: () => undoLast(),
+    showShortcuts: () => showShortcuts(),
 
     // Preview controls
     setPresetSize:    arg => setPresetSize(arg),

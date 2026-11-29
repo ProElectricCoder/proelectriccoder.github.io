@@ -6,8 +6,9 @@ Full documentation: [`Docs/`](Docs/index.html) (live at `/Projects/IDE/Docs/`).
 
 ## Features
 
-- Virtual file system with folders, drag and drop, tabs and autosave (IndexedDB, with a warning if saving fails)
-- CodeMirror 6 editor: search and replace, folding, autocompletion, Prettier formatting, cobalt theme
+- Virtual file system with folders, drag and drop (move files and folders, reorder tabs), duplicate, undo for deletes/renames/moves (Alt+Z), download as .zip and open a .zip, and autosave (IndexedDB, with a warning if saving fails)
+- Keyboard shortcuts (Ctrl/⌘+S, Enter, P, F, Shift+F, Alt+W, Alt+Z; F1 lists them) and Ctrl+P quick open
+- CodeMirror 6 editor: find and replace (match case, whole word, regex) in a file or across all files, folding, autocompletion, Prettier formatting, cobalt theme
 - Live preview for HTML, Markdown and React (JSX) in a sandboxed iframe that cannot reach the IDE, with a console
 - Python in the browser (Pyodide, with a Stop button) or through a local server for extra packages
 - GitHub sign-in (Firebase Auth), lazy repository import and commit

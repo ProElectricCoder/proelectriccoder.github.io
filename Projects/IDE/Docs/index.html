@@ -347,8 +347,10 @@ pre.tree code { color: var(--dim); white-space: pre; }
 		<div class="sec-label">02 / Features</div>
 		<h2 class="sec-title">What it does</h2>
 		<div class="feat-grid">
-			<div class="feat"><h4>Editor</h4><p>CodeMirror 6 with tabs, search and replace, folding, autocompletion, Prettier formatting and a cobalt theme.</p></div>
+			<div class="feat"><h4>Editor</h4><p>CodeMirror 6 with draggable tabs, find and replace (match case, whole word, regex), search across all files, folding, autocompletion, Prettier formatting and a cobalt theme.</p></div>
 			<div class="feat"><h4>Live preview</h4><p>HTML, Markdown and React (JSX) run in a sandboxed iframe that cannot reach the IDE. Files that reference each other are resolved automatically.</p></div>
+			<div class="feat"><h4>Files</h4><p>Drag files and folders to move them, duplicate from the right-click menu, download the project as a .zip or open one, and undo deletes, renames and moves (Alt+Z).</p></div>
+			<div class="feat"><h4>Keyboard</h4><p>Ctrl/⌘+S save, +Enter run, +P quick open, +F find, +Shift+F search all files, Alt+W close tab, Alt+Z undo. Press F1 for the list.</p></div>
 			<div class="feat"><h4>Python</h4><p>Runs in the browser with Pyodide (nothing to install, with a Stop button), or through a local server for extra packages.</p></div>
 			<div class="feat"><h4>GitHub</h4><p>Sign in with GitHub, import repositories lazily, edit and commit back.</p></div>
 			<div class="feat"><h4>Google Drive</h4><p>Open and save files in Drive through a picker and Cloudflare Functions.</p></div>
@@ -428,7 +430,10 @@ pre.tree code { color: var(--dim); white-space: pre; }
 			<tr><td class="method">ai.js, ai-providers.js</td><td>The assistant sidebar and the adapters for each AI service.</td></tr>
 			<tr><td class="method">storage.js, secrets.js</td><td>Saving the project (IndexedDB) and keeping keys and tokens.</td></tr>
 			<tr><td class="method">actions.js</td><td>One delegated event listener for every <code>data-action</code> button.</td></tr>
-			<tr><td class="method">search.js</td><td>Find and replace toolbar on top of <code>SearchCursor</code>.</td></tr>
+			<tr><td class="method">search.js</td><td>Find and replace in the open file (match case, whole word, regex, <code>$1</code> groups) and search / replace across all files.</td></tr>
+			<tr><td class="method">file-ops.js</td><td>Rename, move, duplicate and zip import for files and folders, plus the undo stack (<code>withUndo</code>, <code>undoLast</code>) and toasts.</td></tr>
+			<tr><td class="method">dnd.js</td><td>Drag and drop inside the IDE: sidebar moves and tab reordering.</td></tr>
+			<tr><td class="method">shortcuts.js</td><td>Keyboard shortcuts, quick open (Ctrl+P) and the F1 cheat sheet.</td></tr>
 			<tr><td class="method">github.js</td><td>Firebase GitHub sign-in, repository import and commit.</td></tr>
 			<tr><td class="method">gdrive.js</td><td>Drive picker, open and save through the Cloudflare endpoints.</td></tr>
 			<tr><td class="method">collab.js</td><td>The collaboration session: Y.Doc, awareness, WebSocket engine, invite links.</td></tr>
@@ -472,6 +477,9 @@ S.<span class="t-var">collab</span>          <span class="t-cmt">// { session, r
 			<tr><td class="method">ide.mkdir(path)</td><td>Create a folder.</td><td class="returns">path</td></tr>
 			<tr><td class="method">ide.rename(from, to)</td><td>Rename a file or folder; a bare name keeps the folder.</td><td class="returns">path</td></tr>
 			<tr><td class="method">ide.move(from, folder)</td><td>Move a file or folder into a folder.</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.duplicate(path)</td><td>Copy a file or folder next to itself ("name copy.ext").</td><td class="returns">path</td></tr>
+			<tr><td class="method">ide.undo()</td><td>Undo the last delete, rename, move, duplicate, zip import or replace in all files.</td><td class="returns">Promise</td></tr>
+			<tr><td class="method">ide.exportZip() / ide.importZip(file, name?)</td><td>Download the project as <code>&lt;root&gt;.zip</code> / unpack a zip into the project.</td><td class="returns">Promise</td></tr>
 			<tr><td class="method">ide.delete(path)</td><td>Delete a file or folder.</td><td class="returns">path</td></tr>
 			<tr><td class="method">ide.open(path) / ide.run(path?)</td><td>Open in the editor / run it.</td><td class="returns">Promise</td></tr>
 			<tr><td class="method">ide.root / ide.renameRoot(name)</td><td>Read or change the root folder's name (also in the sidebar: right-click the root &rarr; Rename).</td><td class="returns">string</td></tr>

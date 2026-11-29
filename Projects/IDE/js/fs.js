@@ -4,6 +4,7 @@
 
 import { S } from './state.js';
 import { loadJSZip, loadFileSaver } from './loader.js';
+import { withUndo, importZip, baseName } from './file-ops.js';
 import { NEW_IMAGE_PNG } from './default-images.js';
 import { customAlert, customConfirm, customPrompt } from './dialogs.js';
 import { loadProject as loadStoredProject, saveProject as saveToStorage, requestPersistence } from './storage.js';
@@ -135,17 +136,26 @@ export async function saveToZip() {
   await Promise.all([loadJSZip(), loadFileSaver()]);
   const zip = new JSZip();
   const promises = [];
+  for (const f of S.explicitFolders) zip.folder(f);          // keeps empty folders
   for (const [name, file] of Object.entries(S.fileSystem)) {
     if (file.type === 'asset') {
       if (file.subtype === 'svg') zip.file(name, file.content);
       else promises.push(fetch(file.src).then(r => r.blob()).then(b => zip.file(name, b)).catch(() => {}));
+    } else if (file.type === 'enc') {
+      zip.file(name, file.content, { base64: true });
     } else {
-      zip.file(name, file.content);
+      zip.file(name, file.content ?? '');
     }
   }
   await Promise.all(promises);
   const content = await zip.generateAsync({ type: 'blob' });
-  saveAs(content, 'project.zip');
+  saveAs(content, `${S.rootName}.zip`);
+}
+
+/** Downloads the whole project as <root>.zip (Settings → Download project). */
+export async function downloadZip() {
+  await syncDocsToContent();
+  await saveToZip();
 }
 
 export async function isBinaryFile(file) {
@@ -284,7 +294,11 @@ export async function createNewFolder() {
   if (!S.explicitFolders.includes(name)) { S.explicitFolders.push(name); S._callbacks.renderSidebar?.(); S.unsavedChanges = true; }
 }
 
-export async function renameFile(oldName) {
+export const renameFile = oldName => {
+  return withUndo(`Renamed ${baseName(oldName)}`, () => _renameFile(oldName));
+};
+
+async function _renameFile(oldName) {
   const newName = await customPrompt('Rename to:', oldName, 'Rename File');
   if (!newName || newName === oldName) return;
   if (S.fileSystem[newName]) { await customAlert('Name already taken!', 'Error'); return; }
@@ -302,7 +316,11 @@ export async function renameFile(oldName) {
   S.unsavedChanges = true;
 }
 
-export async function deleteFile(name) {
+export const deleteFile = name => {
+  return withUndo(`Deleted ${baseName(name)}`, () => _deleteFile(name));
+};
+
+async function _deleteFile(name) {
   if (!await customConfirm(`Delete '${name}'?`, 'Confirm')) return;
   if (S.fileSystem[name]) { delete S.fileSystem[name]; S.deletedFiles.push(name); }
   if (S.editorDocs[name]) delete S.editorDocs[name];
@@ -331,7 +349,11 @@ export async function deleteFile(name) {
   S.unsavedChanges = true;
 }
 
-export async function renameFolder(oldPath) {
+export const renameFolder = oldPath => {
+  return withUndo(`Renamed folder ${baseName(oldPath)}`, () => _renameFolder(oldPath));
+};
+
+async function _renameFolder(oldPath) {
   if (S.importedRepoFolders.includes(oldPath)) return;
   const isRoot = oldPath === S.rootName;
   const parts   = oldPath.split('/');
@@ -373,7 +395,12 @@ export async function renameFolder(oldPath) {
   if (S.activeFile) await switchFile(S.activeFile);
 }
 
-export async function deleteFolder(folderPath) {
+export const deleteFolder = folderPath => {
+  if (S.importedRepoFolders.includes(folderPath)) return _deleteFolder(folderPath);   // removing a GitHub repo also drops its saved link, which undo cannot bring back
+  return withUndo(`Deleted folder ${baseName(folderPath)}`, () => _deleteFolder(folderPath));
+};
+
+async function _deleteFolder(folderPath) {
   if (folderPath === S.rootName) return;
   if (!await customConfirm(`Delete folder '${folderPath}' and all its contents?`, 'Confirm')) return;
 
@@ -505,22 +532,27 @@ export async function processFolderUpload(event) {
 
 export async function handleDroppedFiles(files) {
   for (const file of Array.from(files)) {
-    const name = file.name;
+    if (/\.zip$/i.test(file.name) && await customConfirm(`Unpack ${file.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')} into the project?\n\n(Cancel adds the .zip itself as a file.)`, 'Zip file')) {
+      try { await importZip(file); } catch (err) { await customAlert(`Could not open ${file.name}: ${err.message}`, 'Zip import'); }
+      continue;
+    }
+    const name = S.rootName + '/' + file.name;                 // dropped files land in the root folder
     if (S.fileSystem[name] && !await customConfirm(`Overwrite ${name}?`, 'File Exists')) continue;
 
     const isBinary = await isBinaryFile(file);
-    const ext = name.split('.').pop().toLowerCase();
+    const ext = file.name.split('.').pop().toLowerCase();
     const isSVG = ext === 'svg';
+    if (!S.explicitFolders.includes(S.rootName)) S.explicitFolders.push(S.rootName);
 
     const reader = new FileReader();
     if (!isBinary || isSVG) {
       reader.onload = async e => {
         if (isSVG) S.fileSystem[name] = { type: 'asset', subtype: 'svg', content: e.target.result, modified: true };
         else {
-          let type = 'html';
-          if (['js', 'jsx'].includes(ext)) type = 'js';
+          let type = 'text';
+          if (ext === 'html' || ext === 'htm') type = 'html';
+          else if (['js', 'jsx'].includes(ext)) type = 'js';
           else if (ext === 'css') type = 'css';
-          else type = 'text';
           S.fileSystem[name] = { type, content: e.target.result, modified: true };
         }
         S._callbacks.renderSidebar?.(); S.unsavedChanges = true;
@@ -546,4 +578,12 @@ export async function handleDroppedFiles(files) {
       reader.readAsDataURL(file);
     }
   }
+}
+
+/** Handler for the Settings "Open a .zip" file picker. */
+export async function importZipFile(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try { await importZip(file); } catch (err) { await customAlert(`Could not open ${file.name}: ${err.message}`, 'Zip import'); }
 }

@@ -10,7 +10,8 @@
 import { S } from './state.js';
 import { customConfirm } from './dialogs.js';
 import { clearProject } from './storage.js';
-import { persistProjectNow } from './fs.js';
+import { persistProjectNow, downloadZip } from './fs.js';
+import { withUndo, undoLast, renamePath, movePath, duplicatePath, importZip } from './file-ops.js';
 import { runCode } from './preview.js';
 
 const _cb = () => S._callbacks;
@@ -57,28 +58,6 @@ function _dropFile(path) {
   if (S.activeFile === path) S.activeFile = S.openEditorTabs[0] || null;
 }
 
-/** Moves a file or a whole folder. */
-function _movePath(from, to) {
-  if (S.importedRepoFolders.includes(from)) throw new Error(`"${from}" is a GitHub repository folder and cannot be renamed here.`);
-  if (S.fileSystem[to] || _isFolder(to)) throw new Error(`"${to}" already exists.`);
-  if (to.startsWith(from + '/')) throw new Error('A folder cannot be moved into itself.');
-  const mv = p => (p === from ? to : p.startsWith(from + '/') ? to + p.slice(from.length) : p);
-  for (const p of Object.keys(S.fileSystem)) {
-    if (p !== from && !p.startsWith(from + '/')) continue;
-    const np = mv(p);
-    S.fileSystem[np] = { ...S.fileSystem[p], modified: true };
-    delete S.fileSystem[p];
-    S.deletedFiles.push(p);
-    if (S.editorDocs[p]) { S.editorDocs[np] = S.editorDocs[p]; delete S.editorDocs[p]; }
-  }
-  S.explicitFolders = S.explicitFolders.map(mv);
-  S.openEditorTabs = S.openEditorTabs.map(mv);
-  if (S.activeFile) S.activeFile = mv(S.activeFile);
-  S.folderStates = Object.fromEntries(Object.entries(S.folderStates).map(([k, v]) => [mv(k), v]));
-  if (from === S.rootName) S.rootName = to;
-  _ensureFolders(to);
-}
-
 export const ide = {
   /** Lists the commands. */
   help() {
@@ -93,7 +72,11 @@ export const ide = {
       '  ide.mkdir(path)               create a folder',
       '  ide.rename(from, to)          rename a file or folder',
       '  ide.move(from, folder)        move a file or folder into a folder',
+      '  ide.duplicate(path)           copy a file or folder next to itself',
       '  ide.delete(path)              delete a file or folder',
+      '  ide.undo()                    undo the last file change',
+      '  ide.exportZip()               download the project as <root>.zip',
+      '  ide.importZip(file, [name])   unpack a .zip (File or Blob) into the project',
       '  ide.open(path)                open a file in the editor',
       '  ide.run([path])               run the open file (or open and run path)',
       '  ide.root                      the root folder\'s name;  ide.renameRoot(name) changes it',
@@ -134,11 +117,13 @@ export const ide = {
     if (_isFolder(p) && !S.fileSystem[p]) throw new Error(`"${p}" is a folder.`);
     const existing = S.fileSystem[p];
     if (existing?.type === 'asset' && existing.subtype !== 'svg') throw new Error(`"${p}" is a binary file and cannot be overwritten with text.`);
+    return withUndo(`ide.write ${p}`, () => {
     _ensureFolders(p);
     S.fileSystem[p] = existing ? { ...existing, content: String(content), modified: true } : { ..._typeFor(p), content: String(content), modified: true };
     if (S.activeFile === p && S.cmEditor) S.cmEditor.setValue(String(content));
     _refresh();
     return p;
+    });
   },
 
   create(path, content = '') {
@@ -150,42 +135,39 @@ export const ide = {
   mkdir(path) {
     const p = resolve(path);
     if (S.fileSystem[p]) throw new Error(`"${p}" is a file.`);
-    _ensureFolders(p + '/x');
-    _refresh();
-    return p;
+    return withUndo(`Created folder ${p}`, () => { _ensureFolders(p + '/x'); _refresh(); return p; });
   },
 
   rename(from, to) {
     const a = resolve(from, { mustExist: true });
     // a bare new name stays in the same folder:  ide.rename('src/a.js', 'b.js')  →  src/b.js
     const b = to.includes('/') ? resolve(to) : [...a.split('/').slice(0, -1), to].join('/');
-    _movePath(a, b);
-    _refresh();
-    return b;
+    return withUndo(`Renamed ${a}`, () => { renamePath(a, b); _refresh(); return b; });
   },
 
   move(from, folder) {
     const a = resolve(from, { mustExist: true });
-    const dest = resolve(folder);
-    if (S.fileSystem[dest]) throw new Error(`"${dest}" is a file; give a folder to move into.`);
-    const target = `${dest}/${a.split('/').pop()}`;
-    _ensureFolders(target);
-    _movePath(a, target);
-    _refresh();
-    return target;
+    return withUndo(`Moved ${a}`, () => { const t = movePath(a, resolve(folder)); _refresh(); return t; });
+  },
+
+  duplicate(path) {
+    const a = resolve(path, { mustExist: true });
+    return withUndo(`Duplicated ${a}`, () => { const t = duplicatePath(a); _refresh(); return t; });
   },
 
   delete(path) {
     const p = resolve(path, { mustExist: true });
     if (p === S.rootName) throw new Error('The root folder cannot be deleted. Delete its files instead, or use ide.reset().');
     if (S.importedRepoFolders.includes(p)) throw new Error(`"${p}" is a GitHub repository folder; remove it from the sidebar.`);
-    if (S.fileSystem[p]) _dropFile(p);
-    else {
-      for (const f of Object.keys(S.fileSystem)) if (f.startsWith(p + '/')) _dropFile(f);
-      S.explicitFolders = S.explicitFolders.filter(f => f !== p && !f.startsWith(p + '/'));
-    }
-    _refresh();
-    return p;
+    return withUndo(`Deleted ${p}`, () => {
+      if (S.fileSystem[p]) _dropFile(p);
+      else {
+        for (const f of Object.keys(S.fileSystem)) if (f.startsWith(p + '/')) _dropFile(f);
+        S.explicitFolders = S.explicitFolders.filter(f => f !== p && !f.startsWith(p + '/'));
+      }
+      _refresh();
+      return p;
+    });
   },
 
   async open(path) {
@@ -212,6 +194,12 @@ export const ide = {
     if (!ok) throw new Error('Saving failed; see the warning bar.');
     return 'saved';
   },
+
+  /** Undoes the last file change: delete, rename, move, duplicate, replace in all files, zip import. */
+  undo() { return undoLast(); },
+
+  exportZip() { return downloadZip(); },
+  importZip(file, name) { return importZip(file, name); },
 
   async reset() {
     if (!await customConfirm('Reset the IDE? All current files will be replaced with the example project.', 'Reset project')) return false;

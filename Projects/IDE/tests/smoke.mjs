@@ -122,7 +122,7 @@ try {
     page.waitForEvent('download', { timeout: 10000 }),
     page.evaluate(async () => (await import('/Projects/IDE/js/fs.js')).saveToZip()),
   ]);
-  ok(download.suggestedFilename() === 'project.zip' && local.some(u => /static\/jszip/.test(u)) && local.some(u => /static\/FileSaver/.test(u)), 'zip export loads JSZip and FileSaver on demand and downloads project.zip');
+  ok(download.suggestedFilename() === 'DeepBlue.zip' && local.some(u => /static\/jszip/.test(u)) && local.some(u => /static\/FileSaver/.test(u)), 'zip export loads JSZip and FileSaver on demand and downloads DeepBlue.zip');
 
   ok(!local.some(u => /marked/.test(u)), 'marked is not loaded before it is needed');
   const md = await page.evaluate(async () => {
@@ -431,6 +431,129 @@ print(random.randint(1, 1000000) == random.randint(1, 1000000) or "ok")
     return { root: S.rootName, idx: S.fileSystem['Workspace/keep.txt']?.content === 'k', old: Object.keys(S.fileSystem).some(f => f.startsWith('DeepBlue/')) };
   });
   ok(after.root === 'Workspace' && after.idx && !after.old, 'the renamed root and its files survive a reload');
+
+  // ── file undo, duplicate, zip, search, shortcuts, drag and drop ──
+  const confirmOk = async () => { await page.waitForSelector('#dialog-overlay', { state: 'visible', timeout: 5000 }); await page.click('#dialog-btn-ok'); };
+  const undo1 = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const r = {};
+    window.ide.write('u/a.txt', 'one'); window.ide.write('u/b.txt', 'two');
+    await window.ide.open('u/a.txt');
+    S.cmEditor.setValue('typed but not saved');
+    window.ide.delete('u');
+    r.gone = !S.fileSystem['Workspace/u/a.txt'];
+    await window.ide.undo();
+    r.back = S.fileSystem['Workspace/u/a.txt']?.content === 'typed but not saved' && S.fileSystem['Workspace/u/b.txt']?.content === 'two';
+    window.ide.rename('u', 'v');
+    r.renamed = !!S.fileSystem['Workspace/v/a.txt'] && !S.fileSystem['Workspace/u/a.txt'];
+    await window.ide.undo();
+    r.unrenamed = !!S.fileSystem['Workspace/u/a.txt'] && !S.fileSystem['Workspace/v/a.txt'];
+    r.copy = window.ide.duplicate('u/a.txt');
+    r.copyOk = S.fileSystem[r.copy]?.content === 'typed but not saved';
+    r.copy2 = window.ide.duplicate('u/a.txt');
+    r.folderCopy = window.ide.duplicate('u');
+    r.folderCopyOk = Object.keys(S.fileSystem).some(f => f.startsWith(r.folderCopy + '/b.txt'));
+    return r;
+  });
+  ok(undo1.gone && undo1.back, 'undo brings a deleted folder back, including text typed but not saved');
+  ok(undo1.renamed && undo1.unrenamed, 'undo reverses a folder rename');
+  ok(undo1.copy === 'Workspace/u/a copy.txt' && undo1.copyOk && undo1.copy2 === 'Workspace/u/a copy 2.txt' && undo1.folderCopyOk, 'duplicate copies files and folders with unique names');
+  ok(await page.locator('#toast-host .toast button', { hasText: 'Undo' }).count() > 0, 'a toast with an Undo button appears after a file change');
+
+  // zip import: one top-level folder keeps its name, loose files go into a folder named after the zip
+  const zipRes = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const { loadJSZip } = await import('/Projects/IDE/js/loader.js');
+    await loadJSZip();
+    const z1 = new JSZip(); z1.file('pack/x.txt', 'X'); z1.file('pack/sub/y.js', 'var y=1;'); z1.file('pack/pic.png', new Uint8Array([137, 80, 78, 71, 0, 1, 2]));
+    const z2 = new JSZip(); z2.file('loose.txt', 'L'); z2.file('__MACOSX/junk', 'j');
+    const n1 = await window.ide.importZip(await z1.generateAsync({ type: 'blob' }), 'pack.zip');
+    const n2 = await window.ide.importZip(await z2.generateAsync({ type: 'blob' }), 'loose-things.zip');
+    return { n1, n2, x: S.fileSystem['pack/x.txt']?.content, y: S.fileSystem['pack/sub/y.js']?.type, pic: S.fileSystem['pack/pic.png']?.subtype, folder: S.explicitFolders.includes('pack/sub'),
+      loose: S.fileSystem['Workspace/loose-things/loose.txt']?.content, looseKeys: Object.keys(S.fileSystem).filter(k => k.includes('loose')), rootName: S.rootName, junk: Object.keys(S.fileSystem).some(f => f.includes('MACOSX')) };
+  });
+  ok(zipRes.n1 >= 3 && zipRes.x === 'X' && zipRes.y === 'js' && zipRes.pic === 'image' && zipRes.folder, 'a zip with one top-level folder is unpacked in place (text, code and binary files)');
+  ok(zipRes.n2 === 1 && zipRes.loose === 'L' && !zipRes.junk, 'a zip of loose files goes into a folder named after it; __MACOSX entries are skipped');
+  if (!(zipRes.n2 === 1 && zipRes.loose === 'L' && !zipRes.junk)) console.log('zipRes', JSON.stringify(zipRes));
+  const [zipDownload] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => window.ide.exportZip())]);
+  ok(/^Workspace\.zip$/.test(zipDownload.suggestedFilename()), 'Download project saves <root>.zip');
+
+  // search
+  const srch = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const search = await import('/Projects/IDE/js/search.js');
+    const r = {};
+    window.ide.write('s/a.txt', 'Foo foo FOO\nbar foo f00');
+    window.ide.write('s/b.txt', 'nothing here\nfoo');
+    await window.ide.open('s/a.txt');
+    search.toggleSearch(true);
+    const input = document.getElementById('search-input'), rep = document.getElementById('replace-input'), count = document.getElementById('search-count');
+    input.value = 'foo'; search.searchUpdate(); r.ci = count.textContent;
+    search.toggleSearchOpt('matchCase'); r.cs = count.textContent;
+    search.toggleSearchOpt('matchCase');
+    search.toggleSearchOpt('word'); input.value = 'fo'; search.searchUpdate(); r.word = count.textContent; search.toggleSearchOpt('word');
+    search.toggleSearchOpt('regex'); input.value = 'f(o+)'; search.searchUpdate(); r.rx = count.textContent;
+    input.value = 'f(('; search.searchUpdate(); r.bad = input.classList.contains('invalid');
+    input.value = 'f(o+)'; rep.value = '<$1>'; search.searchUpdate();
+    await search.searchProject();
+    r.panel = document.getElementById('search-results').textContent;
+    document.querySelector('#search-results .sr-hit').click();
+    await new Promise(r => setTimeout(r, 300));
+    r.opened = S.activeFile;
+    search.replaceAll();
+    r.after = S.cmEditor.getValue();
+    return r;
+  });
+  ok(srch.ci === '4' && srch.cs === '2' && srch.word === '0' && srch.rx === '4', `find counts honour match case / whole word / regex (got ${srch.ci}, ${srch.cs}, ${srch.word}, ${srch.rx})`);
+  ok(srch.bad, 'an invalid regular expression turns the Find box red instead of throwing');
+  ok(/s\/a\.txt \(/.test(srch.panel) && /s\/b\.txt \(/.test(srch.panel) && srch.opened.endsWith('s/a.txt'), 'search all files lists matches per file and a result opens its file');
+  ok(srch.after === '<oo> <oo> <OO>\nbar <oo> f00', 'regex replace expands $1 and is case-insensitive');
+  const rp = page.evaluate(async () => { await (await import('/Projects/IDE/js/search.js')).replaceInProject(); });
+  await confirmOk(); await rp;
+  const afterAll = await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    const r = { b: S.fileSystem['Workspace/s/b.txt'].content };
+    await window.ide.undo();
+    r.undone = S.fileSystem['Workspace/s/b.txt'].content;
+    return r;
+  });
+  ok(/<oo>/.test(afterAll.b) && afterAll.undone === 'nothing here\nfoo', 'Replace in all files edits every file and can be undone');
+
+  // keyboard shortcuts
+  await page.keyboard.press('Control+p');
+  ok(await page.locator('#kb-overlay .kb-open input').count() === 1, 'Ctrl+P opens quick open');
+  await page.keyboard.type('keep');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.editor-tab.active')?.textContent.includes('keep.txt'), null, { timeout: 5000 });
+  ok(await page.locator('#kb-overlay').count() === 0, 'quick open filters by name, Enter opens the file and closes the palette');
+  await page.keyboard.press('F1');
+  ok(await page.locator('#kb-overlay .kb-row').count() >= 8, 'F1 shows the shortcut list');
+  await page.keyboard.press('Escape'); await page.evaluate(() => document.getElementById('kb-overlay')?.remove());
+  await page.keyboard.press('Control+Shift+F');
+  ok(await page.locator('#search-toolbar.visible').count() === 1, 'Ctrl+Shift+F opens the search panel');
+  await page.evaluate(() => document.getElementById('search-toolbar').classList.remove('visible'));
+  const tabBefore = await page.evaluate(async () => (await import('/Projects/IDE/js/state.js')).S.openEditorTabs.length);
+  await page.keyboard.press('Alt+KeyW');
+  const tabAfter = await page.evaluate(async () => (await import('/Projects/IDE/js/state.js')).S.openEditorTabs.length);
+  ok(tabAfter === tabBefore - 1, 'Alt+W closes the current tab');
+
+  // drag and drop
+  await page.addStyleTag({ content: '.db-tour-overlay, .db-tour-tooltip { display: none !important; }' });   // the first-run tour would block the mouse
+  await page.evaluate(async () => {
+    const { S } = await import('/Projects/IDE/js/state.js');
+    window.ide.write('dd/one.txt', '1'); window.ide.mkdir('target');
+    S.folderStates[S.rootName] = true; S.folderStates[S.rootName + '/dd'] = true; S.folderStates[S.rootName + '/target'] = true;
+    S._callbacks.renderSidebar();
+  });
+  await page.locator('.tab[data-path="Workspace/dd/one.txt"]').dragTo(page.locator('.folder-header[data-path="Workspace/target"]'));
+  await page.waitForFunction(async () => (await import('/Projects/IDE/js/state.js')).S.fileSystem['Workspace/target/one.txt'], null, { timeout: 5000 }).catch(() => {});
+  const dd = await page.evaluate(async () => { const { S } = await import('/Projects/IDE/js/state.js'); return { moved: !!S.fileSystem['Workspace/target/one.txt'], old: !!S.fileSystem['Workspace/dd/one.txt'] }; });
+  ok(dd.moved && !dd.old, 'dragging a file onto a folder in the sidebar moves it');
+  await page.evaluate(async () => { for (const f of ['u/a.txt', 'u/b.txt', 'target/one.txt']) await window.ide.open(f); });
+  const order1 = await page.evaluate(async () => (await import('/Projects/IDE/js/state.js')).S.openEditorTabs.slice(-3));
+  await page.locator(`.editor-tab[data-tab="${order1[2]}"]`).dragTo(page.locator(`.editor-tab[data-tab="${order1[0]}"]`), { targetPosition: { x: 3, y: 5 } });
+  const order2 = await page.evaluate(async () => (await import('/Projects/IDE/js/state.js')).S.openEditorTabs.slice(-3));
+  ok(order2[0] === order1[2] && order2[1] === order1[0], 'dragging an editor tab reorders the tabs');
 
 } catch (e) {
   console.log('FAIL  test crashed: ' + e.message);

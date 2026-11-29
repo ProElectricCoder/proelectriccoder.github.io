@@ -321,9 +321,12 @@ export function renderEditorTabs() {
 
     const tab = document.createElement('div');
     tab.className = `editor-tab ${S.activeFile === filename ? 'active' : ''}`;
+    tab.draggable = true;                       // reordered by dnd.js
+    tab.setAttribute('data-tab', filename);
     tab.onclick = e => {
       if (!e.target.closest('.editor-tab-close')) switchFile(filename);
     };
+    tab.onauxclick = e => { if (e.button === 1) { e.preventDefault(); closeEditorTab(filename); } };   // middle click closes
     tab.innerHTML = `<span class="editor-tab-name" title="${filename}">&lrm;${name}${modDot}</span>
       <span class="editor-tab-close" data-action="closeEditorTab" data-arg="${escAttr(filename)}" data-stop>✕</span>`;
     container.appendChild(tab);
