@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ProElectricCoder – YouTube channel banner (2560×1440)</title>
+<!-- Source of youtube-banner.jpg. Regenerate with:  node make-banner.js
+     YouTube shows different crops: the whole picture on TVs, a 2560×423 strip on desktop, ~1855×423 on tablets and only the
+     centre 1235×338 on phones. So the name and tagline sit inside that centre box (x 662–1897, y 551–889) and the side
+     chips are only decoration that may be cropped away. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 2560px; height: 1440px; overflow: hidden; background: #050a14; }
+body {
+	position: relative; color: #fff;
+	font-family: 'Inter Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+	background:
+		radial-gradient(1100px 700px at 50% 50%, rgba(0,122,255,0.30) 0%, transparent 70%),
+		radial-gradient(900px 600px at 6% 8%,  rgba(0,229,255,0.13) 0%, transparent 70%),
+		radial-gradient(900px 600px at 96% 96%, rgba(0,229,255,0.13) 0%, transparent 70%),
+		#050a14;
+}
+/* faint grid */
+.grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(95,178,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(95,178,255,0.06) 1px, transparent 1px); background-size: 80px 80px; -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 20%, transparent 100%); mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 20%, transparent 100%); }
+/* big code glyphs in the far corners (outside every crop except the TV view) */
+.glyph { position: absolute; font-family: 'DejaVu Sans Mono', monospace; font-weight: bold; color: rgba(0,229,255,0.07); line-height: 1; }
+.g1 { left: 70px;  top: 40px;  font-size: 360px; }
+.g2 { right: 70px; bottom: 20px; font-size: 360px; }
+.g3 { right: 140px; top: 70px; font-size: 200px; }
+.g4 { left: 140px; bottom: 70px; font-size: 200px; }
+
+/* centre: the safe area */
+.center { position: absolute; left: 662px; top: 551px; width: 1235px; height: 338px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+h1 { font-size: 150px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; background: linear-gradient(135deg, #fff 40%, #6cc0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h1 span { background: linear-gradient(135deg, #00e5ff, #007aff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tag { margin-top: 20px; font-family: 'DejaVu Sans Mono', monospace; font-size: 33px; letter-spacing: 0.16em; text-transform: uppercase; color: #8fd0ff; white-space: nowrap; }
+.rule { width: 160px; height: 4px; border-radius: 4px; margin-top: 22px; background: linear-gradient(90deg, #00e5ff, #007aff); }
+
+/* side chips: only in the 423px desktop strip */
+.side { position: absolute; top: 508px; height: 424px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.side.l { left: 150px; align-items: flex-start; }
+.side.r { right: 150px; align-items: flex-end; }
+.chip { display: flex; align-items: center; gap: 16px; padding: 16px 26px; border-radius: 16px; border: 1px solid rgba(95,178,255,0.28); background: rgba(8,20,44,0.72); font-size: 30px; font-weight: 600; color: #dbeeff; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.chip i { width: 14px; height: 14px; border-radius: 50%; background: #00e5ff; box-shadow: 0 0 14px #00e5ff; }
+.chip small { font-family: 'DejaVu Sans Mono', monospace; font-size: 20px; font-weight: normal; color: #6f9cc6; }
+.side.l .chip:nth-child(2) { margin-left: 46px; }
+.side.r .chip:nth-child(2) { margin-right: 46px; }
+</style>
+</head>
+<body>
+	<div class="grid"></div>
+	<div class="glyph g1">&lt;/&gt;</div>
+	<div class="glyph g2">{ }</div>
+	<div class="glyph g3">&gt;_</div>
+	<div class="glyph g4">( )</div>
+
+	<div class="side l">
+		<div class="chip"><i></i>DeepBlue IDE <small>code editor</small></div>
+		<div class="chip"><i></i>ChatRooms <small>p2p chat</small></div>
+		<div class="chip"><i></i>SEP <small>encryption</small></div>
+	</div>
+	<div class="side r">
+		<div class="chip"><small>css library</small> ElectronCSS<i></i></div>
+		<div class="chip"><small>extension</small> New Tab<i></i></div>
+		<div class="chip"><small>html5 game</small> Getaway<i></i></div>
+	</div>
+
+	<div class="center">
+		<h1>ProElectric<span>Coder</span></h1>
+		<div class="tag">Browser tools · P2P chat · Games</div>
+		<div class="rule"></div>
+	</div>
+</body>
+</html>
