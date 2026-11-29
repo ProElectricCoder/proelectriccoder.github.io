@@ -1,0 +1,400 @@
+"""engine.py — renders a video frame by frame from a Python script.
+
+How it works
+  * The page (for example the DeepBlue IDE) is opened in Chromium at 1920x1080.
+  * The script is a list of actions: click, type, wait, camera move, caption... Each action advances a *video clock*;
+    the real time the page needs is irrelevant, so slow things (loading Python, rendering) never show as dead air.
+  * For every video frame the engine works out the whole state (camera, cursor, captions, fade) from the clock,
+    draws it onto the page with overlay.js, and takes a picture of the camera's window. A picture that does not
+    change between frames is taken once and held, so a 40 s video usually needs a few hundred pictures.
+  * The camera takes pictures with Chrome's own "clip + scale", so zooming in is sharp, not a blown-up bitmap.
+  * ffmpeg turns the pictures into a video, using the GPU encoder when there is one, and the sound effects the script
+    triggered (sfx.py) are mixed in.
+"""
+import asyncio
+import base64
+import json
+import math
+import random
+import shutil
+import tempfile
+import time
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+from . import encode, sfx
+
+HERE = Path(__file__).parent
+
+# output size (width, height) by kind and resolution name
+SIZES = {
+    'short': {'540': (540, 960), '720': (720, 1280), '1080': (1080, 1920), '1440': (1440, 2560), '4k': (2160, 3840)},
+    'long':  {'540': (960, 540), '720': (1280, 720), '1080': (1920, 1080), '1440': (2560, 1440), '4k': (3840, 2160)},
+}
+
+
+def smooth(p):
+    p = min(max(p, 0.0), 1.0)
+    return p * p * (3 - 2 * p)
+
+
+def smoother(p):                       # gentler start and stop: used for the camera
+    p = min(max(p, 0.0), 1.0)
+    return p * p * p * (p * (p * 6 - 15) + 10)
+
+
+class Video:
+    def __init__(self, name, kind='short', res='1080', fps=60, base='https://proelectriccoder.pages.dev', out_dir='out',
+                 gpu=True, encoder=None, image_format='png', headed=False, chrome=False, viewport=(1920, 1080), seed=1):
+        self.name, self.kind, self.fps, self.base = name, kind, fps, base.rstrip('/')
+        self.out_w, self.out_h = SIZES[kind][res]
+        self.vw, self.vh = viewport
+        self.out_dir = Path(out_dir)
+        self.gpu, self.encoder_name, self.image_format = gpu, encoder, image_format
+        self.headed, self.chrome = headed, chrome
+        self.rng = random.Random(seed)
+        self.vertical = kind == 'short'
+        self.aspect = self.out_w / self.out_h
+
+        self.t = 0.0                    # the video clock, in seconds
+        self.n = 0                      # next frame number
+        self.sfx_events = []
+        self._dirty = True
+        self._last_key = None
+        self._last_file = None
+        self._frames = []               # [file, count]
+        self._tmp = Path(tempfile.mkdtemp(prefix='videomaker_'))
+        self._init_scripts = []
+
+        # things that change over time
+        self._cam = self._cam_default()
+        self._cam_tw = None             # (from_rect, to_rect, t0, dur)
+        self._cur = {'x': self.vw * 0.5, 'y': self.vh * 0.55, 'vis': False}
+        self._cur_tw = None             # (x0, y0, x1, y1, bend, t0, dur)
+        self._ripples = []
+        self._captions = []             # [text, t0, t1]
+        self._hl = []                   # [rect, t0, t1]
+        self._card = []                 # [title, sub, t0, t1]
+        self._fade = [(0.0, 0.0, 0.0, 0.0)]   # (t0, dur, from, to)
+
+    # ── set-up ───────────────────────────────────────────────────────────────
+    def init_script(self, js):
+        """JavaScript that runs in every page before the page's own scripts (e.g. localStorage flags)."""
+        self._init_scripts.append(js)
+
+    async def start(self):
+        self._pw = await async_playwright().start()
+        args = ['--hide-scrollbars', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required',
+                '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
+        if self.gpu:
+            args += ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-zero-copy']
+        launch = {'headless': not self.headed, 'args': args}
+        if self.chrome:
+            launch['channel'] = 'chrome'
+        self.browser = await self._pw.chromium.launch(**launch)
+        self.ctx = await self.browser.new_context(viewport={'width': self.vw, 'height': self.vh}, device_scale_factor=1,
+                                                  permissions=['microphone', 'camera'])
+        await self.ctx.add_init_script(path=str(HERE / 'overlay.js'))
+        self.page = await self.ctx.new_page()
+        self.cdp = await self.ctx.new_cdp_session(self.page)
+
+    def url(self, path):
+        return path if path.startswith('http') else self.base + path
+
+    async def goto(self, path, wait=None):
+        while self._init_scripts:                      # scripts registered with init_script() apply from this page on
+            await self.ctx.add_init_script(script=self._init_scripts.pop(0))
+        await self.page.goto(self.url(path), wait_until='load')
+        await self.page.evaluate('document.fonts.ready')
+        if wait:
+            await self.page.wait_for_selector(wait, timeout=60000)
+        self._dirty = True
+
+    # ── real-time helpers (they do not move the video clock) ─────────────────
+    async def wait_for(self, selector, timeout=60):
+        await self.page.wait_for_selector(selector, timeout=timeout * 1000)
+        self._dirty = True
+
+    async def wait_for_js(self, expr, timeout=90):
+        await self.page.wait_for_function(expr, timeout=timeout * 1000)
+        self._dirty = True
+
+    async def settle(self, ms=500):
+        """Let the page finish its own work (a debounce, a render) before the next picture."""
+        await self.page.wait_for_timeout(ms)
+        self._dirty = True
+
+    async def js(self, expr, arg=None):
+        r = await self.page.evaluate(expr, arg) if arg is not None else await self.page.evaluate(expr)
+        self._dirty = True
+        return r
+
+    # ── the video clock ──────────────────────────────────────────────────────
+    async def wait(self, seconds):
+        await self._advance(seconds)
+
+    async def _advance(self, dur):
+        self.t += dur
+        goal = round(self.t * self.fps)
+        while self.n < goal:
+            await self._emit(self.n)
+            self.n += 1
+
+    def sfx(self, name, gain=1.0, at=None):
+        self.sfx_events.append((self.t if at is None else at, name, gain))
+
+    # ── state of the overlay at time t ───────────────────────────────────────
+    def _cam_default(self):
+        if not self.vertical:
+            return [0.0, 0.0, float(self.vw), float(self.vh)]
+        h = float(self.vh)
+        w = h * self.aspect
+        return [(self.vw - w) / 2, 0.0, w, h]
+
+    def _cam_at(self, t):
+        if not self._cam_tw:
+            return self._cam
+        a, b, t0, dur = self._cam_tw
+        p = smoother((t - t0) / dur) if dur > 0 else 1.0
+        if p >= 1.0:
+            self._cam, self._cam_tw = b, None
+            return b
+        w = a[2] * (b[2] / a[2]) ** p                                   # zoom evenly (geometric)
+        cx = (a[0] + a[2] / 2) + ((b[0] + b[2] / 2) - (a[0] + a[2] / 2)) * p
+        cy = (a[1] + a[3] / 2) + ((b[1] + b[3] / 2) - (a[1] + a[3] / 2)) * p
+        h = w / self.aspect
+        return [cx - w / 2, cy - h / 2, w, h]
+
+    def _cursor_at(self, t):
+        if not self._cur_tw:
+            return self._cur
+        x0, y0, x1, y1, bend, t0, dur = self._cur_tw
+        p = smooth((t - t0) / dur) if dur > 0 else 1.0
+        if p >= 1.0:
+            self._cur.update(x=x1, y=y1)
+            self._cur_tw = None
+            return self._cur
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        dx, dy = x1 - x0, y1 - y0
+        cx, cy = mx - dy * bend, my + dx * bend                          # a slightly curved path, like a hand
+        x = (1 - p) ** 2 * x0 + 2 * (1 - p) * p * cx + p * p * x1
+        y = (1 - p) ** 2 * y0 + 2 * (1 - p) * p * cy + p * p * y1
+        return {'x': x, 'y': y, 'vis': self._cur['vis']}
+
+    @staticmethod
+    def _alpha(t, t0, t1, fin=0.22, fout=0.25):
+        if t < t0 or t > t1:
+            return 0.0
+        return min(1.0, (t - t0) / fin, (t1 - t) / fout)
+
+    def _state(self, t):
+        cam = self._cam_at(t)
+        k = self.out_w / cam[2]
+        r2 = lambda v, d=2: round(v, d)
+        st = {'k': r2(k, 4), 'cam': [r2(v) for v in cam]}
+        cur = self._cursor_at(t)
+        st['cur'] = {'x': r2(cur['x']), 'y': r2(cur['y']), 'vis': cur['vis']}
+        st['curSize'] = self.out_w * (0.036 if self.vertical else 0.019)
+
+        st['rip'] = None
+        for x, y, t0 in self._ripples:
+            if 0 <= t - t0 < 0.5:
+                st['rip'] = {'x': r2(x), 'y': r2(y), 'p': r2((t - t0) / 0.5, 3)}
+
+        st['cap'] = None
+        for text, t0, t1 in self._captions:
+            a = self._alpha(t, t0, t1)
+            if a > 0:
+                st['cap'] = {'text': text, 'a': r2(smooth(a), 3)}
+        st['capSize'] = self.out_w * (0.056 if self.vertical else 0.027)
+        st['capY'] = 0.7 if self.vertical else 0.87
+
+        st['hl'] = None
+        for rect, t0, t1 in self._hl:
+            a = self._alpha(t, t0, t1, 0.25, 0.3)
+            if a > 0:
+                st['hl'] = {'rect': [r2(v) for v in rect], 'a': r2(smooth(a), 3)}
+
+        st['card'] = None
+        for title, sub, t0, t1 in self._card:
+            a = self._alpha(t, t0, t1, 0.35, 0.35)
+            if a > 0:
+                big = self.out_w * (0.1 if self.vertical else 0.06)
+                st['card'] = {'title': title, 'sub': sub, 'a': r2(smooth(a), 3), 'titleSize': big, 'subSize': big * 0.3, 'gap': big * 0.3}
+
+        f = 0.0
+        for t0, dur, a0, a1 in self._fade:
+            if t >= t0:
+                f = a1 if dur <= 0 else a0 + (a1 - a0) * smooth((t - t0) / dur)
+        st['fade'] = r2(f, 3)
+        return st
+
+    # ── frames ───────────────────────────────────────────────────────────────
+    async def _shot(self, cam, scroll=(0, 0)):
+        # Chrome's clip is in document coordinates; the camera is in viewport coordinates, so add how far the page is scrolled
+        # (the IDE scrolls its tab strip and editor into view, which can nudge the document sideways).
+        scale = self.out_w / cam[2]
+        params = {'format': self.image_format, 'fromSurface': True, 'captureBeyondViewport': False,
+                  'clip': {'x': cam[0] + scroll[0], 'y': cam[1] + scroll[1], 'width': cam[2], 'height': cam[3], 'scale': scale}}
+        if self.image_format == 'jpeg':
+            params['quality'] = 96
+        res = await self.cdp.send('Page.captureScreenshot', params)
+        return base64.b64decode(res['data'])
+
+    async def _emit(self, n):
+        st = self._state(n / self.fps)
+        key = json.dumps(st, sort_keys=True)
+        if key != self._last_key or self._dirty:
+            scroll = await self.page.evaluate('s => { window.__vm.set(s); return [window.scrollX, window.scrollY]; }', st)
+            data = await self._shot(st['cam'], scroll)
+            f = self._tmp / f'f{len(self._frames):06d}.{"png" if self.image_format == "png" else "jpg"}'
+            f.write_bytes(data)
+            self._frames.append([str(f), 1])
+            self._last_key, self._dirty = key, False
+        else:
+            self._frames[-1][1] += 1
+
+    # ── camera ───────────────────────────────────────────────────────────────
+    async def _rect(self, target):
+        if isinstance(target, (list, tuple)):
+            return [float(v) for v in target]
+        box = await self.page.locator(target).first.bounding_box()
+        if not box:
+            raise RuntimeError(f'camera/highlight target not visible: {target}')
+        return [box['x'], box['y'], box['width'], box['height']]
+
+    def _clamp_cam(self, cx, cy, w):
+        w = min(w, self.vw, self.vh * self.aspect)
+        h = w / self.aspect
+        x = min(max(cx - w / 2, 0), self.vw - w)
+        y = min(max(cy - h / 2, 0), self.vh - h)
+        return [x, y, w, h]
+
+    async def camera(self, target=None, width=None, dur=0.9):
+        """Move the camera. target = a CSS selector, an [x, y, w, h] rectangle, or None for the full/default view.
+        width = how many page pixels wide the camera sees (smaller = zoomed in). Without width the camera fits the target."""
+        if target is None:
+            goal = self._cam_default()
+        else:
+            x, y, w, h = await self._rect(target)
+            if width is None:
+                width = max(w * 1.12, (h * 1.12) * self.aspect)
+            goal = self._clamp_cam(x + w / 2, y + h / 2, width)
+        self._cam_tw = (self._cam_at(self.t), goal, self.t, dur)
+        if dur > 0:
+            self.sfx('whoosh', 0.35)
+        await self._advance(dur)
+
+    async def camera_xy(self, cx, cy, width, dur=0.9):
+        goal = self._clamp_cam(cx, cy, width)
+        self._cam_tw = (self._cam_at(self.t), goal, self.t, dur)
+        await self._advance(dur)
+
+    # ── cursor, clicks, typing ───────────────────────────────────────────────
+    async def _point(self, target):
+        if isinstance(target, (list, tuple)):
+            return float(target[0]), float(target[1])
+        x, y, w, h = await self._rect(target)
+        return x + w / 2, y + h / 2
+
+    async def move(self, target, dur=None):
+        x, y = await self._point(target)
+        self._cur['vis'] = True
+        c = self._cursor_at(self.t)
+        dist = math.hypot(x - c['x'], y - c['y'])
+        dur = dur if dur is not None else min(1.0, 0.3 + dist / 1900)
+        self._cur_tw = (c['x'], c['y'], x, y, self.rng.choice([-1, 1]) * 0.12, self.t, dur)
+        await self._advance(dur)
+        await self.page.mouse.move(x, y)
+        self._dirty = True
+
+    async def click(self, target, dur=None, after=0.2):
+        x, y = await self._point(target)
+        await self.move([x, y], dur)
+        self.sfx('click')
+        self._ripples.append((x, y, self.t))
+        await self.page.mouse.click(x, y)
+        self._dirty = True
+        await self._advance(after)
+
+    def hide_cursor(self):
+        self._cur['vis'] = False
+        self._dirty = True
+
+    async def type(self, text, cps=11.0, settle_ms=0):
+        """Type text one character at a time. cps = characters per second. settle_ms = real time to let the page react
+        after each character (for live-preview demos)."""
+        for ch in text:
+            if ch == '\n':
+                await self.page.keyboard.press('Enter'); self.sfx('enter')
+            else:
+                await self.page.keyboard.type(ch); self.sfx('space' if ch == ' ' else 'key', self.rng.uniform(0.7, 1.0))
+            self._dirty = True
+            if settle_ms:
+                await self.page.wait_for_timeout(settle_ms)
+            await self._advance(self.rng.uniform(0.6, 1.4) / cps)
+
+    async def press(self, key, hold=0.15, sound='key'):
+        await self.page.keyboard.press(key)
+        if sound:
+            self.sfx(sound)
+        self._dirty = True
+        await self._advance(hold)
+
+    # ── on-screen things ─────────────────────────────────────────────────────
+    def caption(self, text, dur=2.5, sound=True):
+        """Show a caption for `dur` seconds. Does not wait: the next actions carry on underneath it."""
+        self._captions.append([text, self.t, self.t + dur])
+        if sound:
+            self.sfx('pop', 0.6)
+
+    async def highlight(self, target, dur=1.8, pad=0):
+        x, y, w, h = await self._rect(target)
+        self._hl.append([[x - pad, y - pad, w + 2 * pad, h + 2 * pad], self.t, self.t + dur])
+        self.sfx('swish', 0.5)
+
+    async def card(self, title, sub='', dur=2.5, sound='chime', block=True):
+        self._card.append([title, sub, self.t, self.t + dur])
+        if sound:
+            self.sfx(sound, 0.7)
+        if block:
+            await self._advance(dur)
+
+    async def fade(self, to=1.0, dur=0.5):
+        self._fade.append((self.t, dur, self._fade[-1][3], to))
+        await self._advance(dur)
+
+    def cut_sound(self):
+        self.sfx('whoosh', 0.5)
+
+    # ── finish ───────────────────────────────────────────────────────────────
+    async def finish(self):
+        await self.browser.close()
+        await self._pw.stop()
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        out = self.out_dir / f'{self.name}.mp4'
+        ff = encode.ffmpeg_path()
+        enc = encode.pick_encoder(ff, prefer_gpu=self.gpu, force=self.encoder_name)
+        print(f'  encoder: {enc[0]}   frames: {self.n}   distinct pictures: {len(self._frames)}')
+
+        lst = self._tmp / 'frames.txt'
+        with lst.open('w') as fh:
+            for f, count in self._frames:
+                fh.write(f"file '{Path(f).as_posix()}'\nduration {count / self.fps:.6f}\n")
+            fh.write(f"file '{Path(self._frames[-1][0]).as_posix()}'\n")
+        silent = self._tmp / 'silent.mp4'
+        self._run(encode.video_cmd(ff, self.fps, str(lst), str(silent), enc, (self.out_w, self.out_h)))
+
+        wav = self._tmp / 'sfx.wav'
+        sfx.mix(self.sfx_events, self.t, str(wav))
+        self._run(encode.mux_cmd(ff, str(silent), str(wav), str(out)))
+        shutil.rmtree(self._tmp, ignore_errors=True)
+        return out
+
+    @staticmethod
+    def _run(cmd):
+        import subprocess
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit('ffmpeg failed:\n' + r.stderr[-1500:])

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Render one of the videos in videos/.
+
+  python make_video.py ide-short                 1080x1920, 60 fps, GPU encoder if there is one
+  python make_video.py ide-short --res 4k        2160x3840
+  python make_video.py ide-short --preview       small and fast, for checking the timing
+  python make_video.py --list
+
+The page is read from https://proelectriccoder.pages.dev by default. To film a local copy of the site, run
+`python -m http.server 8000` in the repository folder and add  --base http://localhost:8000
+"""
+import argparse
+import asyncio
+import importlib
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from videomaker import Video      # noqa: E402
+
+
+def available():
+    return sorted(p.stem.replace('_', '-') for p in (Path(__file__).parent / 'videos').glob('*.py') if not p.stem.startswith('_'))
+
+
+async def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('name', nargs='?', help='which video (see --list)')
+    ap.add_argument('--list', action='store_true')
+    ap.add_argument('--res', default='1080', choices=['540', '720', '1080', '1440', '4k'], help='output size: 1080 = 1080p (default), 4k = 2160p')
+    ap.add_argument('--fps', type=int, default=60)
+    ap.add_argument('--base', default='https://proelectriccoder.pages.dev', help='site address to film')
+    ap.add_argument('--out', default='out', help='folder for the finished video')
+    ap.add_argument('--no-gpu', action='store_true', help='use the CPU encoder (libx264) even if a GPU encoder works')
+    ap.add_argument('--encoder', help='force an ffmpeg encoder, for example h264_nvenc')
+    ap.add_argument('--jpeg', action='store_true', help='faster, slightly softer pictures (default is lossless PNG)')
+    ap.add_argument('--preview', action='store_true', help='quick draft: 720 wide, 30 fps, JPEG')
+    ap.add_argument('--chrome', action='store_true', help='use the installed Google Chrome instead of the bundled Chromium')
+    ap.add_argument('--headed', action='store_true', help='show the browser window while rendering')
+    a = ap.parse_args()
+
+    if a.list or not a.name:
+        print('Videos:', ', '.join(available()))
+        return
+    if a.name not in available():
+        raise SystemExit(f'No video called {a.name!r}. Choose from: ' + ', '.join(available()))
+    mod = importlib.import_module('videos.' + a.name.replace('-', '_'))
+    res, fps, fmt = a.res, a.fps, 'jpeg' if a.jpeg else 'png'
+    if a.preview:
+        res, fps, fmt = '720', 30, 'jpeg'
+
+    v = Video(a.name + ('-preview' if a.preview else ''), kind=mod.KIND, res=res, fps=fps, base=a.base, out_dir=a.out,
+              gpu=not a.no_gpu, encoder=a.encoder, image_format=fmt, headed=a.headed, chrome=a.chrome)
+    t0 = time.time()
+    print(f'Rendering {a.name}: {v.out_w}x{v.out_h} at {fps} fps')
+    await v.start()
+    try:
+        await mod.scene(v)
+    except BaseException:
+        await v.browser.close()
+        raise
+    out = await v.finish()
+    print(f'Done in {time.time() - t0:.0f} s: {out}  ({v.t:.1f} s long)')
+
+
+asyncio.run(main())
