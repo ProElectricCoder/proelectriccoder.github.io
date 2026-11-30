@@ -104,3 +104,8 @@ for n in sep-short ampere-short chat-short ide-short sep-long ampere-long chat-l
 ```
 
 Fonts: the pages load their fonts (for example Orbitron on the SEP heading) from Google Fonts, so film with an internet connection.
+
+## Is the GPU used for filming?
+
+`python gpu_check.py` (add `--chrome` to test your installed Chrome) prints the device the browser draws with.
+If it says SwiftShader or software, filming runs on the CPU; the ffmpeg encode can still use NVENC.
