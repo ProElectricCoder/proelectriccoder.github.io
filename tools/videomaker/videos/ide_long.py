@@ -158,4 +158,4 @@ async def scene(v):
 
     # ── 10. the link ──────────────────────────────────────────────────────────
     v.hide_cursor()
-    await v.card('DeepBlue IDE', 'proelectriccoder.pages.dev/Projects/IDE', dur=3.0)
+    await v.card('DeepBlue IDE', 'proelectriccoder.pages.dev/Projects/IDE', dur=3.0, fade_out=False)

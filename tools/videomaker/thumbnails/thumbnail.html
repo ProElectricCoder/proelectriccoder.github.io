@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Video thumbnails (1280×720)</title>
+<!-- One template, four looks. Open it with #ide, #sep, #chat or #ampere. make_thumbnails.py renders each to a JPEG.
+     1280×720 is what YouTube asks for (16:9, under 2 MB). Keep the words in the left 60%: the timestamp badge covers the bottom-right corner. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1280px; height: 720px; overflow: hidden; background: #050a14; }
+body { position: relative; color: #fff; font-family: 'Inter Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  background: radial-gradient(800px 520px at 78% 50%, rgba(0,122,255,.34), transparent 70%), radial-gradient(520px 360px at 0% 0%, rgba(0,229,255,.14), transparent 70%), #050a14; }
+.grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(95,178,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(95,178,255,.06) 1px, transparent 1px); background-size: 48px 48px; }
+.text { position: absolute; left: 64px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+.kicker { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 24px; letter-spacing: .16em; text-transform: uppercase; color: #8fd0ff; margin-bottom: 22px; }
+h1 { font-size: 118px; font-weight: 800; letter-spacing: -.045em; line-height: .98; background: linear-gradient(135deg, #fff 45%, #6cc0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hook { margin-top: 28px; font-size: 40px; font-weight: 700; line-height: 1.2; color: #dff3ff; }
+.hook b { color: #00e5ff; }
+.rule { width: 150px; height: 6px; border-radius: 6px; margin-top: 30px; background: linear-gradient(90deg, #00e5ff, #007aff); }
+.art { position: absolute; right: 56px; top: 96px; width: 480px; height: 528px; }
+.win { position: absolute; border-radius: 22px; border: 1px solid rgba(95,178,255,.35); background: rgba(8,20,44,.86); box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 60px rgba(0,122,255,.25); overflow: hidden; }
+.bar { height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 18px; border-bottom: 1px solid rgba(95,178,255,.2); }
+.bar i { width: 13px; height: 13px; border-radius: 50%; background: #2c4a73; }
+.code { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 25px; line-height: 1.55; padding: 22px 26px; color: #9fc4ea; white-space: pre; }
+.code em { font-style: normal; color: #00e5ff; } .code u { text-decoration: none; color: #ffb454; }
+.big { font-size: 130px; text-align: center; padding-top: 40px; filter: drop-shadow(0 0 26px rgba(0,229,255,.55)); }
+.chip { display: block; margin: 12px 22px; padding: 14px 18px; border-radius: 14px; background: rgba(0,122,255,.16); border: 1px solid rgba(95,178,255,.3); font-family: 'DejaVu Sans Mono', monospace; font-size: 23px; color: #cfe8ff; }
+.chip s { text-decoration: none; color: #00e5ff; }
+.bubble { position: absolute; max-width: 330px; padding: 20px 24px; border-radius: 26px; font-size: 31px; font-weight: 600; line-height: 1.25; }
+.me { right: 0; background: linear-gradient(135deg, #007aff, #00a2ff); border-bottom-right-radius: 8px; }
+.them { left: 0; background: #12233f; border: 1px solid rgba(95,178,255,.3); border-bottom-left-radius: 8px; }
+.clock { font-size: 120px; font-weight: 300; text-align: center; padding-top: 34px; letter-spacing: -.03em; }
+.search { margin: 26px 34px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); display: flex; align-items: center; padding: 0 26px; font-size: 24px; color: #a9c8e8; }
+.tiles { display: flex; gap: 22px; justify-content: center; margin-top: 30px; }
+.tiles span { width: 70px; height: 70px; border-radius: 20px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+.tiles span:nth-child(1) { background: linear-gradient(135deg, #00e5ff, #007aff); } .tiles span:nth-child(3) { background: linear-gradient(135deg, #7a00ff, #d6336c); }
+.v { display: none; } body[data-v="ide"] .v-ide, body[data-v="sep"] .v-sep, body[data-v="chat"] .v-chat, body[data-v="ampere"] .v-ampere { display: block; }
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="text">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <div class="hook" id="hook"></div>
+  <div class="rule"></div>
+</div>
+
+<div class="art">
+  <div class="v v-ide">
+    <div class="win" style="left:0;top:10px;width:420px;height:290px"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="code">&lt;<em>h1</em>&gt;Hello,
+YouTube!&lt;/<em>h1</em>&gt;
+<u>h1</u>{color:<em>#00e5ff</em>}
+for i in range(3):
+  print(i)</div></div>
+    <div class="win" style="right:0;top:320px;width:300px;height:200px;background:#0a2a66"><div class="bar"><i></i><i></i><i></i></div>
+      <div style="font:800 40px system-ui;text-align:center;padding-top:34px;text-shadow:0 0 30px #00e5ff">Hello,<br>YouTube!</div></div>
+  </div>
+  <div class="v v-sep">
+    <div class="win" style="left:20px;top:20px;width:440px;height:490px"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="big">🔒</div>
+      <span class="chip">passwords.txt <s>→ .enc</s></span><span class="chip">holiday.jpg <s>→ .enc</s></span><span class="chip">taxes-2026.pdf <s>→ .enc</s></span></div>
+  </div>
+  <div class="v v-chat">
+    <div style="position:absolute;inset:0">
+      <div class="bubble them" style="top:20px">Hey! No server in between.</div>
+      <div class="bubble me" style="top:170px">Wow, it just works!</div>
+      <div class="bubble them" style="top:320px">Peer to peer 🔗</div>
+      <div class="bubble me" style="top:440px;max-width:250px">Encrypted 🔒</div>
+    </div>
+  </div>
+  <div class="v v-ampere">
+    <div class="win" style="left:0;top:50px;width:460px;height:430px;background:linear-gradient(160deg,#0a2a66,#3a0a66)"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="clock">9:41</div><div class="search">Search…</div><div class="tiles"><span></span><span></span><span></span></div></div>
+  </div>
+</div>
+<script>
+const V = {
+  ide:    ['Detailed tour', 'DeepBlue IDE', 'A <b>full code editor</b> in a browser tab'],
+  sep:    ['Detailed tour', 'SEP Encryptor', 'Lock files <b>right in your browser</b>'],
+  chat:   ['Detailed tour', 'ChatRooms', '<b>Peer-to-peer</b> chat. No servers.'],
+  ampere: ['Detailed tour', 'Ampere', 'A <b>new tab page</b> you control'],
+};
+const k = (location.hash || '#ide').slice(1); const d = V[k] || V.ide;
+document.body.dataset.v = k;
+document.getElementById('kicker').textContent = d[0];
+document.getElementById('title').textContent = d[1];
+document.getElementById('hook').innerHTML = d[2];
+</script>
+</body>
+</html>

@@ -114,6 +114,7 @@ async def scene(v):
 
     # ── 5. search inside the chat ─────────────────────────────────────────────
     v.caption('Search inside the chat', 2.6)
+    await v.camera_xy(CHAT_X, 330, 1100, dur=0.9)          # higher up, so the search bar in the top bar is in shot
     await v.click('#btnSearch', dur=0.9)
     await v.click('#searchInput', dur=0.6)
     await v.type('server', cps=8, settle_ms=300)
@@ -121,4 +122,4 @@ async def scene(v):
 
     # ── 6. the link ───────────────────────────────────────────────────────────
     v.hide_cursor()
-    await v.card('ChatRooms', 'proelectriccoder.pages.dev/Projects/Chat', dur=3.0)
+    await v.card('ChatRooms', 'proelectriccoder.pages.dev/Projects/Chat', dur=3.0, fade_out=False)

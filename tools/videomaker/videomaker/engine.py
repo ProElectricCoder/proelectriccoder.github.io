@@ -76,7 +76,7 @@ class Video:
         self._ripples = []
         self._captions = []             # [text, t0, t1]
         self._hl = []                   # [rect, t0, t1]
-        self._card = []                 # [title, sub, t0, t1]
+        self._card = []                 # [title, sub, t0, t1, fade_out]
         self._fade = [(0.0, 0.0, 0.0, 0.0)]   # (t0, dur, from, to)
 
     # ── set-up ───────────────────────────────────────────────────────────────
@@ -250,8 +250,8 @@ class Video:
                 st['hl'] = {'rect': [r2(v) for v in rect], 'a': r2(smooth(a), 3)}
 
         st['card'] = None
-        for title, sub, t0, t1 in self._card:
-            a = self._alpha(t, t0, t1, 0.35, 0.35)
+        for title, sub, t0, t1, fade_out in self._card:
+            a = self._alpha(t, t0, t1, 0.35, 0.35 if fade_out else 1e-9)
             if a > 0:
                 big = self.out_w * (0.1 if self.vertical else 0.06)
                 st['card'] = {'title': title, 'sub': sub, 'a': r2(smooth(a), 3), 'titleSize': big, 'subSize': big * 0.3, 'gap': big * 0.3}
@@ -387,8 +387,9 @@ class Video:
         self._hl.append([[x - pad, y - pad, w + 2 * pad, h + 2 * pad], self.t, self.t + dur])
         self.sfx('swish', 0.5)
 
-    async def card(self, title, sub='', dur=2.5, sound='chime', block=True):
-        self._card.append([title, sub, self.t, self.t + dur])
+    async def card(self, title, sub='', dur=2.5, sound='chime', block=True, fade_out=True):
+        # fade_out=False keeps the card fully visible until the very last frame (use it for an end card)
+        self._card.append([title, sub, self.t, self.t + dur + (0 if fade_out else 1.0), fade_out])
         if sound:
             self.sfx(sound, 0.7)
         if block:

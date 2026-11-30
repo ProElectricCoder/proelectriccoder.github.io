@@ -110,4 +110,4 @@ async def scene(v):
 
     # ── 7. the link ───────────────────────────────────────────────────────────
     v.hide_cursor()
-    await v.card('SEP Encryptor', 'proelectriccoder.pages.dev/Projects/SEP', dur=3.0)
+    await v.card('SEP Encryptor', 'proelectriccoder.pages.dev/Projects/SEP', dur=3.0, fade_out=False)
