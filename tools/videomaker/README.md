@@ -89,3 +89,18 @@ For debugging only, `VIDEOMAKER_PRELOAD=file.js` runs a script in every page (fo
 ## Frame rate
 
 Real renders are 60 fps by default (`--fps` changes it). `--preview` is 30 fps on purpose so it renders fast.
+
+## The videos
+
+| Name | Kind | About |
+| --- | --- | --- |
+| `sep-short`, `ampere-short`, `chat-short`, `ide-short` | vertical 9:16 | 20 to 32 s each |
+| `sep-long`, `ampere-long`, `chat-long`, `ide-long` | landscape 16:9 | 55 to 60 s each, easiest to hardest |
+
+Render all of them at 4K 60 fps (one after another):
+
+```
+for n in sep-short ampere-short chat-short ide-short sep-long ampere-long chat-long ide-long; do python make_video.py $n --res 4k; done
+```
+
+Fonts: the pages load their fonts (for example Orbitron on the SEP heading) from Google Fonts, so film with an internet connection.
