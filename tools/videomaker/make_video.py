@@ -39,6 +39,8 @@ async def main():
     ap.add_argument('--chrome', action='store_true', help='use the installed Google Chrome instead of the bundled Chromium')
     ap.add_argument('--headed', action='store_true', help='show the browser window while rendering')
     a = ap.parse_args()
+    from videomaker import encode
+    encode.ffmpeg_path()          # fail now, before any filming, if ffmpeg is missing
 
     if a.list or not a.name:
         print('Videos:', ', '.join(available()))

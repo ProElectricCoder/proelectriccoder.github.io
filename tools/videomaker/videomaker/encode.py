@@ -15,7 +15,19 @@ CANDIDATES = [
 def ffmpeg_path():
     path = shutil.which('ffmpeg')
     if not path:
-        raise SystemExit('ffmpeg was not found. Install it (https://ffmpeg.org/download.html) and make sure `ffmpeg` runs in a terminal.')
+        try:                                   # `pip install imageio-ffmpeg` ships a ready-made binary
+            import imageio_ffmpeg
+            path = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            path = None
+    if not path:
+        raise SystemExit(
+            'ffmpeg was not found, so nothing was rendered.\n'
+            '  Windows:  winget install Gyan.FFmpeg      (then close and reopen the terminal)\n'
+            '  macOS:    brew install ffmpeg\n'
+            '  Linux:    sudo apt install ffmpeg\n'
+            '  or:       pip install imageio-ffmpeg\n'
+            'Check with:  ffmpeg -version')
     return path
 
 
