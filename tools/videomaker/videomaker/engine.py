@@ -182,10 +182,24 @@ class Video:
             self._dirty = True
             await self._advance(dur / steps)
 
+    async def use_clock(self):
+        """Puts the page's timers (setTimeout, Date, requestAnimationFrame) on the video clock, so a game's own delays
+        (a bot thinking for a second) take video time instead of real time. Call it once, before the page starts its timers.
+        While it is on, avoid wait_for_js (it polls with page timers): loop with js() and wait() instead."""
+        await self.page.clock.install()
+        self._clock = True
+
     async def _advance(self, dur):
         self.t += dur
         goal = round(self.t * self.fps)
         while self.n < goal:
+            if getattr(self, '_clock', False):
+                want = 1000.0 / self.fps + getattr(self, '_clock_carry', 0.0)      # whole milliseconds only; keep the remainder
+                ms = int(want)
+                self._clock_carry = want - ms
+                if ms:
+                    await self.page.clock.run_for(ms)
+                self._dirty = True
             await self._emit(self.n)
             self.n += 1
 

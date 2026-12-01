@@ -94,13 +94,14 @@ Real renders are 60 fps by default (`--fps` changes it). `--preview` is 30 fps o
 
 | Name | Kind | About |
 | --- | --- | --- |
-| `sep-short`, `ampere-short`, `chat-short`, `ide-short` | vertical 9:16 | 20 to 32 s each |
-| `sep-long`, `ampere-long`, `chat-long`, `ide-long` | landscape 16:9 | 55 to 60 s each, easiest to hardest |
+| `sep-short`, `ampere-short`, `chat-short`, `ide-short`, `engine-short`, `getaway-short` | vertical 9:16 | 20 to 32 s each |
+| `sep-long`, `ampere-long`, `chat-long`, `engine-long`, `ide-long`, `getaway-long` | landscape 16:9 | 55 to 85 s each |
+| `trailer` | landscape 16:9 | about 40 s, the channel trailer |
 
 Render all of them at 4K 60 fps (one after another):
 
 ```
-for n in sep-short ampere-short chat-short ide-short sep-long ampere-long chat-long ide-long; do python make_video.py $n --res 4k; done
+for n in sep-short ampere-short chat-short ide-short engine-short getaway-short sep-long ampere-long chat-long ide-long engine-long getaway-long trailer; do python make_video.py $n --res 4k; done
 ```
 
 Fonts: the pages load their fonts (for example Orbitron on the SEP heading) from Google Fonts, so film with an internet connection.
@@ -109,3 +110,7 @@ Fonts: the pages load their fonts (for example Orbitron on the SEP heading) from
 
 `python gpu_check.py` (add `--chrome` to test your installed Chrome) prints the device the browser draws with.
 If it says SwiftShader or software, filming runs on the CPU; the ffmpeg encode can still use NVENC.
+
+## Games and timers
+
+`await v.use_clock()` puts the page's timers on the video clock, so a game's own delays (bots thinking) take video time. `getaway_*.py` and the trailer use it.
