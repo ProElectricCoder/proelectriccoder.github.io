@@ -3,6 +3,8 @@
 Story: the page itself, make it yours (background colours live), the news panel, the link.
 The page is filmed as a normal web page; it does not need the extension runtime.
 """
+from . import _bg as bg
+
 KIND = 'short'
 
 CAM_W = 608
@@ -27,10 +29,7 @@ async def scene(v):
     await v.camera_xy(1616, 540, CAM_W, dur=0.9)
     v.caption('Change anything.', 2.4)
     await v.wait(0.8)
-    for colour in ('#7a00ff', '#00a86b', '#d6336c', '#0a2a66'):
-        await v.js(SET_COLOR, ['#bgBottomInput', colour])
-        v.sfx('swish')
-        await v.wait(1.0)
+    await bg.show(v, count=2, hold=0.6)
     await v.wait(0.4)
 
     # ── 3. news ───────────────────────────────────────────────────────────────

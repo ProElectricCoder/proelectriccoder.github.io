@@ -3,6 +3,8 @@
 Walks the page: add a shortcut, switch search engine, make it yours in Settings (theme, what shows, background),
 add-ons, then the news panel.
 """
+from . import _bg as bg
+
 KIND = 'long'
 PAGE = '/Projects/NewTab/NewTab.html'
 
@@ -78,12 +80,10 @@ async def scene(v):
     # ── 5. background ─────────────────────────────────────────────────────────
     v.caption('Any background', 2.4)
     await v.js(SCROLL_TO, '#bgModeInput')
-    await v.camera('#bgGradientBox', width=760, dur=0.9)
-    for colour in ('#7a00ff', '#00a86b', '#d6336c', '#0a2a66'):
-        await v.js(SET_VAL, ['#bgBottomInput', colour])
-        v.sfx('swish')
-        await v.camera(None, dur=0.001) if False else None
-        await v.wait(1.0)
+    await v.camera(None, dur=0.9)                        # zoomed out: the pickers and the whole page together
+    await v.wait(0.5)
+    await bg.show(v, hold=1.0)
+    await v.js(SCROLL_TO, '#bgModeInput')
     await v.js(SET_VAL, ['#bgModeInput', 'picture'])
     await v.settle(500)
     await v.camera('#bgPictureBox', width=760, dur=0.9)

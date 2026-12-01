@@ -4,6 +4,7 @@
   python make_video.py ide-short                 1080x1920, 60 fps, GPU encoder if there is one
   python make_video.py ide-short --res 4k        2160x3840
   python make_video.py ide-short --preview       small and fast, for checking the timing
+  python make_video.py all --res 4k              every video in turn (a failed one is reported at the end, the rest still render)
   python make_video.py --list
 
 The page is read from https://proelectriccoder.pages.dev by default. To film a local copy of the site, run
@@ -45,6 +46,18 @@ async def main():
     if a.list or not a.name:
         print('Videos:', ', '.join(available()))
         return
+    if a.name == 'all':
+        import subprocess
+        rest = sys.argv[1:]
+        rest.remove('all')
+        failed = []
+        names = available()
+        for i, n in enumerate(names, 1):
+            print(f'\n=== [{i}/{len(names)}] {n} ===', flush=True)
+            if subprocess.call([sys.executable, str(Path(__file__).resolve()), n] + rest) != 0:
+                failed.append(n)
+        print('\nAll done.' if not failed else 'Finished. These failed: ' + ', '.join(failed))
+        raise SystemExit(1 if failed else 0)
     if a.name not in available():
         raise SystemExit(f'No video called {a.name!r}. Choose from: ' + ', '.join(available()))
     mod = importlib.import_module('videos.' + a.name.replace('-', '_'))

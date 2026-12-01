@@ -8,6 +8,7 @@ every frame, adds sound effects it synthesises itself, and encodes an MP4.
 python make_video.py ide-short            # 1080x1920, 60 fps
 python make_video.py ide-short --res 4k   # 2160x3840
 python make_video.py ide-short --preview  # small and quick, for checking the timing
+python make_video.py all --res 4k   # every video, one after another
 python make_video.py --list
 ```
 
