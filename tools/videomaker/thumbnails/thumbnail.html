@@ -13,7 +13,7 @@ body { position: relative; color: #fff; font-family: 'Inter Display', 'Inter', '
 .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(95,178,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(95,178,255,.06) 1px, transparent 1px); background-size: 48px 48px; }
 .text { position: absolute; left: 64px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
 .kicker { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 24px; letter-spacing: .16em; text-transform: uppercase; color: #8fd0ff; margin-bottom: 22px; }
-h1 { font-size: 118px; font-weight: 800; letter-spacing: -.045em; line-height: .98; background: linear-gradient(135deg, #fff 45%, #6cc0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h1 { font-size: 104px; font-weight: 800; letter-spacing: -.045em; line-height: .98; background: linear-gradient(135deg, #fff 45%, #6cc0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hook { margin-top: 28px; font-size: 40px; font-weight: 700; line-height: 1.2; color: #dff3ff; }
 .hook b { color: #00e5ff; }
 .rule { width: 150px; height: 6px; border-radius: 6px; margin-top: 30px; background: linear-gradient(90deg, #00e5ff, #007aff); }
@@ -34,7 +34,8 @@ h1 { font-size: 118px; font-weight: 800; letter-spacing: -.045em; line-height: .
 .tiles { display: flex; gap: 22px; justify-content: center; margin-top: 30px; }
 .tiles span { width: 70px; height: 70px; border-radius: 20px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
 .tiles span:nth-child(1) { background: linear-gradient(135deg, #00e5ff, #007aff); } .tiles span:nth-child(3) { background: linear-gradient(135deg, #7a00ff, #d6336c); }
-.v { display: none; } body[data-v="ide"] .v-ide, body[data-v="sep"] .v-sep, body[data-v="chat"] .v-chat, body[data-v="ampere"] .v-ampere { display: block; }
+.card { display:inline-block; width:110px; height:156px; border-radius:14px; background:#fff; color:#111; font:800 44px/1.15 system-ui; padding:14px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+.v { display: none; } body[data-v="ide"] .v-ide, body[data-v="sep"] .v-sep, body[data-v="chat"] .v-chat, body[data-v="ampere"] .v-ampere, body[data-v="engine"] .v-engine, body[data-v="getaway"] .v-getaway { display: block; }
 </style>
 </head>
 <body>
@@ -70,6 +71,23 @@ for i in range(3):
       <div class="bubble me" style="top:440px;max-width:250px">Encrypted 🔒</div>
     </div>
   </div>
+  <div class="v v-engine">
+    <div class="win" style="left:0;top:20px;width:470px;height:250px"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="code" style="font-size:23px;padding:16px 22px"><u>const</u> host = <u>await</u>
+  Peer.<em>host</em>('room-1');
+<u>const</u> guest = <u>await</u>
+  Peer.<em>join</em>('room-1');</div></div>
+    <div class="win" style="left:20px;top:300px;width:450px;height:210px"><div class="bar"><i></i><i></i><i></i></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:34px 30px;font:700 26px system-ui;color:#cfe8ff">
+        <span class="chip" style="margin:0;padding:12px 16px">Alice</span><span style="color:#00e5ff;font-size:44px">⇄</span><span class="chip" style="margin:0;padding:12px 16px">Bob</span></div>
+      <div style="text-align:center;font:600 22px system-ui;color:#8fd0ff">direct, no server</div></div>
+  </div>
+  <div class="v v-getaway">
+    <div class="win" style="left:10px;top:60px;width:460px;height:420px;background:#0b3d2a;border-color:rgba(120,255,190,.4)"><div class="bar"><i></i><i></i><i></i></div>
+      <div style="display:flex;justify-content:center;gap:0;padding-top:50px">
+        <span class="card" style="transform:rotate(-14deg)">A<br>♠</span><span class="card" style="transform:rotate(-4deg);margin-left:-40px;color:#c1121f">K<br>♥</span><span class="card" style="transform:rotate(6deg);margin-left:-40px">Q<br>♣</span><span class="card" style="transform:rotate(16deg);margin-left:-40px;color:#c1121f">J<br>♦</span></div>
+      <div style="text-align:center;font:700 30px system-ui;margin-top:70px;color:#d8ffe9">Don't get stuck!</div></div>
+  </div>
   <div class="v v-ampere">
     <div class="win" style="left:0;top:50px;width:460px;height:430px;background:linear-gradient(160deg,#0a2a66,#3a0a66)"><div class="bar"><i></i><i></i><i></i></div>
       <div class="clock">9:41</div><div class="search">Search…</div><div class="tiles"><span></span><span></span><span></span></div></div>
@@ -81,6 +99,8 @@ const V = {
   sep:    ['Detailed tour', 'SEP Encryptor', 'Lock files <b>right in your browser</b>'],
   chat:   ['Detailed tour', 'ChatRooms', '<b>Peer-to-peer</b> chat. No servers.'],
   ampere: ['Detailed tour', 'Ampere', 'A <b>new tab page</b> you control'],
+  engine: ['Detailed tour', 'P2P Chat Engine', 'Host a room. <b>Join a room.</b>'],
+  getaway: ['Detailed tour', 'Getaway', 'The card game where <b>nobody wants to be last</b>'],
 };
 const k = (location.hash || '#ide').slice(1); const d = V[k] || V.ide;
 document.body.dataset.v = k;

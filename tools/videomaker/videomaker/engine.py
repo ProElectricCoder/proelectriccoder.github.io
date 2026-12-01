@@ -167,6 +167,21 @@ class Video:
     async def wait(self, seconds):
         await self._advance(seconds)
 
+    async def scroll_to(self, target, dur=1.0, offset=90):
+        """Scrolls the page smoothly (on the video clock). target: a CSS selector (its top lands `offset` px from the top) or a number (pixels)."""
+        y0 = await self.page.evaluate('() => window.scrollY')
+        if isinstance(target, (int, float)):
+            y1 = float(target)
+        else:
+            y1 = await self.page.evaluate('([s, o]) => document.querySelector(s).getBoundingClientRect().top + window.scrollY - o', [target, offset])
+        steps = max(1, int(dur * 30))
+        for i in range(1, steps + 1):
+            k = i / steps
+            k = k * k * (3 - 2 * k)                 # ease in and out
+            await self.page.evaluate('y => window.scrollTo(0, y)', y0 + (y1 - y0) * k)
+            self._dirty = True
+            await self._advance(dur / steps)
+
     async def _advance(self, dur):
         self.t += dur
         goal = round(self.t * self.fps)

@@ -4,7 +4,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 HERE = Path(__file__).parent
-NAMES = {'ide': 'ide-long', 'sep': 'sep-long', 'chat': 'chat-long', 'ampere': 'ampere-long'}
+NAMES = {'ide': 'ide-long', 'sep': 'sep-long', 'chat': 'chat-long', 'ampere': 'ampere-long',
+         'engine': 'engine-long', 'getaway': 'getaway-long'}
 
 
 async def main():
