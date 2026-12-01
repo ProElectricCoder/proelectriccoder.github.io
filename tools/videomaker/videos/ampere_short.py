@@ -45,4 +45,4 @@ async def scene(v):
 
     # ── 4. the link ───────────────────────────────────────────────────────────
     v.hide_cursor()
-    await v.card('Ampere', 'proelectriccoder.pages.dev/Projects/NewTab', dur=2.8)
+    await v.card('Ampere', 'proelectriccoder.pages.dev/Projects/NewTab', dur=2.8, fade_out=False)

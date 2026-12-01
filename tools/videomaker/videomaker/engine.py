@@ -270,7 +270,7 @@ class Video:
             if a > 0:
                 st['cap'] = {'text': text, 'a': r2(smooth(a), 3)}
         st['capSize'] = self.out_w * (0.056 if self.vertical else 0.027)
-        st['capY'] = 0.7 if self.vertical else 0.87
+        st['capY'] = self.cap_y if getattr(self, 'cap_y', None) is not None else (0.7 if self.vertical else 0.87)
 
         st['hl'] = None
         for rect, t0, t1 in self._hl:

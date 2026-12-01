@@ -79,4 +79,4 @@ async def scene(v):
 
     # ── 5. the link ───────────────────────────────────────────────────────────
     v.hide_cursor()
-    await v.card('P2P Chat', 'proelectriccoder.pages.dev/Projects/Chat', dur=2.8)
+    await v.card('P2P Chat', 'proelectriccoder.pages.dev/Projects/Chat', dur=2.8, fade_out=False)

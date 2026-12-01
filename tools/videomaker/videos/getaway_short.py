@@ -29,7 +29,9 @@ async def scene(v):
     await v.settle(800)
     await v.use_clock()
     # a 10 to 13 card hand is wider than the vertical camera, so the hand is drawn smaller
-    await v.js("""() => { const s = document.createElement('style'); s.textContent = '#humanHand{zoom:.62}'; document.head.appendChild(s); }""")
+    await v.js("""() => { const s = document.createElement('style'); s.textContent = '#humanHand{zoom:.62} .table{width:560px;max-width:560px;height:760px;max-height:760px;aspect-ratio:auto} .seat{zoom:1.5} .trick-pile{zoom:1.5;max-width:90%}'; document.head.appendChild(s); }""")
+
+    v.cap_y = 0.1                      # captions sit at the top, clear of the deal button and the table
 
     # ── 1. what it is ─────────────────────────────────────────────────────────
     await v.camera_xy(960, 540, CAM_W, dur=0)
@@ -50,4 +52,4 @@ async def scene(v):
 
     # ── 4. the link ───────────────────────────────────────────────────────────
     v.hide_cursor()
-    await v.card('Getaway', 'proelectriccoder.pages.dev', dur=2.8)
+    await v.card('Getaway', 'proelectriccoder.pages.dev', dur=2.8, fade_out=False)

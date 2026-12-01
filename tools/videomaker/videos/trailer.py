@@ -1,7 +1,7 @@
 """ProElectricCoder channel trailer (about 50 seconds, landscape).
 
 A quick tour in the order of the channel: the IDE, SEP, ChatRooms, Ampere, the P2P Chat Engine and Getaway.
-Each clip is a few seconds of the real page. ChatRooms is shown from its preview picture, because a live chat needs two browsers.
+Each clip is a few seconds of the real page. ChatRooms is a real chat between two browsers (the second is not filmed).
 """
 KIND = 'long'
 
@@ -74,12 +74,44 @@ async def scene(v):
     v.sfx('chime')
     await v.wait(1.6)
 
-    # ── 3. ChatRooms (still) ──────────────────────────────────────────────────
-    await v.goto('/Projects/Chat/Preview.jpg', wait='img')
-    await v.js("() => { document.body.style.background = '#050a14'; }")
-    await v.settle(500)
+    # ── 3. ChatRooms (a real two-browser chat; the pairing is done off camera) ──
+    APP = '/Projects/Chat/App/'
+    HIDE = '#toast{display:none!important} #chatView,#welcomePanel{width:900px!important;max-width:900px!important;flex:none!important;align-self:stretch!important;height:100%!important;margin:0 auto!important}'
+    v.init_script("localStorage.setItem('pec_name', 'Sam')")
+    await v.goto(APP, wait='#chatList')
+    await v.js("css => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); }", HIDE)
+    sam = await v.peer(APP, init_script="localStorage.setItem('pec_name', 'Sam')")
+    await sam.wait_for_selector('#chatList')
+    pg = v.page
+    await pg.click('text=Direct Chat')
+    await pg.click('text=Generate Offer SDP')
+    await pg.wait_for_function("() => document.querySelector('#ncOfferSDP')?.value.length > 50", timeout=60000)
+    offer = await pg.eval_on_selector('#ncOfferSDP', 'e => e.value')
+    await sam.click('.nav-btn[title="New direct chat"]')
+    await sam.click('#ncSubCallee')
+    await sam.fill('#ncRemoteOffer', offer)
+    await sam.click('text=Create Answer SDP')
+    await sam.wait_for_function("() => document.querySelector('#ncAnswerSDP')?.value.length > 50")
+    answer = await sam.eval_on_selector('#ncAnswerSDP', 'e => e.value')
+    await pg.evaluate("a => { const t = document.querySelector('#ncAnswerInput'); t.value = a; t.dispatchEvent(new Event('input', {bubbles: true})); }", answer)
+    await pg.click('#ncAnswerInputGroup button')
+    await pg.wait_for_function("() => !document.querySelector('#ncDirect')?.offsetParent && /onnected/.test(document.querySelector('#statusText')?.textContent || '')", timeout=60000)
+    await v.camera(None, dur=0)
+    await v.settle(800)
     await cut(v, 'ChatRooms', 'peer-to-peer chat, no server')
-    await v.wait(3.4)
+    await v.wait(0.8)
+    await v.click('#msgInput', dur=0.7)
+    await v.type('Hey Sam! No server in between', cps=14, settle_ms=150)
+    await v.press('Enter', 0.1, 'enter')
+    await v.settle(500)
+    await v.wait(0.8)
+    await sam.click('#msgInput')
+    await sam.keyboard.type('Wow, it just works!')
+    await sam.keyboard.press('Enter')
+    await v.wait_for_js("() => /it just works/.test(document.querySelector('#messages')?.innerText || '')", timeout=30)
+    v.sfx('pop')
+    await v.wait(1.8)
+    await v.camera(None, dur=0)
 
     # ── 4. Ampere ─────────────────────────────────────────────────────────────
     await v.goto('/Projects/NewTab/NewTab.html', wait='#settingsBtn')
