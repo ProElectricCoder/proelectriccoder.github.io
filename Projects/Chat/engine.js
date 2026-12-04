@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.6.1
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.6.2
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -8,6 +8,7 @@
  *   ADVANCED — ChatEngine, CloudflareWSEngine, DirectEngine. Full control; unchanged and backward compatible.
  *              The simple tier is built on these, so everything it can do you can also do by hand.
  *
+ * v1.6.2: packaging only: minified engine.min.js and npm metadata; no code changes
  * v1.6.1: strings now arrive as strings ("123" no longer turns into a number); typed arrays and DataViews are
  *         sent as binary and arrive as ArrayBuffer. Works with older receivers. Note: send(JSON.stringify(x))
  *         now arrives as a string, so pass x itself to get an object.
@@ -706,7 +707,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.6.1';
+export const ENGINE_VERSION = '1.6.2';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
