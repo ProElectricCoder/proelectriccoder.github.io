@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.6.0
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.6.1
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -8,6 +8,9 @@
  *   ADVANCED — ChatEngine, CloudflareWSEngine, DirectEngine. Full control; unchanged and backward compatible.
  *              The simple tier is built on these, so everything it can do you can also do by hand.
  *
+ * v1.6.1: strings now arrive as strings ("123" no longer turns into a number); typed arrays and DataViews are
+ *         sent as binary and arrive as ArrayBuffer. Works with older receivers. Note: send(JSON.stringify(x))
+ *         now arrives as a string, so pass x itself to get an object.
  * v1.6.0: signalingUrl option for CloudflareWSEngine and Peer, so you can use your own signaling server.
  *         The built-in CF_WS_URL is now the default only on the author's own origins (and localhost);
  *         elsewhere signalingUrl is required. wsUrl is still ignored.
@@ -120,6 +123,13 @@ export function monitorPC(pc, { onRoute, onDead, graceMs = 8000 }) {
 }
 
 const PING = '{"type":"__ping"}', PONG = '{"type":"__pong"}';
+
+// Binary goes as is. Strings are JSON-quoted so that the receiver's JSON.parse gives back the same string.
+function serialize(d) {
+	if (d instanceof ArrayBuffer || ArrayBuffer.isView(d) || (typeof Blob !== 'undefined' && d instanceof Blob)) return d;
+	if (typeof d === 'object' || typeof d === 'string') return JSON.stringify(d);
+	return String(d);
+}
 
 function safeLog(level, ...args) {
 	if (typeof console !== 'undefined' && console[level]) { try { console[level](...args); } catch {} }
@@ -259,7 +269,7 @@ class BaseEngine {
 		this.peers.clear(); this.roomId = null;
 	}
 
-	_ser(d) { if (d instanceof ArrayBuffer || d instanceof Blob) return d; if (typeof d === 'object') return JSON.stringify(d); return String(d); }
+	_ser(d) { return serialize(d); }
 	_deser(r) { if (r instanceof ArrayBuffer) return r; if (typeof r === 'string') { try { return JSON.parse(r); } catch {} } return r; }
 	_uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
 	_safeLog(level, ...args) { if (typeof console !== 'undefined' && console[level]) { try { console[level](...args); } catch {} } }
@@ -406,7 +416,7 @@ export class DirectEngine {
 	// Returns true if the frame was handed to the open channel
 	send(d) {
 		if (this.channel?.readyState !== 'open') { this._safeLog('warn', '[DirectEngine] not open'); return false; }
-		try { this.channel.send(typeof d === 'object' && !(d instanceof ArrayBuffer) && !(d instanceof Blob) ? JSON.stringify(d) : d); return true; }
+		try { this.channel.send(serialize(d)); return true; }
 		catch { return false; }
 	}
 	// Same shape as the other engines so code can switch engines freely; there is only one peer
@@ -696,7 +706,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.6.0';
+export const ENGINE_VERSION = '1.6.1';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
