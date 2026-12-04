@@ -67,7 +67,7 @@ async function activeReg() {
 	return swReg.active ? swReg : null;
 }
 async function showSystem(title, opts, sessId) {
-	opts = { ...opts, tag: sessId, renotify: true, data: { sessId }, icon: new URL('/Favicon.svg', location.href).href };
+	opts = { ...opts, tag: sessId, renotify: true, data: { sessId }, icon: new URL('/Projects/Chat/Favicon.svg', location.href).href };
 	const reg = await activeReg().catch(() => null);
 	if (reg) { try { await reg.showNotification(title, opts); return true; } catch {} }
 	try {
