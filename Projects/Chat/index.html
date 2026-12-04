@@ -556,6 +556,7 @@
 				<tr><td class="method">connectTimeoutMs</td><td class="returns">20000</td><td>How long a guest waits for the host to answer, and how long a host waits for signaling to open.</td></tr>
 				<tr><td class="method">heartbeatMs · timeoutMs · graceMs</td><td class="returns">5000 · 10000 · 8000</td><td>Ping interval, silence before a peer is dropped, and the time a <em>disconnected</em> link gets to recover.</td></tr>
 				<tr><td class="method">debug</td><td class="returns">false</td><td><code>true</code> logs to <code>console.debug</code>. A function receives each <code>{ t, msg }</code> entry. <code>peer.getTrace()</code> always holds the last 200.</td></tr>
+				<tr><td class="method">signalingUrl</td><td class="returns">own origins only</td><td>Your <code>wss://</code> signaling server for Cloudflare signaling. Required outside this site and localhost.</td></tr>
 				<tr><td class="method">createEngine</td><td class="returns">none</td><td><code>(engineOptions) =&gt; engine</code>. Plug in your own signaling. The object must implement the shared engine interface.</td></tr>
 			</tbody>
 		</table>
@@ -734,9 +735,9 @@
 		<h2 class="sec-title">CloudflareWSEngine</h2>
 		<p class="sec-body">
 			<code>CloudflareWSEngine</code> swaps Firestore for a WebSocket to a Cloudflare Durable Object.
-			Signals arrive instantly instead of through snapshot listeners. It always connects to
-			<code>CF_WS_URL</code> (<code>wss://proelectriccoder.pages.dev/api/ChatRooms</code>); a URL passed to the
-			constructor is ignored. Each room request carries a Firebase ID token, which the server checks.
+			Signals arrive instantly instead of through snapshot listeners. It connects to
+			the <code>signalingUrl</code> option. On this site and localhost it defaults to
+			<code>CF_WS_URL</code> (<code>wss://proelectriccoder.pages.dev/api/ChatRooms</code>); everywhere else you must pass your own. Each room request carries a Firebase ID token, which the server checks.
 		</p>
 
 		<figure class="fig-wrap">
@@ -1193,7 +1194,7 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 		<table class="api-table">
 			<thead><tr><th>Export</th><th>Returns</th><th>Description</th></tr></thead>
 			<tbody>
-				<tr><td class="method">CF_WS_URL</td><td class="returns">string</td><td>The relay URL <code>CloudflareWSEngine</code> always uses.</td></tr>
+				<tr><td class="method">CF_WS_URL</td><td class="returns">string</td><td>The default relay URL, used only on this site and localhost. Elsewhere pass <code>signalingUrl</code>.</td></tr>
 				<tr><td class="method">getIceConfig()</td><td class="returns">RTCConfiguration</td><td>STUN and TURN servers, with any <code>pec_ice_servers</code> entries first.</td></tr>
 				<tr><td class="method">detectRoute(pc)</td><td class="returns">Promise&lt;object | null&gt;</td><td><code>{ relayed, local, remote }</code> for the selected candidate pair, or <code>null</code> if unknown.</td></tr>
 				<tr><td class="method">Peer · Connection</td><td class="returns">classes</td><td>The simple tier. See Quick Start.</td></tr>
