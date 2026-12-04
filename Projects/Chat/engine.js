@@ -1,5 +1,6 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.5.0
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.6.0
+ * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
  *   SIMPLE   — Peer + Connection (bottom of this file). PeerJS-style: peer.host(room) / peer.join(room),
@@ -7,6 +8,9 @@
  *   ADVANCED — ChatEngine, CloudflareWSEngine, DirectEngine. Full control; unchanged and backward compatible.
  *              The simple tier is built on these, so everything it can do you can also do by hand.
  *
+ * v1.6.0: signalingUrl option for CloudflareWSEngine and Peer, so you can use your own signaling server.
+ *         The built-in CF_WS_URL is now the default only on the author's own origins (and localhost);
+ *         elsewhere signalingUrl is required. wsUrl is still ignored.
  * v1.5.0: Peer / Connection simple API; engines gain sendTo(), hasOpenChannel(), openPeerIds(), closePeer(),
  *         onError(), configurable heartbeat/grace timings, send() returns the number of channels written,
  *         CloudflareWSEngine gains onSignaling() + reconnectSignaling(); any inbound frame now counts as
@@ -18,8 +22,17 @@
  * v1.3.0: Heartbeat (fixes stuck Connected state), Smart relay targeting
  */
 
-// CloudflareWSEngine always connects here (a wsUrl passed to the constructor is ignored).
+// The author's signaling server: the default only on the author's own origins. Everyone else passes signalingUrl.
 export const CF_WS_URL = 'wss://proelectriccoder.pages.dev/api/ChatRooms';
+
+// localhost covers local development and the Android (Capacitor) app. This is a convenience, not access control:
+// the server still has to authenticate every request.
+function defaultSignalingUrl() {
+	const host = typeof location !== 'undefined' ? location.hostname : '';
+	const own = /^(([a-z0-9-]+\.)?proelectriccoder\.pages\.dev|proelectriccoder\.github\.io|localhost|127\.0\.0\.1)$/i;
+	return own.test(host) ? CF_WS_URL : null;
+}
+const NO_URL = 'signalingUrl required: pass the wss:// address of your own signaling server';
 
 const BASE_ICE_SERVERS = [
 	{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
@@ -482,13 +495,13 @@ export class DirectEngine {
 
 // ============================================================================
 // CloudflareWSEngine — Durable Objects + WebSocket + Firebase Auth signaling
-// Always connects to CF_WS_URL. `token` may be an ID-token string or an async function returning one
+// Connects to `signalingUrl` + '/' + roomId (default: CF_WS_URL, on the author's origins only). `token` may be an ID-token string or an async function returning one
 // (a function lets the engine fetch a fresh token when it has to reconnect the signaling socket).
 // ============================================================================
 export class CloudflareWSEngine extends BaseEngine {
 	constructor(opts = {}) {
 		super(opts);
-		this.wsUrl = CF_WS_URL;
+		this.wsUrl = opts.signalingUrl ? String(opts.signalingUrl).replace(/\/+$/, '') : defaultSignalingUrl();
 		this._ws = null; this._outbox = [];
 		this._tokenSrc = null; this._wsOpenCb = null; this._wsTries = 0; this._wsTimer = null;
 		this.isHost = false;
@@ -516,6 +529,7 @@ export class CloudflareWSEngine extends BaseEngine {
 
 	async createRoom(roomId, token) {
 		if (!token) throw new Error('[CloudflareWSEngine] Firebase ID token required');
+		if (!this.wsUrl) throw new Error(`[CloudflareWSEngine] ${NO_URL}`);
 		this.roomId = roomId; this.isHost = true; this._peerId = null;
 		this._connectWS(roomId, token);
 		return roomId;
@@ -523,6 +537,7 @@ export class CloudflareWSEngine extends BaseEngine {
 
 	async joinRoom(roomId, token) {
 		if (!token) throw new Error('[CloudflareWSEngine] Firebase ID token required');
+		if (!this.wsUrl) throw new Error(`[CloudflareWSEngine] ${NO_URL}`);
 		this.roomId = roomId; this.isHost = false; this._peerId = this._uid();
 		const gid = this._peerId;
 		const pc = this._createPC(gid), ch = pc.createDataChannel('data', { ordered: true });
@@ -681,7 +696,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.5.0';
+export const ENGINE_VERSION = '1.6.0';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
@@ -740,6 +755,7 @@ export class Connection extends Emitter {
  *   signaling          'cloudflare' (default, needs token) | 'firebase' (needs db)
  *   token              Firebase ID token, or an async function returning one (re-called on every reconnect)
  *   db                 firebase.firestore() for signaling: 'firebase'
+ *   signalingUrl       your own 'cloudflare' signaling server (wss://…); required outside the author's origins
  *   id                 your Peer id (default: random). Remote peers see it as conn.peer.
  *   metadata           any JSON value, handed to the remote as conn.metadata
  *   reconnect          { retries: 5, baseMs: 1000, maxMs: 15000 } or false. Guests rejoin automatically; hosts re-open signaling.
@@ -760,7 +776,7 @@ export class Peer extends Emitter {
 		if (!opts.createEngine && signaling !== 'cloudflare' && signaling !== 'firebase') throw new Error('[Peer] signaling must be "cloudflare" or "firebase"');
 		if (!opts.createEngine && signaling === 'firebase' && !opts.db) throw new Error('[Peer] signaling "firebase" needs { db: firebase.firestore() }');
 		this._o = {
-			signaling, token: opts.token ?? null, db: opts.db || null, createEngine: opts.createEngine || null, debug: opts.debug || false,
+			signaling, signalingUrl: opts.signalingUrl || null, token: opts.token ?? null, db: opts.db || null, createEngine: opts.createEngine || null, debug: opts.debug || false,
 			connectTimeoutMs: opts.connectTimeoutMs ?? 20000, helloTimeoutMs: opts.helloTimeoutMs ?? 2000,
 			engine: { heartbeatMs: opts.heartbeatMs, timeoutMs: opts.timeoutMs, graceMs: opts.graceMs },
 		};
@@ -845,13 +861,14 @@ export class Peer extends Emitter {
 		if (this._o.createEngine) return;
 		if (typeof RTCPeerConnection === 'undefined') throw this._mkErr('unavailable', '[Peer] WebRTC is not available in this browser');
 		if (this._o.signaling === 'cloudflare' && !this._o.token) throw this._mkErr('auth', '[Peer] signaling "cloudflare" needs { token }: a Firebase ID token or an async function returning one');
+		if (this._o.signaling === 'cloudflare' && !this._o.signalingUrl && !defaultSignalingUrl()) throw this._mkErr('unavailable', `[Peer] ${NO_URL}`);
 	}
 
 	_newEngine() {
 		const o = this._o; let eng;
 		if (o.createEngine) eng = o.createEngine({ ...o.engine });
 		else if (o.signaling === 'firebase') { eng = new ChatEngine({ ...o.engine }); eng.init(o.db); }
-		else eng = new CloudflareWSEngine({ ...o.engine });
+		else eng = new CloudflareWSEngine({ ...o.engine, signalingUrl: o.signalingUrl });
 		this._engine = eng; this._wire(eng);
 		return eng;
 	}

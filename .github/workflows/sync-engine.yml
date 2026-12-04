@@ -1,0 +1,38 @@
+name: Sync engine to RTCEngine
+on:
+  push:
+    branches: [main]
+    paths: [Projects/Chat/engine.js]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: sync-engine
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          path: site
+      - name: Update version numbers on the pages
+        working-directory: site
+        run: |
+          .github/scripts/stamp-engine-version.sh
+          git diff --quiet && exit 0
+          git -c user.name='rtcengine-sync' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -am "Update engine.js version numbers"
+          git push
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "::warning::SYNC_TOKEN secret is not set, so nothing was synced to RTCEngine."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ProElectricCoder/RTCEngine
+          token: ${{ secrets.SYNC_TOKEN }}
+          fetch-depth: 0
+          path: engine
+      - if: env.HAS_TOKEN == 'true'
+        run: site/.github/scripts/sync-engine.sh site Projects/Chat/engine.js engine engine.js
