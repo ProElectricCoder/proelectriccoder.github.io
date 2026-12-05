@@ -112,6 +112,10 @@
 		{
 			"version": "1.11.6",
 			"note": "Updates, add-ons and shared files are served from Cloudflare Pages."
+		},
+		{
+			"version": "1.11.7",
+			"note": "Fixed the gradient loading error: CubicGradient.js now ships in the folder. News about the SEP Encryptor native apps."
 		}
 	],
 	"notify": null

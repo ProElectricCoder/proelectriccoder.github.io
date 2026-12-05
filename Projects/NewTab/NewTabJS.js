@@ -1,10 +1,12 @@
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
-// (Chrome blocks code loaded from a website), so the updater copies the shared file in as CubicGradient.js.
-// Until that copy exists the background uses a plain two-colour gradient.
+// (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
+// refreshes it from the shared file. If the file is ever missing, the background uses a plain two-colour gradient
+// and the missing file is fetched again.
 let cubicGradient;
 let gradientEngineMissing = false;
 try { ({ cubicGradient } = await import('./CubicGradient.js')); }
-catch {
+catch (e) {
+	console.warn('[NewTab] CubicGradient.js could not be loaded, using a plain gradient until it is restored:', e && e.message);
 	gradientEngineMissing = true;
 	cubicGradient = ({ direction = 'to bottom right', start = '#000000', end = '#000066' } = {}) => `linear-gradient(${direction}, ${start}, ${end})`;
 }

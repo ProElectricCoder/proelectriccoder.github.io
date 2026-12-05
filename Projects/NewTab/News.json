@@ -1,6 +1,16 @@
 {
-	"updated": "2026-11-03",
+	"updated": "2026-12-05",
 	"posts": [
+		{
+			"id": "sep-native-apps",
+			"date": "2026-12-05",
+			"project": "SEP Encryptor",
+			"title": "SEP Encryptor is now a native app for Windows, Linux and macOS",
+			"summary": "Encrypt files and folders from a desktop app or the command line, with the same files as the web version. Windows adds a right-click Encrypt with SEP menu and sep in your PATH. Builds for every system are on GitHub.",
+			"url": "https://github.com/ProElectricCoder/SEP-Encryptor",
+			"image": "https://proelectriccoder.pages.dev/Projects/SEP/Preview.jpg",
+			"author": "ProElectricCoder"
+		},
 		{
 			"id": "font-electrolyte",
 			"date": "2026-11-03",

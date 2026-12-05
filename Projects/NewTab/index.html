@@ -148,7 +148,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<div class="nav-left">
 		<img src="ProElectricCoder-logo-website-1.svg" alt="Logo" class="nav-logo" onerror="this.style.display='none'">
 		<span class="nav-title">Ampere</span>
-		<span class="nav-version" id="navVersion">v1.11.6</span>
+		<span class="nav-version" id="navVersion">v1.11.7</span>
 	</div>
 	<div class="nav-right">
 		<a class="nav-link" href="#features">Features</a>
@@ -288,7 +288,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 </section>
 
 <footer>
-	Ampere · <span id="footerVersion">v1.11.6</span> · Built with ElectronCSS
+	Ampere · <span id="footerVersion">v1.11.7</span> · Built with ElectronCSS
 </footer>
 
 <div id="updateBanner">
@@ -301,7 +301,10 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 </div>
 
 <script type="module">
-import { cubicGradient } from 'https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js';
+// A plain two-colour gradient is used if the shared engine can't be loaded (offline, blocked), so the rest of the page still works.
+let cubicGradient = ({ direction = 'to bottom right', start = '#000000', end = '#000066' } = {}) => `linear-gradient(${direction}, ${start}, ${end})`;
+try { ({ cubicGradient } = await import('https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js')); }
+catch (e) { console.warn('[Ampere] Gradient engine unavailable, using a plain gradient:', e.message); }
 
 document.body.style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#000066', steps: 20, power: 3 });
 
