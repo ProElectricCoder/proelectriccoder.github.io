@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.6.2
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.7.0
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -8,6 +8,8 @@
  *   ADVANCED — ChatEngine, CloudflareWSEngine, DirectEngine. Full control; unchanged and backward compatible.
  *              The simple tier is built on these, so everything it can do you can also do by hand.
  *
+ * v1.7.0: iceServers option on every engine and Peer (tried before the built-in servers); Connection and Peer emit
+ *         'queue-full' when a message is dropped because the 100-message send queue is full; TypeScript types
  * v1.6.2: packaging only: minified engine.min.js and npm metadata; no code changes
  * v1.6.1: strings now arrive as strings ("123" no longer turns into a number); typed arrays and DataViews are
  *         sent as binary and arrive as ArrayBuffer. Works with older receivers. Note: send(JSON.stringify(x))
@@ -64,8 +66,9 @@ function customIceServers() {
 	} catch { return []; }
 }
 
-export function getIceConfig() {
-	return { iceServers: [...customIceServers(), ...BASE_ICE_SERVERS], iceCandidatePoolSize: 4 };
+// extra: your own RTCIceServer entries, listed ahead of the localStorage and built-in ones
+export function getIceConfig(extra = []) {
+	return { iceServers: [...extra, ...customIceServers(), ...BASE_ICE_SERVERS], iceCandidatePoolSize: 4 };
 }
 
 /**
@@ -139,11 +142,12 @@ function safeLog(level, ...args) {
 // ============================================================================
 // ADVANCED API
 // BaseEngine — data channels, heartbeat, relay, peer bookkeeping
-//   options: relay (group host), heartbeatMs (ping interval, 5000), timeoutMs (silence before a peer is
+//   options: iceServers (your own STUN/TURN), relay (group host), heartbeatMs (ping interval, 5000), timeoutMs (silence before a peer is
 //   dropped, 10000), graceMs (time a "disconnected" peer gets to recover, 8000)
 // ============================================================================
 class BaseEngine {
-	constructor({ relay = false, heartbeatMs = 5000, timeoutMs = 10000, graceMs = 8000 } = {}) {
+	constructor({ relay = false, heartbeatMs = 5000, timeoutMs = 10000, graceMs = 8000, iceServers = [] } = {}) {
+		this._iceServers = iceServers;
 		this.roomId = null; this.peers = new Map(); this._relay = relay;
 		this._heartbeats = new Map();
 		this._hb = { heartbeatMs, timeoutMs }; this._graceMs = graceMs;
@@ -198,7 +202,7 @@ class BaseEngine {
 	}
 
 	_createPC(peerId) {
-		const pc = new RTCPeerConnection(getIceConfig());
+		const pc = new RTCPeerConnection(getIceConfig(this._iceServers));
 		monitorPC(pc, {
 			onRoute: info => { if (this._onRoute) this._onRoute({ peerId, ...info }); },
 			onDead: () => this._removePeer(peerId),
@@ -393,14 +397,15 @@ export class ChatEngine extends BaseEngine {
 // DirectEngine — manual SDP copy/paste signaling (single peer, id is always 'remote')
 // ============================================================================
 export class DirectEngine {
-	constructor({ heartbeatMs = 5000, timeoutMs = 10000, graceMs = 8000 } = {}) {
+	constructor({ heartbeatMs = 5000, timeoutMs = 10000, graceMs = 8000, iceServers = [] } = {}) {
+		this._iceServers = iceServers;
 		this.pc = null; this.channel = null; this._localCandidates = [];
 		this._onMessage = null; this._onPeerConnected = null; this._onPeerDisconnected = null;
 		this._onTrack = null; this._onRoute = null; this._onError = null; this._heartbeat = null; this._lastPong = 0; this._gone = false;
 		this._hb = { heartbeatMs, timeoutMs }; this._graceMs = graceMs;
 	}
 	async createOffer() {
-		this.pc = new RTCPeerConnection(getIceConfig());
+		this.pc = new RTCPeerConnection(getIceConfig(this._iceServers));
 		this.channel = this.pc.createDataChannel('data', { ordered: true });
 		this._bindChannel(this.channel); this._setupPC();
 		const offer = await this.pc.createOffer(); await this.pc.setLocalDescription(offer);
@@ -408,7 +413,7 @@ export class DirectEngine {
 	}
 	async setAnswer(json) { await this.pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(json))); }
 	async createAnswerFor(json) {
-		this.pc = new RTCPeerConnection(getIceConfig()); this._setupPC();
+		this.pc = new RTCPeerConnection(getIceConfig(this._iceServers)); this._setupPC();
 		this.pc.ondatachannel = evt => { this.channel = evt.channel; this._bindChannel(this.channel); };
 		await this.pc.setRemoteDescription(new RTCSessionDescription(JSON.parse(json)));
 		const ans = await this.pc.createAnswer(); await this.pc.setLocalDescription(ans);
@@ -707,7 +712,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.6.2';
+export const ENGINE_VERSION = '1.7.0';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
@@ -733,9 +738,9 @@ const isCtl = d => !!d && typeof d === 'object' && !(d instanceof ArrayBuffer) &
  *   conn.metadata  whatever the remote passed as `metadata`
  *   conn.open      true while you can send
  *   conn.relayed   true if a TURN server carries this link, false if direct, null until known
- *   conn.send(data) -> true if handed to the channel. Before 'open' (and during a guest reconnect) it is queued, up to 100.
+ *   conn.send(data) -> true if handed to the channel. Before 'open' (and during a guest reconnect) it is queued, up to 100; beyond that it is dropped ('queue-full').
  *   conn.close()
- * Events: 'open' (also after a reconnect), 'data' (data), 'close' ({ reason }), 'route' ({ relayed, local, remote }),
+ * Events: 'queue-full' (data), 'open' (also after a reconnect), 'data' (data), 'close' ({ reason }), 'route' ({ relayed, local, remote }),
  *         'reconnecting' ({ attempt, delayMs, reason }, guest side only)
  */
 export class Connection extends Emitter {
@@ -749,7 +754,11 @@ export class Connection extends Emitter {
 	get pc() { return this._owner._engine?.peers?.get(this.gid)?.pc ?? null; }             // escape hatch: the RTCPeerConnection
 	send(data) {
 		if (this.closed) return false;
-		if (!this.open) { if (this._queue.length < 100) this._queue.push(data); return false; }
+		if (!this.open) {
+			if (this._queue.length < 100) this._queue.push(data);
+			else { this.emit('queue-full', data); this._owner.emit('queue-full', { data, connection: this }); }
+			return false;
+		}
 		return this._owner._engine ? !!this._owner._engine.sendTo(this.gid, data) : false;
 	}
 	close() {
@@ -772,12 +781,14 @@ export class Connection extends Emitter {
  *   reconnect          { retries: 5, baseMs: 1000, maxMs: 15000 } or false. Guests rejoin automatically; hosts re-open signaling.
  *   connectTimeoutMs   how long a guest waits for the host to answer, and a host for signaling to open (default 20000)
  *   heartbeatMs / timeoutMs / graceMs   liveness tuning, see BaseEngine
+ *   iceServers         your own STUN/TURN servers (RTCIceServer[]), tried before the built-in ones
  *   debug              true (console.debug) or a function(entry). Either way peer.getTrace() keeps the last 200 entries.
  *   createEngine       (engineOptions) => engine. Plug in your own signaling; must implement the shared engine interface.
  *
  * Events: 'open' (id) · 'connection' (conn, host side) · 'message' ({ from, data, connection }) · 'peer-left' (conn, host side)
  *         'route-change' ({ peer, connection, relayed, local, remote }) · 'reconnecting' ({ attempt, delayMs, reason }, guest)
  *         'reconnected' · 'disconnected' (host lost signaling) · 'signaling' (state, info) · 'track' ({ stream, from, connection })
+ *         'queue-full' ({ data, connection })
  *         'error' (Error with .type: 'auth' | 'signaling' | 'timeout' | 'connection-lost' | 'unavailable') · 'close' ({ reason })
  */
 export class Peer extends Emitter {
@@ -789,7 +800,7 @@ export class Peer extends Emitter {
 		this._o = {
 			signaling, signalingUrl: opts.signalingUrl || null, token: opts.token ?? null, db: opts.db || null, createEngine: opts.createEngine || null, debug: opts.debug || false,
 			connectTimeoutMs: opts.connectTimeoutMs ?? 20000, helloTimeoutMs: opts.helloTimeoutMs ?? 2000,
-			engine: { heartbeatMs: opts.heartbeatMs, timeoutMs: opts.timeoutMs, graceMs: opts.graceMs },
+			engine: { heartbeatMs: opts.heartbeatMs, timeoutMs: opts.timeoutMs, graceMs: opts.graceMs, iceServers: opts.iceServers },
 		};
 		const r = opts.reconnect;
 		this._policy = r === false ? null : { retries: 5, baseMs: 1000, maxMs: 15000, ...(r && typeof r === 'object' ? r : {}) };
