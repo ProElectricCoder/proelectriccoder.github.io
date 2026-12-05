@@ -557,6 +557,7 @@
 				<tr><td class="method">heartbeatMs · timeoutMs · graceMs</td><td class="returns">5000 · 10000 · 8000</td><td>Ping interval, silence before a peer is dropped, and the time a <em>disconnected</em> link gets to recover.</td></tr>
 				<tr><td class="method">debug</td><td class="returns">false</td><td><code>true</code> logs to <code>console.debug</code>. A function receives each <code>{ t, msg }</code> entry. <code>peer.getTrace()</code> always holds the last 200.</td></tr>
 				<tr><td class="method">signalingUrl</td><td class="returns">own origins only</td><td>Your <code>wss://</code> signaling server for Cloudflare signaling. Required outside this site and localhost.</td></tr>
+				<tr><td class="method">iceServers</td><td class="returns">[]</td><td>Your own STUN and TURN servers, tried before the built-in ones. The engines accept it too.</td></tr>
 				<tr><td class="method">createEngine</td><td class="returns">none</td><td><code>(engineOptions) =&gt; engine</code>. Plug in your own signaling. The object must implement the shared engine interface.</td></tr>
 			</tbody>
 		</table>
@@ -591,7 +592,7 @@
 				<tr><td class="method">conn.metadata</td><td class="returns">any</td><td>What the remote passed as <code>metadata</code>.</td></tr>
 				<tr><td class="method">conn.open</td><td class="returns">boolean</td><td>True while you can send.</td></tr>
 				<tr><td class="method">conn.relayed</td><td class="returns">boolean | null</td><td><code>true</code> when a TURN relay carries the link, <code>false</code> when it is direct, <code>null</code> until known.</td></tr>
-				<tr><td class="method">conn.send(data)</td><td class="returns">boolean</td><td>True if the frame was handed to the channel. Before <code>open</code>, and while a guest reconnects, it is queued (up to 100) and sent when the link opens.</td></tr>
+				<tr><td class="method">conn.send(data)</td><td class="returns">boolean</td><td>True if the frame was handed to the channel. Before <code>open</code>, and while a guest reconnects, it is queued (up to 100) and sent when the link opens. Beyond 100 it is dropped, and the connection and peer emit <code>queue-full</code>.</td></tr>
 				<tr><td class="method">conn.close()</td><td class="returns">void</td><td>Host: kick this guest. Guest: the same as <code>peer.disconnect()</code>.</td></tr>
 				<tr><td class="method">conn.channel · conn.pc</td><td class="returns">object | null</td><td>Escape hatches to the <code>RTCDataChannel</code> and <code>RTCPeerConnection</code>.</td></tr>
 				<tr><td class="method">events</td><td class="returns"></td><td><code>'open'</code> (again after a reconnect), <code>'data'</code>, <code>'close'</code>, <code>'route'</code>, <code>'reconnecting'</code>.</td></tr>
@@ -1195,7 +1196,7 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 			<thead><tr><th>Export</th><th>Returns</th><th>Description</th></tr></thead>
 			<tbody>
 				<tr><td class="method">CF_WS_URL</td><td class="returns">string</td><td>The default relay URL, used only on this site and localhost. Elsewhere pass <code>signalingUrl</code>.</td></tr>
-				<tr><td class="method">getIceConfig()</td><td class="returns">RTCConfiguration</td><td>STUN and TURN servers, with any <code>pec_ice_servers</code> entries first.</td></tr>
+				<tr><td class="method">getIceConfig(extra)</td><td class="returns">RTCConfiguration</td><td>STUN and TURN servers: <code>extra</code> first, then any <code>pec_ice_servers</code> entries, then the built-in ones.</td></tr>
 				<tr><td class="method">detectRoute(pc)</td><td class="returns">Promise&lt;object | null&gt;</td><td><code>{ relayed, local, remote }</code> for the selected candidate pair, or <code>null</code> if unknown.</td></tr>
 				<tr><td class="method">Peer · Connection</td><td class="returns">classes</td><td>The simple tier. See Quick Start.</td></tr>
 					<tr><td class="method">ENGINE_VERSION</td><td class="returns">string</td><td>The engine.js version, for example <code>'1.7.0'</code>.</td></tr>
