@@ -5,6 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>News - Ampere</title>
 	<meta name="description" content="News from Ampere and the ProElectricCoder projects: new features, releases and tools.">
+	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere News">
 	<meta property="og:description" content="News from Ampere and the ProElectricCoder projects: new features, releases and tools.">
@@ -12,85 +13,11 @@
 	<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/NewTab/Preview.jpg">
 	<meta name="twitter:card" content="summary_large_image">
 	<link rel="icon" href="/Favicon.svg">
+	<link rel="alternate" type="application/atom+xml" href="feed.xml" title="Ampere News (Atom)">
 	<link rel="alternate" type="application/json" href="../News.json" title="Ampere News (JSON)">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
-	<style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-	--accent: #3d6eff; --accent-dim: rgba(61,110,255,0.10); --accent-line: rgba(61,110,255,0.35);
-	--border: rgba(255,255,255,0.08); --border-hi: rgba(255,255,255,0.15);
-	--card: rgba(255,255,255,0.035); --card-hi: rgba(255,255,255,0.06);
-	--text: #fff; --text-dim: rgba(255,255,255,0.55); --text-faint: rgba(255,255,255,0.3);
-}
-html { scroll-behavior: smooth; }
-body { background: #000; color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
-body::before { content: ''; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 45% at 50% -10%, rgba(61,110,255,0.16), transparent 70%); }
-a { color: inherit; }
-svg { flex-shrink: 0; }
-
-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; height: 60px; background: rgba(0,0,0,0.72); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
-.nav-left { display: flex; align-items: center; gap: 14px; text-decoration: none; }
-.nav-logo { width: 28px; height: 28px; opacity: 0.9; }
-.nav-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; }
-.nav-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--accent); background: var(--accent-dim); border: 1px solid rgba(61,110,255,0.25); padding: 2px 8px; border-radius: 20px; }
-.nav-right { display: flex; gap: 24px; align-items: center; }
-.nav-link { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-dim); text-decoration: none; transition: color .2s; }
-.nav-link:hover { color: var(--text); }
-.nav-link svg { width: 15px; height: 15px; }
-
-main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 120px 24px 80px; }
-.eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
-h1 { font-family: 'Syne', sans-serif; font-size: clamp(2.2rem, 6vw, 3.8rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin-bottom: 14px; }
-.lede { color: var(--text-dim); max-width: 520px; line-height: 1.65; margin-bottom: 36px; }
-
-.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 28px; }
-.search { position: relative; flex: 1 1 240px; max-width: 340px; }
-.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-faint); pointer-events: none; }
-.search input { width: 100%; padding: 10px 14px 10px 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 0.88rem; outline: none; transition: border-color .2s; }
-.search input:focus { border-color: var(--accent-line); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font: inherit; font-size: 0.78rem; cursor: pointer; padding: 5px 13px; border-radius: 20px; border: 1px solid var(--border-hi); background: none; color: var(--text-dim); transition: all .15s; }
-.chip:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
-.chip.active { background: #fff; color: #000; border-color: #fff; }
-
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-.card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-decoration: none; cursor: pointer; transition: background .25s, border-color .25s, transform .25s; text-align: left; font: inherit; color: inherit; }
-.card:hover, .card:focus-visible { background: var(--card-hi); border-color: var(--border-hi); transform: translateY(-3px); outline: none; }
-.card-img { width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; object-position: center top; background: rgba(255,255,255,0.05); display: block; }
-.card-img[data-bg="black"] { background: #000; } .card-img[data-bg="white"] { background: #fff; }
-.card-img[data-bg="default_light"] { background: rgba(0,0,0,0.06); }
-.card-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-faint); }
-.tag { padding: 2px 9px; border-radius: 20px; border: 1px solid rgba(100,180,255,0.4); color: #8cc8ff; }
-.card h2 { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
-.card p { font-size: 0.86rem; line-height: 1.6; color: var(--text-dim); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 6px; font-size: 0.78rem; color: var(--text-dim); }
-.card-foot svg { width: 15px; height: 15px; }
-.dev { display: inline-flex; align-items: center; gap: 6px; }
-.dev img { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,0.15); object-fit: cover; }
-.empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--text-dim); }
-
-/* Single post */
-.back { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 28px; font: inherit; font-size: 0.85rem; color: var(--text-dim); background: none; border: none; cursor: pointer; }
-.back:hover { color: var(--text); }
-.back svg { width: 16px; height: 16px; }
-.post { max-width: 720px; }
-.post h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); margin: 16px 0 18px; }
-.post-img { width: 100%; border-radius: 14px; border: 1px solid var(--border); margin: 8px 0 24px; display: block; background: rgba(255,255,255,0.05); }
-.post-img[data-bg="black"] { background: #000; } .post-img[data-bg="white"] { background: #fff; }
-.post-summary { font-size: 1.05rem; line-height: 1.75; color: rgba(255,255,255,0.8); margin-bottom: 28px; }
-.btn { display: inline-flex; align-items: center; gap: 9px; padding: 12px 22px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 500; font-size: 0.9rem; text-decoration: none; box-shadow: 0 0 30px rgba(61,110,255,0.3); transition: background .2s, transform .2s; }
-.btn:hover { background: #5580ff; transform: translateY(-2px); }
-.btn svg { width: 16px; height: 16px; }
-.post .dev { margin-left: 4px; }
-.more { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--border); }
-.more h3 { font-family: 'Syne', sans-serif; font-size: 1rem; margin-bottom: 16px; }
-.foot { margin-top: 56px; font-size: 0.78rem; color: var(--text-faint); display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.foot a { color: var(--text-dim); }
-@media (max-width: 640px) { nav { padding: 0 18px; } .nav-right .nav-link:not(.keep) { display: none; } main { padding-top: 100px; } .grid { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
-	</style>
+	<link rel="stylesheet" href="news.css">
 </head>
 <body>
 <nav>
@@ -101,7 +28,7 @@ h1 { font-family: 'Syne', sans-serif; font-size: clamp(2.2rem, 6vw, 3.8rem); fon
 	</a>
 	<div class="nav-right">
 		<a class="nav-link" href="../index.html">Home</a>
-		<a class="nav-link" href="../News.json" title="The raw feed">
+		<a class="nav-link" href="feed.xml" title="Subscribe with any feed reader">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>Feed
 		</a>
 		<a class="nav-link keep" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/NewTab/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute</a>
@@ -113,19 +40,27 @@ h1 { font-family: 'Syne', sans-serif; font-size: clamp(2.2rem, 6vw, 3.8rem); fon
 <script>
 'use strict';
 const FEED = '../News.json';
+const PAGE_SIZE = 12;
+const SEEN_KEY = 'ampere-news-seen';
 const app = document.getElementById('app');
 const ICON = {
 	arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',
-	back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>',
-	search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
-	ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>'
+	search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>'
 };
-let posts = [], filter = 'All', query = '';
+let posts = [], filter = 'All', topic = '', query = '', shown = PAGE_SIZE, feedUpdated = '';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const svgEl = (markup) => { const t = document.createElement('template'); t.innerHTML = markup; return t.content.firstChild; };
 const httpsUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; } catch { return null; } };
 const fmtDate = (d) => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : x.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+// Which posts this browser has already seen (kept only in this browser)
+function readSeen() { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY)); return Array.isArray(v) ? v : null; } catch { return null; } }
+function writeSeen(ids) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); } catch { /* storage unavailable */ } }
+let seen = readSeen();                                  // null on the very first visit: nothing is marked New
+const firstVisit = seen === null;
+const isNew = (p) => !firstVisit && !seen.includes(p.id);
 
 function dev(user) {
 	if (!user || !/^[A-Za-z0-9-]{1,39}$/.test(user)) return null;
@@ -136,27 +71,20 @@ function dev(user) {
 	a.append(img, document.createTextNode(user));
 	return a;
 }
-function picture(cls, p, eager) {
-	const u = httpsUrl(p.image); if (!u) return null;
-	const img = el('img', cls); img.alt = ''; img.src = u; if (!eager) img.loading = 'lazy';
-	const bg = p['img_bg'] || p['img-bg']; if (bg) img.dataset.bg = bg;
-	img.onerror = () => img.remove();
-	return img;
-}
 function card(p) {
-	const c = el('a', 'card'); c.href = '?post=' + encodeURIComponent(p.id);
-	c.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(p.id); });
-	const img = picture('card-img', p); if (img) c.appendChild(img);
+	const c = el('a', 'card'); c.href = encodeURIComponent(p.id) + '/';
+	const u = httpsUrl(p.image);
+	if (u) { const img = el('img', 'card-img'); img.alt = ''; img.src = u; img.loading = 'lazy'; const bg = p['img_bg'] || p['img-bg']; if (bg) img.dataset.bg = slug(bg).replace(/-/g, '_'); img.onerror = () => img.remove(); c.appendChild(img); }
 	const body = el('div', 'card-body');
 	const meta = el('div', 'meta'); meta.append(el('span', 'tag', p.project || 'Ampere'), el('span', null, fmtDate(p.date)));
-	const foot = el('div', 'card-foot'); const d = dev(p.author); foot.append(d || el('span'), svgEl(ICON.arrow));
+	if (isNew(p)) meta.appendChild(el('span', 'new', 'NEW'));
+	const foot = el('div', 'card-foot'); foot.append(dev(p.author) || el('span'), svgEl(ICON.arrow));
 	body.append(meta, el('h2', null, p.title), el('p', null, p.summary), foot);
 	c.appendChild(body); return c;
 }
 
-function renderList() {
+function render() {
 	app.replaceChildren();
-	document.title = 'News - Ampere';
 	app.append(el('div', 'eyebrow', 'Ampere News'), el('h1', null, 'What’s new'), el('p', 'lede', 'Updates from Ampere and the other ProElectricCoder projects.'));
 	const bar = el('div', 'toolbar');
 	const s = el('label', 'search'); s.append(svgEl(ICON.search));
@@ -165,61 +93,55 @@ function renderList() {
 	const chips = el('div', 'chips');
 	['All', ...new Set(posts.map((p) => p.project).filter(Boolean))].forEach((name) => {
 		const b = el('button', 'chip' + (name === filter ? ' active' : ''), name); b.type = 'button';
-		b.onclick = () => { filter = name; draw(); chips.querySelectorAll('.chip').forEach((x) => x.classList.toggle('active', x.textContent === name)); };
+		b.onclick = () => { filter = name; shown = PAGE_SIZE; chips.querySelectorAll('.chip').forEach((x) => x.classList.toggle('active', x.textContent === name)); draw(); };
 		chips.appendChild(b);
 	});
 	bar.append(s, chips);
+	const tagList = [...new Set(posts.flatMap((p) => p.tags || []))].sort();
+	const tagBar = el('div', 'chips tags');
+	tagList.forEach((t) => {
+		const b = el('button', 'chip topic' + (t === topic ? ' active' : ''), '#' + t); b.type = 'button';
+		b.onclick = () => { topic = topic === t ? '' : t; shown = PAGE_SIZE; tagBar.querySelectorAll('.chip').forEach((x) => x.classList.toggle('active', x.textContent === '#' + topic)); draw(); };
+		tagBar.appendChild(b);
+	});
 	const grid = el('div', 'grid');
-	const draw = () => {
+	const more = el('div', 'more-wrap');
+	function draw() {
 		const q = query.trim().toLowerCase();
-		const hits = posts.filter((p) => (filter === 'All' || p.project === filter) && (!q || [p.title, p.summary, p.project, p.author].join(' ').toLowerCase().includes(q)));
-		grid.replaceChildren(...(hits.length ? hits.map(card) : [el('p', 'empty', 'No posts match.')]));
-	};
-	input.oninput = () => { query = input.value; draw(); };
+		const hits = posts.filter((p) => (filter === 'All' || p.project === filter) && (!topic || (p.tags || []).includes(topic))
+			&& (!q || [p.title, p.summary, p.project, p.author, ...(p.tags || []), ...(p.body || [])].join(' ').toLowerCase().includes(q)));
+		grid.replaceChildren(...(hits.length ? hits.slice(0, shown).map(card) : [el('p', 'empty', 'No posts match.')]));
+		more.replaceChildren();
+		if (hits.length > shown) {
+			const b = el('button', 'show-more', `Show more (${hits.length - shown} left)`); b.type = 'button';
+			b.onclick = () => { shown += PAGE_SIZE; draw(); };
+			more.appendChild(b);
+		}
+	}
+	input.oninput = () => { query = input.value; shown = PAGE_SIZE; draw(); };
 	draw();
-	app.append(bar, grid, footer());
-}
-
-function renderPost(p) {
-	app.replaceChildren();
-	document.title = p.title + ' - Ampere News';
-	const back = el('button', 'back'); back.type = 'button'; back.append(svgEl(ICON.back), document.createTextNode('All news'));
-	back.onclick = () => go(null);
-	const art = el('article', 'post');
-	const meta = el('div', 'meta'); meta.append(el('span', 'tag', p.project || 'Ampere'), el('span', null, fmtDate(p.date)));
-	const d = dev(p.author); if (d) meta.appendChild(d);
-	art.append(meta, el('h1', null, p.title));
-	const img = picture('post-img', p, true); if (img) art.appendChild(img);
-	art.appendChild(el('p', 'post-summary', p.summary));
-	const u = httpsUrl(p.url);
-	if (u) { const a = el('a', 'btn'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(document.createTextNode('Read more'), svgEl(ICON.ext)); art.appendChild(a); }
-	const more = posts.filter((x) => x.id !== p.id).slice(0, 3);
-	app.append(back, art);
-	if (more.length) { const w = el('section', 'more'); w.appendChild(el('h3', null, 'More news')); const g = el('div', 'grid'); g.append(...more.map(card)); w.appendChild(g); app.appendChild(w); }
-	app.appendChild(footer());
-	window.scrollTo(0, 0);
-}
-
-function footer() {
 	const f = el('div', 'foot');
 	const a = el('a', null, 'Add your own news'); a.href = 'https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/NewTab/CONTRIBUTING.md'; a.target = '_blank'; a.rel = 'noopener noreferrer';
 	f.append(el('span', null, 'Feed updated ' + (feedUpdated ? fmtDate(feedUpdated) : '')), a);
-	return f;
+	app.append(bar);
+	if (tagList.length) app.appendChild(tagBar);
+	app.append(grid, more, f);
 }
 
-let feedUpdated = '';
-function route() {
-	const id = new URLSearchParams(location.search).get('post');
-	const p = id && posts.find((x) => x.id === id);
-	p ? renderPost(p) : renderList();
-}
-function go(id) { history.pushState(null, '', id ? '?post=' + encodeURIComponent(id) : location.pathname); route(); }
-window.addEventListener('popstate', route);
+// Old links like news/?post=id now go to the post's own page
+const legacy = new URLSearchParams(location.search).get('post');
+if (legacy && /^[a-z0-9-]{1,64}$/.test(legacy)) location.replace(legacy + '/');
 
 fetch(FEED, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => {
 	feedUpdated = j.updated || '';
+	try { topic = decodeURIComponent(location.hash.slice(1)); } catch { topic = ''; }   // news/#tag from a post's tag link
 	posts = (Array.isArray(j.posts) ? j.posts : []).filter((p) => p && p.id && p.title && p.summary).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-	route();
+	render();
+	// Remember what has been shown once the person leaves, so the NEW marks stay while they read
+	const ids = posts.map((p) => p.id);
+	const save = () => writeSeen([...new Set([...(seen || []), ...ids])]);
+	if (firstVisit) save();
+	addEventListener('pagehide', save);
 }).catch(() => { app.replaceChildren(el('div', 'eyebrow', 'Ampere News'), el('h1', null, 'Couldn’t load the news'), el('p', 'lede', 'Check your connection and reload the page.')); });
 </script>
 </body>

@@ -23,5 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: node .github/scripts/site-check.js
+      - name: News pages are up to date
+        run: node tools/build-news.js --check
       - name: Python syntax
         run: python3 -m compileall -q tools Projects/SEP

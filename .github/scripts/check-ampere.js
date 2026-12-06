@@ -107,6 +107,15 @@ function checkNews() {
 		if (seen.has(p.id)) err(`${where}: duplicate id`); seen.add(p.id);
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) err(`${where}: "date" must look like 2026-10-28`);
 		text(p.title, 120, 'title', where, true); text(p.summary, 300, 'summary', where, false); text(p.project, 40, 'project', where, false);
+		if (typeof p.id === 'string' && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(p.id)) err(`${where}: "id" must be lowercase letters, digits and dashes (it becomes the page address)`);
+		if (p.tags !== undefined) {
+			if (!Array.isArray(p.tags) || p.tags.length > 5) err(`${where}: "tags" must be a list of at most 5 short labels`);
+			else p.tags.forEach((t) => { if (typeof t !== 'string' || !/^[a-z0-9][a-z0-9 +.-]{0,23}$/i.test(t)) err(`${where}: tag ${JSON.stringify(t)} must be 1-24 letters, digits, spaces, + . or -`); });
+		}
+		if (p.body !== undefined) {
+			if (!Array.isArray(p.body) || p.body.length > 8) err(`${where}: "body" must be a list of at most 8 paragraphs`);
+			else p.body.forEach((t, i) => text(t, 600, `body paragraph ${i + 1}`, where, true));
+		}
 		if (p.url !== undefined && !https(p.url)) err(`${where}: "url" must be an https address`);
 		if (p.image !== undefined && !https(p.image)) err(`${where}: "image" must be an https address`);
 		const bg = p.img_bg ?? p['img-bg'];

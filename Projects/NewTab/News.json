@@ -7,6 +7,16 @@
 			"project": "RTCEngine",
 			"title": "RTCEngine: the ChatRooms engine is now open source and on npm",
 			"summary": "The WebRTC engine behind ChatRooms, the IDE collab and Getaway is now a public MIT-licensed package. Use your own signaling server and STUN/TURN servers, with TypeScript types and a minified build. Install it with npm install @proelectriccoder/rtcengine.",
+			"tags": [
+				"open source",
+				"npm",
+				"webrtc"
+			],
+			"body": [
+				"RTCEngine is the WebRTC engine behind ChatRooms, the collaboration in DeepBlue IDE and Getaway. It is now a public package under the MIT licence, so you can use it in your own projects.",
+				"You bring your own signaling server and your own STUN/TURN servers. The package comes with TypeScript types and a minified build.",
+				"Install it with npm install @proelectriccoder/rtcengine. The source is on GitHub."
+			],
 			"url": "https://github.com/ProElectricCoder/RTCEngine",
 			"author": "ProElectricCoder"
 		},
@@ -16,6 +26,16 @@
 			"project": "SEP Encryptor",
 			"title": "SEP Encryptor is now a native app for Windows, Linux and macOS",
 			"summary": "Encrypt files and folders from a desktop app or the command line, with the same files as the web version. Windows adds a right-click Encrypt with SEP menu and sep in your PATH. Builds for every system are on GitHub.",
+			"tags": [
+				"release",
+				"desktop",
+				"encryption"
+			],
+			"body": [
+				"SEP Encryptor is no longer web-only. There is now a native app for Windows, Linux and macOS that encrypts files and folders, from a desktop window or from the command line.",
+				"It works with the same files as the web version, so what you encrypt in one can be opened in the other.",
+				"On Windows you also get a right-click Encrypt with SEP menu, and sep is added to your PATH so you can run it from any terminal. Builds for every system are on GitHub."
+			],
 			"url": "https://github.com/ProElectricCoder/SEP-Encryptor",
 			"image": "https://proelectriccoder.pages.dev/Projects/SEP/Preview.jpg",
 			"author": "ProElectricCoder"
@@ -26,6 +46,13 @@
 			"project": "Fonts",
 			"title": "Electrolyte: a new monospace font",
 			"summary": "A monospace font for clocks, code and anything that lines up. Try it live with your own text, see how a web page looks with it, and download it.",
+			"tags": [
+				"font"
+			],
+			"body": [
+				"Electrolyte is a monospace font made for things that need to line up: clocks, code and numbers.",
+				"On the Fonts page you can try it live with your own text, see how a web page looks when it uses Electrolyte, and download it."
+			],
 			"url": "https://proelectriccoder.pages.dev/Fonts/",
 			"image": "https://proelectriccoder.pages.dev/Fonts/Preview.jpg",
 			"author": "ProElectricCoder"
@@ -36,6 +63,16 @@
 			"project": "ChatRooms",
 			"title": "Voice messages, pins, stars and disappearing messages",
 			"summary": "Record and send voice messages with a waveform. Pin messages for everyone, star them for yourself, and browse pinned, starred, media, files and links from one library. Chats can now delete messages automatically after 5 minutes, 1 hour, 24 hours or 7 days.",
+			"tags": [
+				"voice",
+				"pins",
+				"disappearing messages"
+			],
+			"body": [
+				"You can now record and send voice messages in ChatRooms. Each one shows a waveform.",
+				"Pin a message for everyone in the chat, or star it just for yourself. A library lets you browse pinned and starred messages, media, files and links in one place.",
+				"Chats can also delete messages automatically after 5 minutes, 1 hour, 24 hours or 7 days."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"author": "ProElectricCoder"
 		},
@@ -45,6 +82,16 @@
 			"project": "ChatRooms",
 			"title": "Chat search, group read receipts and notifications",
 			"summary": "Search inside a chat with highlighted matches. In groups you can see who has read your message (Seen by), and read receipts can be turned off. Optional browser notifications, per-chat mute and an unread count in the tab title.",
+			"tags": [
+				"search",
+				"notifications",
+				"read receipts"
+			],
+			"body": [
+				"Search inside a chat and the matches are highlighted.",
+				"In groups you can now see who has read your message (Seen by). If you prefer not to share this, read receipts can be turned off.",
+				"Browser notifications are optional. You can mute single chats, and the tab title shows how many messages are unread."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"author": "ProElectricCoder"
 		},
@@ -54,6 +101,16 @@
 			"project": "ChatRooms",
 			"title": "Polls, reactions, replies and edit/delete in chat",
 			"summary": "Tap a message for reactions, reply, copy, edit and delete (for me or for everyone). Create polls with visible, changeable votes from the chart button. Delivered ticks now reach the sender too.",
+			"tags": [
+				"polls",
+				"reactions",
+				"editing"
+			],
+			"body": [
+				"Tap a message to react, reply, copy, edit or delete it. Delete works for just you or for everyone.",
+				"Create a poll from the chart button. Votes are visible and can be changed.",
+				"Delivered ticks now reach the sender too."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"author": "ProElectricCoder"
 		},
@@ -63,6 +120,14 @@
 			"project": "ChatRooms",
 			"title": "Link previews in chat",
 			"summary": "Links in chat are now clickable and show a preview card with title, description and image. Previews are fetched by a Cloudflare function (Open Graph), can be turned off in Settings, and are skipped for encrypted messages.",
+			"tags": [
+				"links",
+				"previews"
+			],
+			"body": [
+				"Links in chat are now clickable and show a preview card with the title, description and image of the page.",
+				"Previews are fetched by a Cloudflare function using Open Graph data. You can turn them off in Settings, and they are skipped for encrypted messages."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"image": "https://www.sohosystems.co.za/gfx/covers/opengraph.png",
 			"author": "ProElectricCoder"
@@ -73,6 +138,12 @@
 			"project": "ChatRooms",
 			"title": "GitHub sign-in picks up your GitHub username",
 			"summary": "After signing in with GitHub, the chat now reads your username from the GitHub API.",
+			"tags": [
+				"sign-in"
+			],
+			"body": [
+				"After you sign in with GitHub, ChatRooms now reads your username from the GitHub API."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"author": "ProElectricCoder"
 		},
@@ -82,6 +153,13 @@
 			"project": "ChatRooms",
 			"title": "Email sign-in and readable Chat IDs",
 			"summary": "You can now sign in with an email and password (with verification), and Chat IDs are easier to read.",
+			"tags": [
+				"sign-in"
+			],
+			"body": [
+				"You can now sign in to ChatRooms with an email address and a password, with email verification.",
+				"Chat IDs are also easier to read than before."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"author": "ProElectricCoder"
 		},
@@ -91,6 +169,13 @@
 			"project": "ChatRooms",
 			"title": "Back up your chats to Google Drive",
 			"summary": "Chats can now be backed up to your Google Drive.",
+			"tags": [
+				"backup",
+				"google drive"
+			],
+			"body": [
+				"Chats can now be backed up to your Google Drive. Open ChatRooms to try it."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"image": "https://www.freelogovectors.net/wp-content/uploads/2026/05/google-drive-logo-freelogovectors.net_.png",
 			"img_bg": "default_light",
@@ -102,6 +187,14 @@
 			"project": "ChatRooms",
 			"title": "TURN fallback for calls",
 			"summary": "Calls now have a TURN relay fallback, plus clearer routing notices and call signaling through the call log.",
+			"tags": [
+				"calls",
+				"webrtc"
+			],
+			"body": [
+				"Calls now have a TURN relay fallback for when a direct connection is not possible.",
+				"There are also clearer routing notices, and call signaling now goes through the call log."
+			],
 			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
 			"author": "ProElectricCoder"
 		}

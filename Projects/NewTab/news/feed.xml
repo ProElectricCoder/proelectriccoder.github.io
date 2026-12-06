@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+	<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/</id>
+	<title>Ampere News</title>
+	<subtitle>News from Ampere and the ProElectricCoder projects</subtitle>
+	<link rel="self" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/feed.xml"/>
+	<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/"/>
+	<updated>2026-12-06T00:00:00Z</updated>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/rtcengine-open-source/</id>
+		<title>RTCEngine: the ChatRooms engine is now open source and on npm</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/rtcengine-open-source/"/>
+		<published>2026-12-06T00:00:00Z</published>
+		<updated>2026-12-06T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="RTCEngine"/>
+		<category term="open source"/>
+		<category term="npm"/>
+		<category term="webrtc"/>
+		<summary>The WebRTC engine behind ChatRooms, the IDE collab and Getaway is now a public MIT-licensed package. Use your own signaling server and STUN/TURN servers, with TypeScript types and a minified build. Install it with npm install @proelectriccoder/rtcengine.</summary>
+		<content type="text">RTCEngine is the WebRTC engine behind ChatRooms, the collaboration in DeepBlue IDE and Getaway. It is now a public package under the MIT licence, so you can use it in your own projects.
+
+You bring your own signaling server and your own STUN/TURN servers. The package comes with TypeScript types and a minified build.
+
+Install it with npm install @proelectriccoder/rtcengine. The source is on GitHub.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/sep-native-apps/</id>
+		<title>SEP Encryptor is now a native app for Windows, Linux and macOS</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/sep-native-apps/"/>
+		<published>2026-12-05T00:00:00Z</published>
+		<updated>2026-12-05T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="SEP Encryptor"/>
+		<category term="release"/>
+		<category term="desktop"/>
+		<category term="encryption"/>
+		<summary>Encrypt files and folders from a desktop app or the command line, with the same files as the web version. Windows adds a right-click Encrypt with SEP menu and sep in your PATH. Builds for every system are on GitHub.</summary>
+		<content type="text">SEP Encryptor is no longer web-only. There is now a native app for Windows, Linux and macOS that encrypts files and folders, from a desktop window or from the command line.
+
+It works with the same files as the web version, so what you encrypt in one can be opened in the other.
+
+On Windows you also get a right-click Encrypt with SEP menu, and sep is added to your PATH so you can run it from any terminal. Builds for every system are on GitHub.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/font-electrolyte/</id>
+		<title>Electrolyte: a new monospace font</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/font-electrolyte/"/>
+		<published>2026-11-03T00:00:00Z</published>
+		<updated>2026-11-03T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="Fonts"/>
+		<category term="font"/>
+		<summary>A monospace font for clocks, code and anything that lines up. Try it live with your own text, see how a web page looks with it, and download it.</summary>
+		<content type="text">Electrolyte is a monospace font made for things that need to line up: clocks, code and numbers.
+
+On the Fonts page you can try it live with your own text, see how a web page looks when it uses Electrolyte, and download it.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-voice-pins-disappearing/</id>
+		<title>Voice messages, pins, stars and disappearing messages</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-voice-pins-disappearing/"/>
+		<published>2026-10-28T00:00:00Z</published>
+		<updated>2026-10-28T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="voice"/>
+		<category term="pins"/>
+		<category term="disappearing messages"/>
+		<summary>Record and send voice messages with a waveform. Pin messages for everyone, star them for yourself, and browse pinned, starred, media, files and links from one library. Chats can now delete messages automatically after 5 minutes, 1 hour, 24 hours or 7 days.</summary>
+		<content type="text">You can now record and send voice messages in ChatRooms. Each one shows a waveform.
+
+Pin a message for everyone in the chat, or star it just for yourself. A library lets you browse pinned and starred messages, media, files and links in one place.
+
+Chats can also delete messages automatically after 5 minutes, 1 hour, 24 hours or 7 days.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-search-receipts-notifications/</id>
+		<title>Chat search, group read receipts and notifications</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-search-receipts-notifications/"/>
+		<published>2026-10-26T00:00:00Z</published>
+		<updated>2026-10-26T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="search"/>
+		<category term="notifications"/>
+		<category term="read receipts"/>
+		<summary>Search inside a chat with highlighted matches. In groups you can see who has read your message (Seen by), and read receipts can be turned off. Optional browser notifications, per-chat mute and an unread count in the tab title.</summary>
+		<content type="text">Search inside a chat and the matches are highlighted.
+
+In groups you can now see who has read your message (Seen by). If you prefer not to share this, read receipts can be turned off.
+
+Browser notifications are optional. You can mute single chats, and the tab title shows how many messages are unread.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-polls-reactions-replies/</id>
+		<title>Polls, reactions, replies and edit/delete in chat</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-polls-reactions-replies/"/>
+		<published>2026-10-26T00:00:00Z</published>
+		<updated>2026-10-26T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="polls"/>
+		<category term="reactions"/>
+		<category term="editing"/>
+		<summary>Tap a message for reactions, reply, copy, edit and delete (for me or for everyone). Create polls with visible, changeable votes from the chart button. Delivered ticks now reach the sender too.</summary>
+		<content type="text">Tap a message to react, reply, copy, edit or delete it. Delete works for just you or for everyone.
+
+Create a poll from the chart button. Votes are visible and can be changed.
+
+Delivered ticks now reach the sender too.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-link-previews/</id>
+		<title>Link previews in chat</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-link-previews/"/>
+		<published>2026-10-25T00:00:00Z</published>
+		<updated>2026-10-25T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="links"/>
+		<category term="previews"/>
+		<summary>Links in chat are now clickable and show a preview card with title, description and image. Previews are fetched by a Cloudflare function (Open Graph), can be turned off in Settings, and are skipped for encrypted messages.</summary>
+		<content type="text">Links in chat are now clickable and show a preview card with the title, description and image of the page.
+
+Previews are fetched by a Cloudflare function using Open Graph data. You can turn them off in Settings, and they are skipped for encrypted messages.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-github-username/</id>
+		<title>GitHub sign-in picks up your GitHub username</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-github-username/"/>
+		<published>2026-10-24T00:00:00Z</published>
+		<updated>2026-10-24T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="sign-in"/>
+		<summary>After signing in with GitHub, the chat now reads your username from the GitHub API.</summary>
+		<content type="text">After you sign in with GitHub, ChatRooms now reads your username from the GitHub API.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-email-signin/</id>
+		<title>Email sign-in and readable Chat IDs</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-email-signin/"/>
+		<published>2026-10-24T00:00:00Z</published>
+		<updated>2026-10-24T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="sign-in"/>
+		<summary>You can now sign in with an email and password (with verification), and Chat IDs are easier to read.</summary>
+		<content type="text">You can now sign in to ChatRooms with an email address and a password, with email verification.
+
+Chat IDs are also easier to read than before.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-drive-backup/</id>
+		<title>Back up your chats to Google Drive</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-drive-backup/"/>
+		<published>2026-10-23T00:00:00Z</published>
+		<updated>2026-10-23T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="backup"/>
+		<category term="google drive"/>
+		<summary>Chats can now be backed up to your Google Drive.</summary>
+		<content type="text">Chats can now be backed up to your Google Drive. Open ChatRooms to try it.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-turn-fallback/</id>
+		<title>TURN fallback for calls</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-turn-fallback/"/>
+		<published>2026-10-22T00:00:00Z</published>
+		<updated>2026-10-22T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ChatRooms"/>
+		<category term="calls"/>
+		<category term="webrtc"/>
+		<summary>Calls now have a TURN relay fallback, plus clearer routing notices and call signaling through the call log.</summary>
+		<content type="text">Calls now have a TURN relay fallback for when a direct connection is not possible.
+
+There are also clearer routing notices, and call signaling now goes through the call log.</content>
+	</entry>
+</feed>
