@@ -114,7 +114,7 @@ async def scene(v):
     await v.camera(None, dur=0)
 
     # ── 4. Ampere ─────────────────────────────────────────────────────────────
-    await v.goto('/Projects/NewTab/NewTab.html', wait='#settingsBtn')
+    await v.goto('/Projects/Ampere/NewTab.html', wait='#settingsBtn')
     await v.settle(1200)
     await cut(v, 'Ampere', 'a new tab page you control')
     await v.click('#settingsBtn', dur=0.9)

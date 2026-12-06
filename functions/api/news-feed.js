@@ -51,7 +51,7 @@ export async function onRequest({ request }) {
   for (const feedUrl of candidates) {   // first address that answers with a feed wins
     try {
       const upstream = await fetch(feedUrl, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ProElectricCoder-NewTab/1.0; +https://proelectriccoder.pages.dev/Projects/NewTab/)', 'Accept': 'application/rss+xml, application/xml, text/xml' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ProElectricCoder-NewTab/1.0; +https://proelectriccoder.pages.dev/Projects/Ampere/)', 'Accept': 'application/rss+xml, application/xml, text/xml' },
         signal: AbortSignal.timeout(6000)
       });
       if (!upstream.ok) continue;

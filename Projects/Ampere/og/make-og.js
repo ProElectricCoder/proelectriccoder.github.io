@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Makes the Open Graph / banner picture for the Ampere new tab extension: ../Preview.jpg (1200 x 630).
 //
-//   cd Projects/NewTab/og && node make-og.js
+//   cd Projects/Ampere/og && node make-og.js
 //
 // Needs Playwright with Chromium installed (npm i playwright). Edit og.html to change the design, then run this again.
 // WhatsApp only shows a link preview picture when the file is small (about 300 KB or less), so the picture is saved at its
