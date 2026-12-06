@@ -15,6 +15,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.8",
+			"date": "2026-12-06",
+			"summary": "Ampere has a new home address, and the search engines have proper logos.",
+			"details": [
+				"Updates, add-ons and news now come from proelectriccoder.pages.dev/Projects/Ampere/. The old address keeps working for earlier versions.",
+				"Every built-in search engine now has its own crisp logo instead of a letter badge or a blurry site icon.",
+				"News has its own web page with a page for each post, tags and a feed."
+			]
+		},
+		{
 			"version": "1.11.7",
 			"date": "2026-12-05",
 			"summary": "Fixes the gradient loading error, and news about the new SEP Encryptor apps.",
