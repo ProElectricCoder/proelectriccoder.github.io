@@ -1,6 +1,15 @@
 {
-	"updated": "2026-12-05",
+	"updated": "2026-12-06",
 	"posts": [
+		{
+			"id": "rtcengine-open-source",
+			"date": "2026-12-06",
+			"project": "RTCEngine",
+			"title": "RTCEngine: the ChatRooms engine is now open source and on npm",
+			"summary": "The WebRTC engine behind ChatRooms, the IDE collab and Getaway is now a public MIT-licensed package. Use your own signaling server and STUN/TURN servers, with TypeScript types and a minified build. Install it with npm install @proelectriccoder/rtcengine.",
+			"url": "https://github.com/ProElectricCoder/RTCEngine",
+			"author": "ProElectricCoder"
+		},
 		{
 			"id": "sep-native-apps",
 			"date": "2026-12-05",
