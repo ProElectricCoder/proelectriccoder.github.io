@@ -116,6 +116,10 @@
 		{
 			"version": "1.11.7",
 			"note": "Fixed the gradient loading error: CubicGradient.js now ships in the folder. News about the SEP Encryptor native apps."
+		},
+		{
+			"version": "1.11.8",
+			"note": "Ampere moved to Projects/Ampere, real logos for every search engine, and a News web page."
 		}
 	],
 	"notify": null
