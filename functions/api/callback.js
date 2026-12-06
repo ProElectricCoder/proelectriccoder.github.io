@@ -69,10 +69,18 @@ export async function onRequestGet(context) {
           // Send the tokens to the main IDE window and close the login popup (if used)
           // or save directly and redirect.
           const tokens = ${safeJson(frontendPayload)};
-          localStorage.setItem('google_drive_tokens', JSON.stringify(tokens));
-          
-          // Redirect the user back to the main IDE home screen
-          window.location.href = '/Projects/IDE/';
+          const returned = ${safeJson(state)};
+          let expected = '';
+          try { expected = sessionStorage.getItem('gdrive_oauth_state') || ''; } catch (e) {}
+          if (!returned || returned !== 'ide-' + expected || !expected) {
+            // Not a sign-in this tab started: discard the tokens
+            document.body.textContent = 'Sign-in could not be verified. Close this tab and try again from the IDE.';
+          } else {
+            try { sessionStorage.removeItem('gdrive_oauth_state'); } catch (e) {}
+            localStorage.setItem('google_drive_tokens', JSON.stringify(tokens));
+            // Redirect the user back to the main IDE home screen
+            window.location.href = '/Projects/IDE/';
+          }
         </script>
       </body>
       </html>

@@ -111,6 +111,11 @@ window.deepBlue = legacyApi({
 });
 
 // ─── Main init ────────────────────────────────────────────────────────────────
+// Offline support: the worker caches what the editor loads (network first, cache as fallback)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+
 window.addEventListener('load', async () => {
 
   // 1. CodeMirror
