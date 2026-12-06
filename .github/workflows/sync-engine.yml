@@ -16,7 +16,7 @@ jobs:
     env:
       HAS_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
           token: ${{ secrets.SYNC_TOKEN || github.token }}
@@ -34,7 +34,7 @@ jobs:
       - if: env.HAS_TOKEN != 'true'
         run: echo "::warning::SYNC_TOKEN secret is not set, so nothing was synced to RTCEngine."
       - if: env.HAS_TOKEN == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ProElectricCoder/RTCEngine
           token: ${{ secrets.SYNC_TOKEN }}
