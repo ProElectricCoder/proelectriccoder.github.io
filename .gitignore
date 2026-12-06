@@ -5,3 +5,4 @@ node_modules/
 .wrangler/
 *.mp4
 !Projects/Games/StickmanLauncher/*.mp4
+__pycache__/
