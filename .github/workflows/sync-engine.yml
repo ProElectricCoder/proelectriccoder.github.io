@@ -6,10 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: sync-engine
+concurrency:
+  group: sync-engine
+  cancel-in-progress: false
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       HAS_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
     steps:
@@ -26,6 +29,7 @@ jobs:
           .github/scripts/stamp-engine-version.sh
           git diff --quiet && exit 0
           git -c user.name='rtcengine-sync' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -am "Update engine.js version numbers"
+          git pull --rebase origin main
           git push
       - if: env.HAS_TOKEN != 'true'
         run: echo "::warning::SYNC_TOKEN secret is not set, so nothing was synced to RTCEngine."

@@ -3,6 +3,7 @@
  * output formatting (including console.table) and the System tab's input bridge.
  */
 import { S } from './state.js';
+import { escAttr, escHtml } from './actions.js';
 import { activateTab, closePreviewTab } from './preview-tabs.js';
 
 // ─── Console panel (tabs: System + one per open preview tab) ─────────────────
@@ -22,7 +23,7 @@ export function createConsoleTab(id) {
   const tabEl = document.createElement('div');
   tabEl.className = 'console-tab';
   tabEl.dataset.consoleTab = id;
-  tabEl.innerHTML = `<span class="console-tab-title" title="${id}">&lrm;${label}</span><span class="console-tab-close" title="Close">✕</span>`;
+  tabEl.innerHTML = `<span class="console-tab-title" title="${escAttr(id)}">&lrm;${escHtml(label)}</span><span class="console-tab-close" title="Close">✕</span>`;
   tabEl.querySelector('.console-tab-close').onclick = e => { e.stopPropagation(); closePreviewTab(id); };
   tabEl.onclick = () => activateTab(id);
   tabsCtr.appendChild(tabEl);

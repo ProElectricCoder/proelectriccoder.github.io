@@ -9,6 +9,10 @@ export async function onRequestPost(context) {
     if (!fileId || !accessToken) {
       return new Response("Missing fileId or Token", { status: 400 });
     }
+    // Drive file IDs are URL-safe; refuse anything that could change the API path
+    if (typeof fileId !== 'string' || !/^[A-Za-z0-9_-]{5,128}$/.test(fileId)) {
+      return new Response("Invalid fileId", { status: 400 });
+    }
 
     // 2. Fetch the file content from Google Drive
     // The "?alt=media" part is REQUIRED to download the actual file contents

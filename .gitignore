@@ -1,2 +1,7 @@
 node_modules/
 .idea/
+.DS_Store
+*.log
+.wrangler/
+*.mp4
+!Projects/Games/StickmanLauncher/*.mp4

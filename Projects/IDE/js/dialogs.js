@@ -9,9 +9,19 @@ import { S } from './state.js';
  * Core dialog engine. Returns a Promise resolving with the user's choice.
  * @param {'alert'|'confirm'|'prompt'} type
  * @param {string} title
- * @param {string} msg   (HTML allowed)
+ * @param {string} msg   (only b/i/u/em/strong/code/br/p/small tags kept; all else escaped)
  * @param {object} opts  { defaultVal, okText, cancelText, extraText, datalistOptions }
  */
+/** Dialog messages may use a few simple tags; everything else (and every attribute) is escaped. */
+const _SAFE_TAG = /<(\/?)(b|strong|i|em|u|code|br|p|small)\s*\/?>/gi;
+function _safeDialogHtml(msg) {
+  const keep = [];
+  const tokenised = String(msg).replace(_SAFE_TAG, m => { keep.push(m.replace(/\s+/g, '')); return `\u0000${keep.length - 1}\u0000`; });
+  const escaped = tokenised.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return escaped.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
+}
+function _escAttrText(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
 export function showCustomDialog(type, title, msg, opts = {}) {
   const {
     defaultVal = '',
@@ -32,14 +42,14 @@ export function showCustomDialog(type, title, msg, opts = {}) {
     const btnExtra  = document.getElementById('dialog-btn-extra');
 
     titleEl.innerText = title;
-    msgEl.innerHTML   = msg;
+    msgEl.innerHTML   = _safeDialogHtml(msg);
     inputEl.value     = defaultVal;
     btnOk.innerText   = okText;
     btnCancel.innerText = cancelText;
 
     // Datalist
     datalistEl.innerHTML = (datalistOptions || [])
-      .map(o => `<option value="${o}"></option>`).join('');
+      .map(o => `<option value="${_escAttrText(o)}"></option>`).join('');
 
     // Extra button
     if (extraText) {

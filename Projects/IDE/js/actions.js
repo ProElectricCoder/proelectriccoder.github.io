@@ -22,6 +22,11 @@ export function escAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/** Escapes text for use as HTML element content. */
+export function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function _run(name, el, e) {
   const fn = _registry[name];
   if (!fn) { console.warn('No handler registered for data-action="' + name + '"'); return; }

@@ -68,7 +68,7 @@ export async function onRequestGet(context) {
         <script>
           // Send the tokens to the main IDE window and close the login popup (if used)
           // or save directly and redirect.
-          const tokens = ${JSON.stringify(frontendPayload)};
+          const tokens = ${safeJson(frontendPayload)};
           localStorage.setItem('google_drive_tokens', JSON.stringify(tokens));
           
           // Redirect the user back to the main IDE home screen

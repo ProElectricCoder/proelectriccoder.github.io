@@ -1,5 +1,10 @@
 import * as jose from 'jose';
 
+// Created once per isolate so Google's signing keys are cached between requests
+const JWKS = jose.createRemoteJWKSet(
+	new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
+);
+
 export async function onRequest({ request, env, params }) {
 	const url = new URL(request.url);
 	const token = url.searchParams.get('token');
@@ -10,10 +15,6 @@ export async function onRequest({ request, env, params }) {
 
 	try {
 		const projectId = "proelectriccoder"; 
-		
-		const JWKS = jose.createRemoteJWKSet(
-			new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
-		);
 		
 		const { payload } = await jose.jwtVerify(token, JWKS, {
 			issuer: `https://securetoken.google.com/${projectId}`,

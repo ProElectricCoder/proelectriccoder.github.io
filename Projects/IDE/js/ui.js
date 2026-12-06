@@ -3,7 +3,7 @@
  */
 
 import { S } from './state.js';
-import { escAttr } from './actions.js';
+import { escAttr, escHtml } from './actions.js';
 import { switchFile, renderEditorTabs } from './editor.js';
 import { isGdriveConnected, toggleGdriveAuth, openFileInWorkspace } from './gdrive.js';
 import { customConfirm, customAlert } from './dialogs.js';
@@ -73,7 +73,7 @@ function _renderTree(node, container, depth, pathPrefix) {
       <div class="folder-name-container">
         ${icon('chevron-right', 'chevron')}
         ${folderIconHTML}
-        ${folderName}
+        ${escHtml(folderName)}
       </div>
       <div class="folder-actions">
         <button class="btn-icon" data-action="openAddMenu" data-arg="${escAttr(folderPath)}" data-stop title="Add">${icon('plus', '', `width:12px;height:12px`)}</button>
@@ -131,7 +131,7 @@ function _renderTree(node, container, depth, pathPrefix) {
     div.innerHTML = `
       <div class="tab-name">
         ${icon(iconName, '', `color:${iconColor};width:14px;height:14px`)}
-        ${file.name}${modDot}
+        ${escHtml(file.name)}${modDot}
       </div>
       <div class="tab-actions">
         <button class="btn-icon" data-action="renameFile" data-arg="${escAttr(file.path)}" data-stop title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>

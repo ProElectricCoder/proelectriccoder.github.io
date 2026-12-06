@@ -2,7 +2,7 @@
  * preview-tabs.js — preview tabs (create / activate / close), the loading bar, zoom and device sizes.
  */
 import { S } from './state.js';
-import { escAttr } from './actions.js';
+import { escAttr, escHtml } from './actions.js';
 import { createConsoleTab, activateConsoleTab, closeConsoleTab } from './console.js';
 
 // ─── Tab management (preview) ─────────────────────────────────────────────────
@@ -30,7 +30,7 @@ export function createTab(id, type) {
   tabEl.className = 'preview-tab';
   tabEl.id = `tab-header-${id}`;
   tabEl.onclick = e => { if (!e.target.closest('.tab-close')) activateTab(id); };
-  tabEl.innerHTML = `<div class="preview-tab-title" title="${id}">&lrm;${id}</div><div class="tab-close" data-action="closePreviewTab" data-arg="${escAttr(id)}" data-stop>✕</div>`;
+  tabEl.innerHTML = `<div class="preview-tab-title" title="${escAttr(id)}">&lrm;${escHtml(id)}</div><div class="tab-close" data-action="closePreviewTab" data-arg="${escAttr(id)}" data-stop>✕</div>`;
   tabCtr?.appendChild(tabEl);
 
   const contentArea = document.getElementById('content-area');
@@ -39,7 +39,7 @@ export function createTab(id, type) {
   contentEl.id = `tab-content-${id}`;
   if (type === 'web') {
     contentEl.className += ' web-mode-container';
-    contentEl.innerHTML = `<div class="iframe-wrapper"><iframe id="iframe-${id}" class="responsive"></iframe></div>`;
+    contentEl.innerHTML = `<div class="iframe-wrapper"><iframe id="iframe-${escAttr(id)}" class="responsive"></iframe></div>`;
   }
   contentArea?.appendChild(contentEl);
 

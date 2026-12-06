@@ -37,7 +37,7 @@
  */
 
 import { S } from './state.js';
-import { escAttr } from './actions.js';
+import { escAttr, escHtml } from './actions.js';
 import { customAlert } from './dialogs.js';
 import { loadPrettier } from './loader.js';
 
@@ -327,7 +327,7 @@ export function renderEditorTabs() {
       if (!e.target.closest('.editor-tab-close')) switchFile(filename);
     };
     tab.onauxclick = e => { if (e.button === 1) { e.preventDefault(); closeEditorTab(filename); } };   // middle click closes
-    tab.innerHTML = `<span class="editor-tab-name" title="${filename}">&lrm;${name}${modDot}</span>
+    tab.innerHTML = `<span class="editor-tab-name" title="${escAttr(filename)}">&lrm;${escHtml(name)}${modDot}</span>
       <span class="editor-tab-close" data-action="closeEditorTab" data-arg="${escAttr(filename)}" data-stop>✕</span>`;
     container.appendChild(tab);
   });
