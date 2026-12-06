@@ -1,6 +1,10 @@
 # Cloudflare Pages response headers
 # The Ampere extension downloads its news, updates and add-ons from here on another origin, so these need CORS.
 # no-cache keeps new posts and releases from being served stale.
+/Projects/Ampere/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+# Same rules for the old address, which still serves the files an installed extension downloads (see _redirects)
 /Projects/NewTab/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=0, must-revalidate

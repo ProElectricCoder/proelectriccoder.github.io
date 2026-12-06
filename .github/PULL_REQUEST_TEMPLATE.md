@@ -1,4 +1,4 @@
-<!-- Thank you for contributing to Ampere! Please read Projects/NewTab/CONTRIBUTING.md first. Every box under "Safety, privacy and security" must be ticked. -->
+<!-- Thank you for contributing to Ampere! Please read Projects/Ampere/CONTRIBUTING.md first. Every box under "Safety, privacy and security" must be ticked. -->
 
 ## What is this?
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Builds the static Ampere News pages from Projects/NewTab/News.json:
-//   Projects/NewTab/news/<id>/index.html   one page per post (shareable link, link preview, search engines)
-//   Projects/NewTab/news/feed.xml          Atom feed
+// Builds the static Ampere News pages from Projects/Ampere/News.json:
+//   Projects/Ampere/news/<id>/index.html   one page per post (shareable link, link preview, search engines)
+//   Projects/Ampere/news/feed.xml          Atom feed
 //   sitemap.xml                            the block between the "news:start" and "news:end" comments
 // Usage: node tools/build-news.js            writes the files
 //        node tools/build-news.js --check    writes nothing, exits 1 if the files are out of date (used by CI)
@@ -10,9 +10,9 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const NEWTAB = path.join(ROOT, 'Projects', 'NewTab');
+const NEWTAB = path.join(ROOT, 'Projects', 'Ampere');
 const NEWS_DIR = path.join(NEWTAB, 'news');
-const SITE = 'https://proelectriccoder.pages.dev/Projects/NewTab/news/';
+const SITE = 'https://proelectriccoder.pages.dev/Projects/Ampere/news/';
 const CHECK = process.argv.includes('--check');
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,7 +38,7 @@ function relatedCard(p) {
 function postPage(p) {
 	const url = SITE + p.id + '/';
 	const desc = p.summary || (p.body && p.body[0]) || p.title;
-	const image = https(p.image) || 'https://proelectriccoder.pages.dev/Projects/NewTab/Preview.jpg';
+	const image = https(p.image) || 'https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg';
 	const who = author(p);
 	const related = posts.filter((x) => x.id !== p.id).slice(0, 3);
 	const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: p.title, datePublished: p.date, image: [image], description: desc, mainEntityOfPage: url, ...(userOk(who) ? { author: { '@type': 'Person', name: who, url: 'https://github.com/' + who } } : {}) };
@@ -74,7 +74,7 @@ function postPage(p) {
 	<div class="nav-right">
 		<a class="nav-link" href="../../index.html">Home</a>
 		<a class="nav-link" href="../feed.xml">${ICON_RSS}Feed</a>
-		<a class="nav-link keep" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/NewTab/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute</a>
+		<a class="nav-link keep" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute</a>
 	</div>
 </nav>
 <main>

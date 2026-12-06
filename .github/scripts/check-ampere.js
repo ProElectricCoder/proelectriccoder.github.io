@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const ROOT = path.resolve(__dirname, '..', '..', 'Projects', 'NewTab');
+const ROOT = path.resolve(__dirname, '..', '..', 'Projects', 'Ampere');
 const ADDONS = path.join(ROOT, 'addons');
 const MAX_ADDON_BYTES = 60000;
 const errors = [], warnings = [], notes = [];

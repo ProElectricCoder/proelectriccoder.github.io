@@ -7,7 +7,7 @@ Thank you for helping! You can contribute **news** and **add-ons**. Everything i
 ## How to submit
 
 1. [Fork](https://github.com/ProElectricCoder/proelectriccoder.github.io/fork) the repository and create a branch.
-2. Make your change in `Projects/NewTab/` (see below).
+2. Make your change in `Projects/Ampere/` (see below).
 3. Run the checker: `node .github/scripts/check-ampere.js` (needs Node 18+; no installs).
 4. Open a pull request. The template asks you to **tick the safety, privacy and security boxes** and to say **how to reach you**. A GitHub Action runs the same checker and fails if a box is not ticked.
 5. The owner reviews it and replies in the pull request (or by the contact you gave) with *accepted*, *changes needed* or *rejected*, and why.
@@ -117,7 +117,7 @@ Add-ons run with the extension's full permissions, which is why these rules and 
 
 ### Test it
 
-1. Serve a copy of the repository's `Projects/NewTab` folder, or load it unpacked in Chrome.
+1. Serve a copy of the repository's `Projects/Ampere` folder, or load it unpacked in Chrome.
 2. In the page's console run `localStorage.addonsInstalled = JSON.stringify({ hello: { name: 'Hello', version: '1.0.0', file: 'YourAddon.js' } })` and reload.
 3. Check light and dark themes, Settings → Backup (does your data export?), and **Remove**.
 4. Run `node .github/scripts/check-ampere.js`.

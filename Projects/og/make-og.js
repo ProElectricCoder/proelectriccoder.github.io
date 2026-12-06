@@ -4,7 +4,7 @@
 //   cd Projects/og && node make-og.js
 //
 // Needs Playwright with Chromium installed (npm i playwright). Edit the .html file of a project to change its design,
-// then run this again. (The Ampere picture has its own copy of this script in Projects/NewTab/og.)
+// then run this again. (The Ampere picture has its own copy of this script in Projects/Ampere/og.)
 // WhatsApp only shows a link preview picture when the file is small (about 300 KB or less), so each picture is saved as a
 // JPEG and the script lowers the quality step by step until the file is under the limit.
 'use strict';

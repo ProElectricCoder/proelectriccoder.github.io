@@ -1,6 +1,6 @@
 # Ampere
 
-A fast, customisable new tab page for Chrome, by [ProElectricCoder](https://proelectriccoder.pages.dev/Projects/NewTab/).
+A fast, customisable new tab page for Chrome, by [ProElectricCoder](https://proelectriccoder.pages.dev/Projects/Ampere/).
 
 - Live clock and date, gradient or picture backgrounds, light/dark themes
 - Search bar with many search engines (and your own), shortcuts grid
@@ -13,7 +13,7 @@ A fast, customisable new tab page for Chrome, by [ProElectricCoder](https://proe
 
 Ampere is an unpacked Chrome extension (it is not on the Chrome Web Store yet).
 
-1. Open the [download page](https://proelectriccoder.pages.dev/Projects/NewTab/) and download the files into a folder, or use *Link folder* to let it write them for you.
+1. Open the [download page](https://proelectriccoder.pages.dev/Projects/Ampere/) and download the files into a folder, or use *Link folder* to let it write them for you.
 2. In Chrome open `chrome://extensions`, switch on **Developer mode**, press **Load unpacked** and choose that folder.
 3. Open a new tab.
 

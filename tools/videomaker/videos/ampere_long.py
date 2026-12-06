@@ -6,7 +6,7 @@ add-ons, then the news panel.
 from . import _bg as bg
 
 KIND = 'long'
-PAGE = '/Projects/NewTab/NewTab.html'
+PAGE = '/Projects/Ampere/NewTab.html'
 
 SET_VAL = """([sel, val]) => { const e = document.querySelector(sel); e.value = val;
     e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }"""
@@ -113,4 +113,4 @@ async def scene(v):
 
     # ── 8. the link ───────────────────────────────────────────────────────────
     v.hide_cursor()
-    await v.card('Ampere', 'proelectriccoder.pages.dev/Projects/NewTab', dur=3.0, fade_out=False)
+    await v.card('Ampere', 'proelectriccoder.pages.dev/Projects/Ampere', dur=3.0, fade_out=False)

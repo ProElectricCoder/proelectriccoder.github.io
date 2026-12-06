@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-	<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/</id>
+	<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/</id>
 	<title>Ampere News</title>
 	<subtitle>News from Ampere and the ProElectricCoder projects</subtitle>
-	<link rel="self" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/feed.xml"/>
-	<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/"/>
+	<link rel="self" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/feed.xml"/>
+	<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/"/>
 	<updated>2026-12-06T00:00:00Z</updated>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/rtcengine-open-source/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/rtcengine-open-source/</id>
 		<title>RTCEngine: the ChatRooms engine is now open source and on npm</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/rtcengine-open-source/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/rtcengine-open-source/"/>
 		<published>2026-12-06T00:00:00Z</published>
 		<updated>2026-12-06T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -25,9 +25,9 @@ You bring your own signaling server and your own STUN/TURN servers. The package 
 Install it with npm install @proelectriccoder/rtcengine. The source is on GitHub.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/sep-native-apps/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/sep-native-apps/</id>
 		<title>SEP Encryptor is now a native app for Windows, Linux and macOS</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/sep-native-apps/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/sep-native-apps/"/>
 		<published>2026-12-05T00:00:00Z</published>
 		<updated>2026-12-05T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -43,9 +43,9 @@ It works with the same files as the web version, so what you encrypt in one can 
 On Windows you also get a right-click Encrypt with SEP menu, and sep is added to your PATH so you can run it from any terminal. Builds for every system are on GitHub.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/font-electrolyte/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/font-electrolyte/</id>
 		<title>Electrolyte: a new monospace font</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/font-electrolyte/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/font-electrolyte/"/>
 		<published>2026-11-03T00:00:00Z</published>
 		<updated>2026-11-03T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -57,9 +57,9 @@ On Windows you also get a right-click Encrypt with SEP menu, and sep is added to
 On the Fonts page you can try it live with your own text, see how a web page looks when it uses Electrolyte, and download it.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-voice-pins-disappearing/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-voice-pins-disappearing/</id>
 		<title>Voice messages, pins, stars and disappearing messages</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-voice-pins-disappearing/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-voice-pins-disappearing/"/>
 		<published>2026-10-28T00:00:00Z</published>
 		<updated>2026-10-28T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -75,9 +75,9 @@ Pin a message for everyone in the chat, or star it just for yourself. A library 
 Chats can also delete messages automatically after 5 minutes, 1 hour, 24 hours or 7 days.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-search-receipts-notifications/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-search-receipts-notifications/</id>
 		<title>Chat search, group read receipts and notifications</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-search-receipts-notifications/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-search-receipts-notifications/"/>
 		<published>2026-10-26T00:00:00Z</published>
 		<updated>2026-10-26T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -93,9 +93,9 @@ In groups you can now see who has read your message (Seen by). If you prefer not
 Browser notifications are optional. You can mute single chats, and the tab title shows how many messages are unread.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-polls-reactions-replies/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-polls-reactions-replies/</id>
 		<title>Polls, reactions, replies and edit/delete in chat</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-polls-reactions-replies/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-polls-reactions-replies/"/>
 		<published>2026-10-26T00:00:00Z</published>
 		<updated>2026-10-26T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -111,9 +111,9 @@ Create a poll from the chart button. Votes are visible and can be changed.
 Delivered ticks now reach the sender too.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-link-previews/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-link-previews/</id>
 		<title>Link previews in chat</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-link-previews/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-link-previews/"/>
 		<published>2026-10-25T00:00:00Z</published>
 		<updated>2026-10-25T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -126,9 +126,9 @@ Delivered ticks now reach the sender too.</content>
 Previews are fetched by a Cloudflare function using Open Graph data. You can turn them off in Settings, and they are skipped for encrypted messages.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-github-username/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-github-username/</id>
 		<title>GitHub sign-in picks up your GitHub username</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-github-username/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-github-username/"/>
 		<published>2026-10-24T00:00:00Z</published>
 		<updated>2026-10-24T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -138,9 +138,9 @@ Previews are fetched by a Cloudflare function using Open Graph data. You can tur
 		<content type="text">After you sign in with GitHub, ChatRooms now reads your username from the GitHub API.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-email-signin/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-email-signin/</id>
 		<title>Email sign-in and readable Chat IDs</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-email-signin/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-email-signin/"/>
 		<published>2026-10-24T00:00:00Z</published>
 		<updated>2026-10-24T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -152,9 +152,9 @@ Previews are fetched by a Cloudflare function using Open Graph data. You can tur
 Chat IDs are also easier to read than before.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-drive-backup/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-drive-backup/</id>
 		<title>Back up your chats to Google Drive</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-drive-backup/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-drive-backup/"/>
 		<published>2026-10-23T00:00:00Z</published>
 		<updated>2026-10-23T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
@@ -165,9 +165,9 @@ Chat IDs are also easier to read than before.</content>
 		<content type="text">Chats can now be backed up to your Google Drive. Open ChatRooms to try it.</content>
 	</entry>
 	<entry>
-		<id>https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-turn-fallback/</id>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-turn-fallback/</id>
 		<title>TURN fallback for calls</title>
-		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/NewTab/news/chat-turn-fallback/"/>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/chat-turn-fallback/"/>
 		<published>2026-10-22T00:00:00Z</published>
 		<updated>2026-10-22T00:00:00Z</updated>
 		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>

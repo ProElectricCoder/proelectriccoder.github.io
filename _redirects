@@ -1,0 +1,22 @@
+# Ampere moved from /Projects/NewTab/ to /Projects/Ampere/.
+#
+# 1) Files an installed Ampere extension downloads keep being served at the old address (status 200 = no redirect).
+#    A redirect would drop the CORS headers from _headers, and the extension would stop updating and loading news.
+/Projects/NewTab/manifest.json                        /Projects/Ampere/manifest.json                        200
+/Projects/NewTab/NewTab.html                          /Projects/Ampere/NewTab.html                          200
+/Projects/NewTab/NewTabJS.js                          /Projects/Ampere/NewTabJS.js                          200
+/Projects/NewTab/Changelog.json                       /Projects/Ampere/Changelog.json                       200
+/Projects/NewTab/News.json                            /Projects/Ampere/News.json                            200
+/Projects/NewTab/Updates.json                         /Projects/Ampere/Updates.json                         200
+/Projects/NewTab/CubicGradient.js                     /Projects/Ampere/CubicGradient.js                     200
+/Projects/NewTab/Icon16.png                           /Projects/Ampere/Icon16.png                           200
+/Projects/NewTab/Icon48.png                           /Projects/Ampere/Icon48.png                           200
+/Projects/NewTab/Icon128.png                          /Projects/Ampere/Icon128.png                          200
+/Projects/NewTab/ProElectricCoder-logo-website-1.svg  /Projects/Ampere/ProElectricCoder-logo-website-1.svg  200
+/Projects/NewTab/ProElectricCoder-logo-website-2.svg  /Projects/Ampere/ProElectricCoder-logo-website-2.svg  200
+/Projects/NewTab/addons/*                             /Projects/Ampere/addons/:splat                        200
+
+# 2) Everything else (the download page, the news pages, images) moved for good.
+/Projects/NewTab    /Projects/Ampere/         301
+/Projects/NewTab/   /Projects/Ampere/         301
+/Projects/NewTab/*  /Projects/Ampere/:splat   301
