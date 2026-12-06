@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.7.0
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.7.1
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -114,7 +114,11 @@ const PING = '{"type":"__ping"}', PONG = '{"type":"__pong"}';
 // Binary goes as is. Strings are JSON-quoted so that the receiver's JSON.parse gives back the same string.
 function serialize(d) {
 	if (d instanceof ArrayBuffer || ArrayBuffer.isView(d) || (typeof Blob !== 'undefined' && d instanceof Blob)) return d;
-	if (typeof d === 'object' || typeof d === 'string') return JSON.stringify(d);
+	if (typeof d === 'object' || typeof d === 'string') {
+		const s = JSON.stringify(d);
+		// An app object that serializes to exactly a heartbeat frame would be swallowed by the receiver. The extra space parses to the same value.
+		return s === PING || s === PONG ? s.replace(':', ': ') : s;
+	}
 	return String(d);
 }
 
@@ -695,7 +699,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.7.0';
+export const ENGINE_VERSION = '1.7.1';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
@@ -714,6 +718,9 @@ const HELLO_V = 1;
 const BYE = { __peer: 'bye' };
 // Frames with a string __peer field are the Peer layer's own control frames (hello / bye) and never reach your handlers
 const isCtl = d => !!d && typeof d === 'object' && !(d instanceof ArrayBuffer) && typeof d.__peer === 'string';
+// An app object that happens to have a string __peer field is sent inside this envelope so it is not mistaken for a control frame.
+// Older peers ignore the unknown envelope, which is what they already did with such an object.
+const wrapApp = d => isCtl(d) ? { __peer: 'data', d } : d;
 
 /**
  * One link to one remote peer.
@@ -742,7 +749,7 @@ export class Connection extends Emitter {
 			else { this.emit('queue-full', data); this._owner.emit('queue-full', { data, connection: this }); }
 			return false;
 		}
-		return this._owner._engine ? !!this._owner._engine.sendTo(this.gid, data) : false;
+		return this._owner._engine ? !!this._owner._engine.sendTo(this.gid, wrapApp(data)) : false;
 	}
 	close() {
 		if (this._owner.role === 'guest') this._owner.disconnect();
@@ -1032,7 +1039,10 @@ export class Peer extends Emitter {
 	_onData(gid, data) {
 		const conn = this._conns.get(gid);
 		if (!conn || conn.closed) return;
-		if (isCtl(data)) { this._onControl(conn, data); return; }
+		if (isCtl(data)) {
+			if (data.__peer !== 'data') { this._onControl(conn, data); return; }
+			data = data.d;   // an app object that carried a __peer field, delivered as sent
+		}
 		if (!conn.open) { if (conn._inbox.length < 100) conn._inbox.push(data); return; }
 		this._deliver(conn, data);
 	}
