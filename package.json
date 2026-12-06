@@ -1,6 +1,7 @@
 {
   "private": true,
   "scripts": {
+    "news": "node tools/build-news.js",
     "og": "node Projects/og/make-og.js",
     "banner": "node Projects/og/make-banner.js"
   },
