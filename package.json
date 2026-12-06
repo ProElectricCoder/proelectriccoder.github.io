@@ -1,5 +1,13 @@
 {
+  "private": true,
+  "scripts": {
+    "og": "node Projects/og/make-og.js",
+    "banner": "node Projects/og/make-banner.js"
+  },
   "dependencies": {
     "jose": "^6.2.3"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
   }
 }

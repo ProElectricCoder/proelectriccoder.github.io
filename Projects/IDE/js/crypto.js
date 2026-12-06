@@ -12,11 +12,7 @@ import { renderEditorTabs } from './editor.js';
 let _cryptoLib = null;
 export async function loadCryptoLib() {
   if (_cryptoLib) return _cryptoLib;
-  try {
-    _cryptoLib = await import('/Projects/SEP/sep-crypto.js');
-  } catch {
-    _cryptoLib = await import('../SEP/sep-crypto.js');
-  }
+  _cryptoLib = await import('../../SEP/sep-crypto.js');
   return _cryptoLib;
 }
 

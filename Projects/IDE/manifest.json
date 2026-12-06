@@ -10,9 +10,9 @@
   "icons": [
     {
       "src": "/Favicon.svg",
-      "sizes": "192x192 512x512 any",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "categories": [
@@ -50,19 +50,32 @@
     {
       "action": "./",
       "accept": {
-        "text/plain": [".txt", ".js", ".ts", ".html", ".css", ".py", ".json", ".md"],
-        "application/octet-stream": [".enc"],
-        "application/vnd.deepblue.sep": [".sep"]
+        "text/plain": [
+          ".txt",
+          ".js",
+          ".ts",
+          ".html",
+          ".css",
+          ".py",
+          ".json",
+          ".md",
+          ".sep"
+        ],
+        "application/octet-stream": [
+          ".enc"
+        ]
       }
     }
   ],
   "screenshots": [
     {
-      "src": "https://proelectriccoder.pages.dev/Projects/IDE/Preview.jpg",
+      "src": "./Preview.jpg",
       "sizes": "1200x630",
       "type": "image/jpeg",
       "form_factor": "wide",
       "label": "DeepBlue IDE Workspace"
     }
-  ]
+  ],
+  "id": "./",
+  "scope": "./"
 }

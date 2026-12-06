@@ -17,7 +17,7 @@ Full documentation: [`Docs/`](Docs/index.html) (live at `/Projects/IDE/Docs/`).
 - Real-time collaboration (Yjs) through invite links
 - File encryption (SEP, password and key variants)
 - Share a project as one self-contained link
-- Mobile swipe layout and an onboarding tour; installable as a PWA
+- Mobile swipe layout and an onboarding tour; has a web app manifest (no offline service worker yet)
 
 ## Structure
 
@@ -37,7 +37,7 @@ There is no runtime bundler. The site is static files and deploys as-is.
 
 ## Loading
 
-Every library is vendored in `js/vendor/`, so no CDN is involved. Startup loads about 900 KB (300 KB gzipped); everything else loads on first use:
+Every library is vendored in `js/vendor/`, so no CDN is needed to start the editor. (Python packages installed with micropip or loadPackage still download from jsDelivr.) Startup loads about 900 KB (300 KB gzipped); everything else loads on first use:
 
 | Library | When |
 | --- | --- |

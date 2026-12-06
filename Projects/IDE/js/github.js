@@ -63,6 +63,11 @@ export async function ghApi(endpoint, method = 'GET', body = null) {
   if (!res.ok) {
     let msg = res.statusText;
     try { const d = await res.json(); if (d.message) msg = d.message; } catch {}
+    if (res.status === 401) msg = 'GitHub rejected your token (expired or revoked). Sign in to GitHub again. ' + msg;
+    else if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
+      const reset = Number(res.headers.get('x-ratelimit-reset')) * 1000;
+      msg = 'GitHub rate limit reached' + (reset ? ' (resets ' + new Date(reset).toLocaleTimeString() + ')' : '') + '. Sign in to raise the limit.';
+    }
     throw new Error(msg);
   }
   return res.json();
@@ -89,7 +94,8 @@ export function handleGithubImport() {
   setTimeout(async () => {
     let repoInput = await customPrompt('Enter GitHub Repo (e.g. ProElectricCoder/proelectriccoder.github.io):', '', 'Import GitHub Repository');
     if (!repoInput) return;
-    repoInput = repoInput.replace(/^https?:\/\/github\.com\//i, '').replace(/\/$/, '');
+    repoInput = repoInput.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '');
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repoInput)) { await customAlert('Enter the repository as owner/name, e.g. ProElectricCoder/proelectriccoder.github.io', 'Import GitHub Repository'); return; }
 
     const bar = document.getElementById('gh-loading-bar');
     try {
@@ -121,7 +127,7 @@ export function handleGithubImport() {
         const prefixed = `${repoFolder}/${item.path}`;
         if (item.type === 'tree') { if (!S.explicitFolders.includes(prefixed)) S.explicitFolders.push(prefixed); continue; }
         if (conflicts.some(c => `${repoFolder}/${c.path}` === prefixed) && !overwrite) { loaded++; continue; }
-        const rawUrl = `https://raw.githubusercontent.com/${repoInput}/${branch}/${item.path}`;
+        const rawUrl = `https://raw.githubusercontent.com/${repoInput}/${encodeURIComponent(branch)}/${item.path.split('/').map(encodeURIComponent).join('/')}`;
         if (/\.(png|jpe?g|gif|webp|pdf|mp3|wav|ogg|mp4|webm)$/i.test(item.path)) {
           let subtype = 'image';
           if (/\.(mp3|wav|ogg)$/i.test(item.path))  subtype = 'audio';

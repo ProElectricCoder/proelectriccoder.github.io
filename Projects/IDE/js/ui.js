@@ -66,8 +66,8 @@ function _renderTree(node, container, depth, pathPrefix) {
       : `${icon(isOpen ? 'folder-open' : 'folder', 'icon-folder')}`;
 
     const isRoot        = folderPath === S.rootName || isRepo;   // the root can be renamed but not deleted
-    const renameBtn     = isRepo ? '' : `<button class="btn-icon" data-action="renameFolder" data-arg="${escAttr(folderPath)}" data-stop title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>`;
-    const deleteBtn     = isRoot ? '' : `<button class="btn-icon" data-action="deleteFolder" data-arg="${escAttr(folderPath)}" data-stop style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>`;
+    const renameBtn     = isRepo ? '' : `<button class="btn-icon" data-action="renameFolder" data-arg="${escAttr(folderPath)}" data-stop title="Rename" aria-label="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>`;
+    const deleteBtn     = isRoot ? '' : `<button class="btn-icon" data-action="deleteFolder" data-arg="${escAttr(folderPath)}" data-stop style="color:#ef4444" title="Delete" aria-label="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>`;
 
     header.innerHTML = `
       <div class="folder-name-container">
@@ -76,7 +76,7 @@ function _renderTree(node, container, depth, pathPrefix) {
         ${escHtml(folderName)}
       </div>
       <div class="folder-actions">
-        <button class="btn-icon" data-action="openAddMenu" data-arg="${escAttr(folderPath)}" data-stop title="Add">${icon('plus', '', `width:12px;height:12px`)}</button>
+        <button class="btn-icon" data-action="openAddMenu" data-arg="${escAttr(folderPath)}" data-stop title="Add" aria-label="Add">${icon('plus', '', `width:12px;height:12px`)}</button>
         ${renameBtn}${deleteBtn}
       </div>`;
 
@@ -134,8 +134,8 @@ function _renderTree(node, container, depth, pathPrefix) {
         ${escHtml(file.name)}${modDot}
       </div>
       <div class="tab-actions">
-        <button class="btn-icon" data-action="renameFile" data-arg="${escAttr(file.path)}" data-stop title="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>
-        <button class="btn-icon" data-action="deleteFile" data-arg="${escAttr(file.path)}" data-stop style="color:#ef4444" title="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>
+        <button class="btn-icon" data-action="renameFile" data-arg="${escAttr(file.path)}" data-stop title="Rename" aria-label="Rename">${icon('edit-2', '', `width:12px;height:12px`)}</button>
+        <button class="btn-icon" data-action="deleteFile" data-arg="${escAttr(file.path)}" data-stop style="color:#ef4444" title="Delete" aria-label="Delete">${icon('trash-2', '', `width:12px;height:12px`)}</button>
       </div>`;
     container.appendChild(div);
   });
