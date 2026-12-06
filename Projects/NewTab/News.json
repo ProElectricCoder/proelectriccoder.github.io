@@ -1,0 +1,208 @@
+{
+	"updated": "2026-12-06",
+	"posts": [
+		{
+			"id": "rtcengine-open-source",
+			"date": "2026-12-06",
+			"project": "RTCEngine",
+			"title": "RTCEngine: the ChatRooms engine is now open source and on npm",
+			"summary": "The WebRTC engine behind ChatRooms, the IDE collab and Getaway is now a public MIT-licensed package. Use your own signaling server and STUN/TURN servers, with TypeScript types and a minified build. Install it with npm install @proelectriccoder/rtcengine.",
+			"url": "https://github.com/ProElectricCoder/RTCEngine",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "sep-native-apps",
+			"date": "2026-12-05",
+			"project": "SEP Encryptor",
+			"title": "SEP Encryptor is now a native app for Windows, Linux and macOS",
+			"summary": "Encrypt files and folders from a desktop app or the command line, with the same files as the web version. Windows adds a right-click Encrypt with SEP menu and sep in your PATH. Builds for every system are on GitHub.",
+			"url": "https://github.com/ProElectricCoder/SEP-Encryptor",
+			"image": "https://proelectriccoder.pages.dev/Projects/SEP/Preview.jpg",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "font-electrolyte",
+			"date": "2026-11-03",
+			"project": "Fonts",
+			"title": "Electrolyte: a new monospace font",
+			"summary": "A monospace font for clocks, code and anything that lines up. Try it live with your own text, see how a web page looks with it, and download it.",
+			"url": "https://proelectriccoder.pages.dev/Fonts/",
+			"image": "https://proelectriccoder.pages.dev/Fonts/Preview.jpg",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-voice-pins-disappearing",
+			"date": "2026-10-28",
+			"project": "ChatRooms",
+			"title": "Voice messages, pins, stars and disappearing messages",
+			"summary": "Record and send voice messages with a waveform. Pin messages for everyone, star them for yourself, and browse pinned, starred, media, files and links from one library. Chats can now delete messages automatically after 5 minutes, 1 hour, 24 hours or 7 days.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-search-receipts-notifications",
+			"date": "2026-10-26",
+			"project": "ChatRooms",
+			"title": "Chat search, group read receipts and notifications",
+			"summary": "Search inside a chat with highlighted matches. In groups you can see who has read your message (Seen by), and read receipts can be turned off. Optional browser notifications, per-chat mute and an unread count in the tab title.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-polls-reactions-replies",
+			"date": "2026-10-26",
+			"project": "ChatRooms",
+			"title": "Polls, reactions, replies and edit/delete in chat",
+			"summary": "Tap a message for reactions, reply, copy, edit and delete (for me or for everyone). Create polls with visible, changeable votes from the chart button. Delivered ticks now reach the sender too.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-link-previews",
+			"date": "2026-10-25",
+			"project": "ChatRooms",
+			"title": "Link previews in chat",
+			"summary": "Links in chat are now clickable and show a preview card with title, description and image. Previews are fetched by a Cloudflare function (Open Graph), can be turned off in Settings, and are skipped for encrypted messages.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"image": "https://www.sohosystems.co.za/gfx/covers/opengraph.png",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-github-username",
+			"date": "2026-10-24",
+			"project": "ChatRooms",
+			"title": "GitHub sign-in picks up your GitHub username",
+			"summary": "After signing in with GitHub, the chat now reads your username from the GitHub API.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-email-signin",
+			"date": "2026-10-24",
+			"project": "ChatRooms",
+			"title": "Email sign-in and readable Chat IDs",
+			"summary": "You can now sign in with an email and password (with verification), and Chat IDs are easier to read.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-drive-backup",
+			"date": "2026-10-23",
+			"project": "ChatRooms",
+			"title": "Back up your chats to Google Drive",
+			"summary": "Chats can now be backed up to your Google Drive.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"image": "https://www.freelogovectors.net/wp-content/uploads/2026/05/google-drive-logo-freelogovectors.net_.png",
+			"img_bg": "default_light",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "chat-turn-fallback",
+			"date": "2026-10-22",
+			"project": "ChatRooms",
+			"title": "TURN fallback for calls",
+			"summary": "Calls now have a TURN relay fallback, plus clearer routing notices and call signaling through the call log.",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"author": "ProElectricCoder"
+		}
+	],
+	"cards": [
+		{
+			"id": "deepblue-ide",
+			"project": "DeepBlue IDE",
+			"title": "Try DeepBlue IDE",
+			"text": "A web-based IDE with GitHub integration, AI assistance, in-browser Python, real-time collaboration and zero-knowledge encryption.",
+			"cta": "Open DeepBlue IDE",
+			"url": "https://proelectriccoder.pages.dev/Projects/IDE/",
+			"hosts": [
+				"github.com",
+				"gitlab.com",
+				"bitbucket.org",
+				"codeberg.org",
+				"github.dev",
+				"vscode.dev",
+				"gitpod.io",
+				"codepen.io",
+				"jsfiddle.net",
+				"replit.com",
+				"stackblitz.com",
+				"codesandbox.io",
+				"glitch.com"
+			],
+			"image": "https://proelectriccoder.pages.dev/Projects/IDE/Preview.jpg"
+		},
+		{
+			"id": "deepblue-chat",
+			"project": "ChatRooms",
+			"title": "Try ChatRooms",
+			"text": "Peer-to-peer chat rooms on WebRTC, with direct mode that needs no sign-in, calls, and optional Google Drive backup.",
+			"cta": "Open ChatRooms",
+			"url": "https://proelectriccoder.pages.dev/Projects/Chat/",
+			"hosts": [
+				"whatsapp.com",
+				"web.whatsapp.com",
+				"discord.com",
+				"discord.gg",
+				"telegram.org",
+				"web.telegram.org",
+				"t.me",
+				"messenger.com",
+				"signal.org",
+				"slack.com",
+				"element.io",
+				"matrix.org",
+				"skype.com",
+				"teams.microsoft.com",
+				"viber.com",
+				"line.me",
+				"wechat.com",
+				"snapchat.com",
+				"revolt.chat",
+				"guilded.gg"
+			],
+			"keywords": [
+				"whatsapp",
+				"discord",
+				"telegram",
+				"messenger"
+			]
+		},
+		{
+			"id": "sep-encryptor",
+			"project": "SEP Encryptor",
+			"title": "Try SEP Encryptor",
+			"text": "Encrypt files with a 1024-byte base-256 stream key, optionally layered with AES-GCM and PBKDF2 key derivation.",
+			"cta": "Open SEP Encryptor",
+			"url": "https://proelectriccoder.pages.dev/Projects/SEP/",
+			"hosts": [
+				"proton.me",
+				"protonmail.com",
+				"tuta.com",
+				"tutanota.com",
+				"veracrypt.fr",
+				"gnupg.org",
+				"gpg4win.org",
+				"keybase.io",
+				"cryptpad.fr",
+				"bitwarden.com",
+				"cryptomator.org",
+				"age-encryption.org",
+				"openssl.org",
+				"7-zip.org",
+				"boxcryptor.com",
+				"mega.nz",
+				"tresorit.com",
+				"nordlocker.com",
+				"keepassxc.org",
+				"kleopatra.org"
+			],
+			"keywords": [
+				"encrypt",
+				"decrypt",
+				"cipher",
+				"pgp",
+				"gpg"
+			]
+		}
+	]
+}

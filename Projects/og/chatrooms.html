@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ChatRooms – Open Graph image (1200×630)</title>
+<!-- Source of ../Chat/Preview.jpg. Regenerate with:  node make-og.js -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1200px; height: 630px; overflow: hidden; background: #000; }
+body {
+	position: relative; color: #fff;
+	font-family: 'Inter Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+	background:
+		radial-gradient(640px 460px at 82% 38%, rgba(0,200,255,0.30) 0%, transparent 70%),
+		radial-gradient(520px 360px at 8% 105%, rgba(61,110,255,0.20) 0%, transparent 70%),
+		#02030a;
+}
+.grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse at 70% 45%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse at 70% 45%, #000 20%, transparent 75%); }
+.left { position: absolute; left: 76px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; }
+.eyebrow { font-family: 'DejaVu Sans Mono', monospace; font-size: 17px; letter-spacing: 0.2em; text-transform: uppercase; color: #3fe0ff; margin-bottom: 22px; }
+h1 { white-space: nowrap; font-size: 90px; font-weight: 800; letter-spacing: -0.04em; line-height: 0.98; background: linear-gradient(135deg, #fff 35%, #4fd8ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 8px; }
+.tag { margin-top: 20px; font-size: 31px; line-height: 1.3; color: rgba(255,255,255,0.78); }
+.chips { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); font-size: 18px; color: rgba(255,255,255,0.8); }
+.by { position: absolute; left: 76px; bottom: 44px; font-family: 'DejaVu Sans Mono', monospace; font-size: 17px; color: rgba(255,255,255,0.45); letter-spacing: 0.04em; }
+.by b { color: #3fe0ff; font-weight: normal; }
+
+/* chat window */
+.window { position: absolute; right: 64px; top: 92px; width: 500px; height: 446px; border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,0.18); background: #070d1c; box-shadow: 0 30px 80px rgba(0,0,0,0.65), 0 0 90px rgba(0,200,255,0.28); }
+.top { height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.08); }
+.av { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #070d1c; margin-left: -10px; }
+.avs { display: flex; padding-left: 10px; }
+.name { font-size: 19px; font-weight: 600; }
+.sub { font-size: 13px; color: #3fe0ff; font-family: 'DejaVu Sans Mono', monospace; }
+.msgs { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.m { max-width: 330px; padding: 12px 16px; border-radius: 18px; font-size: 18px; line-height: 1.3; }
+.in { background: rgba(255,255,255,0.09); border-bottom-left-radius: 5px; align-self: flex-start; color: rgba(255,255,255,0.9); }
+.out { background: linear-gradient(135deg, #0aa9d6, #3d6eff); border-bottom-right-radius: 5px; align-self: flex-end; }
+.poll { align-self: flex-start; width: 300px; padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); }
+.poll .q { font-size: 16px; margin-bottom: 10px; color: rgba(255,255,255,0.9); }
+.bar { height: 22px; border-radius: 6px; background: rgba(255,255,255,0.08); margin-top: 6px; position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: rgba(63,224,255,0.45); }
+.input { position: absolute; left: 20px; right: 20px; bottom: 18px; height: 46px; border-radius: 23px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; padding: 0 20px; font-size: 17px; color: rgba(255,255,255,0.4); }
+</style>
+</head>
+<body>
+	<div class="grid"></div>
+	<div class="left">
+		<div class="eyebrow">WebRTC · Peer to peer</div>
+		<h1>ChatRooms</h1>
+		<div class="tag">Chat directly, with nothing in the middle.</div>
+		<div class="chips"><span class="chip">Groups</span><span class="chip">Calls</span><span class="chip">Polls</span><span class="chip">Encrypted</span></div>
+	</div>
+	<div class="by"><b>ProElectricCoder</b> / Projects / Chat</div>
+	<div class="window">
+		<div class="top">
+			<div class="avs"><div class="av" style="background:#ff6b6b"></div><div class="av" style="background:#ffd166"></div><div class="av" style="background:#06d6a0"></div></div>
+			<div><div class="name">Study group</div><div class="sub">3 peers connected</div></div>
+		</div>
+		<div class="msgs">
+			<div class="m in">Did everyone get the notes?</div>
+			<div class="m out">Yes, sending the file now</div>
+			<div class="poll"><div class="q">Meet tomorrow?</div><div class="bar"><i style="width:72%"></i></div><div class="bar"><i style="width:28%"></i></div></div>
+			<div class="m in">Voting yes</div>
+		</div>
+		<div class="input">Message…</div>
+	</div>
+</body>
+</html>

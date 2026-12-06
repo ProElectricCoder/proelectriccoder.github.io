@@ -1,0 +1,980 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<!-- Never tell other websites which page a picture is used on. Some picture hosts (NASA APOD wallpapers) swap in a logo when the picture is requested with a referrer. -->
+	<meta name="referrer" content="no-referrer">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>New Tab</title>
+	<link rel="icon" id="tabIcon" type="image/svg+xml" href="ProElectricCoder-logo-website-1.svg">
+	<style>
+#bgLayer { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+#bgLayer[hidden] { display: none; }
+#bgLayer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+#bgLayer .bg-veil { position: absolute; inset: 0; }
+body {
+	background: #000000;
+	height: 100vh;
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	color: white;
+	overflow: hidden;
+}
+
+.search-container {
+	width: 100%;
+	max-width: 600px;
+	text-align: center;
+	padding: 20px;
+	position: relative;
+	z-index: 10;
+}
+
+.logo {
+	width: 120px;
+	height: auto;
+	margin: 0 auto 20px auto;
+	display: block;
+}
+
+/* Holds the <img> fallback, then the recolourable inline SVG once loaded.
+   Hidden until ready so a customised logo doesn't flash its original colours. */
+.logo-slot { opacity: 0; transition: opacity 0.15s ease; }
+.logo-slot.ready { opacity: 1; }
+
+.clock {
+	font-size: 3rem;
+	font-weight: 300;
+	margin-bottom: 5px;
+	letter-spacing: 2px;
+	font-family: monospace;
+	text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.date {
+	font-size: 1rem;
+	font-weight: 300;
+	color: rgba(255, 255, 255, 0.6);
+	margin-bottom: 30px;
+	font-family: monospace;
+	text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.settings-btn {
+	position: absolute;
+	top: 20px;
+	right: 20px;
+	width: 40px;
+	height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: rgba(255, 255, 255, 0.6);
+	transition: color 0.2s, transform 0.3s ease;
+	cursor: pointer;
+	z-index: 200;
+}
+.settings-btn:hover { color: white; transform: rotate(90deg); }
+.settings-btn svg { width: 24px; height: 24px; }
+
+.sidebar {
+	position: fixed;
+	top: 0;
+	right: -440px;
+	width: 420px;
+	max-width: 92vw;
+	height: 100%;
+	background: rgba(0, 0, 0, 0.85);
+	backdrop-filter: blur(15px);
+	border-left: 1px solid rgba(255, 255, 255, 0.1);
+	transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	z-index: 300;
+	padding: 30px;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	box-shadow: -5px 0 30px rgba(0,0,0,0.5);
+	overflow-y: auto;
+}
+
+.sidebar.open { right: 0; }
+
+.sidebar-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 20px;
+	border-bottom: 1px solid rgba(255,255,255,0.1);
+	padding-bottom: 15px;
+}
+
+.sidebar-header h2 { margin: 0; font-size: 1.5rem; font-weight: 300; }
+
+.close-sidebar-btn {
+	background: none; border: none; color: white;
+	font-size: 1.5rem; cursor: pointer; padding: 0;
+	line-height: 1; transition: color 0.2s;
+}
+.close-sidebar-btn:hover { color: #ff6b6b; }
+
+.setting-item { display: flex; flex-direction: column; gap: 8px; }
+.setting-label { font-size: 0.9rem; color: #ccc; }
+.setting-hint { font-size: 0.75rem; color: rgba(255,255,255,0.4); }
+
+.range-row { display: flex; align-items: center; gap: 10px; }
+input[type="range"] {
+	flex: 1; -webkit-appearance: none; height: 4px;
+	border-radius: 2px; background: rgba(255,255,255,0.2);
+	outline: none; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+	-webkit-appearance: none; width: 16px; height: 16px;
+	border-radius: 50%; background: white; cursor: pointer;
+}
+.range-value { font-size: 0.85rem; color: #ccc; min-width: 20px; text-align: right; }
+
+select.setting-select {
+	width: 100%; padding: 8px 10px;
+	background: rgba(255,255,255,0.07);
+	border: 1px solid rgba(255,255,255,0.2);
+	border-radius: 5px; color: white; font-size: 0.9rem;
+	cursor: pointer; outline: none;
+	appearance: none; -webkit-appearance: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23aaa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat; background-position: right 10px center;
+}
+select.setting-select option { background: #1a1a1a; color: white; }
+
+input[type="color"] {
+	-webkit-appearance: none; border: none; width: 100%;
+	height: 40px; border-radius: 5px; cursor: pointer;
+	background: none; padding: 0;
+}
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch {
+	border: 1px solid rgba(255,255,255,0.2); border-radius: 5px;
+}
+input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.settings-section-title {
+	font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;
+	color: rgba(255,255,255,0.35); margin-bottom: -8px; margin-top: -12px;
+}
+
+.reset-btn {
+	margin-top: 10px; padding: 10px;
+	background: rgba(255, 255, 255, 0.1);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	color: white; border-radius: 5px; cursor: pointer; transition: background 0.2s;
+}
+.reset-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.reset-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.input-group { width: 100%; display: flex; flex-direction: column; position: relative; }
+
+input[type="text"] {
+	width: 100%; background: transparent;
+	border: 2px solid rgba(255, 255, 255, 0.5);
+	border-radius: 10px; box-sizing: border-box; color: white;
+	font-size: 1rem; font-family: monospace; text-align: left;
+	padding: 10px 50px 10px 15px; outline: none;
+	transition: border-color 0.3s ease;
+}
+
+.input-underline {
+	height: 2px; width: 100%;
+	background-color: rgba(255, 255, 255, 0.5);
+	margin-top: 2px; transition: background-color 0.3s ease;
+}
+input[type="text"]:focus { border-color: #ffffff; }
+input[type="text"]:focus ~ .input-underline { background-color: #ffffff; }
+input[type="text"]::placeholder { color: rgba(255, 255, 255, 0.3); }
+button[type="submit"] { display: none; }
+
+.engine-switcher {
+	position: absolute; top: 0; right: 0; height: 44px; width: 44px;
+	display: flex; align-items: center; justify-content: center;
+	cursor: pointer; opacity: 0.8; transition: opacity 0.2s;
+}
+.engine-switcher:hover { opacity: 1; }
+.engine-icon-wrapper { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.engine-icon-wrapper svg { width: 20px; height: 20px; }
+
+.dropdown-menu {
+	background: rgba(0, 0, 0, 0.9); border: 1px solid rgba(255, 255, 255, 0.3);
+	border-radius: 8px; overflow: hidden; display: none; flex-direction: column;
+	min-width: 140px; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+	backdrop-filter: blur(10px); z-index: 100;
+}
+.dropdown-menu.show { display: flex; }
+
+.dropdown-item {
+	padding: 12px; display: flex; align-items: center; gap: 12px;
+	cursor: pointer; font-size: 0.9rem; color: rgba(255,255,255,0.8); transition: background 0.2s;
+}
+.dropdown-item:hover { background: rgba(255,255,255,0.1); color: white; }
+
+#engineDropdown { position: absolute; top: 50px; right: 0; }
+#shortcutContextMenu { position: fixed; }
+
+.shortcuts-grid {
+	margin-top: 22px; display: flex; flex-wrap: wrap;
+	justify-content: center; gap: 20px; width: 100%;
+	max-width: 1200px; max-height: 40vh; overflow-y: auto; overflow-x: hidden;
+	box-sizing: border-box; padding: 18px 14px 8px; overscroll-behavior: contain;   /* room for the lift/zoom while dragging, so no scrollbar flashes up */
+}
+
+.shortcut-item, .add-shortcut-btn {
+	display: flex; flex-direction: column; align-items: center;
+	gap: 8px; cursor: pointer; width: 80px; transition: transform 0.2s;
+	text-decoration: none; color: white; position: relative; margin-top: 5px;
+}
+.shortcut-item:hover, .add-shortcut-btn:hover { transform: translateY(-5px); }
+
+.shortcut-icon-wrapper {
+	width: 48px; height: 48px; min-width: 48px; min-height: 48px;
+	aspect-ratio: 1 / 1; background: rgba(255,255,255,0.1);
+	border-radius: 12px; display: flex; align-items: center;
+	justify-content: center; font-size: 24px; overflow: hidden;
+	position: relative; line-height: 0; box-sizing: border-box;
+}
+.add-plus { display: block; color: rgba(255,255,255,0.85); }
+.shortcut-icon { width: 100%; height: 100%; object-fit: contain; padding: 8px; box-sizing: border-box; }
+.shortcut-label {
+	font-size: 0.8rem; color: rgba(255,255,255,0.7); text-overflow: ellipsis;
+	white-space: nowrap; overflow: hidden; width: 100%; text-align: center;
+}
+
+.option-btn {
+	position: absolute; top: 0; right: 0; background: transparent;
+	color: rgba(255, 255, 255, 0.7); border-radius: 50%;
+	width: 25px; height: 25px; display: flex; align-items: center;
+	justify-content: center; opacity: 0;
+	transition: opacity 0.2s, background-color 0.2s, color 0.2s; z-index: 5; margin: 2px;
+}
+.option-btn:hover { background-color: rgba(255, 255, 255, 0.2); color: white; }
+.shortcut-item:hover .option-btn { opacity: 1; }
+
+dialog {
+	background: #1a1a1a; color: white;
+	border: 1px solid rgba(255,255,255,0.2);
+	border-radius: 10px; padding: 20px; width: 320px;
+	box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
+
+.modal-title { margin-top: 0; margin-bottom: 15px; font-size: 1.2rem; text-align: center; }
+.modal-label { display: block; margin-bottom: 5px; font-size: 0.8rem; color: #aaa; }
+.modal-input {
+	width: 100%; padding: 8px; margin-bottom: 15px;
+	background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.3);
+	border-radius: 5px; color: white; box-sizing: border-box; font-family: inherit;
+}
+.modal-buttons { display: flex; justify-content: flex-end; gap: 10px; }
+.btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+.btn-cancel { background: transparent; color: #aaa; }
+.btn-save { background: white; color: black; }
+
+/* "Advanced" reveal in the shortcut dialog */
+.btn-advanced {
+	background: none; border: none; padding: 0; margin-bottom: 15px;
+	color: #aaa; font-size: 0.8rem; font-family: inherit; cursor: pointer;
+	transition: color 0.2s;
+}
+.btn-advanced:hover { color: white; }
+
+.shortcut-item.dragging { opacity: 0.6; transform: scale(1.08); z-index: 50; box-shadow: 0 15px 35px rgba(0,0,0,0.6); }
+.shortcut-item.drag-over { transform: translateY(-10px) scale(1.03); }
+
+/* ─── Toggle Switch ───────────────────────────────────────────────────── */
+.toggle {
+	position: relative; width: 40px; height: 22px;
+	cursor: pointer; display: inline-block;
+}
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-track {
+	position: absolute; inset: 0;
+	background: rgba(255,255,255,0.2); border-radius: 11px; transition: 0.2s;
+}
+.toggle input:checked ~ .toggle-track { background: #4CAF50; }
+.toggle input:disabled ~ .toggle-track,
+.toggle input:disabled ~ .toggle-thumb { opacity: 0.4; }
+.toggle-thumb {
+	position: absolute; top: 2px; left: 2px;
+	width: 18px; height: 18px; background: white;
+	border-radius: 50%; transition: 0.2s;
+}
+.toggle input:checked ~ .toggle-thumb { transform: translateX(18px); }
+
+.btn-link {
+	background: rgba(255,255,255,0.1); color: white;
+	border: 1px solid rgba(255,255,255,0.3);
+	padding: 6px 12px; border-radius: 5px;
+	cursor: pointer; font-size: 0.85rem; transition: background 0.2s;
+}
+.btn-link:hover { background: rgba(255,255,255,0.2); }
+.setting-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+
+/* ─── Update Toast ────────────────────────────────────────────────────── */
+.update-toast {
+	position: fixed;
+	bottom: 30px;
+	left: 50%;
+	transform: translateX(-50%) translateY(16px);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: max-content;
+	max-width: min(92vw, 640px);
+	box-sizing: border-box;
+	background: rgba(5, 18, 8, 0.92);
+	border: 1px solid rgba(46, 204, 113, 0.45);
+	color: white;
+	padding: 9px 12px 9px 20px;
+	border-radius: 10px;
+	font-size: 0.82rem;
+	font-family: monospace;
+	letter-spacing: 0.02em;
+	backdrop-filter: blur(12px);
+	box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+	transition: opacity 0.3s ease, transform 0.3s ease;
+	z-index: 9999;
+	opacity: 0;
+	pointer-events: none;
+}
+.update-toast.show {
+	opacity: 1;
+	transform: translateX(-50%) translateY(0);
+	pointer-events: auto;
+}
+.update-toast-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.update-toast-btn {
+	flex-shrink: 0;
+	background: rgba(46, 204, 113, 0.16);
+	border: 1px solid rgba(46, 204, 113, 0.5);
+	color: white;
+	padding: 5px 12px;
+	border-radius: 6px;
+	font-family: inherit;
+	font-size: 0.78rem;
+	cursor: pointer;
+	transition: background 0.2s;
+}
+.update-toast-btn:hover { background: rgba(46, 204, 113, 0.32); }
+.update-toast-close {
+	flex-shrink: 0;
+	background: none;
+	border: none;
+	color: rgba(255,255,255,0.5);
+	font-size: 1.2rem;
+	line-height: 1;
+	padding: 0 4px;
+	cursor: pointer;
+	transition: color 0.2s;
+}
+.update-toast-close:hover { color: white; }
+
+/* ─── Changelog dialog ────────────────────────────────────────────────── */
+.changelog-modal { width: 440px; max-width: 92vw; }
+.changelog-body { max-height: 50vh; overflow-y: auto; margin-bottom: 18px; padding-right: 6px; }
+.cl-release { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.cl-release:first-child { padding-top: 0; }
+.cl-release:last-child { border-bottom: none; }
+.cl-version { font-family: monospace; font-size: 0.95rem; color: #2ecc71; margin-bottom: 4px; }
+.cl-date { margin-left: 10px; font-size: 0.75rem; color: rgba(255,255,255,0.4); }
+.cl-summary { font-size: 0.85rem; color: rgba(255,255,255,0.85); line-height: 1.5; }
+.cl-list { margin: 8px 0 0 0; padding-left: 18px; font-size: 0.82rem; color: rgba(255,255,255,0.65); line-height: 1.55; }
+.cl-list li + li { margin-top: 4px; }
+
+/* ─── News ────────────────────────────────────────────────────────────── */
+[hidden] { display: none !important; }
+.news-btn {
+	position: relative; width: 40px; height: 40px;
+	display: flex; align-items: center; justify-content: center;
+	color: rgba(255,255,255,0.6); transition: color 0.2s; cursor: pointer;
+}
+.top-left-btns { position: absolute; top: 20px; left: 20px; display: flex; gap: 6px; z-index: 200; }
+.news-btn:hover { color: white; }
+.news-btn svg { width: 24px; height: 24px; }
+.news-dot {
+	position: absolute; top: 6px; right: 6px; width: 9px; height: 9px;
+	border-radius: 50%; background: #ff5c5c; box-shadow: 0 0 0 2px rgba(0,0,0,0.6);
+}
+.sidebar.news-panel {
+	right: auto; left: -380px; width: 340px; border-left: none;
+	border-right: 1px solid rgba(255,255,255,0.1); box-shadow: 5px 0 30px rgba(0,0,0,0.5);
+	transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar.news-panel.open { left: 0; right: auto; }
+.news-list { display: flex; flex-direction: column; gap: 14px; }
+.news-item { padding: 14px; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; background: rgba(255,255,255,0.04); }
+.news-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-family: monospace; font-size: 0.7rem; color: rgba(255,255,255,0.45); }
+.news-tag { padding: 1px 8px; border-radius: 20px; border: 1px solid rgba(100,180,255,0.4); color: #8cc8ff; }
+.news-img, .news-card-img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; object-position: center top; border-radius: 8px; background: rgba(255,255,255,0.05); }   /* full width, natural height, cropped only past the limit */
+/* background behind transparent pictures: img_bg in News.json */
+.news-img[data-bg="black"], .news-card-img[data-bg="black"] { background: #000; }
+.news-img[data-bg="white"], .news-card-img[data-bg="white"] { background: #fff; }
+.news-img[data-bg="default_dark"], .news-card-img[data-bg="default_dark"] { background: rgba(255,255,255,0.05); }
+.news-img[data-bg="default_light"], .news-card-img[data-bg="default_light"] { background: rgba(0,0,0,0.06); }
+.news-img { margin-bottom: 10px; }
+.news-card-img { margin-bottom: 12px; }
+.news-card { padding-top: 14px; }
+.news-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+.news-tab, .news-chip { font: inherit; cursor: pointer; border-radius: 20px; border: 1px solid rgba(255,255,255,0.15); background: none; color: rgba(255,255,255,0.6); }
+.news-tab { flex: 1; padding: 7px 10px; font-size: 0.82rem; }
+.news-tab.active, .news-chip.active { background: white; color: black; border-color: white; }
+.news-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.news-chip { padding: 3px 11px; font-size: 0.74rem; }
+.news-headline { display: block; color: white; text-decoration: none; font-size: 0.92rem; font-weight: 600; line-height: 1.4; }
+.news-headline:hover { text-decoration: underline; }
+.news-enable { margin-top: 12px; padding: 8px 16px; border: none; border-radius: 6px; background: white; color: black; font: inherit; font-weight: bold; font-size: 0.82rem; cursor: pointer; }
+.world-source { display: block; margin: 6px 0 0 4px; font-size: 0.82rem; color: rgba(255,255,255,0.7); }
+.news-title { margin: 0 0 4px; font-size: 0.95rem; font-weight: 600; }
+.news-summary { margin: 0; font-size: 0.82rem; line-height: 1.5; color: rgba(255,255,255,0.65); }
+.news-link { display: inline-block; margin-top: 8px; font-size: 0.78rem; color: #8cc8ff; text-decoration: none; }
+.news-link:hover { text-decoration: underline; }
+.news-empty { margin: 0; font-size: 0.85rem; color: rgba(255,255,255,0.45); }
+.news-card {
+	position: fixed; right: 24px; bottom: 24px; width: 300px; box-sizing: border-box; z-index: 150;
+	padding: 16px 18px; border-radius: 12px; text-align: left;
+	background: rgba(8,12,24,0.92); border: 1px solid rgba(80,160,255,0.35);
+	backdrop-filter: blur(12px); box-shadow: 0 6px 28px rgba(0,0,0,0.5);
+}
+.news-card-label { font-size: 0.66rem; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.4); padding-right: 22px; }
+.news-card h3 { margin: 6px 0; font-size: 1rem; }
+.news-card p { margin: 0 0 12px; font-size: 0.8rem; line-height: 1.5; color: rgba(255,255,255,0.65); }
+.news-card-cta { display: inline-block; padding: 7px 14px; border-radius: 6px; background: white; color: black; font-size: 0.82rem; font-weight: bold; text-decoration: none; }
+.news-card-cta:hover { background: #dbe9ff; }
+.news-card-close { position: absolute; top: 8px; right: 10px; background: rgba(0,0,0,0.55); border-radius: 50%; width: 22px; height: 22px; padding: 0; border: none; color: rgba(255,255,255,0.5); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.news-card-close:hover { color: white; }
+
+.preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.preset-swatch {
+	position: relative; aspect-ratio: 16 / 10; border-radius: 8px; padding: 0; cursor: pointer; overflow: hidden;
+	border: 2px solid rgba(255,255,255,0.2); transition: transform 0.15s, border-color 0.15s;
+}
+.preset-swatch:hover { transform: scale(1.04); }
+.preset-swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,0.35); }
+.preset-swatch span {
+	position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font: 0.62rem/1.3 sans-serif;
+	color: #fff; background: rgba(0,0,0,0.45); text-align: center;
+}
+html[data-theme="light"] .preset-swatch { border-color: rgba(0,0,0,0.25); }
+html[data-theme="light"] .preset-swatch.selected { border-color: #000; box-shadow: 0 0 0 2px rgba(0,0,0,0.3); }
+
+.src-logo { width: 16px; height: 16px; border-radius: 3px; object-fit: contain; vertical-align: -3px; margin-right: 6px; }
+.news-tag { display: inline-flex; align-items: center; }
+.news-meta { flex-wrap: wrap; }
+.news-dev { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.22); color: rgba(255,255,255,0.75); text-decoration: none; }
+.news-dev:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
+.news-dev-pic { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,0.15); }
+.news-card .news-dev { margin-top: 6px; font-family: monospace; font-size: 0.7rem; }
+html[data-theme="light"] .news-dev { border-color: rgba(0,0,0,0.25); color: rgba(0,0,0,0.7); }
+html[data-theme="light"] .news-dev:hover { border-color: rgba(0,0,0,0.5); color: #000; }
+.news-tag .src-logo { margin-right: 5px; vertical-align: 0; }
+.src-name { display: inline-flex; align-items: center; }
+.news-topics { margin-top: -6px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.news-chip.topic { font-size: 0.7rem; border-style: dashed; }
+.news-chip.topic.active { border-style: solid; }
+html[data-theme="light"] .news-topics { border-bottom-color: rgba(0,0,0,0.1); }
+
+/* ─── Add-ons ─────────────────────────────────────────────────────────── */
+.addons-box { display: flex; flex-direction: column; gap: 10px; }
+.addon-item { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+.addon-name { font-weight: 600; font-size: 0.9rem; }
+.addon-desc { font-size: 0.75rem; color: rgba(255,255,255,0.55); line-height: 1.4; }
+.addon-actions { display: flex; gap: 6px; }
+.addon-actions .btn-link { flex: 1; text-align: center; }
+.addon-settings { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); }
+.addon-settings:empty { display: none; }
+.pt-list { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px; }
+.wc-day.pt-row { padding: 6px 10px; margin: 0 -10px; border-radius: 8px; }   /* highlight reaches past the text so it never feels cramped */
+.pt-current { background: rgba(80,140,255,0.22); font-weight: 600; }
+.pt-until { margin-top: 8px; }
+.pt-next { font-size: 1.8rem; white-space: nowrap; }
+html[data-theme="light"] .addon-item { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.12); }
+html[data-theme="light"] .addon-desc { color: rgba(0,0,0,0.55); }
+html[data-theme="light"] .addon-settings, html[data-theme="light"] .pt-list { border-top-color: rgba(0,0,0,0.12); }
+html[data-theme="light"] .pt-current { background: rgba(0,90,255,0.14); }
+
+/* ─── Weather card ────────────────────────────────────────────────────── */
+.weather-card {
+	position: fixed; top: 70px; left: 20px; width: 330px; max-height: calc(100vh - 100px); overflow-y: auto; box-sizing: border-box;
+	padding: 18px; border-radius: 14px; z-index: 250; text-align: left;
+	background: rgba(8,12,24,0.94); border: 1px solid rgba(255,255,255,0.14);
+	backdrop-filter: blur(14px); box-shadow: 0 10px 34px rgba(0,0,0,0.55);
+}
+.weather-card .news-card-close { top: 10px; right: 12px; background: none; }
+.wc-head { display: flex; align-items: center; gap: 14px; padding-right: 18px; }
+.wc-big { display: flex; align-items: center; gap: 8px; }
+.wc-big .weather-icon { font-size: 2.6rem; }
+.wc-temp { font-size: 2.2rem; font-weight: 300; }
+.wc-title { font-weight: 600; }
+.wc-sub { font-size: 0.8rem; color: rgba(255,255,255,0.65); line-height: 1.5; }
+.wc-sub .wc-title { color: #fff; font-size: 0.95rem; }
+.wc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0; }
+.wc-stat { display: flex; flex-direction: column; align-items: center; padding: 7px 2px; border-radius: 8px; background: rgba(255,255,255,0.06); font-size: 0.78rem; }
+.wc-stat-v { font-weight: 600; }
+.wc-stat-l { font-size: 0.62rem; color: rgba(255,255,255,0.5); }
+.wc-hours { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.wc-hour { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 40px; font-size: 0.74rem; }
+.wc-hour-t { font-size: 0.62rem; color: rgba(255,255,255,0.5); white-space: nowrap; }
+.wc-hour .weather-icon, .wc-day .weather-icon { font-size: 1.15rem; }
+.wc-day { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 0.82rem; }
+.wc-day-n { flex: 1; }
+.wc-day-t { min-width: 70px; text-align: right; font-family: monospace; color: rgba(255,255,255,0.8); }
+.weather-card::-webkit-scrollbar, .wc-hours::-webkit-scrollbar, .engine-list::-webkit-scrollbar { width: 10px; height: 8px; }
+.weather-card::-webkit-scrollbar-track, .wc-hours::-webkit-scrollbar-track, .engine-list::-webkit-scrollbar-track { background: transparent; }
+.weather-card::-webkit-scrollbar-thumb, .wc-hours::-webkit-scrollbar-thumb, .engine-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+.weather-card::-webkit-scrollbar-thumb:hover, .wc-hours::-webkit-scrollbar-thumb:hover, .engine-list::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.45); background-clip: padding-box; }
+.dropdown-item { flex-shrink: 0; }
+.engine-icon-img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; display: block; }   /* rounded corners, no backing box: transparent icons stay transparent */
+.engine-row-icon .engine-icon-img { width: 20px; height: 20px; }
+.engine-menu-icon { display: inline-flex; width: 24px; height: 24px; }
+.engine-list { padding-right: 4px; }
+html[data-theme="light"] .weather-card { background: rgba(255,255,255,0.96); border-color: rgba(0,0,0,0.15); box-shadow: 0 10px 34px rgba(0,0,0,0.2); color: #111; }
+html[data-theme="light"] .wc-title { color: #111; }
+html[data-theme="light"] .wc-sub, html[data-theme="light"] .wc-stat-l, html[data-theme="light"] .wc-hour-t { color: rgba(0,0,0,0.55); }
+html[data-theme="light"] .wc-sub .wc-title { color: #111; }
+html[data-theme="light"] .wc-stat { background: rgba(0,0,0,0.05); }
+html[data-theme="light"] .wc-hours { border-bottom-color: rgba(0,0,0,0.1); }
+html[data-theme="light"] .wc-day-t { color: rgba(0,0,0,0.75); }
+html[data-theme="light"] .weather-card::-webkit-scrollbar-thumb, html[data-theme="light"] .wc-hours::-webkit-scrollbar-thumb, html[data-theme="light"] .engine-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.25); background-clip: padding-box; }
+html[data-theme="light"] .weather-card .news-card-close { color: rgba(0,0,0,0.6); }
+
+/* ─── Custom scrollbars ───────────────────────────────────────────────── */
+.sidebar, .changelog-body, .shortcuts-grid, .dropdown-menu { scrollbar-gutter: auto; }
+.sidebar::-webkit-scrollbar, .changelog-body::-webkit-scrollbar, .shortcuts-grid::-webkit-scrollbar, .dropdown-menu::-webkit-scrollbar { width: 10px; height: 10px; }
+.sidebar::-webkit-scrollbar-track, .changelog-body::-webkit-scrollbar-track, .shortcuts-grid::-webkit-scrollbar-track, .dropdown-menu::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb, .changelog-body::-webkit-scrollbar-thumb, .shortcuts-grid::-webkit-scrollbar-thumb, .dropdown-menu::-webkit-scrollbar-thumb {
+	background: rgba(255,255,255,0.22); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box;
+}
+.sidebar::-webkit-scrollbar-thumb:hover, .changelog-body::-webkit-scrollbar-thumb:hover, .shortcuts-grid::-webkit-scrollbar-thumb:hover, .dropdown-menu::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.45); background-clip: padding-box; }
+.dropdown-menu { max-height: 60vh; overflow-y: auto; }
+
+/* ─── Show on page ────────────────────────────────────────────────────── */
+html.hide-logo #logoSlot, html.hide-clock #clock, html.hide-date #date, html.hide-search #searchForm,
+html.hide-shortcuts #shortcutsGrid, html.hide-newsBtn #newsBtn { display: none !important; }
+.vis-box { display: flex; flex-direction: column; gap: 10px; }
+
+/* ─── Weather ─────────────────────────────────────────────────────────── */
+.weather-icon { line-height: 1; }
+.weather-meta { font-size: 0.8rem; color: rgba(255,255,255,0.65); }
+
+/* ─── Search engines in settings ──────────────────────────────────────── */
+.engine-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; }
+.engine-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; padding: 3px 2px; }
+.engine-row-icon svg { width: 20px; height: 20px; display: block; }
+.engine-row-name { flex: 1; color: #ccc; }
+.engine-row-prefix { font-family: monospace; font-size: 0.72rem; color: rgba(255,255,255,0.4); }
+.engine-row-del { background: none; border: none; color: rgba(255,255,255,0.5); font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
+.engine-row-del:hover { color: #ff6b6b; }
+.contact-link { color: #8cc8ff; text-decoration: none; word-break: break-all; }
+.contact-link:hover { text-decoration: underline; }
+html[data-theme="light"] .contact-link { color: #1a5fb4; }
+
+/* ─── Light theme ─────────────────────────────────────────────────────── */
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="light"] .sidebar::-webkit-scrollbar-thumb, html[data-theme="light"] .changelog-body::-webkit-scrollbar-thumb,
+html[data-theme="light"] .shortcuts-grid::-webkit-scrollbar-thumb, html[data-theme="light"] .dropdown-menu::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.25); background-clip: padding-box; }
+html[data-theme="light"] .sidebar::-webkit-scrollbar-thumb:hover, html[data-theme="light"] .changelog-body::-webkit-scrollbar-thumb:hover,
+html[data-theme="light"] .shortcuts-grid::-webkit-scrollbar-thumb:hover, html[data-theme="light"] .dropdown-menu::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.45); background-clip: padding-box; }
+html[data-theme="light"] .engine-row-name { color: #333; }
+html[data-theme="light"] .engine-row-prefix { color: rgba(0,0,0,0.45); }
+html[data-theme="light"] .engine-row-del { color: rgba(0,0,0,0.5); }
+html[data-theme="light"] body { color: #111; }
+html[data-theme="light"] .clock, html[data-theme="light"] .date { text-shadow: 0 2px 4px rgba(255,255,255,0.6); }
+html[data-theme="light"] .date { color: rgba(0,0,0,0.6); }
+html[data-theme="light"] .settings-btn, html[data-theme="light"] .news-btn { color: rgba(0,0,0,0.55); }
+html[data-theme="light"] .settings-btn:hover, html[data-theme="light"] .news-btn:hover { color: #000; }
+html[data-theme="light"] .sidebar { background: rgba(255,255,255,0.9); border-color: rgba(0,0,0,0.12); box-shadow: -5px 0 30px rgba(0,0,0,0.15); color: #111; }
+html[data-theme="light"] .sidebar.news-panel { box-shadow: 5px 0 30px rgba(0,0,0,0.15); }
+html[data-theme="light"] .sidebar-header { border-bottom-color: rgba(0,0,0,0.12); }
+html[data-theme="light"] .close-sidebar-btn { color: #111; }
+html[data-theme="light"] .setting-label, html[data-theme="light"] .range-value { color: #333; }
+html[data-theme="light"] .setting-hint, html[data-theme="light"] #autoUpdateFolderInfo { color: rgba(0,0,0,0.5) !important; }
+html[data-theme="light"] .settings-section-title { color: rgba(0,0,0,0.5); }
+html[data-theme="light"] input[type="range"] { background: rgba(0,0,0,0.2); }
+html[data-theme="light"] input[type="range"]::-webkit-slider-thumb { background: #222; }
+html[data-theme="light"] select.setting-select { background-color: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.25); color: #111; }
+html[data-theme="light"] select.setting-select option { background: #fff; color: #111; }
+html[data-theme="light"] input[type="color"]::-webkit-color-swatch { border-color: rgba(0,0,0,0.25); }
+html[data-theme="light"] .reset-btn, html[data-theme="light"] .btn-link { background: rgba(0,0,0,0.06); border-color: rgba(0,0,0,0.25); color: #111; }
+html[data-theme="light"] .reset-btn:hover, html[data-theme="light"] .btn-link:hover { background: rgba(0,0,0,0.12); }
+html[data-theme="light"] input[type="text"] { border-color: rgba(0,0,0,0.5); color: #111; }
+html[data-theme="light"] input[type="text"]:focus { border-color: #000; }
+html[data-theme="light"] .input-underline { background-color: rgba(0,0,0,0.5); }
+html[data-theme="light"] input[type="text"]:focus ~ .input-underline { background-color: #000; }
+html[data-theme="light"] input[type="text"]::placeholder { color: rgba(0,0,0,0.4); }
+html[data-theme="light"] .dropdown-menu { background: rgba(255,255,255,0.96); border-color: rgba(0,0,0,0.2); box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+html[data-theme="light"] .dropdown-item { color: #222; }
+html[data-theme="light"] .dropdown-item:hover { background: rgba(0,0,0,0.07); color: #000; }
+html[data-theme="light"] .shortcut-item, html[data-theme="light"] .add-shortcut-btn { color: #111; }
+html[data-theme="light"] .shortcut-icon-wrapper { background: rgba(0,0,0,0.08); }
+html[data-theme="light"] .add-plus { color: #222; }
+html[data-theme="light"] .shortcut-label { color: rgba(0,0,0,0.75); }
+html[data-theme="light"] .option-btn { color: rgba(0,0,0,0.7); }
+html[data-theme="light"] .option-btn:hover { background-color: rgba(0,0,0,0.1); color: #000; }
+html[data-theme="light"] dialog { background: #fff; color: #111; border-color: rgba(0,0,0,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+html[data-theme="light"] dialog::backdrop { background: rgba(0,0,0,0.35); }
+html[data-theme="light"] .modal-label { color: #555; }
+html[data-theme="light"] input.modal-input { background: rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.3); color: #111; }
+html[data-theme="light"] .btn-cancel, html[data-theme="light"] .btn-advanced { color: #555; }
+html[data-theme="light"] .btn-advanced:hover { color: #000; }
+html[data-theme="light"] .btn-save { background: #111; color: #fff; }
+html[data-theme="light"] .toggle-track { background: rgba(0,0,0,0.25); }
+html[data-theme="light"] .toggle input:checked ~ .toggle-track { background: #4CAF50; }
+html[data-theme="light"] .cl-release { border-bottom-color: rgba(0,0,0,0.1); }
+html[data-theme="light"] .cl-version { color: #178a4a; }
+html[data-theme="light"] .cl-date { color: rgba(0,0,0,0.45); }
+html[data-theme="light"] .cl-summary { color: rgba(0,0,0,0.85); }
+html[data-theme="light"] .cl-list { color: rgba(0,0,0,0.65); }
+html[data-theme="light"] .news-item { border-color: rgba(0,0,0,0.12); background: rgba(0,0,0,0.03); }
+html[data-theme="light"] .news-meta { color: rgba(0,0,0,0.5); }
+html[data-theme="light"] .news-tag { color: #1a5fb4; border-color: rgba(26,95,180,0.45); }
+html[data-theme="light"] .news-summary, html[data-theme="light"] .news-empty { color: rgba(0,0,0,0.65); }
+html[data-theme="light"] .news-link { color: #1a5fb4; }
+html[data-theme="light"] .news-headline { color: #111; }
+html[data-theme="light"] .news-tab, html[data-theme="light"] .news-chip { color: rgba(0,0,0,0.65); border-color: rgba(0,0,0,0.2); }
+html[data-theme="light"] .news-tab.active, html[data-theme="light"] .news-chip.active { background: #111; color: #fff; border-color: #111; }
+html[data-theme="light"] .news-enable, html[data-theme="light"] .news-card-cta { background: #111; color: #fff; }
+html[data-theme="light"] .news-card { background: rgba(255,255,255,0.95); border-color: rgba(0,80,200,0.3); box-shadow: 0 6px 28px rgba(0,0,0,0.18); }
+html[data-theme="light"] .news-card-label { color: rgba(0,0,0,0.45); }
+html[data-theme="light"] .news-card p { color: rgba(0,0,0,0.65); }
+html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); color: rgba(0,0,0,0.6); }
+	</style>
+</head>
+<body>
+
+	<div id="settingsBtn" class="settings-btn">
+		<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+			<path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"></path>
+			<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>
+		</svg>
+	</div>
+
+	<div class="top-left-btns">
+	<div id="newsBtn" class="news-btn" title="News" role="button" aria-label="News" hidden>
+		<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+			<path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"></path>
+		</svg>
+		<span id="newsDot" class="news-dot" hidden></span>
+	</div>
+	<div id="weatherBtn" class="news-btn" title="Weather" role="button" aria-label="Weather" hidden>
+		<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+			<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.758-3.848 5.25 5.25 0 0 0-10.233 2.33A4.502 4.502 0 0 0 2.25 15Z"></path>
+		</svg>
+	</div>
+	</div>
+
+	<div id="weatherCard" class="weather-card" hidden></div>
+
+	<div id="newsPanel" class="sidebar news-panel" aria-label="News">
+		<div class="sidebar-header">
+			<h2>News</h2>
+			<button id="closeNewsBtn" class="close-sidebar-btn" aria-label="Close news">&times;</button>
+		</div>
+		<div class="news-tabs">
+			<button id="tabDev" class="news-tab active">Dev News</button>
+			<button id="tabWorld" class="news-tab">World News</button>
+		</div>
+		<div id="devPane"><div id="newsList" class="news-list"></div></div>
+		<div id="worldPane" hidden>
+			<div id="worldChips" class="news-chips"></div>
+			<div id="worldTopics" class="news-chips news-topics"></div>
+			<div id="worldList" class="news-list"></div>
+		</div>
+	</div>
+
+	<div id="newsCard" class="news-card" hidden></div>
+
+	<div id="settingsSidebar" class="sidebar">
+		<div class="sidebar-header">
+			<h2>Settings</h2>
+			<button id="closeSidebarBtn" class="close-sidebar-btn">&times;</button>
+		</div>
+
+		<span class="settings-section-title">Appearance</span>
+
+		<div class="setting-item">
+			<span class="setting-label">Theme (search bar, clock and panels)</span>
+			<select id="themeInput" class="setting-select">
+				<option value="dark">Dark</option>
+				<option value="light">Light</option>
+				<option value="system">Match system</option>
+			</select>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">Show on page</span>
+		<div id="visibilityBox" class="vis-box"></div>
+
+		<span class="settings-section-title" style="margin-top:15px">Background</span>
+
+		<div class="setting-item">
+			<span class="setting-label">Type</span>
+			<select id="bgModeInput" class="setting-select">
+				<option value="gradient">Gradient</option>
+				<option value="picture">Picture</option>
+			</select>
+		</div>
+
+		<div id="bgPictureBox" class="setting-item" hidden>
+			<span class="setting-label">Presets</span>
+			<div id="bgPresetGrid" class="preset-grid"></div>
+			<span class="setting-label" style="margin-top:6px">Your own picture</span>
+			<label class="btn-link" style="text-align:center">Choose a picture…<input type="file" id="bgFileInput" accept="image/*" hidden></label>
+			<input type="text" id="bgImageUrlInput" class="modal-input" placeholder="…or paste an https:// image address" autocomplete="off" style="margin:0;padding:8px 10px">
+			<button class="btn-link" id="bgImageUrlApply">Use this address</button>
+			<span class="setting-hint" id="bgPictureStatus">No picture chosen</span>
+			<span class="setting-label" style="margin-top:6px">Dim / fade (keeps text readable)</span>
+			<div class="range-row">
+				<input type="range" id="bgDimInput" min="0" max="80" step="5" value="35">
+				<span class="range-value" id="bgDimValue" style="min-width:36px">35%</span>
+			</div>
+			<button class="reset-btn" id="bgPictureRemove">Remove picture</button>
+		</div>
+
+		<div id="bgGradientBox" style="display:flex;flex-direction:column;gap:20px">
+
+		<div class="setting-item">
+			<span class="setting-label">Start Color</span>
+			<input type="color" id="bgTopInput" value="#000000">
+		</div>
+		<div class="setting-item">
+			<span class="setting-label">End Color</span>
+			<input type="color" id="bgBottomInput" value="#000066">
+		</div>
+		<div class="setting-item">
+			<span class="setting-label">Direction</span>
+			<select id="bgDirectionInput" class="setting-select">
+				<option value="to bottom">↓ Top → Bottom</option>
+				<option value="to top">↑ Bottom → Top</option>
+				<option value="to right">→ Left → Right</option>
+				<option value="to left">← Right → Left</option>
+				<option value="to bottom right">↘ Top-Left → Bottom-Right</option>
+				<option value="to bottom left">↙ Top-Right → Bottom-Left</option>
+				<option value="to top right">↗ Bottom-Left → Top-Right</option>
+				<option value="to top left">↖ Bottom-Right → Top-Left</option>
+			</select>
+		</div>
+		<div class="setting-item">
+			<span class="setting-label">Power (curve intensity)</span>
+			<div class="range-row">
+				<input type="range" id="bgPowerInput" min="1" max="10" step="0.5" value="3">
+				<span class="range-value" id="bgPowerValue">3</span>
+			</div>
+		</div>
+		<div class="setting-item">
+			<span class="setting-label">Steps (gradient smoothness)</span>
+			<div class="range-row">
+				<input type="range" id="bgStepsInput" min="4" max="32" step="2" value="20">
+				<span class="range-value" id="bgStepsValue">20</span>
+			</div>
+		</div>
+
+		<button class="reset-btn" id="bgResetBtn">Reset to Default</button>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">Logo</span>
+
+		<div class="setting-item">
+			<div class="setting-row">
+				<span class="setting-label">Match background palette</span>
+				<label class="toggle">
+					<input type="checkbox" id="logoMatchToggle" disabled>
+					<div class="toggle-track"></div>
+					<div class="toggle-thumb"></div>
+				</label>
+			</div>
+			<span class="setting-hint">Outline uses the start colour, fill uses the end colour.</span>
+		</div>
+		<div class="setting-item">
+			<span class="setting-label">Outline Colour</span>
+			<input type="color" id="logoOutlineInput" value="#ffffff" disabled>
+		</div>
+		<div class="setting-item">
+			<span class="setting-label">Fill Colour</span>
+			<input type="color" id="logoFillInput" value="#ffffff" disabled>
+		</div>
+		<button class="reset-btn" id="logoResetBtn" disabled>Original Logo Colours</button>
+
+		<span class="settings-section-title" style="margin-top:15px">Weather</span>
+
+		<div class="setting-item">
+			<div class="setting-row">
+				<span class="setting-label">Show weather</span>
+				<label class="toggle">
+					<input type="checkbox" id="weatherToggle">
+					<div class="toggle-track"></div>
+					<div class="toggle-thumb"></div>
+				</label>
+			</div>
+			<span class="setting-hint">Off by default. Adds a weather button next to the News button. Uses Open-Meteo (no account needed); only your city's coordinates are sent.</span>
+			<input type="text" id="weatherCityInput" class="modal-input" placeholder="City, e.g. Riyadh" autocomplete="off" style="margin:0;padding:8px 10px">
+			<button class="btn-link" id="weatherCityBtn">Find city</button>
+			<span class="setting-hint" id="weatherStatus">No city set</span>
+			<select id="weatherUnitInput" class="setting-select" aria-label="Temperature unit">
+				<option value="c">Celsius (°C)</option>
+				<option value="f">Fahrenheit (°F)</option>
+			</select>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">Search engines</span>
+
+		<div class="setting-item">
+			<div id="engineList" class="engine-list"></div>
+			<span class="setting-hint">Type an engine's shortcut and a space in the search bar (for example “yt cats”) to use it for that search only. Use the icon on the search bar to change the default.</span>
+			<span class="setting-label" style="margin-top:6px">Add your own</span>
+			<input type="text" id="engineNameInput" class="modal-input" placeholder="Name, e.g. Docs" autocomplete="off" style="margin:0;padding:8px 10px">
+			<input type="text" id="engineUrlInput" class="modal-input" placeholder="https://example.com/search?q=%s" autocomplete="off" style="margin:0;padding:8px 10px">
+			<input type="text" id="enginePrefixInput" class="modal-input" placeholder="Shortcut (optional), e.g. d" autocomplete="off" maxlength="8" style="margin:0;padding:8px 10px">
+			<span class="setting-hint">Put %s where the search words go.</span>
+			<button class="btn-link" id="engineAddBtn">Add engine</button>
+			<span class="setting-hint" id="engineAddStatus"></span>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">News</span>
+
+		<div class="setting-item">
+			<div class="setting-row">
+				<span class="setting-label">Show news &amp; suggestions</span>
+				<label class="toggle">
+					<input type="checkbox" id="newsToggle" checked>
+					<div class="toggle-track"></div>
+					<div class="toggle-thumb"></div>
+				</label>
+			</div>
+			<span class="setting-hint">Loads one small file from proelectriccoder.pages.dev. Your shortcuts never leave the browser.</span>
+		</div>
+
+		<div class="setting-item">
+			<div class="setting-row">
+				<span class="setting-label">World news</span>
+				<label class="toggle">
+					<input type="checkbox" id="worldToggle">
+					<div class="toggle-track"></div>
+					<div class="toggle-thumb"></div>
+				</label>
+			</div>
+			<span class="setting-hint">Off by default. When on, headlines are fetched through proelectriccoder.pages.dev from the sources you switch on below.</span>
+			<div id="worldSourceBox" hidden></div>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">Add-ons</span>
+
+		<div class="setting-item">
+			<span class="setting-hint">Optional extras. An add-on is downloaded into your extension folder only when you press Install, and checked before it is saved.</span>
+			<div id="addonsBox" class="addons-box"></div>
+			<span class="setting-hint" id="addonsStatus"></span>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">Backup</span>
+
+		<div class="setting-item">
+			<span class="setting-hint">One file with your shortcuts, settings, search engines, add-on data and chosen picture. Importing replaces what is here now.</span>
+			<button class="btn-link" id="exportBtn">Export settings</button>
+			<label class="btn-link" style="text-align:center">Import settings…<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+			<span class="setting-hint" id="backupStatus"></span>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">About</span>
+
+		<div class="setting-item">
+			<div class="setting-row">
+				<span class="setting-label">What changed in each version</span>
+				<button class="btn-link" id="viewChangelogBtn">Changelog</button>
+			</div>
+		</div>
+
+		<div class="setting-item">
+			<span class="setting-label">Feedback</span>
+			<span class="setting-hint">Found a bug or glitch, or have a suggestion? Email <a class="contact-link" href="mailto:proelectriccoder@gmail.com" target="_blank" rel="noopener noreferrer">proelectriccoder@gmail.com</a>.</span>
+		</div>
+
+		<span class="settings-section-title" style="margin-top:15px">Auto-Updates</span>
+
+		<div class="setting-item" id="linkFolderRow">
+			<span class="setting-label" style="margin-bottom:5px">Link extension folder to manage updates</span>
+			<button class="btn-link" id="btnLinkFolder">Link Folder</button>
+		</div>
+
+		<div class="setting-item" id="autoUpdateRow" style="display:none">
+			<div class="setting-row">
+				<span class="setting-label">Auto-Update</span>
+				<label class="toggle">
+					<input type="checkbox" id="extUpdateToggle">
+					<div class="toggle-track"></div>
+					<div class="toggle-thumb"></div>
+				</label>
+			</div>
+			<!-- Shows installed version once folder is read, e.g. "v1.4.0 · linked" -->
+			<span id="autoUpdateFolderInfo" style="font-size:0.75rem;color:rgba(255,255,255,0.4);margin-top:4px">Reading…</span>
+		</div>
+	</div>
+
+	<div class="search-container">
+		<!-- Plain <img> shows until NewTabJS.js swaps in the recolourable inline SVG -->
+		<div id="logoSlot" class="logo-slot"><img src="ProElectricCoder-logo-website-2.svg" alt="Logo" class="logo"></div>
+		<div id="clock" class="clock"></div>
+		<div id="date" class="date"></div>
+		<form id="searchForm" action="https://www.google.com/search" method="GET">
+			<div class="input-group">
+				<input type="text" name="q" id="userQuery" placeholder="Search Google..." autofocus autocomplete="off" required>
+				<div class="engine-switcher">
+					<div id="currentEngineIconWrapper" class="engine-icon-wrapper"></div>
+				</div>
+				<div id="engineDropdown" class="dropdown-menu"></div>
+				<div class="input-underline"></div>
+			</div>
+			<input type="hidden" name="ie" value="UTF-8">
+			<input type="hidden" name="oq" id="hiddenOq" value="">
+			<button type="submit">Search</button>
+		</form>
+	</div>
+
+	<div class="shortcuts-grid" id="shortcutsGrid"></div>
+
+	<div id="shortcutContextMenu" class="dropdown-menu">
+		<div class="dropdown-item" id="menuEditBtn">Edit</div>
+		<div class="dropdown-item" id="menuDeleteBtn" style="color:#ff6b6b">Delete</div>
+	</div>
+
+	<dialog id="addShortcutModal">
+		<h3 class="modal-title" id="modalTitle">Add Shortcut</h3>
+		<input type="hidden" id="editShortcutIndex" value="">
+		<label class="modal-label">Name</label>
+		<input type="text" id="shortcutName" class="modal-input" placeholder="e.g. YouTube" autocomplete="off">
+		<label class="modal-label">Website URL</label>
+		<input type="text" id="shortcutUrl" class="modal-input" placeholder="e.g. youtube.com" autocomplete="off">
+		<button type="button" class="btn-advanced" id="advancedToggle" aria-expanded="false" aria-controls="advancedSection">Advanced ▸</button>
+		<div id="advancedSection" hidden>
+			<label class="modal-label">Icon URL (Optional)</label>
+			<input type="text" id="shortcutIcon" class="modal-input" placeholder="Auto-detected from the site's favicon" autocomplete="off">
+		</div>
+		<div class="modal-buttons">
+			<button class="btn btn-cancel">Cancel</button>
+			<button class="btn btn-save">Save</button>
+		</div>
+	</dialog>
+
+	<dialog id="changelogModal" class="changelog-modal">
+		<h3 class="modal-title" id="changelogTitle">What's new</h3>
+		<div class="changelog-body" id="changelogBody"></div>
+		<div class="modal-buttons">
+			<button class="btn btn-save" id="changelogCloseBtn">Close</button>
+		</div>
+	</dialog>
+
+	<script type="module" src="NewTabJS.js"></script>
+</body>
+</html>

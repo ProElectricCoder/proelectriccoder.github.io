@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /tools/
+Disallow: /Projects/og/
+Disallow: /Projects/Games/StickmanLauncher/record.html
+Disallow: /Projects/Games/StickmanLauncher/editor.html
+
+Sitemap: https://proelectriccoder.pages.dev/sitemap.xml

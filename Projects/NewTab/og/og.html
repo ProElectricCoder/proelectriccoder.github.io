@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ampere – Open Graph / banner image (1200×630)</title>
+<!-- Source of ../Preview.jpg. Regenerate it with:  node make-og.js   (see make-og.js) -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1200px; height: 630px; overflow: hidden; background: #000; }
+body {
+	position: relative; color: #fff;
+	font-family: 'Inter Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+	background:
+		radial-gradient(640px 460px at 82% 38%, rgba(61,110,255,0.38) 0%, transparent 70%),
+		radial-gradient(520px 360px at 8% 105%, rgba(0,255,255,0.14) 0%, transparent 70%),
+		#02030a;
+}
+/* faint grid like a circuit board */
+.grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse at 70% 45%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse at 70% 45%, #000 20%, transparent 75%); }
+
+.left { position: absolute; left: 76px; top: 0; bottom: 0; width: 500px; display: flex; flex-direction: column; justify-content: center; }
+.eyebrow { font-family: 'DejaVu Sans Mono', monospace; font-size: 17px; letter-spacing: 0.2em; text-transform: uppercase; color: #6f93ff; margin-bottom: 22px; }
+h1 { font-size: 124px; font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; background: linear-gradient(135deg, #fff 35%, #7d9dff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 8px; }
+.tag { margin-top: 20px; font-size: 31px; line-height: 1.3; color: rgba(255,255,255,0.78); font-weight: 400; }
+.chips { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); font-size: 18px; color: rgba(255,255,255,0.8); }
+.by { position: absolute; left: 76px; bottom: 44px; font-family: 'DejaVu Sans Mono', monospace; font-size: 17px; color: rgba(255,255,255,0.45); letter-spacing: 0.04em; }
+.by b { color: #6f93ff; font-weight: normal; }
+
+/* a miniature of the new tab page */
+.window { position: absolute; right: 64px; top: 92px; width: 528px; height: 446px; border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 30px 80px rgba(0,0,0,0.65), 0 0 90px rgba(61,110,255,0.35);
+	background: linear-gradient(160deg, #0a1a4d 0%, #1a2f8f 45%, #0b6e8a 100%); }
+.bar { height: 38px; background: rgba(0,0,0,0.38); display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+.bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,0.28); }
+.bar span { margin-left: 14px; flex: 1; height: 20px; border-radius: 10px; background: rgba(255,255,255,0.1); }
+.page { position: absolute; top: 38px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding-top: 28px; }
+.logo { width: 54px; height: auto; }
+.clock { margin-top: 10px; font-size: 92px; font-weight: 200; letter-spacing: -0.02em; line-height: 1; text-shadow: 0 4px 30px rgba(0,0,0,0.35); font-variant-numeric: tabular-nums; }
+.date { margin-top: 6px; font-size: 19px; color: rgba(255,255,255,0.75); }
+.search { margin-top: 26px; width: 400px; height: 50px; border-radius: 25px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); display: flex; align-items: center; padding: 0 20px; font-size: 18px; color: rgba(255,255,255,0.7); }
+.search svg { margin-left: auto; width: 22px; height: 22px; }
+.tiles { margin-top: 28px; display: flex; gap: 22px; }
+.tile { width: 62px; height: 62px; border-radius: 16px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; }
+.tile b { width: 26px; height: 26px; border-radius: 8px; display: block; }
+</style>
+</head>
+<body>
+	<div class="grid"></div>
+	<div class="left">
+		<div class="eyebrow">Chrome Extension · Manifest V3</div>
+		<h1>Ampere</h1>
+		<div class="tag">A new tab worth opening.</div>
+		<div class="chips"><span class="chip">Live clock</span><span class="chip">Gradients</span><span class="chip">Add-ons</span><span class="chip">No tracking</span></div>
+	</div>
+	<div class="by"><b>ProElectricCoder</b> / Projects / NewTab</div>
+	<div class="window">
+		<div class="bar"><i></i><i></i><i></i><span></span></div>
+		<div class="page">
+			<img class="logo" src="../ProElectricCoder-logo-website-2.svg" alt="">
+			<div class="clock">12:34</div>
+			<div class="date">Sunday, 15 November</div>
+			<div class="search">Search Google…<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+			<div class="tiles">
+				<div class="tile"><b style="background:#ff6b6b"></b></div>
+				<div class="tile"><b style="background:#ffd166"></b></div>
+				<div class="tile"><b style="background:#06d6a0"></b></div>
+				<div class="tile"><b style="background:#8ecae6"></b></div>
+				<div class="tile"><b style="background:#c77dff"></b></div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>

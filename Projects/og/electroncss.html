@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ElectronCSS – Open Graph image (1200×630)</title>
+<!-- Source of ../../ElectronCSS/Preview.jpg. Regenerate with:  node make-og.js -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1200px; height: 630px; overflow: hidden; background: #000; }
+body {
+	position: relative; color: #fff;
+	font-family: 'Inter Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+.shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.0) 0%, rgba(0,0,0,0.35) 100%); }
+.top { position: absolute; left: 72px; top: 52px; right: 72px; }
+.eyebrow { font-family: 'DejaVu Sans Mono', monospace; font-size: 17px; letter-spacing: 0.2em; text-transform: uppercase; color: #bff6ff; margin-bottom: 22px; }
+h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: #fff; text-shadow: 0 8px 50px rgba(0,0,0,0.45); white-space: nowrap; }
+.tag { margin-top: 10px; font-size: 31px; color: rgba(255,255,255,0.88); text-shadow: 0 2px 20px rgba(0,0,0,0.5); }
+.by { position: absolute; right: 72px; top: 76px; font-family: 'DejaVu Sans Mono', monospace; font-size: 16px; color: rgba(255,255,255,0.7); letter-spacing: 0.04em; }
+
+.cards { position: absolute; left: 72px; right: 72px; bottom: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.card { height: 190px; border-radius: 18px; padding: 18px 20px; background: rgba(3, 10, 18, 0.62); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 20px 60px rgba(0,0,0,0.4); position: relative; overflow: hidden; }
+.name { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.sub { font-family: 'DejaVu Sans Mono', monospace; font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 3px; }
+
+/* CubicGradient card */
+.cg-bar { position: absolute; left: 20px; right: 20px; bottom: 18px; height: 46px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); }
+.cg-curve { position: absolute; right: 20px; top: 16px; width: 112px; height: 76px; }
+
+/* FireStorm card */
+.fire { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; }
+.fire i { position: absolute; bottom: 0; display: block; }
+
+/* ElectronThemes card */
+.sw { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 10px; }
+.sw b { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); display: block; }
+.sw .btn { margin-left: auto; padding: 9px 18px; border-radius: 9px; font-family: 'DejaVu Sans Mono', monospace; font-size: 14px; color: #00ffff; border: 1px solid rgba(0,255,255,0.4); background: rgba(0,255,255,0.1); }
+</style>
+</head>
+<body>
+	<div class="shade"></div>
+	<div class="top">
+		<div class="eyebrow">CSS toolkit</div>
+		<h1>ElectronCSS</h1>
+		<div class="tag">Eased gradients, flame backdrops and a cyan theme.</div>
+	</div>
+	<div class="by">ProElectricCoder / ElectronCSS</div>
+
+	<div class="cards">
+		<div class="card">
+			<div class="name">CubicGradient</div><div class="sub">eased by t ^ power</div>
+			<svg class="cg-curve" viewBox="0 0 112 76" fill="none">
+				<path d="M2 74 H110 M2 74 V2" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+				<path d="M2 74 L110 2" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="3 4"/>
+				<path id="curve" stroke="#00ffff" stroke-width="2.5" stroke-linecap="round"/>
+			</svg>
+			<div class="cg-bar" id="cgbar"></div>
+		</div>
+		<div class="card">
+			<div class="name">FireStorm</div><div class="sub">animated flame strips</div>
+			<div class="fire" id="fire"></div>
+		</div>
+		<div class="card">
+			<div class="name">ElectronThemes</div><div class="sub">the cyan theme stylesheet</div>
+			<div class="sw">
+				<b style="background:#000"></b><b style="background:#004a6a"></b><b style="background:#00b4d8"></b><b style="background:#00ffff"></b>
+				<span class="btn">Button</span>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		// Same idea as CubicGradient: stop positions are linear, colour progress follows t ^ power.
+		function hex(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+		function eased(dir, a, b, power, steps) {
+			const A = hex(a), B = hex(b), stops = [];
+			for (let i = 0; i <= steps; i++) {
+				const t = i / steps, e = Math.pow(t, power);
+				stops.push(`rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * e)).join(',')}) ${(t * 100).toFixed(1)}%`);
+			}
+			return `linear-gradient(${dir}, ${stops.join(',')})`;
+		}
+		document.body.style.background = eased('120deg', '#000000', '#00cfff', 2.2, 32);
+		document.getElementById('cgbar').style.background = eased('to right', '#000000', '#00ffff', 3, 32);
+
+		// curve t^3 inside the 112x76 plot
+		let d = ''; for (let i = 0; i <= 40; i++) { const t = i / 40; d += (i ? 'L' : 'M') + (2 + 108 * t).toFixed(1) + ' ' + (74 - 72 * Math.pow(t, 3)).toFixed(1); }
+		document.getElementById('curve').setAttribute('d', d);
+
+		// flame strips: seeded so the picture is the same every run; colour meets in the middle
+		let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+		const fire = document.getElementById('fire'), W = 376 - 0, N = 22, w = W / N;
+		const mix = (t) => { const c1 = hex('#8a0f1c'), c2 = hex('#ff6a00'), c3 = hex('#ffd84a'); const u = t < .5 ? t * 2 : (t - .5) * 2, p = t < .5 ? [c1, c2] : [c2, c3];
+			return 'rgb(' + p[0].map((v, k) => Math.round(v + (p[1][k] - v) * u)).join(',') + ')'; };
+		for (let i = 0; i < N; i++) {
+			const mid = 1 - Math.abs((2 * i) / (N - 1) - 1);               // 0 at edges, 1 in the middle
+			const h = 26 + mid * 52 + r() * 30, e = document.createElement('i');
+			const top1 = r() * 16 - 8, top2 = r() * 16 - 8;
+			e.style.cssText = `left:${(i * w - 6).toFixed(1)}px;width:${(w + 12).toFixed(1)}px;height:${h.toFixed(0)}px;` +
+				`background:linear-gradient(to top, ${mix(mid * .6)}, ${mix(.25 + mid * .75)});opacity:.92;` +
+				`clip-path:polygon(0 100%, ${(18 + top1).toFixed(0)}% 0, ${(82 + top2).toFixed(0)}% 0, 100% 100%);`;
+			fire.appendChild(e);
+		}
+	</script>
+</body>
+</html>

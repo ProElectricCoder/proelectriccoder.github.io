@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>ProElectricCoder</title>
+	<link rel="icon" href="/Favicon.svg">
+
+	<meta name="title" content="ProElectricCoder">
+	<meta name="description" content="A Programmer, Game Developer and Web Developer.">
+	<meta name="author" content="ProElectricCoder">
+	<meta property="og:title" content="ProElectricCoder">
+	<meta property="og:description" content="A Programmer, Game Developer and Web Developer.">
+	<meta property="og:type" content="website">
+	<meta property="og:url" content="https://proelectriccoder.pages.dev/">
+	<meta property="og:image" content="https://proelectriccoder.pages.dev/Preview.png">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="ProElectricCoder preview">
+	<meta property="og:site_name" content="ProElectricCoder">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="ProElectricCoder">
+	<link rel="canonical" href="https://proelectriccoder.pages.dev/">
+
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+
+	<script src="/header.js" defer></script>
+
+	<style>
+		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+		html { scroll-behavior: smooth; }
+		@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+		:root {
+			--cyan:   #00ffff;
+			--blue:   #3d6eff;
+			--border: rgba(0, 255, 255, 0.12);
+			--card:   rgba(0, 255, 255, 0.03);
+			--card-hi: rgba(0, 255, 255, 0.06);
+			--text:   #e8edf8;
+			--dim:    rgba(232, 237, 248, 0.55);
+			--faint:  rgba(232, 237, 248, 0.25);
+		}
+
+		body {
+			font-family: 'DM Sans', sans-serif;
+			color: var(--text);
+			min-height: 100vh;
+			overflow-x: hidden;
+		}
+
+		/* ── Noise texture overlay ── */
+		body::after {
+			content: '';
+			position: fixed;
+			inset: 0;
+			background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+			opacity: 0.03;
+			pointer-events: none;
+			z-index: 0;
+		}
+
+		/* ── Hero ── */
+		.hero {
+			position: relative;
+			z-index: 1;
+			min-height: 100vh;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			align-items: center;
+			gap: 60px;
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 120px 48px 80px;
+		}
+		@media (max-width: 900px) {
+			.hero { grid-template-columns: 1fr; padding: 100px 24px 60px; text-align: center; }
+			.hero-right { display: none; }
+		}
+
+		.hero-eyebrow {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.7rem;
+			letter-spacing: 0.22em;
+			text-transform: uppercase;
+			color: var(--cyan);
+			margin-bottom: 20px;
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			opacity: 0;
+			animation: fadeUp 0.7s ease 0.1s forwards;
+		}
+		.hero-eyebrow::before {
+			content: '';
+			width: 28px;
+			height: 1px;
+			background: var(--cyan);
+			box-shadow: 0 0 8px var(--cyan);
+		}
+		@media (max-width: 900px) { .hero-eyebrow { justify-content: center; } }
+
+		.hero-name {
+			font-family: 'Syne', sans-serif;
+			font-size: clamp(3rem, 7vw, 5.5rem);
+			font-weight: 900;
+			line-height: 1.0;
+			letter-spacing: -0.03em;
+			margin-bottom: 16px;
+			opacity: 0;
+			animation: fadeUp 0.7s ease 0.2s forwards;
+		}
+		.hero-name span {
+			display: block;
+			background: linear-gradient(135deg, #ffffff 30%, var(--cyan) 100%);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+		}
+
+		.hero-tagline {
+			font-size: 1.05rem;
+			color: var(--dim);
+			font-weight: 300;
+			line-height: 1.7;
+			margin-bottom: 40px;
+			max-width: 440px;
+			opacity: 0;
+			animation: fadeUp 0.7s ease 0.3s forwards;
+		}
+		@media (max-width: 900px) { .hero-tagline { max-width: none; margin: 0 auto 40px; } }
+
+		.hero-links {
+			display: flex;
+			gap: 12px;
+			flex-wrap: wrap;
+			opacity: 0;
+			animation: fadeUp 0.7s ease 0.4s forwards;
+		}
+		@media (max-width: 900px) { .hero-links { justify-content: center; } }
+
+		.link-btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 10px 20px;
+			border: 1px solid var(--border);
+			border-radius: 8px;
+			background: var(--card);
+			color: var(--cyan);
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.78rem;
+			font-weight: 500;
+			letter-spacing: 0.04em;
+			text-decoration: none;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			white-space: nowrap;
+		}
+		.link-btn:hover {
+			background: var(--card-hi);
+			border-color: rgba(0, 255, 255, 0.35);
+			box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+			transform: translateY(-2px);
+		}
+		.link-btn.primary {
+			background: rgba(0, 255, 255, 0.1);
+			border-color: rgba(0, 255, 255, 0.35);
+		}
+
+		/* ── Hero Right: Animated Logo ── */
+		.hero-right {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			opacity: 0;
+			animation: fadeIn 1s ease 0.5s forwards;
+		}
+		.logo-ring {
+			position: relative;
+			width: clamp(240px, 28vw, 380px);
+			height: clamp(240px, 28vw, 380px);
+		}
+		.logo-ring::before {
+			content: '';
+			position: absolute;
+			inset: -12px;
+			border-radius: 50%;
+			border: 1px solid rgba(0, 255, 255, 0.2);
+			animation: spin 12s linear infinite;
+		}
+		.logo-ring::after {
+			content: '';
+			position: absolute;
+			inset: -28px;
+			border-radius: 50%;
+			border: 1px dashed rgba(0, 255, 255, 0.08);
+			animation: spin 20s linear infinite reverse;
+		}
+		.logo-img {
+			width: 100%;
+			height: 100%;
+			border-radius: 50%;
+			object-fit: contain;
+			filter: drop-shadow(0 0 32px rgba(0, 255, 255, 0.3));
+			animation: breathe 5s ease-in-out infinite;
+		}
+
+		/* ── Section wrapper ── */
+		.section {
+			position: relative;
+			z-index: 1;
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 80px 48px;
+		}
+		@media (max-width: 768px) { .section { padding: 60px 24px; } }
+
+		.section-label {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.68rem;
+			letter-spacing: 0.22em;
+			text-transform: uppercase;
+			color: var(--cyan);
+			margin-bottom: 14px;
+		}
+		.section-title {
+			font-family: 'Syne', sans-serif;
+			font-size: clamp(1.8rem, 4vw, 2.8rem);
+			font-weight: 800;
+			letter-spacing: -0.025em;
+			line-height: 1.1;
+			margin-bottom: 14px;
+		}
+		.section-sub {
+			font-size: 0.9rem;
+			color: var(--dim);
+			line-height: 1.7;
+			max-width: 480px;
+			margin-bottom: 48px;
+		}
+
+		/* ── Divider ── */
+		.divider {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 0 48px;
+			position: relative;
+			z-index: 1;
+		}
+		.divider-line {
+			height: 1px;
+			background: linear-gradient(to right, transparent, var(--border), transparent);
+		}
+
+		/* ── Projects grid ── */
+		.projects-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+			gap: 16px;
+		}
+
+		.project-card {
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			padding: 28px;
+			text-decoration: none;
+			color: var(--text);
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+			transition: background 0.2s, border-color 0.2s, transform 0.2s;
+		}
+		.project-card:hover {
+			background: var(--card-hi);
+			border-color: rgba(0, 255, 255, 0.28);
+			transform: translateY(-4px);
+			box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+		}
+
+		.card-img {
+			aspect-ratio: 1200 / 630;
+			border-radius: 10px;
+			overflow: hidden;
+			border: 1px solid rgba(0, 255, 255, 0.15);
+			background: rgba(0, 255, 255, 0.04);
+		}
+		.card-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+		.card-title {
+			font-family: 'Syne', sans-serif;
+			font-weight: 700;
+			font-size: 1rem;
+		}
+		.card-desc {
+			font-size: 0.83rem;
+			color: var(--dim);
+			line-height: 1.6;
+			flex: 1;
+		}
+		.card-link {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.72rem;
+			letter-spacing: 0.08em;
+			color: var(--cyan);
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			margin-top: 4px;
+		}
+		.card-link::after { content: '→'; transition: transform 0.2s; }
+		.project-card:hover .card-link::after { transform: translateX(4px); }
+
+		/* ── Stats strip ── */
+		.stats-strip {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 1px;
+			background: var(--border);
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			overflow: hidden;
+			margin-bottom: 80px;
+		}
+		@media (max-width: 600px) { .stats-strip { grid-template-columns: 1fr; } }
+
+		.stat {
+			background: var(--card);
+			padding: 28px 24px;
+			text-align: center;
+		}
+		.stat-val {
+			font-family: 'Syne', sans-serif;
+			font-size: 2.4rem;
+			font-weight: 900;
+			color: var(--cyan);
+			line-height: 1;
+			margin-bottom: 8px;
+		}
+		.stat-label {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.68rem;
+			letter-spacing: 0.15em;
+			text-transform: uppercase;
+			color: var(--faint);
+		}
+
+		/* ── Footer ── */
+		footer {
+			position: relative;
+			z-index: 1;
+			text-align: center;
+			padding: 40px 24px;
+			border-top: 1px solid var(--border);
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.72rem;
+			color: var(--faint);
+			letter-spacing: 0.08em;
+		}
+		footer a { color: var(--dim); text-decoration: none; }
+		footer a:hover { color: var(--cyan); }
+
+		/* ── Animations ── */
+		@keyframes fadeUp {
+			from { opacity: 0; transform: translateY(20px); }
+			to   { opacity: 1; transform: translateY(0); }
+		}
+		@keyframes fadeIn {
+			from { opacity: 0; }
+			to   { opacity: 1; }
+		}
+		@keyframes spin {
+			to { transform: rotate(360deg); }
+		}
+		@keyframes breathe {
+			0%, 100% { filter: drop-shadow(0 0 28px rgba(0, 255, 255, 0.25)); }
+			50%       { filter: drop-shadow(0 0 48px rgba(0, 255, 255, 0.45)); }
+		}
+
+		/* ── Scroll reveal ── */
+		.reveal {
+			opacity: 0;
+			transform: translateY(22px);
+			transition: opacity 0.6s ease, transform 0.6s ease;
+		}
+		.reveal.visible { opacity: 1; transform: none; }
+
+		::-webkit-scrollbar { width: 5px; }
+		::-webkit-scrollbar-track { background: transparent; }
+		::-webkit-scrollbar-thumb { background: rgba(0, 255, 255, 0.15); border-radius: 4px; }
+	</style>
+</head>
+<body>
+
+<div id="header"></div>
+
+<!-- ══ HERO ══════════════════════════════════════════════════════ -->
+<section class="hero">
+	<div class="hero-left">
+		<div class="hero-eyebrow">Programmer · Web Developer · Game Developer</div>
+		<h1 class="hero-name">
+			<span>ProElectric<br>Coder</span>
+		</h1>
+		<p class="hero-tagline">
+			Building browser-based tools, a Chrome extension, a peer-to-peer chat engine and HTML5 games.
+		</p>
+		<div class="hero-links">
+			<a href="/Projects/" class="link-btn primary">Browse Projects</a>
+			<a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener" class="link-btn">
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+				GitHub
+			</a>
+			<a href="/Info/" class="link-btn">Info &amp; Legal</a>
+		</div>
+	</div>
+
+	<div class="hero-right">
+		<div class="logo-ring">
+			<img class="logo-img" src="/Favicon.svg" alt="ProElectricCoder Logo" onerror="this.style.opacity='0'">
+		</div>
+	</div>
+</section>
+
+<!-- ══ DIVIDER ═══ -->
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- ══ STATS ══════════════════════════════════════════════════════ -->
+<div class="section" style="padding-top:60px; padding-bottom:60px">
+	<div class="stats-strip reveal">
+		<div class="stat">
+			<div class="stat-val">7</div>
+			<div class="stat-label">Live Projects</div>
+		</div>
+		<div class="stat">
+			<div class="stat-val">8</div>
+			<div class="stat-label">Ampere Add-ons</div>
+		</div>
+		<div class="stat">
+			<div class="stat-val">MV3</div>
+			<div class="stat-label">Chrome Extension</div>
+		</div>
+	</div>
+</div>
+
+<!-- ══ PROJECTS ═══════════════════════════════════════════════════ -->
+<div class="divider"><div class="divider-line"></div></div>
+<section class="section" id="projects">
+	<p class="section-label reveal">Portfolio</p>
+	<h2 class="section-title reveal">Featured Projects</h2>
+	<p class="section-sub reveal">Tools, libraries and games built for the web.</p>
+
+	<div class="projects-grid">
+		<a class="project-card reveal" href="/Projects/NewTab/">
+			<div class="card-img"><img src="/Projects/NewTab/Preview.jpg" alt="Ampere preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">Ampere</div>
+			<div class="card-desc">A customisable Chrome new tab page with a live clock, gradient or picture backgrounds, multi-engine search, shortcuts, news and a weather card. Eight optional add-ons, staged updates, no sign-in.</div>
+			<span class="card-link">View project</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/Chat/App/">
+			<div class="card-img"><img src="/Projects/Chat/Preview.jpg" alt="ChatRooms preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">ChatRooms</div>
+			<div class="card-desc">Peer-to-peer chat over WebRTC. Signaling over Firebase, a Cloudflare Durable Object, or no backend at all, with groups, polls, voice messages, calls and disappearing messages.</div>
+			<span class="card-link">View project</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/IDE/">
+			<div class="card-img"><img src="/Projects/IDE/Preview.jpg" alt="DeepBlue IDE preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">DeepBlue IDE</div>
+			<div class="card-desc">A web-based IDE in a single HTML file. GitHub integration, AI assistance, in-browser Python and JSX, live preview, real-time collaboration and zero-knowledge encryption.</div>
+			<span class="card-link">View project</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/SEP/">
+			<div class="card-img"><img src="/Projects/SEP/Preview.jpg" alt="SEP Encryptor preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">SEP Encryptor</div>
+			<div class="card-desc">Multi-file and directory encryption using a 1024-byte base-256 stream key, with optional AES-256-GCM double-layer protection. Everything runs in your browser.</div>
+			<span class="card-link">View project</span>
+		</a>
+
+		<a class="project-card reveal" href="/ElectronCSS/">
+			<div class="card-img"><img src="/ElectronCSS/Preview.jpg" alt="ElectronCSS preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">ElectronCSS</div>
+			<div class="card-desc">A small CSS toolkit: CubicGradient for power-curve eased gradients with pruned color stops, FireStorm for animated flame backdrops, and the ElectronThemes stylesheet.</div>
+			<span class="card-link">View project</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/Games/Cards/">
+			<div class="card-img"><img src="/Projects/Games/Cards/Preview.jpg" alt="Getaway preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">Getaway</div>
+			<div class="card-desc">A shedding trick-taking card game for 3–10 players. Play solo against bots or online with friends.</div>
+			<span class="card-link">Play now</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/Games/StickmanLauncher/">
+			<div class="card-img"><img src="/Projects/Games/StickmanLauncher/landscape_thumbnail.png" alt="Stickman Launcher preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">Stickman Launcher</div>
+			<div class="card-desc">Launch your stickman across procedurally generated terrain, smash destructible forts and spend your winnings on upgrades.</div>
+			<span class="card-link">Play now</span>
+		</a>
+
+		<a class="project-card reveal" href="/Projects/">
+			<div class="card-img"><img src="/Preview.png" alt="All Projects preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">All Projects</div>
+			<div class="card-desc">Browse everything in one place and filter by apps, tools, libraries and games.</div>
+			<span class="card-link">Browse all</span>
+		</a>
+
+		<a class="project-card reveal" href="/Library/">
+			<div class="card-img"><img src="/Preview.png" alt="Library preview" width="1200" height="630" loading="lazy"></div>
+			<div class="card-title">Library</div>
+			<div class="card-desc">Shared audio and image assets used across the projects.</div>
+			<span class="card-link">View library</span>
+		</a>
+	</div>
+</section>
+
+<!-- ══ FOOTER ════════════════════════════════════════════════════ -->
+<footer>
+	ProElectricCoder · Built with ElectronCSS · <a href="/Info/">Info &amp; Legal</a>
+</footer>
+
+<script type="module">
+	import { cubicGradient } from 'https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js';
+
+	document.body.style.background = cubicGradient({
+		direction: 'to bottom right',
+		start: '#000000',
+		end: '#004a6a',
+		steps: 32,
+		power: 2
+	});
+
+	// Scroll reveal
+	const observer = new IntersectionObserver((entries) => {
+		entries.forEach((entry, i) => {
+			if (entry.isIntersecting) {
+				setTimeout(() => entry.target.classList.add('visible'), i * 70);
+				observer.unobserve(entry.target);
+			}
+		});
+	}, { threshold: 0.1 });
+
+	document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
