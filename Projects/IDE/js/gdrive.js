@@ -81,7 +81,11 @@ export function toggleGdriveAuth() {
     gdriveSignOut();
     return;
   }
+  // A random value kept for this tab and checked on return, so a sign-in someone else started cannot be completed here
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  try { sessionStorage.setItem('gdrive_oauth_state', nonce); } catch {}
   const params = new URLSearchParams({
+    state:         'ide-' + nonce,
     client_id:     GOOGLE_CLIENT_ID,
     redirect_uri:  `${window.location.origin}/api/callback`,
     response_type: 'code',
