@@ -1,5 +1,8 @@
 # Ampere moved from /Projects/NewTab/ to /Projects/Ampere/.
 #
+# TODO (clean-up): once most installs are on Ampere 1.11.8 or newer, delete section 1 below and keep section 2.
+#    Extensions older than 1.11.8 still read their updates, news and add-ons from the old address.
+#
 # 1) Files an installed Ampere extension downloads keep being served at the old address (status 200 = no redirect).
 #    A redirect would drop the CORS headers from _headers, and the extension would stop updating and loading news.
 /Projects/NewTab/manifest.json                        /Projects/Ampere/manifest.json                        200

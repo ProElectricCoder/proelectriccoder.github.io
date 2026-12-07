@@ -1,0 +1,36 @@
+name: Build news pages
+
+# When News.json (or the generator) changes on main, rebuild the news pages, feed and sitemap entries and commit them.
+# So contributors only edit News.json; they do not need to run the generator themselves.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Projects/Ampere/News.json'
+      - 'tools/build-news.js'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-news
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node tools/build-news.js
+      - name: Commit the generated files
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "Already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A Projects/Ampere/news sitemap.xml
+          git commit -m "Build news pages"
+          git push

@@ -40,7 +40,7 @@ News lives in [`News.json`](News.json) and appears in the News panel. Add an obj
 - `author` is your **GitHub username**. Your name and profile picture appear as a small tag on your post.
 - `tags` (optional) is a list of up to 5 short labels, such as `["font", "release"]`. They become filter chips on the News page.
 - `body` (optional) is a list of up to 8 paragraphs (each up to 600 characters) shown on the post's own page. Without a body, the page shows the summary.
-- After editing `News.json`, run `node tools/build-news.js` and commit the files it changes. It builds each post's page (`news/<id>/`), the feed and the sitemap entries, and the pull request check fails if they are out of date.
+- You only edit `News.json`. After it is merged, a GitHub Action builds the post's page, the feed and the sitemap entries for you. (To preview locally, run `node tools/build-news.js`.)
 - `id` becomes the page address, so use lowercase letters, digits and dashes only.
 - Plain text only: no HTML, no markdown, no emoji spam.
 - News must be honest and useful to Ampere users: no advertising, affiliate links, clickbait, or anything misleading. Posts are about Ampere, its add-ons, or developer projects it makes sense to mention.

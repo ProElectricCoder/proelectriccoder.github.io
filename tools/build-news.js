@@ -38,7 +38,8 @@ function relatedCard(p) {
 function postPage(p) {
 	const url = SITE + p.id + '/';
 	const desc = p.summary || (p.body && p.body[0]) || p.title;
-	const image = https(p.image) || 'https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg';
+	const ogFile = path.join(NEWS_DIR, 'og', p.id + '.jpg');   // made by tools/build-news-og.js for posts without an image
+	const image = https(p.image) || (fs.existsSync(ogFile) ? SITE + 'og/' + p.id + '.jpg' : 'https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg');
 	const who = author(p);
 	const related = posts.filter((x) => x.id !== p.id).slice(0, 3);
 	const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: p.title, datePublished: p.date, image: [image], description: desc, mainEntityOfPage: url, ...(userOk(who) ? { author: { '@type': 'Person', name: who, url: 'https://github.com/' + who } } : {}) };
@@ -143,7 +144,7 @@ const sm = sitemap(); if (sm) wanted.set(sm.file, sm.text);
 // Pages of posts that were removed from News.json
 const stale = [];
 if (fs.existsSync(NEWS_DIR)) for (const d of fs.readdirSync(NEWS_DIR, { withFileTypes: true })) {
-	if (d.isDirectory() && !posts.some((p) => p.id === d.name)) stale.push(path.join(NEWS_DIR, d.name));
+	if (d.isDirectory() && d.name !== 'og' && !posts.some((p) => p.id === d.name)) stale.push(path.join(NEWS_DIR, d.name));
 }
 
 const outdated = [];
