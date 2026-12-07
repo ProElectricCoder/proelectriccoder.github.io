@@ -128,6 +128,10 @@
 		{
 			"version": "1.11.10",
 			"note": "Update notice moved to the bottom right with its buttons on one line; the website preview leaves the extension folder alone."
+		},
+		{
+			"version": "1.11.11",
+			"note": "Fixed the update notice showing right after an update; it now offers a reload when Chrome still runs the old version."
 		}
 	],
 	"notify": null

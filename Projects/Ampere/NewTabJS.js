@@ -994,10 +994,14 @@ async function showUpdateNotification(notify) {
 	showUpdateToast(line, () => openChangelog(releases, headline, n.from));
 }
 
-// ─── "Update available" notice (bottom left) ───────────────────────────────
+// ─── "Update available" notice (bottom right) ──────────────────────────────
 // Shown whenever the server has a newer version than the one installed, even with auto-update off (same idea as the
 // banner on the download page). Update installs it now when the folder is linked, otherwise opens the download page.
-// "Later" (or ×) hides the notice for that version for a day. The server is asked at most once an hour.
+// "Later" hides the notice for a day. The server is asked at most once an hour.
+//
+// "Installed" means the manifest.json in the folder, not the version Chrome has loaded: after an update from the download
+// page the files are new but Chrome keeps the old manifest until the extension is reloaded. In that case the notice
+// offers a reload instead of announcing an update that is already on disk.
 const NOTICE_KEY = 'ampere-update-notice';
 const NOTICE_CHECK_EVERY_MS = 60 * 60 * 1000;
 const NOTICE_SNOOZE_MS = 24 * 60 * 60 * 1000;
@@ -1009,15 +1013,33 @@ function writeNoticeState(state) {
 	try { localStorage.setItem(NOTICE_KEY, JSON.stringify(state)); } catch { /* storage unavailable: the notice just shows again next time */ }
 }
 
+// The version of the files in the extension folder (null if it cannot be read)
+async function readInstalledVersion() {
+	try {
+		const res = await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' });
+		if (res.ok) { const v = (await res.json()).version; if (isVersionString(v)) return v; }
+	} catch { /* fall through */ }
+	return null;
+}
+
 async function checkUpdateNotice() {
-	const installed = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : null;
-	if (!isVersionString(installed)) return;
+	const running = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : null;
+	if (!isVersionString(running)) return;
+	const installed = (await readInstalledVersion()) || running;
+	const state = readNoticeState();
+	const snoozed = (key) => state.snoozed && state.snoozed.key === key && state.snoozed.until > Date.now();
+
+	// New files are on disk but Chrome is still running the old version
+	if (compareVersions(installed, running) > 0) {
+		if (!snoozed('reload-' + installed)) showReloadNotice(running, installed);
+		return;
+	}
+
 	let data = null;
 	if (extDirHandle) {
 		data = await readUpdatesJson();
 		if (data.autoUpdate) return;   // auto-update installs it by itself
 	}
-	const state = readNoticeState();
 	let latest = state.latest;
 	if (!isVersionString(latest) || Date.now() - (state.checkedAt || 0) > NOTICE_CHECK_EVERY_MS) {
 		const res = await fetch(REMOTE_BASE + 'manifest.json?_=' + Date.now());
@@ -1028,56 +1050,70 @@ async function checkUpdateNotice() {
 		writeNoticeState(state);
 	}
 	if (compareVersions(latest, installed) <= 0) return;
-	if (state.snoozed && state.snoozed.version === latest && state.snoozed.until > Date.now()) return;
+	if (snoozed('update-' + latest)) return;
 	await showUpdateAvailable(installed, latest, data);
 }
 
-async function showUpdateAvailable(installed, latest, data) {
+// The small card in the bottom right corner. Returns the pieces so the caller can add its own buttons.
+function createNotice(titleText, bodyText, snoozeKey) {
 	document.querySelector('.update-notice')?.remove();
-	const releases = selectReleases(await readChangelog(false), installed, latest);
-	const latestRelease = releases.find((r) => r.version === latest);
-
 	const box = document.createElement('div');
 	box.className = 'update-notice';
 	box.setAttribute('role', 'status');
-	const title = document.createElement('div'); title.className = 'update-notice-title'; title.textContent = 'Update available';
-	const text = document.createElement('div'); text.className = 'update-notice-text';
-	text.textContent = `v${latest} is ready, you have v${installed}.` + (latestRelease && latestRelease.summary ? ' ' + latestRelease.summary : '');
+	const title = document.createElement('div'); title.className = 'update-notice-title'; title.textContent = titleText;
+	const text = document.createElement('div'); text.className = 'update-notice-text'; text.textContent = bodyText;
 	const actions = document.createElement('div'); actions.className = 'update-notice-actions';
-	const button = (label, cls, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = onClick; actions.appendChild(b); return b; };
-
 	let watcher = null;
 	const hide = () => { watcher?.disconnect(); box.classList.remove('show'); setTimeout(() => box.remove(), 400); };
-	const later = () => {
-		const state = readNoticeState();
-		state.snoozed = { version: latest, until: Date.now() + NOTICE_SNOOZE_MS };
-		writeNoticeState(state);
-		hide();
+	const notice = {
+		box, title, text, actions,
+		button(label, cls, onClick) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = onClick; actions.appendChild(b); return b; },
+		later() { const state = readNoticeState(); state.snoozed = { key: snoozeKey, until: Date.now() + NOTICE_SNOOZE_MS }; writeNoticeState(state); hide(); },
+		mount() {
+			box.append(title, text, actions);
+			document.body.appendChild(box);
+			// The news card sits in the same corner: stay above it while it is showing
+			const newsCard = document.getElementById('newsCard');
+			const place = () => { box.style.bottom = (24 + (newsCard && !newsCard.hidden ? newsCard.offsetHeight + 12 : 0)) + 'px'; };
+			place();
+			if (newsCard && typeof ResizeObserver !== 'undefined') { watcher = new ResizeObserver(place); watcher.observe(newsCard); }
+			requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
+		}
 	};
+	return notice;
+}
 
-	const updateBtn = button(extDirHandle ? 'Update' : 'Open update page', 'primary', async () => {
+function showReloadNotice(running, installed) {
+	const n = createNotice('Reload to finish updating', `Ampere v${installed} is installed, but Chrome is still running v${running}.`, 'reload-' + installed);
+	n.button('Reload extension', 'primary', () => {
+		n.title.textContent = 'Reloading…';
+		try { chrome.runtime.reload(); } catch (e) { n.title.textContent = 'Reload failed'; n.text.textContent = 'Open chrome://extensions and press the reload button on Ampere.'; }
+	});
+	n.button('Later', '', n.later);
+	n.mount();
+}
+
+async function showUpdateAvailable(installed, latest, data) {
+	const releases = selectReleases(await readChangelog(false), installed, latest);
+	const latestRelease = releases.find((r) => r.version === latest);
+	const n = createNotice('Update available', `v${latest} is ready, you have v${installed}.` + (latestRelease && latestRelease.summary ? ' ' + latestRelease.summary : ''), 'update-' + latest);
+
+	const updateBtn = n.button(extDirHandle ? 'Update' : 'Open update page', 'primary', async () => {
 		if (!extDirHandle) { window.open(REMOTE_BASE + '#update', '_blank', 'noopener'); return; }
-		actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-		title.textContent = 'Updating…';
+		n.actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+		n.title.textContent = 'Updating…';
 		try { await performSilentUpdate(installed, latest, data || await readUpdatesJson()); }   // reloads the extension when done
 		catch (e) {
 			console.warn('[NewTab] Update from the notice failed:', e.message);
-			title.textContent = 'Update failed';
-			text.textContent = e.message;
-			actions.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+			n.title.textContent = 'Update failed';
+			n.text.textContent = e.message;
+			n.actions.querySelectorAll('button').forEach((b) => { b.disabled = false; });
 			updateBtn.textContent = 'Try again';
 		}
 	});
-	if (releases.length) button("What's new", '', () => openChangelog(releases, `v${installed} → v${latest}`, installed));
-	button('Later', '', later);
-	box.append(title, text, actions);
-	document.body.appendChild(box);
-	// The news card sits in the same corner: stay above it while it is showing
-	const newsCard = document.getElementById('newsCard');
-	const place = () => { box.style.bottom = (24 + (newsCard && !newsCard.hidden ? newsCard.offsetHeight + 12 : 0)) + 'px'; };
-	place();
-	if (newsCard && typeof ResizeObserver !== 'undefined') { watcher = new ResizeObserver(place); watcher.observe(newsCard); }
-	requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
+	if (releases.length) n.button("What's new", '', () => openChangelog(releases, `v${installed} → v${latest}`, installed));
+	n.button('Later', '', n.later);
+	n.mount();
 }
 
 // ─── IndexedDB for folder handle ──────────────────────────────────────────
