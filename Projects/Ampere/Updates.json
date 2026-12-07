@@ -124,6 +124,10 @@
 		{
 			"version": "1.11.9",
 			"note": "Update-available notice at the bottom left, a link to the News page, and the search engines in their own file."
+		},
+		{
+			"version": "1.11.10",
+			"note": "Update notice moved to the bottom right with its buttons on one line; the website preview leaves the extension folder alone."
 		}
 	],
 	"notify": null

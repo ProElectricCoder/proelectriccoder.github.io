@@ -1046,7 +1046,8 @@ async function showUpdateAvailable(installed, latest, data) {
 	const actions = document.createElement('div'); actions.className = 'update-notice-actions';
 	const button = (label, cls, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = onClick; actions.appendChild(b); return b; };
 
-	const hide = () => { box.classList.remove('show'); setTimeout(() => box.remove(), 400); };
+	let watcher = null;
+	const hide = () => { watcher?.disconnect(); box.classList.remove('show'); setTimeout(() => box.remove(), 400); };
 	const later = () => {
 		const state = readNoticeState();
 		state.snoozed = { version: latest, until: Date.now() + NOTICE_SNOOZE_MS };
@@ -1071,6 +1072,11 @@ async function showUpdateAvailable(installed, latest, data) {
 	button('Later', '', later);
 	box.append(title, text, actions);
 	document.body.appendChild(box);
+	// The news card sits in the same corner: stay above it while it is showing
+	const newsCard = document.getElementById('newsCard');
+	const place = () => { box.style.bottom = (24 + (newsCard && !newsCard.hidden ? newsCard.offsetHeight + 12 : 0)) + 'px'; };
+	place();
+	if (newsCard && typeof ResizeObserver !== 'undefined') { watcher = new ResizeObserver(place); watcher.observe(newsCard); }
 	requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
 }
 
@@ -2170,6 +2176,8 @@ initAddons();
 // Uses only queryPermission — no user gesture needed for extension pages in Chrome.
 getHandle().then(async (handle) => {
 	if (!handle) return;
+	// This page is also hosted on the website as a live preview: there it must never touch the linked extension folder
+	if (!(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id)) return;
 	const perm = await handle.queryPermission({ mode: 'readwrite' });
 	if (perm !== 'granted') return;
 	extDirHandle = handle;
