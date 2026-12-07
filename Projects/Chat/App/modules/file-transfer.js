@@ -1,7 +1,7 @@
 import { CHUNK_SIZE } from './constants.js';
 import { S, uid, getAid, cleanId, expAt, TTL_VALID } from './state.js';
 import { DB } from './db.js';
-import { el, escH, fmtTime, toast, sleep, bufB64, b64Buf } from './utils.js';
+import { el, escH, fmtTime, toast, sleep, bufB64, b64Buf, selId } from './utils.js';
 import { gzip, gunzip } from './compress.js';
 import { Crypt } from './crypto.js';
 import { buildFileCard, loadLazy, getBatchSiblings } from './file-preview.js';
@@ -82,13 +82,13 @@ function addSendingFileBubble(sess, meta, url, xferId, batchId) {
 }
 
 function updateXferProgress(msgId, pct) {
-	const d = document.querySelector(`[data-msg-id="${msgId}"]`); if (!d) return;
+	const d = document.querySelector(`[data-msg-id="${selId(msgId)}"]`); if (!d) return;
 	const bar = d.querySelector('.fp-bar-fill'); if (bar) bar.style.width = (pct * 100).toFixed(0) + '%';
 	const pctEl = d.querySelector('.fp-pct'); if (pctEl) pctEl.textContent = Math.round(pct * 100) + '%';
 }
 
 function finalizeFileBubble(msgId, meta, url, enc, sess, batchId) {
-	const d = document.querySelector(`[data-msg-id="${msgId}"]`);
+	const d = document.querySelector(`[data-msg-id="${selId(msgId)}"]`);
 	if (d) {
 		const bub = d.querySelector('.msg-bubble');
 		if (bub) { bub.innerHTML = buildFileCard(meta, url, false, 0, getBatchSiblings(sess, batchId, msgId)); loadLazy(bub); }
@@ -100,7 +100,7 @@ function finalizeFileBubble(msgId, meta, url, enc, sess, batchId) {
 	renderChatList();
 }
 
-function removeFileBubble(msgId) { document.querySelector(`[data-msg-id="${msgId}"]`)?.remove(); }
+function removeFileBubble(msgId) { document.querySelector(`[data-msg-id="${selId(msgId)}"]`)?.remove(); }
 
 function addFileBubble(sess, meta, url, mine, enc, batchId, peerId, extra = {}) {
 	const sender = mine ? S.displayName : peerName(sess, peerId || 'remote');

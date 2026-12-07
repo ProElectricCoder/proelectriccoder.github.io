@@ -27,6 +27,8 @@ jobs:
       - run: node .github/scripts/site-check.js
       - name: Chat file limits
         run: node Projects/Chat/tests/file-limits.test.mjs
+      - name: Chat call guards
+        run: node Projects/Chat/tests/call-guards.test.mjs
       - name: News pages are up to date
         # Only a warning: the "Build news pages" workflow regenerates them on main after a merge
         run: node tools/build-news.js --check || echo "::warning::Generated news pages are out of date. Run node tools/build-news.js"

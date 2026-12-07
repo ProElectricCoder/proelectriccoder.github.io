@@ -7,6 +7,7 @@ import { getIceConfig, monitorPC } from '../../engine.js';
 import { iconSvg } from './icons.js';
 import { initiateGroupCall } from './call-group.js';
 import { renderChatList } from './chat-render.js';
+import { cleanCallType, cleanCallId, cleanSdp, cleanCandidate, answerRenegotiation, MAX_ICE_QUEUE } from './call-guards.js';
 
 // ── Call signaling over the chat's existing P2P data channel ─────────────────
 // Every 1:1 call signal travels inside the *call log message*:
@@ -37,7 +38,7 @@ export async function initiateCall(type) {
 	if (sess.call.state !== 'idle') { toast('Already in a call'); return; }
 	if (S.callSessId !== null) { toast('End current call first'); return; }
 	sess.call.type = type; sess.call.state = 'calling'; S.callSessId = sess.id; sess.call.iceQueue = [];
-	sess.call.callId = uid(); sess.call.sigOpen = false; sess.call.outIce = [];
+	sess.call.callId = uid(); sess.call.sigOpen = false; sess.call.outIce = []; sess.call.initiator = true;   // the caller yields nothing in a renegotiation clash
 	try {
 		const stream = await getStream(type);
 		sess.call.localStream = stream;
@@ -117,7 +118,7 @@ export async function acceptCall() {
 		stream.getTracks().forEach(t => sess.call.mediaPc.addTrack(t, stream));
 		await sess.call.mediaPc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: data.sdp }));
 		if (sess.call.iceQueue?.length) {
-			for (const cand of sess.call.iceQueue) await sess.call.mediaPc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+			for (const cand of sess.call.iceQueue) await sess.call.mediaPc.addIceCandidate(cand).catch(() => {});
 			sess.call.iceQueue = [];
 		}
 		const answer = await sess.call.mediaPc.createAnswer();
@@ -319,45 +320,55 @@ export function stopAudioVisualizer() {
 
 // ── Receive: apply a call log message's meta automatically ────────────────────
 export async function handleCallLog(sess, data) {
-	const meta = data.meta || {}, c = sess.call;
+	const meta = (data.meta && typeof data.meta === 'object') ? data.meta : {}, c = sess.call;
 	if (data.op === 'offer') {
+		// Everything in an offer comes from the peer: anything malformed is ignored, not answered
+		const callId = cleanCallId(data.callId), callType = cleanCallType(data.callType), sdp = cleanSdp(meta.sdp);
+		if (!callId || !callType || !sdp) return;
 		if (c.state !== 'idle' || (S.callSessId !== null && S.callSessId !== sess.id)) {
-			safeSend(sess, { type: 'call-log', op: 'reject', callId: data.callId, meta: { reason: 'busy' } }); return;
+			safeSend(sess, { type: 'call-log', op: 'reject', callId, meta: { reason: 'busy' } }); return;
 		}
-		c.callId = data.callId; c.incoming = { sdp: meta.sdp, callType: data.callType, displayName: data.displayName };
+		const displayName = typeof data.displayName === 'string' ? data.displayName.slice(0, 40) : '';
+		c.callId = callId; c.initiator = false; c.incoming = { sdp, callType, displayName };
 		c.state = 'ringing'; S.callSessId = sess.id; c.sigOpen = false; c.outIce = [];
 		// The log message exists on both sides from the first signal; its status follows the call
-		c.cardMsgId = createCallCard(sess, false, data.callType, 'ringing', 0, { id: 'call_' + data.callId, meta: { callId: data.callId, offer: meta.sdp } });
+		c.cardMsgId = createCallCard(sess, false, callType, 'ringing', 0, { id: 'call_' + callId, meta: { callId, offer: sdp } });
 		showIncomingDialog(sess, c.incoming, false);
 		return;
 	}
 	if (!c.callId || data.callId !== c.callId) return; // stale signal from an earlier call
 	switch (data.op) {
-		case 'answer':
-			if (c.mediaPc && c.state === 'calling') {
-				patchCallMeta(sess, c.cardMsgId, { answer: meta.sdp });
-				await c.mediaPc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: meta.sdp })).catch(e => console.error('[WebRTC] Answer SDP error:', e));
-				if (c.iceQueue?.length) { for (const cand of c.iceQueue) await c.mediaPc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {}); c.iceQueue = []; }
+		case 'answer': {
+			const sdp = cleanSdp(meta.sdp);
+			if (sdp && c.mediaPc && c.state === 'calling') {
+				patchCallMeta(sess, c.cardMsgId, { answer: sdp });
+				await c.mediaPc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp })).catch(e => console.error('[WebRTC] Answer SDP error:', e));
+				if (c.iceQueue?.length) { for (const cand of c.iceQueue) await c.mediaPc.addIceCandidate(cand).catch(() => {}); c.iceQueue = []; }
 				setCallStatusTxt('Connecting…');
 			} break;
-		case 'ice':
-			if (meta.candidate) {
-				if (c.mediaPc?.remoteDescription) c.mediaPc.addIceCandidate(new RTCIceCandidate(meta.candidate)).catch(() => {});
-				else { if (!c.iceQueue) c.iceQueue = []; c.iceQueue.push(meta.candidate); }
-			} break;
-		case 'renego':
-			if (c.mediaPc && (c.state === 'active' || c.state === 'calling')) {
+		}
+		case 'ice': {
+			const cand = cleanCandidate(meta.candidate);
+			if (!cand) break;
+			if (c.mediaPc?.remoteDescription) c.mediaPc.addIceCandidate(cand).catch(() => {});
+			else { if (!c.iceQueue) c.iceQueue = []; if (c.iceQueue.length < MAX_ICE_QUEUE) c.iceQueue.push(cand); }   // a ringing call must not collect candidates forever
+			break;
+		}
+		case 'renego': {
+			const sdp = cleanSdp(meta.sdp);
+			if (sdp && c.mediaPc && (c.state === 'active' || c.state === 'calling')) {
 				try {
-					await c.mediaPc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: meta.sdp }));
-					const ans = await c.mediaPc.createAnswer();
-					await c.mediaPc.setLocalDescription(ans);
-					sendCallLog(sess, 'renego-ok', { sdp: ans.sdp });
+					const ans = await answerRenegotiation(c.mediaPc, sdp, !!c.initiator);
+					if (ans) sendCallLog(sess, 'renego-ok', { sdp: ans });
 				} catch (e) { console.error('[WebRTC] Renego error', e); }
 			} break;
-		case 'renego-ok':
-			if (c.mediaPc && (c.state === 'active' || c.state === 'calling')) {
-				try { await c.mediaPc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: meta.sdp })); } catch (e) { console.error('[WebRTC] Renego-ok error', e); }
+		}
+		case 'renego-ok': {
+			const sdp = cleanSdp(meta.sdp);
+			if (sdp && c.mediaPc && (c.state === 'active' || c.state === 'calling')) {
+				try { await c.mediaPc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp })); } catch (e) { console.error('[WebRTC] Renego-ok error', e); }
 			} break;
+		}
 		case 'end': {
 			const wasActive = c.state === 'active', wasRinging = c.state === 'ringing';
 			const dur = wasActive && S.callStarted ? Math.floor((Date.now() - S.callStarted) / 1000) : 0;
