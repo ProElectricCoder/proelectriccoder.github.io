@@ -37,7 +37,9 @@ let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) failures++; };
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+// Service workers are blocked here: this test counts what the page itself requests, and the IDE's own worker (covered by offline.mjs) would re-fetch files out of sight.
+// With them blocked, the vendored Firebase bundle throws when it probes navigator.serviceWorker, which is ignored below.
+const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' });
 const page = await context.newPage();
 
 const aiCalls = [];       // requests to the mocked AI services
@@ -76,7 +78,7 @@ try {
   await page.waitForTimeout(800);
 
   const cdnHosts = /esm\.sh|unpkg\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/;
-  ok(pageErrors.filter(e => !/gstatic|firebase|Failed to fetch dynamically imported module/.test(e)).length === 0,
+  ok(pageErrors.filter(e => !/gstatic|firebase|Failed to fetch dynamically imported module|'serviceWorker' property/.test(e)).length === 0,
      'starts without script errors' + (pageErrors.length ? '  (' + pageErrors.join(' | ').slice(0, 200) + ')' : ''));
   ok(!external.some(u => cdnHosts.test(u)), 'startup loads nothing from a CDN' + (external.some(u => cdnHosts.test(u)) ? '  (' + external.filter(u => cdnHosts.test(u)).join(', ') + ')' : ''));
   ok(!local.some(u => /lang-extra|collab-libs/.test(u)), 'extra languages and collaboration libraries are not loaded at startup');
