@@ -8,12 +8,13 @@ import { buildFileCard, loadLazy, getBatchSiblings } from './file-preview.js';
 import { getActiveSess, peerName, safeSend } from './sessions.js';
 import { renderChatList, addSysMsg } from './chat-render.js';
 import { notifyMessage } from './notify.js';
+import { MAX_FILE_BYTES, inflateLimit } from './file-limits.js';
 
 // extra: { voice: { dur, peaks } } marks a voice message
 export async function sendFile(file, sess, batchId, extra = {}) {
 	if (!sess) sess = getActiveSess();
 	if (!sess?.connected) { toast('Not connected'); return; }
-	if (file.size > 500 * 1024 * 1024) { toast('Max 500 MB per file'); return; }
+	if (file.size > MAX_FILE_BYTES) { toast('Max 500 MB per file'); return; }
 	const xferId = 'ft_' + Date.now() + '_' + uid(), isEnc = S.encEnabled && !!Crypt.key;
 	const localUrl = URL.createObjectURL(file);
 	const meta = { name: file.name, size: file.size, mime: file.type || 'application/octet-stream' };
@@ -47,7 +48,7 @@ export async function receiveFile(sess, id, peerId) {
 		try { buf = await Crypt.decBuf(buf); } catch { addSysMsg(sess, `⚠ Decrypt failed: ${meta.name}`); return; }
 	}
 	if (meta.compressed) {
-		try { buf = await gunzip(buf); } catch { addSysMsg(sess, `⚠ Decompress failed: ${meta.name}`); return; }
+		try { buf = await gunzip(buf, inflateLimit(meta)); } catch { addSysMsg(sess, `⚠ Decompress failed: ${meta.name}`); return; }
 	}
 	const blob = new Blob([buf], { type: meta.mime });
 	const url = URL.createObjectURL(blob);

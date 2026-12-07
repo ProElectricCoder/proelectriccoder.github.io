@@ -55,7 +55,7 @@ export function openSettings() {
 export function syncAuthSection(cid) {
 	const a = el(cid); if (!a) return;
 	if (S.user) {
-		a.innerHTML = `<div class="auth-card" style="margin-bottom:8px"><img class="auth-av" src="${S.user.photoURL || ''}" onerror="this.style.display='none'"><span class="auth-name">${escH(S.user.displayName || S.displayName)}</span></div>
+		a.innerHTML = `<div class="auth-card" style="margin-bottom:8px"><img class="auth-av" src="${escH(S.user.photoURL || '')}" onerror="this.style.display='none'"><span class="auth-name">${escH(S.user.displayName || S.displayName)}</span></div>
 		<div style="font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--faint);margin:0 0 8px;word-break:break-all">Chat ID: <span style="color:var(--tp)">${escH(S.chatId || S.user.uid)}</span></div>
 		<button class="btn btn-d btn-full" onclick="App.signOut()">Sign Out</button>`;
 	} else if (S.pendingVerify) {

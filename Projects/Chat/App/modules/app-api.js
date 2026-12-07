@@ -1,7 +1,7 @@
 import { MC } from './constants.js';
 import { S, uid, makeSess } from './state.js';
 import { DB } from './db.js';
-import { openSidebarUI, closeSidebarUI, el, toast, requestWakeLock, releaseWakeLock } from './utils.js';
+import { escH, openSidebarUI, closeSidebarUI, el, toast, requestWakeLock, releaseWakeLock } from './utils.js';
 import { Crypt } from './crypto.js';
 import { FQ } from './file-queue.js';
 import { sendFile } from './file-transfer.js';
@@ -329,7 +329,7 @@ export const App = {
 				acts.innerHTML = `<button class="btn btn-d btn-full" style="background:rgba(255,68,85,.15)" onclick="App.startRecord('audio')">🔴 Record Audio</button>
 					<button class="btn btn-s btn-full" onclick="App.closeCapture()">Cancel</button>`;
 			}
-		} catch (e) { acts.innerHTML = `<div style="color:#ff4455;font-size:0.8rem;margin-bottom:10px;text-align:center">Error: ${e.message}</div><button class="btn btn-s btn-full" onclick="App.closeCapture()">Close</button>`; }
+		} catch (e) { acts.innerHTML = `<div style="color:#ff4455;font-size:0.8rem;margin-bottom:10px;text-align:center">Error: ${escH(e.message)}</div><button class="btn btn-s btn-full" onclick="App.closeCapture()">Close</button>`; }
 	},
 	closeCapture() { el('captureModal')?.classList.remove('open'); if (MC.stream) MC.stream.getTracks().forEach(t => t.stop()); MC.stream = null; MC.recorder = null; MC.chunks = []; },
 	capturePhoto() {
