@@ -1054,29 +1054,42 @@ async function checkUpdateNotice() {
 	await showUpdateAvailable(installed, latest, data);
 }
 
+// Notices live in one stack in the bottom right corner, above the news card while it is showing.
+let noticeStack = null, noticeWatcher = null;
+function getNoticeStack() {
+	if (noticeStack && noticeStack.isConnected) return noticeStack;
+	noticeStack = document.createElement('div');
+	noticeStack.className = 'notice-stack';
+	document.body.appendChild(noticeStack);
+	const newsCard = document.getElementById('newsCard');
+	const place = () => { noticeStack.style.bottom = (24 + (newsCard && !newsCard.hidden ? newsCard.offsetHeight + 12 : 0)) + 'px'; };
+	place();
+	noticeWatcher?.disconnect();
+	if (newsCard && typeof ResizeObserver !== 'undefined') { noticeWatcher = new ResizeObserver(place); noticeWatcher.observe(newsCard); }
+	return noticeStack;
+}
+
 // The small card in the bottom right corner. Returns the pieces so the caller can add its own buttons.
-function createNotice(titleText, bodyText, snoozeKey) {
-	document.querySelector('.update-notice')?.remove();
+// A new notice replaces an older one of the same kind. Pass `timeout` (ms) to close it by itself.
+function createNotice(titleText, bodyText, snoozeKey, { kind = 'update', timeout = 0 } = {}) {
+	document.querySelectorAll('.update-notice').forEach((n) => { if (n.dataset.kind === kind) n.remove(); });
 	const box = document.createElement('div');
 	box.className = 'update-notice';
+	box.dataset.kind = kind;
 	box.setAttribute('role', 'status');
 	const title = document.createElement('div'); title.className = 'update-notice-title'; title.textContent = titleText;
 	const text = document.createElement('div'); text.className = 'update-notice-text'; text.textContent = bodyText;
 	const actions = document.createElement('div'); actions.className = 'update-notice-actions';
-	let watcher = null;
-	const hide = () => { watcher?.disconnect(); box.classList.remove('show'); setTimeout(() => box.remove(), 400); };
+	let closeTimer = null;
+	const hide = () => { clearTimeout(closeTimer); box.classList.remove('show'); setTimeout(() => box.remove(), 400); };
 	const notice = {
-		box, title, text, actions,
+		box, title, text, actions, hide,
 		button(label, cls, onClick) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = onClick; actions.appendChild(b); return b; },
 		later() { const state = readNoticeState(); state.snoozed = { key: snoozeKey, until: Date.now() + NOTICE_SNOOZE_MS }; writeNoticeState(state); hide(); },
 		mount() {
 			box.append(title, text, actions);
-			document.body.appendChild(box);
-			// The news card sits in the same corner: stay above it while it is showing
-			const newsCard = document.getElementById('newsCard');
-			const place = () => { box.style.bottom = (24 + (newsCard && !newsCard.hidden ? newsCard.offsetHeight + 12 : 0)) + 'px'; };
-			place();
-			if (newsCard && typeof ResizeObserver !== 'undefined') { watcher = new ResizeObserver(place); watcher.observe(newsCard); }
+			getNoticeStack().appendChild(box);
+			if (timeout > 0) closeTimer = setTimeout(hide, timeout);
 			requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
 		}
 	};
@@ -2042,6 +2055,32 @@ function makeAddonApi(id, settingsEl) {
 		async clearBackgroundImage() {
 			localStorage.removeItem('bgImageUrl'); localStorage.setItem('bgMode', 'gradient');
 			syncBackgroundMode(); await loadPictureSource();
+		},
+		// A small card in the bottom right corner (like the update and news notices).
+		// buttons: [{ label, primary, onClick }]. Clicking a button closes the card. Returns { close() }.
+		notice({ title, text, buttons = [], kind, timeout = 0 } = {}) {
+			const n = createNotice(String(title || '').slice(0, 80), String(text || '').slice(0, 300), 'addon-' + id, { kind: 'addon-' + id + (kind ? '-' + String(kind).slice(0, 20) : ''), timeout: Math.min(Math.max(+timeout || 0, 0), 3600000) });
+			for (const b of buttons.slice(0, 3)) {
+				n.button(String(b.label || '').slice(0, 40), b.primary ? 'primary' : '', () => { n.hide(); try { if (typeof b.onClick === 'function') b.onClick(); } catch (e) { console.warn('[addon]', e); } });
+			}
+			n.mount();
+			return { close: n.hide };
+		},
+		// Browser (system) notifications. Ask once from a click, e.g. when a setting is switched on.
+		browserNotificationsSupported() { return typeof Notification !== 'undefined'; },
+		browserNotificationsPermission() { return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission; },
+		async requestBrowserNotifications() {
+			if (typeof Notification === 'undefined') return 'unsupported';
+			if (Notification.permission !== 'default') return Notification.permission;
+			try { return await Notification.requestPermission(); } catch { return Notification.permission; }
+		},
+		browserNotify(title, body, { tag, onClick } = {}) {
+			if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+			try {
+				const n = new Notification(String(title || '').slice(0, 80), { body: String(body || '').slice(0, 200), tag: tag ? 'addon-' + id + '-' + String(tag).slice(0, 40) : undefined, icon: new URL('Icon128.png', location.href).href });
+				n.onclick = () => { try { window.focus(); } catch { /* ignore */ } n.close(); if (typeof onClick === 'function') onClick(); };
+				return true;
+			} catch { return false; }
 		},
 		createPanel(panelId, opts = {}) {
 			const card = document.createElement('div');

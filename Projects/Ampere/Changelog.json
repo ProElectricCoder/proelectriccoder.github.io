@@ -16,6 +16,18 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.12",
+			"date": "2026-12-07",
+			"summary": "Prayer and Planner reminders, and tasks with a start and end time.",
+			"details": [
+				"Prayer Times now reminds you before each adhan with a card in the bottom right and, if you allow it, a browser notification. The card shows the adhan and iqamah times and has a Remind me again button.",
+				"New Prayer Times settings: iqamah time after each adhan (Fajr 30, Dhuhr 20, Asr 20, Maghrib 15, Isha 20 minutes), remind again minutes for each prayer, and how many minutes before the adhan to remind you.",
+				"Planner items can now run from a start time to an end time, and remind you a set number of minutes before they start.",
+				"Add-on versions are now major.minor (for example 1.1). Prayer Times and Planner are 1.1.",
+				"Reminders only appear while an Ampere new tab is open. Chrome may ask to allow notifications."
+			]
+		},
+		{
 			"version": "1.11.11",
 			"date": "2026-12-07",
 			"summary": "Fixes the update notice that appeared right after an update.",

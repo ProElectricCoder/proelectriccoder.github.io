@@ -6,8 +6,14 @@ const METHODS = [
 	[1, 'University of Islamic Sciences, Karachi'], [8, 'Gulf Region'], [9, 'Kuwait'], [10, 'Qatar'], [11, 'Singapore'],
 	[12, 'France (UOIF)'], [13, 'Turkey (Diyanet)'], [14, 'Russia'], [15, 'Moonsighting Committee'], [7, 'Tehran'], [0, 'Shia Ithna-Ashari']
 ];
+const REMINDER_PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+const DEFAULT_IQAMAH = { Fajr: 30, Dhuhr: 20, Asr: 20, Maghrib: 15, Isha: 20 };   // minutes after the adhan
+const DEFAULT_AGAIN = { Fajr: 15, Dhuhr: 10, Asr: 10, Maghrib: 7, Isha: 10 };     // "Remind me again in", half the iqamah gap
+const DEFAULT_LEAD = 10;                                                          // minutes before the adhan
+const NOTICE_MS = 15 * 60000;
 const MOSQUE_ICON = 'M12 3v1.5M12 4.5c-2.6 1.7-4 3.6-4 5.5h8c0-1.9-1.4-3.8-4-5.5ZM5 10h14v10H5V10Zm4.5 10v-4a2.5 2.5 0 0 1 5 0v4M3 20h18M5 10V6m14 4V6';
 
+function clampMin(v, fallback, max = 180) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, 0), max) : fallback; }
 function pad(n) { return String(n).padStart(2, '0'); }
 function parseTime(s) {
 	const m = /(\d{1,2}):(\d{2})/.exec(String(s));
@@ -46,6 +52,12 @@ export default {
 		const method = () => (METHODS.some(([id]) => id === storage.get('method', 4)) ? storage.get('method', 4) : 4);
 		const school = () => (storage.get('school', 0) === 1 ? 1 : 0);
 		const use24 = () => storage.get('use24', false) === true;
+		const pageOn = () => storage.get('notifyPage', true) !== false;
+		const browserOn = () => storage.get('notifyBrowser', false) === true;
+		const lead = () => clampMin(storage.get('lead', DEFAULT_LEAD), DEFAULT_LEAD, 120);
+		const iqamah = (k) => clampMin((storage.get('iqamah', {}) || {})[k], DEFAULT_IQAMAH[k]);
+		const again = (k) => Math.max(1, clampMin((storage.get('again', {}) || {})[k], DEFAULT_AGAIN[k], 120));
+		api.addStyle('.pt-grid{display:grid;grid-template-columns:1fr 84px 84px;gap:6px;align-items:center;font-size:0.8rem}.pt-grid .pt-h{font-size:0.7rem;opacity:0.6}.pt-iq{opacity:0.55;font-size:0.72rem;margin-left:8px}');
 
 		const panel = api.createPanel('prayer', 'Prayer times');
 		const button = api.addButton({ key: 'prayerBtn', label: 'Prayer times button', title: 'Prayer times', icon: MOSQUE_ICON, onClick: () => { panel.toggle(); } });
@@ -87,7 +99,7 @@ export default {
 				const zone = today.tz || tz;
 				const now = zonedNow(zone, 0);
 				const dayInfo = now.date === t0.date ? today : await fetchDay(city, now.date);
-				state = { today: dayInfo, tomorrow: null, tz: zone, city };
+				state = { today: dayInfo, tomorrow: null, tz: zone, city, date: now.date };
 				failed = false;
 			} catch { if (!state) failed = true; }
 			render();
@@ -135,7 +147,9 @@ export default {
 			const list = el('div', 'pt-list');
 			for (const [k, name] of PRAYERS) {
 				const row = el('div', 'wc-day pt-row' + (next && !next.tomorrow && next.key === k ? ' pt-current' : ''));
-				row.append(el('span', 'wc-day-n', name), el('span', 'wc-day-t', formatClock(state.today.times[k], use24())));
+				const right = el('span', 'wc-day-t', formatClock(state.today.times[k], use24()));
+				if (REMINDER_PRAYERS.includes(k) && iqamah(k) > 0) right.appendChild(el('span', 'pt-iq', 'Iqamah ' + formatClock(state.today.times[k] + iqamah(k), use24())));
+				row.append(el('span', 'wc-day-n', name), right);
 				list.appendChild(row);
 			}
 			card.appendChild(list);
@@ -147,8 +161,54 @@ export default {
 			render();
 		}
 
+		// ─── reminders (run in the background, whether or not the card is open) ───
+		const noticeText = (k, t) => `Adhan ${formatClock(t, use24())}` + (iqamah(k) > 0 ? ` · Iqamah ${formatClock(t + iqamah(k), use24())}` : '');
+		function remind(k, title, snoozed) {
+			const t = state.today.times[k];
+			const text = noticeText(k, t);
+			if (pageOn()) {
+				api.notice({ title, text, kind: k, timeout: NOTICE_MS, buttons: [
+					{ label: `Remind me again in ${again(k)} min`, primary: true, onClick: () => snooze(k) },
+					{ label: 'Dismiss' }
+				] });
+			}
+			if (browserOn()) api.browserNotify(title, text, { tag: k });
+		}
+		function snooze(k) {
+			if (!state) return;
+			const list = (storage.get('snoozes', []) || []).filter((x) => x && x.date === state.date && x.key !== k);
+			list.push({ key: k, date: state.date, due: Date.now() + again(k) * 60000 });
+			storage.set('snoozes', list);
+		}
+		let reloadAt = 0;
+		function checkReminders() {
+			if (!state || !getCity()) return;
+			const now = zonedNow(state.tz, 0);
+			if (state.date !== now.date) {
+				if (Date.now() - reloadAt > 5 * 60000) { reloadAt = Date.now(); load(); }
+				return;
+			}
+			if (!pageOn() && !browserOn()) return;
+			const nowMin = now.minutes + now.secs / 60;
+			const fired = (storage.get('fired', []) || []).filter((x) => typeof x === 'string' && x.startsWith(now.date + '|'));
+			let changed = false;
+			for (const k of REMINDER_PRAYERS) {
+				const t = state.today.times[k], id = now.date + '|' + k;
+				if (fired.includes(id) || nowMin < t - lead() || nowMin >= t + 1) continue;
+				fired.push(id); changed = true;
+				const left = Math.ceil(t - nowMin);
+				remind(k, left > 0 ? `${k} in ${left} min` : `${k} time`);
+			}
+			if (changed) storage.set('fired', fired);
+			const snoozes = (storage.get('snoozes', []) || []).filter((x) => x && x.date === now.date && REMINDER_PRAYERS.includes(x.key));
+			const keep = snoozes.filter((x) => x.due > Date.now());
+			for (const x of snoozes) if (x.due <= Date.now()) remind(x.key, `Reminder: ${x.key}`);
+			if (keep.length !== (storage.get('snoozes', []) || []).length) storage.set('snoozes', keep);
+		}
+
 		panel.onOpen = () => { render(); load(); };
 		timer = setInterval(tick, 30000);
+		const reminderTimer = setInterval(checkReminders, 20000);
 
 		// ─── settings (inside Settings → Add-ons) ──────────────────────
 		const box = api.settings;
@@ -185,11 +245,53 @@ export default {
 		methodSel.onchange = () => { storage.set('method', +methodSel.value); state = null; load(); };
 		schoolSel.onchange = () => { storage.set('school', +schoolSel.value); state = null; load(); };
 		cb.onchange = () => { storage.set('use24', cb.checked); render(); };
+
+		// reminder settings
+		const toggleRow = (label, initial, onChange) => {
+			const row = el('div', 'setting-row');
+			const t = el('label', 'toggle'); const c = el('input'); c.type = 'checkbox'; c.checked = initial;
+			t.append(c, el('div', 'toggle-track'), el('div', 'toggle-thumb'));
+			c.onchange = () => onChange(c);
+			row.append(el('span', 'setting-label', label), t);
+			return row;
+		};
+		const numInput = (label, value, min, max, onChange) => {
+			const i = el('input', 'modal-input'); i.type = 'number'; i.min = String(min); i.max = String(max); i.value = String(value);
+			i.style.cssText = 'margin:0;padding:6px 8px;width:100%;box-sizing:border-box'; i.setAttribute('aria-label', label);
+			i.onchange = () => { const v = clampMin(i.value, value, max); i.value = String(Math.max(min, v)); onChange(Math.max(min, v)); };
+			return i;
+		};
+		const alertStatus = el('span', 'setting-hint', '');
+		const pageRow = toggleRow('Reminder card on the page', pageOn(), (c) => storage.set('notifyPage', c.checked));
+		const browserRow = toggleRow('Browser notification', browserOn(), async (c) => {
+			if (!c.checked) { storage.set('notifyBrowser', false); alertStatus.textContent = ''; return; }
+			const r = await api.requestBrowserNotifications();
+			if (r === 'granted') { storage.set('notifyBrowser', true); alertStatus.textContent = 'Browser notifications are on.'; }
+			else { c.checked = false; storage.set('notifyBrowser', false); alertStatus.textContent = r === 'unsupported' ? 'This browser does not support notifications.' : 'Notifications are blocked. Allow them for Ampere in Chrome settings, then try again.'; }
+		});
+		const leadRow = el('div', 'setting-row');
+		leadRow.append(el('span', 'setting-label', 'Remind before the adhan (min)'), numInput('Minutes before the adhan', lead(), 0, 120, (v) => storage.set('lead', v)));
+		leadRow.lastChild.style.width = '84px';
+		const grid = el('div', 'pt-grid');
+		grid.append(el('span', 'pt-h', ''), el('span', 'pt-h', 'Iqamah (min after)'), el('span', 'pt-h', 'Remind again (min)'));
+		for (const k of REMINDER_PRAYERS) {
+			grid.append(el('span', null, k),
+				numInput(k + ' iqamah minutes after the adhan', iqamah(k), 0, 120, (v) => { storage.set('iqamah', { ...(storage.get('iqamah', {}) || {}), [k]: v }); render(); }),
+				numInput(k + ' remind again minutes', again(k), 1, 120, (v) => storage.set('again', { ...(storage.get('again', {}) || {}), [k]: v })));
+		}
+		const testBtn = el('button', 'btn-link', 'Send a test reminder');
+		testBtn.onclick = () => {
+			if (!state) { alertStatus.textContent = 'Load your prayer times first (set a city).'; return; }
+			const k = nextPrayer()?.key; const key = REMINDER_PRAYERS.includes(k) ? k : 'Fajr';
+			remind(key, `Test: ${key}`);
+		};
 		box.append(
 			el('span', 'setting-hint', 'Prayer times by the Aladhan service. Uses your Weather city unless you pick one here.'),
-			cityInput, findBtn, status, methodSel, schoolSel, clockRow);
+			cityInput, findBtn, status, methodSel, schoolSel, clockRow,
+			el('span', 'setting-hint', 'Reminders only appear while an Ampere new tab is open. Iqamah and "remind again" times are in minutes (iqamah 0 hides it).'),
+			pageRow, browserRow, alertStatus, leadRow, grid, testBtn);
 
-		load();
-		return { dispose() { clearInterval(timer); panel.close(); button.remove(); panel.card.remove(); } };
+		load().then(checkReminders);
+		return { dispose() { clearInterval(timer); clearInterval(reminderTimer); panel.close(); button.remove(); panel.card.remove(); } };
 	}
 };

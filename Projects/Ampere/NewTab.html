@@ -384,13 +384,14 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 }
 .update-toast-close:hover { color: white; }
 
-/* ─── "Update available" notice (bottom left) ─────────────────────────── */
+/* ─── Notices (bottom right, stacked above the news card) ─────────────── */
+.notice-stack { position: fixed; right: 24px; bottom: 24px; z-index: 9998; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; transition: bottom 0.2s ease; }
 .update-notice {
-	position: fixed; right: 24px; bottom: 24px; width: 400px; max-width: calc(100vw - 48px); box-sizing: border-box; z-index: 9998;
+	position: relative; width: 400px; max-width: calc(100vw - 48px); box-sizing: border-box;
 	display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 14px; text-align: left;
 	background: rgba(10, 10, 20, 0.95); border: 1px solid rgba(61, 110, 255, 0.45); color: white;
 	box-shadow: 0 8px 40px rgba(0,0,0,0.6); backdrop-filter: blur(16px);
-	opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease, bottom 0.2s ease;
+	opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease;
 }
 .update-notice.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .update-notice-title { font-weight: 700; font-size: 0.92rem; }
