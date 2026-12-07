@@ -22,3 +22,9 @@
   Cache-Control: public, max-age=604800
 /Projects/IDE/js/vendor/*
   Cache-Control: public, max-age=604800
+
+# IDE: only this site may embed it (clickjacking). There is deliberately no script-src or connect-src policy here:
+# the preview runs user code in blob/srcdoc frames, which inherit the page's policy, so a strict one would break
+# every inline script in a preview. A full CSP needs previews served from a separate origin first.
+/Projects/IDE/*
+  Content-Security-Policy: frame-ancestors 'self'
