@@ -10,6 +10,7 @@ import { receiveFile } from './file-transfer.js';
 import { peerName, safeSend, selectSess } from './sessions.js';
 import { NC } from './panels-ui.js';
 import { endCallInternal, handleCallLog, showIncomingDialog, closeIncomingDialog } from './call-1to1.js';
+import { acceptFileMeta, acceptFileChunk } from './file-limits.js';
 import { _gcCreatePeer, gcRemoveTile, _gcCleanup } from './call-group.js';
 import { handleFeatureMsg, chatExtra } from './msg-features.js';
 import { onTtl } from './ttl.js';
@@ -131,8 +132,8 @@ export async function handleMsg(sess, data, peerId) {
 			if (S.activeId === sess.id) updateTypingIndicator(sess);
 			break;
 		}
-		case 'file-meta': sess.inFiles.set(data.id, { meta: data, chunks: [] }); break;
-		case 'file-chunk': { const f = sess.inFiles.get(data.id); if (f) f.chunks.push(data.data); break; }
+		case 'file-meta': { const entry = acceptFileMeta(sess.inFiles, data); if (entry) sess.inFiles.set(data.id, entry); break; }
+		case 'file-chunk': { const f = sess.inFiles.get(data.id); if (f && !acceptFileChunk(f, data)) sess.inFiles.delete(data.id); break; }
 		case 'file-done': await receiveFile(sess, data.id, peerId); break;
 		case 'call-log': await handleCallLog(sess, data); break;
 		case 'display-name': {

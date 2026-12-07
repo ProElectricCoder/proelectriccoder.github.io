@@ -46,7 +46,7 @@ export function buildFileCard(meta, url, sending = false, progress = 0, batchFil
 			case 'video': preview = `<div class="fp-preview"><video src="${url}" controls preload="metadata"></video></div>`; break;
 			case 'audio': preview = `<div class="fp-preview fp-audio"><audio src="${url}" controls></audio></div>`; break;
 			case 'pdf':   preview = `<div class="fp-preview fp-doc"><iframe src="${url}" sandbox="allow-scripts allow-same-origin" title="${escH(meta.name)}"></iframe></div>`; break;
-			case 'html':  preview = `<div class="fp-preview fp-doc fp-html-lazy" data-src="${url}" data-batch="${batchAttr}"><div class="fp-spinner">Loading preview…</div></div>`; break;
+			case 'html':  preview = `<div class="fp-preview fp-doc fp-html-lazy" data-src="${escH(url)}" data-batch="${batchAttr}"><div class="fp-spinner">Loading preview…</div></div>`; break;
 			case 'code': case 'text': {
 				const ext = (meta.name.split('.').pop() || '').toLowerCase();
 				preview = `<div class="fp-preview fp-code-wrap fp-text-lazy" data-src="${url}" data-ext="${ext}" data-ptype="${pt}"><div class="fp-spinner">Loading…</div></div>`;
@@ -59,6 +59,13 @@ export function buildFileCard(meta, url, sending = false, progress = 0, batchFil
 	return `<div class="fp-card${sending ? ' fp-sending' : ''}">${preview}${info}${bar}</div>`;
 }
 
+const MAX_INLINE = 10 * 1024 * 1024;   // larger attachments are left as plain names rather than building a huge string
+function blobUrlToDataUrl(url) {
+	return fetch(url).then(r => r.blob()).then(b => b.size > MAX_INLINE ? null : new Promise(res => {
+		const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => res(null); fr.readAsDataURL(b);
+	})).catch(() => null);
+}
+
 export function loadLazy(root) {
 	if (!root || !root.querySelectorAll) return;
 	root.querySelectorAll('.fp-html-lazy[data-src]').forEach(async el => {
@@ -68,12 +75,16 @@ export function loadLazy(root) {
 		el.removeAttribute('data-src'); el.removeAttribute('data-batch'); el.classList.remove('fp-html-lazy');
 		try {
 			let html = await fetch(src).then(r => r.text());
+			// The page came from a peer, so it runs in an opaque origin (no allow-same-origin): it cannot read this app's storage,
+			// session or DOM. An opaque page cannot load this origin's blob: URLs, so attached files are inlined as data: URLs.
 			for (const f of batch) {
-				const safe = f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-				html = html.replace(new RegExp(safe, 'g'), f.url);
+				if (!f || typeof f.name !== 'string' || !f.name || typeof f.url !== 'string') continue;
+				const dataUrl = await blobUrlToDataUrl(f.url);
+				if (!dataUrl) continue;
+				html = html.split(f.name).join(dataUrl);
 			}
 			const blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-			el.innerHTML = `<iframe src="${blobUrl}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+			el.innerHTML = `<iframe src="${escH(blobUrl)}" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>`;
 		} catch { el.innerHTML = `<div class="fp-err">Preview unavailable</div>`; }
 	});
 	root.querySelectorAll('.fp-text-lazy[data-src]').forEach(async el => {

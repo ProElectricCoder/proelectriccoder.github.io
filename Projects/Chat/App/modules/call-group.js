@@ -119,7 +119,7 @@ export function gcUpdateTile(remotePeerId, name, stream, type) {
 	if (!tile) {
 		tile = document.createElement('div'); tile.className = 'gc-tile'; tile.id = 'gc-tile-' + remotePeerId;
 		const init = (name || 'P')[0].toUpperCase();
-		tile.innerHTML = `<video id="gc-vid-${remotePeerId}" autoplay playsinline></video><div class="gc-tile-av" id="gc-av-${remotePeerId}">${escH(init)}</div><div class="gc-tile-name">${escH(name)}</div>`;
+		tile.innerHTML = `<video id="gc-vid-${escH(remotePeerId)}" autoplay playsinline></video><div class="gc-tile-av" id="gc-av-${escH(remotePeerId)}">${escH(init)}</div><div class="gc-tile-name">${escH(name)}</div>`;
 		grid.appendChild(tile); gcUpdateGridLayout();
 	}
 	if (stream) {
