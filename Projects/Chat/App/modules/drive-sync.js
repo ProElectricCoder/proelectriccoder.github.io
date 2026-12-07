@@ -199,8 +199,11 @@ export const DriveSync = {
 					if (!sess) { sess = makeSess(d.session); S.sessions.set(sid, sess); await DB.saveSession(sess); chats++; }
 					const have = new Set((await DB.getMessages(sid)).map(m => m.id));
 					for (const m of d.messages || []) {
-						if (!m?.id || have.has(m.id) || (m.exp && m.exp <= Date.now())) continue;   // and are not restored from it
-						const msg = { ...m, sessionId: sid }; await DB.saveMessage(msg); added++;
+						if (!m || typeof m.id !== 'string' || have.has(m.id) || (m.exp && m.exp <= Date.now())) continue;   // and are not restored from it
+						if (typeof m.type !== 'string' || !Number.isFinite(m.timestamp)) continue;                          // a damaged or hand-edited entry
+						const msg = { ...m, sessionId: sid };
+						if (msg.file) { msg.file = { ...msg.file }; delete msg.file.blobUrl; }                                // blob: URLs never survive a reload
+						await DB.saveMessage(msg); added++;
 						if (sess.messages.length) sess.messages.push(msg);
 					}
 					if (sess.messages.length) sess.messages.sort((a, b) => a.timestamp - b.timestamp);

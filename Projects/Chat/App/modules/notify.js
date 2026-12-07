@@ -55,8 +55,9 @@ export function setSound(on) { S.sound = !!on; localStorage.setItem('pec_sound',
 // Through the service worker when there is one (the only way on phones), otherwise a plain Notification.
 let swReg = null;
 async function registerSW() {
-	if (!('serviceWorker' in navigator)) return;
-	try { swReg = await navigator.serviceWorker.register('sw.js'); } catch (e) { console.warn('[notify] service worker unavailable:', e.message); }
+	// Reading navigator.serviceWorker can itself throw (site data blocked), so the whole attempt is guarded
+	try { if (!('serviceWorker' in navigator)) return; swReg = await navigator.serviceWorker.register('sw.js'); }
+	catch (e) { console.warn('[notify] service worker unavailable:', e.message); }
 }
 // navigator.serviceWorker.ready never resolves when the page is outside the worker's scope, so wait on our own registration
 async function activeReg() {
@@ -124,8 +125,8 @@ export function toggleMute(sess = getActiveSess()) {
 export function initNotify() {
 	baseTitle = document.title || baseTitle;
 	for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlockAudio, { once: false, passive: true });
-	if (S.notify) registerSW();
-	navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-chat' && e.data.sessId && S.sessions.has(e.data.sessId)) selectSess(e.data.sessId); });
+	registerSW();   // always: the worker also keeps the app shell available offline, not only for notifications
+	try { navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-chat' && e.data.sessId && S.sessions.has(e.data.sessId)) selectSess(e.data.sessId); }); } catch {}
 	document.addEventListener('visibilitychange', () => { updateTitle(); if (!document.hidden) markActiveRead(getActiveSess()); });
 	addEventListener('focus', () => markActiveRead(getActiveSess()));
 }
