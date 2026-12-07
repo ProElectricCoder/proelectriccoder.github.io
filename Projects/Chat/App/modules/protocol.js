@@ -11,6 +11,7 @@ import { peerName, safeSend, selectSess } from './sessions.js';
 import { NC } from './panels-ui.js';
 import { endCallInternal, handleCallLog, showIncomingDialog, closeIncomingDialog } from './call-1to1.js';
 import { acceptFileMeta, acceptFileChunk } from './file-limits.js';
+import { cleanCallId, cleanCallType, cleanPeerId, cleanSdp, cleanCandidate, cleanName, gcMayNegotiate, MAX_GC_PEERS } from './call-guards.js';
 import { _gcCreatePeer, gcRemoveTile, _gcCleanup } from './call-group.js';
 import { handleFeatureMsg, chatExtra } from './msg-features.js';
 import { onTtl } from './ttl.js';
@@ -144,36 +145,42 @@ export async function handleMsg(sess, data, peerId) {
 			addSysMsg(sess, `${old} → ${data.displayName}`); break;
 		}
 		// ── Group call signaling ──
-		case 'gc-invite':
-			if (data.from === MY_PEER_ID) break;
+		case 'gc-invite': {
+			const callId = cleanCallId(data.callId), from = cleanPeerId(data.from), callType = cleanCallType(data.callType);
+			if (!sess.isGroup || !callId || !from || !callType || from === MY_PEER_ID) break;
 			if (S.gcSessId) break; // Already in a group call
-			sess.gc.callId = data.callId; sess.gc.type = data.callType;
-			sess.gc.names.set(data.from, data.displayName || 'Peer');
+			sess.gc.callId = callId; sess.gc.type = callType;
+			sess.gc.names.set(from, cleanName(data.displayName));
 			S.callSessId = sess.id;
-			showIncomingDialog(sess, { callType: data.callType, displayName: data.displayName || 'Group' }, true, data.callId, data.from);
+			showIncomingDialog(sess, { callType, displayName: typeof data.displayName === 'string' && data.displayName ? data.displayName.slice(0, 40) : 'Group' }, true, callId, from);
 			break;
-		case 'gc-accept':
-			if (data.from === MY_PEER_ID) break;
+		}
+		case 'gc-accept': {
+			const from = cleanPeerId(data.from);
+			if (!from || from === MY_PEER_ID) break;
 			if (sess.gc.callId !== data.callId) break;
-			sess.gc.names.set(data.from, data.displayName || 'Peer');
-			if (sess.gc.state === 'calling' || sess.gc.state === 'active') {
+			if (!gcMayNegotiate(sess.gc)) break;
+			sess.gc.names.set(from, cleanName(data.displayName));
+			{
 				sess.gc.state = 'active';
 				// Polite peer: higher ID creates offer
-				if (MY_PEER_ID > data.from) { _gcCreatePeer(sess, data.from, true); }
+				if (MY_PEER_ID > from) { _gcCreatePeer(sess, from, true); }
 				// else wait for their offer
 				// Send peer list to new joiner so they know who else is in the call
 				const peerList = [...sess.gc.pcs.keys()].map(pid => ({ myPeerId: pid, name: sess.gc.names.get(pid) || 'Peer' }));
 				peerList.push({ myPeerId: MY_PEER_ID, name: S.displayName });
-				safeSend(sess, { type: 'gc-peer-list', callId: data.callId, peers: peerList, to: data.from, from: MY_PEER_ID });
+				safeSend(sess, { type: 'gc-peer-list', callId: data.callId, peers: peerList, to: from, from: MY_PEER_ID });
 			}
 			break;
+		}
 		case 'gc-peer-list':
 			if (data.to !== MY_PEER_ID) break;
-			if (sess.gc.callId !== data.callId) break;
-			for (const peer of (data.peers || [])) {
-				if (peer.myPeerId === MY_PEER_ID) continue;
-				sess.gc.names.set(peer.myPeerId, peer.name);
-				if (!sess.gc.pcs.has(peer.myPeerId) && MY_PEER_ID > peer.myPeerId) { _gcCreatePeer(sess, peer.myPeerId, true); }
+			if (sess.gc.callId !== data.callId || !gcMayNegotiate(sess.gc)) break;
+			for (const peer of (Array.isArray(data.peers) ? data.peers.slice(0, MAX_GC_PEERS) : [])) {
+				const pid = cleanPeerId(peer?.myPeerId);
+				if (!pid || pid === MY_PEER_ID) continue;
+				sess.gc.names.set(pid, cleanName(peer.name));
+				if (!sess.gc.pcs.has(pid) && MY_PEER_ID > pid) { _gcCreatePeer(sess, pid, true); }
 			}
 			break;
 		case 'gc-decline':
@@ -183,32 +190,39 @@ export async function handleMsg(sess, data, peerId) {
 				closeIncomingDialog();
 			}
 			break;
-		case 'gc-offer':
-			if (data.to !== MY_PEER_ID) break;
-			if (sess.gc.callId !== data.callId) break;
+		case 'gc-offer': {
+			// No peer connection (and so no ICE gathering) until the user has joined: an unanswered invitation only rings
+			const from = cleanPeerId(data.from), sdp = cleanSdp(data.sdp);
+			if (data.to !== MY_PEER_ID || !from || !sdp) break;
+			if (sess.gc.callId !== data.callId || !gcMayNegotiate(sess.gc)) break;
 			(async () => {
-				const pc = sess.gc.pcs.get(data.from) || await _gcCreatePeer(sess, data.from, false);
+				const pc = sess.gc.pcs.get(from) || await _gcCreatePeer(sess, from, false);
 				if (!pc) return;
 				try {
-					await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: data.sdp }));
+					await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp }));
 					const ans = await pc.createAnswer();
 					await pc.setLocalDescription(ans);
-					safeSend(sess, { type: 'gc-answer', callId: data.callId, sdp: ans.sdp, from: MY_PEER_ID, to: data.from });
+					safeSend(sess, { type: 'gc-answer', callId: data.callId, sdp: ans.sdp, from: MY_PEER_ID, to: from });
 				} catch (e) { console.error('[GC offer]', e); }
 			})();
 			break;
-		case 'gc-answer':
-			if (data.to !== MY_PEER_ID) break;
-			if (sess.gc.callId !== data.callId) break;
-			{ const pc = sess.gc.pcs.get(data.from); if (pc) pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: data.sdp })).catch(e => console.error('[GC answer]', e)); }
+		}
+		case 'gc-answer': {
+			const from = cleanPeerId(data.from), sdp = cleanSdp(data.sdp);
+			if (data.to !== MY_PEER_ID || !from || !sdp) break;
+			if (sess.gc.callId !== data.callId || !gcMayNegotiate(sess.gc)) break;
+			{ const pc = sess.gc.pcs.get(from); if (pc) pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp })).catch(e => console.error('[GC answer]', e)); }
 			break;
-		case 'gc-ice':
-			if (data.to !== MY_PEER_ID) break;
-			if (sess.gc.callId !== data.callId) break;
-			{ const pc = sess.gc.pcs.get(data.from); if (pc?.remoteDescription) pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {}); }
+		}
+		case 'gc-ice': {
+			const from = cleanPeerId(data.from), cand = cleanCandidate(data.candidate);
+			if (data.to !== MY_PEER_ID || !from || !cand) break;
+			if (sess.gc.callId !== data.callId || !gcMayNegotiate(sess.gc)) break;
+			{ const pc = sess.gc.pcs.get(from); if (pc?.remoteDescription) pc.addIceCandidate(cand).catch(() => {}); }
 			break;
+		}
 		case 'gc-end':
-			if (sess.gc.callId !== data.callId) break;
+			if (!sess.gc.callId || sess.gc.callId !== data.callId) break;
 			{
 				const pc = sess.gc.pcs.get(data.from);
 				if (pc) { pc.close(); sess.gc.pcs.delete(data.from); sess.gc.streams.delete(data.from); }

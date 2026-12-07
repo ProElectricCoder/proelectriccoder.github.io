@@ -6,6 +6,7 @@ import { getStream, closeIncomingDialog } from './call-1to1.js';
 import { renderChatList } from './chat-render.js';
 import { getIceConfig } from '../../engine.js';
 import { iconSvg } from './icons.js';
+import { MAX_GC_PEERS } from './call-guards.js';
 
 export async function initiateGroupCall(type) {
 	const sess = getActiveSess(); if (!sess?.connected || !sess.isGroup) return;
@@ -62,6 +63,7 @@ export function declineGroupCall() {
 
 export async function _gcCreatePeer(sess, remotePeerId, asOfferer) {
 	if (sess.gc.pcs.has(remotePeerId)) return sess.gc.pcs.get(remotePeerId);
+	if (sess.gc.pcs.size >= MAX_GC_PEERS) return null;   // a group call is a mesh: every peer is a full connection
 	const pc = new RTCPeerConnection(getIceConfig());
 	sess.gc.pcs.set(remotePeerId, pc);
 	sess.gc.localStream?.getTracks().forEach(t => pc.addTrack(t, sess.gc.localStream));

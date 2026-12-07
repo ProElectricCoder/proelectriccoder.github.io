@@ -1,6 +1,6 @@
 import { S, uid } from './state.js';
 import { DB } from './db.js';
-import { el, escH, fmtTime } from './utils.js';
+import { el, escH, fmtTime, selId } from './utils.js';
 import { renderChatList } from './chat-render.js';
 import { peerName } from './sessions.js';
 import { iconSvg } from './icons.js';
@@ -11,12 +11,13 @@ export function buildCallCard(cd) {
 	if (!cd) return '';
 	const { callType = 'audio', status = 'calling', duration = 0, route = null } = cd;
 	const isVid = callType === 'video';
+	const kind = ['audio', 'video', 'screen'].includes(callType) ? callType : 'audio';
 	const icon = status === 'declined' || status === 'missed' ? 'phoneX' : (isVid ? 'video' : callType === 'screen' ? 'screen' : 'phone');
 	const titles = { audio: 'Voice Call', video: 'Video Call', screen: 'Screen Share' };
 	const dur = duration > 0 ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}` : '';
 	const metas = { calling: 'Calling…', ringing: 'Incoming call…', active: 'In call…', completed: dur || 'Call ended', declined: 'Declined', missed: 'Missed call', cancelled: 'Cancelled' };
 	const via = route === 'relay' ? ` · ${iconSvg('relay', 0.9)} TURN relay` : '';
-	return `<div class="call-card ${status === 'ringing' ? 'calling' : status}"><div class="call-card-icon">${iconSvg(icon, 1.25)}</div><div class="call-card-body"><div class="call-card-title">${titles[callType] || 'Voice Call'}</div><div class="call-card-meta">${metas[status] || status}${via}</div></div></div>`;
+	return `<div class="call-card ${status === 'ringing' ? 'calling' : status}"><div class="call-card-icon">${iconSvg(icon, 1.25)}</div><div class="call-card-body"><div class="call-card-title">${titles[kind]}</div><div class="call-card-meta">${metas[status] || status}${via}</div></div></div>`;
 }
 
 // The call log message is also the carrier for call signaling: its `meta` holds the callId, the SDP
@@ -46,7 +47,7 @@ export function patchCallMeta(sess, msgId, patch) {
 	m.meta = { ...(m.meta || {}), ...patch };
 	if (patch.route && m.callData) {
 		m.callData.route = patch.route;
-		const bubble = document.querySelector(`[data-msg-id="${msgId}"] .msg-bubble`);
+		const bubble = document.querySelector(`[data-msg-id="${selId(msgId)}"] .msg-bubble`);
 		if (bubble) bubble.innerHTML = buildCallCard(m.callData);
 		DB.saveMessage(stripSignaling(m));
 	}
@@ -66,7 +67,7 @@ export function updateCallCard(sess, msgId, status, duration = 0) {
 		if (TERMINAL.has(status) && m.meta) { delete m.meta.offer; delete m.meta.answer; }
 		DB.saveMessage(stripSignaling(m));
 	}
-	const wrapper = document.querySelector(`[data-msg-id="${msgId}"]`);
+	const wrapper = document.querySelector(`[data-msg-id="${selId(msgId)}"]`);
 	if (wrapper) {
 		const bubble = wrapper.querySelector('.msg-bubble');
 		if (bubble) bubble.innerHTML = buildCallCard(m?.callData || { callType: 'audio', status, duration });

@@ -1,4 +1,4 @@
-import { escH } from './utils.js';
+import { escH, selId } from './utils.js';
 
 // ── URLs ───────────────────────────────────────────────────────────────────
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
@@ -52,7 +52,7 @@ export function ticksHtml(ticks) {
 }
 
 export function updateTicksDOM(msgId, ticks) {
-	const d = document.querySelector(`[data-msg-id="${msgId}"] .msg-ticks`);
+	const d = document.querySelector(`[data-msg-id="${selId(msgId)}"] .msg-ticks`);
 	if (!d) return;
 	const read = ticks >= 3, double = ticks >= 2;
 	d.style.color = read ? 'var(--tp)' : 'rgba(232,237,248,.35)';

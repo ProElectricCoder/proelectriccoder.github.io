@@ -2,6 +2,7 @@ import { S } from './state.js';
 
 // ── DOM ────────────────────────────────────────────────────────────────────
 export function el(id) { return document.getElementById(id); }
+export { selId } from './selector.js';
 
 // ── String / HTML ──────────────────────────────────────────────────────────
 export function escH(s) {
