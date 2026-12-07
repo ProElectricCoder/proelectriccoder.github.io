@@ -58,6 +58,8 @@ const STATIC = {
   'babel.min.js':               '@babel/standalone/babel.min.js',
   'react.development.js':       'react/umd/react.development.js',
   'react-dom.development.js':   'react-dom/umd/react-dom.development.js',
+  'react.production.min.js':    'react/umd/react.production.min.js',            // shared pages use these (131 KB instead of 1 MB)
+  'react-dom.production.min.js': 'react-dom/umd/react-dom.production.min.js',
   'highlight.min.js':           '@highlightjs/cdn-assets/highlight.min.js',
 };
 const staticDir = path.join(out, 'static');
