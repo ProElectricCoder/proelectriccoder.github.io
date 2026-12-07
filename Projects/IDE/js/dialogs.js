@@ -71,13 +71,29 @@ export function showCustomDialog(type, title, msg, opts = {}) {
       btnCancel.style.display= 'none';
     }
 
+    const previouslyFocused = document.activeElement;
     overlay.style.display = 'flex';
     setTimeout(() => {
       overlay.classList.add('open');
-      if (type === 'prompt') inputEl.focus();
+      (type === 'prompt' ? inputEl : btnOk).focus();
     }, 10);
 
+    // Keyboard: Escape cancels (or confirms an alert), Tab stays inside the dialog
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); (type === 'alert' ? btnOk : btnCancel).click(); return; }
+      if (e.key !== 'Tab') return;
+      const items = [inputEl, btnExtra, btnCancel, btnOk].filter(el => el && el.style.display !== 'none' && !el.disabled);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (!items.includes(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    overlay.addEventListener('keydown', onKey);
+
     const cleanup = () => {
+      overlay.removeEventListener('keydown', onKey);
+      try { previouslyFocused?.focus?.(); } catch {}
       overlay.classList.remove('open');
       setTimeout(() => (overlay.style.display = 'none'), 200);
       btnOk.onclick      = null;

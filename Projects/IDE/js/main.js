@@ -112,8 +112,11 @@ window.deepBlue = legacyApi({
 
 // ─── Main init ────────────────────────────────────────────────────────────────
 // Offline support: the worker caches what the editor loads (network first, cache as fallback)
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+// Reading navigator.serviceWorker can itself throw (site data blocked, sandboxed frames), so the whole attempt is guarded
+if (location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    try { navigator.serviceWorker?.register('./sw.js').catch(() => {}); } catch {}
+  });
 }
 
 window.addEventListener('load', async () => {
