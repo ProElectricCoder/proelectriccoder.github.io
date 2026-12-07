@@ -122,7 +122,7 @@ export async function shareProject() {
 
   let htmlContent;
   if (isVirtualJSX) {
-    htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui}</style><script src="${vendorUrl('static/react.development.js')}"><\/script><script src="${vendorUrl('static/react-dom.development.js')}"><\/script></head><body><div id="react-root"></div><script src="${targetFile}"><\/script></body></html>`;
+    htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#0a0e14;color:#fff;font-family:system-ui}</style><script src="${vendorUrl('static/react.production.min.js')}"><\/script><script src="${vendorUrl('static/react-dom.production.min.js')}"><\/script></head><body><div id="react-root"></div><script src="${targetFile}"><\/script></body></html>`;
     targetFile = S.activeFile;
   } else {
     htmlContent = await buildInlinedHTML(targetFile);
