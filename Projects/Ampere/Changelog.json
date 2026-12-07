@@ -3,6 +3,7 @@
 		"manifest.json",
 		"NewTab.html",
 		"NewTabJS.js",
+		"engines.js",
 		"Changelog.json",
 		"ProElectricCoder-logo-website-1.svg",
 		"ProElectricCoder-logo-website-2.svg",
@@ -14,6 +15,16 @@
 		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js"
 	},
 	"releases": [
+		{
+			"version": "1.11.9",
+			"date": "2026-12-07",
+			"summary": "A notice tells you when an update is available, even with auto-update off.",
+			"details": [
+				"A small notice at the bottom left appears when a newer version is available. Update installs it right away when your folder is linked, otherwise it opens the update page. Later hides it for a day.",
+				"The News panel has a link to the full News page on the web.",
+				"The built-in search engines moved into their own file (engines.js), so NewTabJS.js is easier to work on."
+			]
+		},
 		{
 			"version": "1.11.8",
 			"date": "2026-12-06",

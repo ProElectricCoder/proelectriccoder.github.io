@@ -120,6 +120,10 @@
 		{
 			"version": "1.11.8",
 			"note": "Ampere moved to Projects/Ampere, real logos for every search engine, and a News web page."
+		},
+		{
+			"version": "1.11.9",
+			"note": "Update-available notice at the bottom left, a link to the News page, and the search engines in their own file."
 		}
 	],
 	"notify": null
