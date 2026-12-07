@@ -149,7 +149,7 @@ let relevant = true;
 if (process.env.BASE_SHA && process.env.HEAD_SHA) {
 	try {
 		const changed = execFileSync('git', ['diff', '--name-only', process.env.BASE_SHA + '...' + process.env.HEAD_SHA], { encoding: 'utf8' }).split('\n');
-		relevant = changed.some((f) => /^Projects\/NewTab\/(addons\/|News\.json$)|^\.github\/scripts\/check-ampere\.js$/.test(f));
+		relevant = changed.some((f) => /^Projects\/Ampere\/(addons\/|news\/|News\.json$)|^\.github\/scripts\/check-ampere\.js$/.test(f));
 	} catch { relevant = true; }
 }
 if (relevant) {
