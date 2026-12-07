@@ -53,7 +53,7 @@ function checkAddons() {
 		if (files.has(a.file)) err(`${where}: duplicate file`); files.add(a.file);
 		if (typeof a.name !== 'string' || !a.name || a.name.length > 40) err(`${where}: "name" is required, 40 characters at most`);
 		if (typeof a.description !== 'string' || !a.description || a.description.length > 300) err(`${where}: "description" is required, 300 characters at most`);
-		if (!/^\d+\.\d+\.\d+$/.test(a.version || '')) err(`${where}: "version" must look like 1.0.0`);
+		if (!/^\d+\.\d+$/.test(a.version || '')) err(`${where}: "version" must look like 1.0 (major.minor)`);
 		const file = path.join(ADDONS, a.file);
 		if (!fs.existsSync(file)) { err(`${where}: addons/${a.file} does not exist`); continue; }
 		checkAddonFile(a, file);

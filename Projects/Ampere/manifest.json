@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Ampere",
-  "version": "1.11.11",
+  "version": "1.11.12",
   "description": "Custom NewTab Page by ProElectricCoder",
   "permissions": [
-    "favicon"
+    "favicon",
+    "notifications"
   ],
   "chrome_url_overrides": {
     "newtab": "NewTab.html"

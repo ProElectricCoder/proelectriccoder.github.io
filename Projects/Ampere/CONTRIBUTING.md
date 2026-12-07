@@ -73,7 +73,7 @@ export default {
 ### 2. The entry in `addons/addons.json`
 
 ```json
-{ "id": "hello", "name": "Hello", "version": "1.0.0",
+{ "id": "hello", "name": "Hello", "version": "1.0",
   "description": "Says hello. One sentence, 300 characters at most.", "file": "YourAddon.js" }
 ```
 
@@ -91,6 +91,8 @@ Bump `version` whenever you change the file, so installed copies show an **Updat
 | `api.addStyle(css)` | Adds CSS. Prefix your class names (for example `.hello-…`) and also style `html[data-theme="light"]`. |
 | `api.setBackgroundImage(url)` / `api.clearBackgroundImage()` / `api.backgroundImageUrl()` | Uses an https picture as the page background, goes back to the gradient, or tells you the current picture address. |
 | `api.applyAppearance({ theme, top, bottom, direction, power, steps })` | Sets the theme and gradient. `null` restores defaults. |
+| `api.notice({ title, text, buttons, kind, timeout })` | Shows a small card in the bottom right (like the update notice). `buttons` is `[{ label, primary, onClick }]`; a click closes the card. `timeout` is in milliseconds. |
+| `api.requestBrowserNotifications()` / `api.browserNotify(title, body, { tag })` | Browser notifications. Ask for permission from a click (for example when a setting is switched on), then notify. They only appear while an Ampere tab is open. |
 | `api.weatherCity()` | The city chosen for Weather (`{ name, label, lat, lon }`) or `null`. |
 
 Useful classes already on the page: `setting-row`, `setting-label`, `setting-hint`, `setting-select`, `modal-input`, `btn-link`, `toggle` / `toggle-track` / `toggle-thumb`, `wc-title`, `wc-sub`.
@@ -118,7 +120,7 @@ Add-ons run with the extension's full permissions, which is why these rules and 
 ### Test it
 
 1. Serve a copy of the repository's `Projects/Ampere` folder, or load it unpacked in Chrome.
-2. In the page's console run `localStorage.addonsInstalled = JSON.stringify({ hello: { name: 'Hello', version: '1.0.0', file: 'YourAddon.js' } })` and reload.
+2. In the page's console run `localStorage.addonsInstalled = JSON.stringify({ hello: { name: 'Hello', version: '1.0', file: 'YourAddon.js' } })` and reload.
 3. Check light and dark themes, Settings → Backup (does your data export?), and **Remove**.
 4. Run `node .github/scripts/check-ampere.js`.
 
@@ -155,6 +157,8 @@ THE api OBJECT (the only thing you may use from the host page)
 - api.createPanel(id, { width }) -> { card, open(), close(), toggle(), onOpen }.
 - api.addButton({ title, icon, onClick }) -> element. icon is the "d" of one 24x24 stroke SVG path.
 - api.addStyle(css): add CSS. Prefix class names. Also style html[data-theme="light"].
+- api.notice({ title, text, buttons: [{ label, primary, onClick }], kind, timeout }): small card in the bottom right.
+- api.requestBrowserNotifications() -> 'granted'|'denied'|'default'|'unsupported'; api.browserNotify(title, body, { tag }) -> boolean.
 - api.applyAppearance({ theme, top, bottom, direction, power, steps }), api.weatherCity().
 - Existing CSS classes: setting-row, setting-label, setting-hint, setting-select, modal-input,
   btn-link, toggle, toggle-track, toggle-thumb, wc-title, wc-sub.
@@ -172,7 +176,7 @@ RULES
 - Readable, un-minified, under 60 KB, no secrets.
 
 Also give me the matching entry for addons.json:
-{ "id": "...", "name": "...", "version": "1.0.0", "description": "...", "file": "Name.js" }
+{ "id": "...", "name": "...", "version": "1.0", "description": "...", "file": "Name.js" }
 
 THE ADD-ON I WANT:
 <describe it here>
