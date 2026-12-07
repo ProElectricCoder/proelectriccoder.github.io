@@ -22,8 +22,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Lock file matches package.json (Cloudflare Pages runs npm ci)
+        run: npm ci --dry-run --ignore-scripts
       - run: node .github/scripts/site-check.js
       - name: News pages are up to date
-        run: node tools/build-news.js --check
+        # Only a warning: the "Build news pages" workflow regenerates them on main after a merge
+        run: node tools/build-news.js --check || echo "::warning::Generated news pages are out of date. Run node tools/build-news.js"
       - name: Python syntax
         run: python3 -m compileall -q tools Projects/SEP
