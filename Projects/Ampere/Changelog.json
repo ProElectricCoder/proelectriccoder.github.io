@@ -16,6 +16,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.11",
+			"date": "2026-12-07",
+			"summary": "Fixes the update notice that appeared right after an update.",
+			"details": [
+				"After updating from the download page, the new tab no longer says an update from your old version is available. Ampere now checks the version of the files in your folder, not the version Chrome loaded.",
+				"If Chrome is still running the old version after an update, the notice says so and offers a Reload extension button."
+			]
+		},
+		{
 			"version": "1.11.10",
 			"date": "2026-12-07",
 			"summary": "The update notice moves to the bottom right and keeps its buttons on one line.",
