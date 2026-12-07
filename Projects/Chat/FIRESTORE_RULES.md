@@ -30,7 +30,8 @@ match /chatIds/{id} {
       ||
       (request.resource.data.provider == 'github.com'
         && request.auth.token.firebase.sign_in_provider == 'github.com'
-        && id.matches('github-.+'))
+        && id.matches('github-.+')
+        && id == id.lower())
     );
 
   allow update, delete: if false;
@@ -40,6 +41,6 @@ match /chatIds/{id} {
 Notes
 
 * Google and email IDs are enforced by the rules (verified email must match the ID). Firebase tokens do not carry the
-  GitHub username, so rules cannot check it: a `github-…` ID is first come, first served among GitHub-signed-in users.
+  GitHub username, so rules cannot check it: a `github-…` ID is first come, first served among GitHub-signed-in users (the rules do require it to be lower-case, so `github-Alice` and `github-alice` cannot both exist).
 * Until these rules are deployed the app keeps working and shows the account ID (UID) instead of a readable ID.
 * These rules have not been run against the Firestore emulator.
