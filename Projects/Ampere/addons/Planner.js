@@ -67,6 +67,11 @@ html[data-theme="light"] .pl-view.active { background: rgba(0,90,255,0.2); }
 html[data-theme="light"] .pl-btn.primary { background: rgba(0,90,255,0.75); color: #fff; }
 html[data-theme="light"] .pl-chip { background: rgba(0,90,255,0.18); }
 
+.pl-sec { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; margin: 8px 2px 0; }
+.pl-item .badge { font-size: 0.62rem; padding: 1px 6px; border-radius: 999px; background: rgba(91,140,255,0.28); }
+.pl-item .badge.warn { background: rgba(232,146,60,0.32); }
+.pl-item.now { box-shadow: inset 0 0 0 1px rgba(91,140,255,0.7); }
+.pl-x.mv { font-size: 0.7rem; padding: 0 3px; }
 .pl-item .rm { font-size: 0.65rem; opacity: 0.6; }
 .pl-x.edit { font-size: 0.85rem; }
 .pl-search { width: 100%; margin-bottom: 8px; }
@@ -92,7 +97,7 @@ export default {
 		const getItems = () => (storage.get('items', []) || []).filter((i) => i && typeof i.id === 'string' && validKey(i.date) && typeof i.text === 'string').slice(0, MAX_ITEMS);
 		const saveItems = (v) => storage.set('items', v);
 		const isDone = (i, day) => (Array.isArray(i.doneOn) ? i.doneOn : []).includes(day);
-		const itemsOn = (day) => getItems().filter((i) => occursOn(i, day)).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+		const itemsOn = (day) => getItems().filter((i) => occursOn(i, day)).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || (a.order || 0) - (b.order || 0));
 		const toggleDone = (id, day) => saveItems(getItems().map((i) => {
 			if (i.id !== id) return i;
 			const on = new Set(Array.isArray(i.doneOn) ? i.doneOn : []);
@@ -168,7 +173,7 @@ export default {
 					text: t.slice(0, MAX_TEXT), repeat: rep.value, remind: remind.value, color: color.value
 				};
 				if (item) updateItem(item.id, fields);
-				else { if (getItems().length >= MAX_ITEMS) return; saveItems([...getItems(), { id: uid(), ...fields }]); }
+				else { if (getItems().length >= MAX_ITEMS) return; saveItems([...getItems(), { id: uid(), order: Date.now(), ...fields }]); }
 				onSaved(fields);
 			};
 			save.onclick = submit; text.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
@@ -192,22 +197,51 @@ export default {
 				}
 			}
 			const list = el('div', 'pl-list');
-			const items = itemsOn(day);
-			if (!items.length) list.appendChild(el('div', 'pl-empty', 'Nothing planned for this day.'));
-			for (const i of items) {
-				if (editingId === i.id) { list.appendChild(buildForm(i, day, () => { editingId = null; render(); })); continue; }
-				const row = el('label', 'pl-item' + (isDone(i, day) ? ' done' : ''));
-				if (colorOf(i)) row.style.borderLeft = '3px solid ' + colorOf(i);
-				const cb = el('input'); cb.type = 'checkbox'; cb.checked = isDone(i, day);
-				cb.onchange = () => { toggleDone(i.id, day); render(); };
-				const edit = el('button', 'pl-x edit', '✎'); edit.type = 'button'; edit.setAttribute('aria-label', 'Edit'); edit.title = 'Edit';
-				edit.onclick = (e) => { e.preventDefault(); editingId = i.id; render(); };
-				const x = el('button', 'pl-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Delete');
-				x.onclick = (e) => { e.preventDefault(); saveItems(getItems().filter((y) => y.id !== i.id)); forgetReminders(i.id); render(); };
-				row.append(cb, el('span', 't', clockText(i)), el('span', 'tx', i.text));
-				if (i.repeat && i.repeat !== 'none') row.appendChild(el('span', 'rep', '↻ ' + i.repeat));
-				if (i.remind === 'off') row.appendChild(el('span', 'rm', 'no reminder'));
-				row.append(edit, x); list.appendChild(row);
+			const all = itemsOn(day);
+			if (!all.length) list.appendChild(el('div', 'pl-empty', 'Nothing planned for this day.'));
+			// Scheduled (by start time) first, then "Anytime" in your own order, finished items last
+			const open = all.filter((i) => !isDone(i, day));
+			const scheduled = open.filter((i) => timeToMin(i.time) !== null).sort((a, b) => timeToMin(a.time) - timeToMin(b.time) || (timeToMin(a.endTime) ?? 1e4) - (timeToMin(b.endTime) ?? 1e4));
+			const anytime = open.filter((i) => timeToMin(i.time) === null).sort((a, b) => (a.order || 0) - (b.order || 0));
+			const done = all.filter((i) => isDone(i, day));
+			const sections = [['Scheduled', scheduled], ['Anytime', anytime], ['Done', done]].filter(([, l]) => l.length);
+			// overlaps, and what is on now / next (today only)
+			const span = (i) => [timeToMin(i.time), timeToMin(i.endTime) ?? timeToMin(i.time) + 1];
+			const overlaps = new Set();
+			scheduled.forEach((a, n) => scheduled.slice(n + 1).forEach((b) => { const [a0, a1] = span(a), [b0, b1] = span(b); if (a0 < b1 && b0 < a1) { overlaps.add(a.id); overlaps.add(b.id); } }));
+			const nowD = new Date(), nowMin = nowD.getHours() * 60 + nowD.getMinutes();
+			const live = day === todayKey ? scheduled.filter((i) => span(i)[0] <= nowMin && nowMin < span(i)[1]).map((i) => i.id) : [];
+			const nextId = day === todayKey ? scheduled.find((i) => span(i)[0] > nowMin)?.id : null;
+			const moveAnytime = (id, dir) => {
+				const ids = anytime.map((i) => i.id), at = ids.indexOf(id), to = at + dir;
+				if (at < 0 || to < 0 || to >= ids.length) return;
+				[ids[at], ids[to]] = [ids[to], ids[at]];
+				saveItems(getItems().map((i) => (ids.includes(i.id) ? { ...i, order: ids.indexOf(i.id) + 1 } : i)));
+				render();
+			};
+			for (const [name, items] of sections) {
+				if (sections.length > 1) list.appendChild(el('div', 'pl-sec', name + (name === 'Done' ? ` (${items.length})` : '')));
+				for (const i of items) {
+					if (editingId === i.id) { list.appendChild(buildForm(i, day, () => { editingId = null; render(); })); continue; }
+					const row = el('label', 'pl-item' + (isDone(i, day) ? ' done' : '') + (live.includes(i.id) ? ' now' : ''));
+					if (colorOf(i)) row.style.borderLeft = '3px solid ' + colorOf(i);
+					const cb = el('input'); cb.type = 'checkbox'; cb.checked = isDone(i, day);
+					cb.onchange = () => { toggleDone(i.id, day); render(); };
+					const mkBtn = (txt, label, cls, fn) => { const b = el('button', cls, txt); b.type = 'button'; b.setAttribute('aria-label', label); b.title = label; b.onclick = (e) => { e.preventDefault(); fn(); }; return b; };
+					row.append(cb, el('span', 't', clockText(i)), el('span', 'tx', i.text));
+					if (live.includes(i.id)) row.appendChild(el('span', 'badge', 'now'));
+					else if (i.id === nextId) row.appendChild(el('span', 'badge', 'next'));
+					if (overlaps.has(i.id)) row.appendChild(el('span', 'badge warn', 'overlaps'));
+					if (i.repeat && i.repeat !== 'none') row.appendChild(el('span', 'rep', '↻ ' + i.repeat));
+					if (i.remind === 'off') row.appendChild(el('span', 'rm', 'no reminder'));
+					if (name === 'Anytime' && anytime.length > 1) {
+						const at = anytime.indexOf(i);
+						if (at > 0) row.appendChild(mkBtn('↑', 'Move up', 'pl-x mv', () => moveAnytime(i.id, -1)));
+						if (at < anytime.length - 1) row.appendChild(mkBtn('↓', 'Move down', 'pl-x mv', () => moveAnytime(i.id, 1)));
+					}
+					row.append(mkBtn('✎', 'Edit', 'pl-x edit', () => { editingId = i.id; render(); }), mkBtn('×', 'Delete', 'pl-x', () => { saveItems(getItems().filter((y) => y.id !== i.id)); forgetReminders(i.id); render(); }));
+					list.appendChild(row);
+				}
 			}
 			panel.card.appendChild(list);
 		}
