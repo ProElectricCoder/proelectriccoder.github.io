@@ -1,6 +1,6 @@
 # Firestore rules for readable Chat IDs
 
-The Chat app registers each user's readable Chat ID (`google-you@gmail.com`, `github-YourName`,
+The Chat app registers each user's readable Chat ID (`google-you@gmail.com`, `github-you@example.com`,
 `email-you@example.com`) in the `chatIds` collection: document id = the lower-cased Chat ID,
 fields `{ uid, provider, claimedAt }`. DMs resolve the alias to that `uid` and then use the owner's existing
 inbox room (`chatRooms/<uid>`), so nothing about rooms, groups or existing chats changes.
@@ -10,8 +10,9 @@ Add this block inside `match /databases/{database}/documents { ... }` in the Fir
 
 ```
 match /chatIds/{id} {
-  // anyone signed in can resolve a Chat ID to a user
-  allow read: if request.auth != null;
+  // anyone signed in can resolve one Chat ID to a user, but nobody can list the collection (that would leak every email)
+  allow get: if request.auth != null;
+  allow list: if false;
 
   // an ID can be claimed once, only for yourself, and only if it matches how you signed in
   allow create: if request.auth != null
@@ -30,8 +31,8 @@ match /chatIds/{id} {
       ||
       (request.resource.data.provider == 'github.com'
         && request.auth.token.firebase.sign_in_provider == 'github.com'
-        && id.matches('github-.+')
-        && id == id.lower())
+        && request.auth.token.email_verified == true
+        && id == 'github-' + request.auth.token.email.lower())
     );
 
   allow update, delete: if false;
@@ -40,7 +41,8 @@ match /chatIds/{id} {
 
 Notes
 
-* Google and email IDs are enforced by the rules (verified email must match the ID). Firebase tokens do not carry the
-  GitHub username, so rules cannot check it: a `github-…` ID is first come, first served among GitHub-signed-in users (the rules do require it to be lower-case, so `github-Alice` and `github-alice` cannot both exist).
+* Google, GitHub and email IDs are all enforced by the rules: the verified email in the token must match the ID.
+* GitHub IDs are now `github-<email>`. The app asks GitHub for the `user:email` scope; if GitHub reports no verified email the app shows the account ID (UID) instead. Older `github-<username>` documents keep resolving (they cannot be created any more, and the rules forbid deletes, so remove them in the console if you want them gone).
+* `allow list: if false` stops signed-in users from enumerating registered emails; the app only ever does single-document gets.
 * Until these rules are deployed the app keeps working and shows the account ID (UID) instead of a readable ID.
 * These rules have not been run against the Firestore emulator.
