@@ -77,7 +77,20 @@ export function getConsecutiveTop(cards) {
 const LOWEST_RANK = 2;
 
 // ── get_bot_move ──────────────────────────────────────────────────────
-export function getBotMove(hand, currentTrick, isFirstTrick, isLastPlayer) {
+// `avoidIds` (optional Set of card ids): cards that already got this bot penalised (picked up). The bot won't play one
+// again while it has another legal card; `legal` (optional) is the list of cards the rules allow right now.
+export function getBotMove(hand, currentTrick, isFirstTrick, isLastPlayer, avoidIds, legal) {
+	const move = baseBotMove(hand, currentTrick, isFirstTrick, isLastPlayer);
+	if (!move || !avoidIds || !avoidIds.has(move.id)) return move;
+	const allowed = legal || hand;
+	const pool = allowed.filter(c => !avoidIds.has(c.id));
+	if (!pool.length) return move;   // nothing else is legal: forced to play it
+	// Same strategy, restricted to the legal cards that haven't penalised us (legal cards of the lead suit stay the only ones when following)
+	const alt = baseBotMove(pool, currentTrick, isFirstTrick, isLastPlayer);
+	return alt && pool.some(c => c.id === alt.id) ? alt : pool[0];
+}
+
+function baseBotMove(hand, currentTrick, isFirstTrick, isLastPlayer) {
 	// 1. Opening Trick (Ace of Spades force-lead)
 	if (isFirstTrick) {
 		if (trickIsEmpty(currentTrick)) {
