@@ -27,6 +27,8 @@ const HARD_TRICK_CAP = 3000;                                  // absolute safety
 // bots pick a random *legal* card instead of their normal deterministic
 // move — enough entropy to break the loop without touching Bot.js itself.
 let seenStates = new Set();
+// Cards that got a bot penalised (picked up): player idx → Set of card ids. Bots avoid replaying them (see Bot.js)
+let penalized = new Map();
 function stateHash() {
 	return S.leaderIdx + '|' + S.trick.isFirstTrick + '|' +
 		S.players.map(p => p.hand.map(c => c.id).sort().join(',')).join('#');
@@ -55,7 +57,7 @@ export function startHostGame(seatSpecs) {
 
 function beginGame(seatSpecs, mode, localSeatIdx) {
 	resetState(seatSpecs, mode, localSeatIdx);
-	seenStates = new Set();
+	seenStates = new Set(); penalized = new Map();
 	UI.showGameScreen();
 
 	const hands = deal(shuffle(createDeck()), S.numPlayers);
@@ -141,7 +143,8 @@ function advanceTurn() {
 				const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
 				move = legal[Math.floor(Math.random() * legal.length)];
 			} else {
-				move = getBotMove(player.hand, S.trick, S.trick.isFirstTrick, isLastToAct());
+				const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
+				move = getBotMove(player.hand, S.trick, S.trick.isFirstTrick, isLastToAct(), penalized.get(playerIdx), legal);
 			}
 			if (!move) move = player.hand[0];
 			playCard(playerIdx, move);
@@ -208,6 +211,9 @@ function resolveTrick() {
 
 	if (outcome.action === 'PICKUP') {
 		const victim = S.players[outcome.victimIdx];
+		// the card the victim played into this trick is the one that got them penalised
+		const culprit = trick.plays.find(p => p.playerIdx === outcome.victimIdx)?.card;
+		if (culprit) { if (!penalized.has(victim.idx)) penalized.set(victim.idx, new Set()); penalized.get(victim.idx).add(culprit.id); }
 		victim.hand.push(...outcome.pileToPickup);
 		victim.count = victim.hand.length;
 		pushLog(`${victim.name} couldn't follow suit and must pick up ${outcome.pileToPickup.length} cards.`);
