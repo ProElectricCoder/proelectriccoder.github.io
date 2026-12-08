@@ -11,7 +11,7 @@ import { peerName, safeSend, selectSess } from './sessions.js';
 import { NC } from './panels-ui.js';
 import { endCallInternal, handleCallLog, showIncomingDialog, closeIncomingDialog } from './call-1to1.js';
 import { acceptFileMeta, acceptFileChunk } from './file-limits.js';
-import { cleanCallId, cleanCallType, cleanPeerId, cleanSdp, cleanCandidate, cleanName, gcMayNegotiate, MAX_GC_PEERS } from './call-guards.js';
+import { cleanCallId, cleanCallType, cleanPeerId, cleanSdp, cleanCandidate, cleanName, gcMayNegotiate, senderMatches, MAX_GC_PEERS } from './call-guards.js';
 import { _gcCreatePeer, gcRemoveTile, _gcCleanup } from './call-group.js';
 import { handleFeatureMsg, chatExtra } from './msg-features.js';
 import { onTtl } from './ttl.js';
@@ -78,6 +78,11 @@ export function updateTypingIndicator(sess) {
 export async function handleMsg(sess, data, peerId) {
 	if (typeof data === 'string') { try { data = JSON.parse(data); } catch {} }
 	if (!(data && typeof data === 'object' && data.type)) return;
+	// Group-call frames must come from the connection their `from` is bound to (nobody can pose as another member)
+	if (typeof data.type === 'string' && data.type.startsWith('gc-') && data.from !== undefined) {
+		if (!sess._senders || sess._senders.callId !== data.callId) sess._senders = { callId: data.callId };   // bindings last for one call
+		if (!senderMatches(sess._senders, data.from, data._src, peerId)) return;
+	}
 	switch (data.type) {
 		case 'handshake':
 			sess.peers.set(peerId, { name: data.displayName || 'Peer', avatar: data.avatarUrl || '', myPeerId: data.myPeerId || peerId });

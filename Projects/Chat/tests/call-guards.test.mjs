@@ -17,4 +17,15 @@ ok(g.gcMayNegotiate({ state: 'active' }) && g.gcMayNegotiate({ state: 'calling' 
 // selector escaping
 const { selId } = await import('../App/modules/selector.js');
 ok(selId('a"b') === 'a\\"b' && selId('a\\b') === 'a\\\\b' && selId('a\nb') === 'a\\a b', 'selector values have quotes, backslashes and newlines escaped');
+
+// sender binding (group-call `from` spoofing)
+{
+	const { senderMatches } = await import('../App/modules/call-guards.js');
+	const b = {};
+	ok(senderMatches(b, 'alice', 'g1', 'host') && senderMatches(b, 'alice', 'g1', 'host'), 'a relayed sender is accepted, repeatedly');
+	ok(!senderMatches(b, 'alice', 'g2', 'host'), 'another member claiming the same peer id is refused');
+	ok(!senderMatches(b, 'bob', 'g1', 'host'), 'one connection cannot claim a second identity');
+	ok(senderMatches(b, 'h', undefined, 'hc') && !senderMatches(b, 'x', undefined, 'hc'), 'direct frames are tied to their connection');
+	ok(!senderMatches(b, '', 'g9', 'host'), 'an empty sender is refused');
+}
 console.log(bad ? bad + ' failed' : 'All passed'); process.exit(bad ? 1 : 0);
