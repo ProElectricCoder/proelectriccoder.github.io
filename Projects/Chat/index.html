@@ -377,7 +377,7 @@
 				Launch Chat App
 			</a>
 			<span class="ver"><span>App</span> v4.0.0</span>
-			<span class="ver"><span>engine.js</span> v1.7.1</span>
+			<span class="ver"><span>engine.js</span> v1.8.0</span>
 		</div>
 	</div>
 
@@ -439,7 +439,7 @@
 <line class="ln" x1="380" y1="98" x2="380" y2="126" marker-end="url(#ly-ah)"/>
 <text class="lb" x="392" y="117">send · on('message')   or   send · onMessage(cb)</text>
 <rect class="box g" x="20" y="130" width="720" height="150" rx="12"/>
-<text class="bt g" x="40" y="156">engine.js v1.7.1</text><text class="bs" x="40" y="174">Two tiers in one file: start simple, drop down when you need control</text>
+<text class="bt g" x="40" y="156">engine.js v1.8.0</text><text class="bs" x="40" y="174">Two tiers in one file: start simple, drop down when you need control</text>
 <text class="lb host" x="40" y="204">SIMPLE</text>
 <g class="chip"><rect x="120" y="190" width="110" height="20" rx="10"/><text x="175" y="204" text-anchor="middle">Peer</text></g>
 <g class="chip"><rect x="238" y="190" width="130" height="20" rx="10"/><text x="303" y="204" text-anchor="middle">Connection</text></g>
@@ -1199,7 +1199,7 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 				<tr><td class="method">getIceConfig(extra)</td><td class="returns">RTCConfiguration</td><td>STUN and TURN servers: <code>extra</code> first, then any <code>pec_ice_servers</code> entries, then the built-in ones.</td></tr>
 				<tr><td class="method">detectRoute(pc)</td><td class="returns">Promise&lt;object | null&gt;</td><td><code>{ relayed, local, remote }</code> for the selected candidate pair, or <code>null</code> if unknown.</td></tr>
 				<tr><td class="method">Peer · Connection</td><td class="returns">classes</td><td>The simple tier. See Quick Start.</td></tr>
-					<tr><td class="method">ENGINE_VERSION</td><td class="returns">string</td><td>The engine.js version, for example <code>'1.7.1'</code>.</td></tr>
+					<tr><td class="method">ENGINE_VERSION</td><td class="returns">string</td><td>The engine.js version, for example <code>'1.8.0'</code>.</td></tr>
 					<tr><td class="method">monitorPC(pc, opts)</td><td class="returns">void</td><td>Watch a connection: <code>opts.onRoute(info)</code>, <code>opts.onDead()</code>, <code>opts.graceMs</code> (default 8000).</td></tr>
 			</tbody>
 		</table>
