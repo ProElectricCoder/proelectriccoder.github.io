@@ -1,10 +1,13 @@
 // Planner add-on for Ampere: a daily, weekly and monthly planner. Everything stays in this browser.
 const ICON = 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5';
 const MAX_ITEMS = 1000, MAX_TEXT = 160;
+const COLORS = { blue: '#5b8cff', green: '#3fb97a', red: '#e5534b', orange: '#e8923c', purple: '#a371f7', gray: '#8b949e' };
+const REMIND_OPTIONS = [['', 'Default reminder'], ['off', 'No reminder'], ['0', 'At start'], ['5', '5 min before'], ['10', '10 min before'], ['15', '15 min before'], ['30', '30 min before'], ['60', '1 hour before']];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const timeToMin = (t) => (/^\d{2}:\d{2}$/.test(t || '') ? +t.slice(0, 2) * 60 + +t.slice(3) : null);
+const colorOf = (i) => COLORS[i.color] || '';
 const clockText = (i) => (i.time ? i.time + (i.endTime ? '–' + i.endTime : '') : '');
 const pad = (n) => String(n).padStart(2, '0');
 const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -63,6 +66,15 @@ html[data-theme="light"] .pl-btn, html[data-theme="light"] .pl-view, html[data-t
 html[data-theme="light"] .pl-view.active { background: rgba(0,90,255,0.2); }
 html[data-theme="light"] .pl-btn.primary { background: rgba(0,90,255,0.75); color: #fff; }
 html[data-theme="light"] .pl-chip { background: rgba(0,90,255,0.18); }
+
+.pl-item .rm { font-size: 0.65rem; opacity: 0.6; }
+.pl-x.edit { font-size: 0.85rem; }
+.pl-search { width: 100%; margin-bottom: 8px; }
+.pl-more { margin-bottom: 8px; }
+.pl-col.over { outline: 1px dashed rgba(91,140,255,0.9); }
+.pl-chip[draggable="true"] { cursor: grab; }
+.pl-editing { padding: 8px; border-radius: 8px; background: rgba(91,140,255,0.12); margin-bottom: 0; }
+.pl-hint { font-size: 0.7rem; opacity: 0.55; margin-top: 8px; }
 `;
 
 export default {
@@ -74,6 +86,8 @@ export default {
 		const btn = api.addButton({ title: 'Planner', icon: ICON, onClick: () => panel.toggle() });
 		let view = ['day', 'week', 'month'].includes(storage.get('view', 'day')) ? storage.get('view', 'day') : 'day';
 		let cursor = new Date();   // the day being looked at
+		let editingId = null;
+		let searchText = '';
 
 		const getItems = () => (storage.get('items', []) || []).filter((i) => i && typeof i.id === 'string' && validKey(i.date) && typeof i.text === 'string').slice(0, MAX_ITEMS);
 		const saveItems = (v) => storage.set('items', v);
@@ -85,6 +99,12 @@ export default {
 			if (on.has(day)) on.delete(day); else on.add(day);
 			return { ...i, doneOn: [...on].slice(-400) };
 		}));
+		// After an item's date or time changes it may remind you again
+		function forgetReminders(id) {
+			storage.set('fired', (storage.get('fired', []) || []).filter((x) => typeof x === 'string' && !x.endsWith('|' + id)));
+			storage.set('snoozes', (storage.get('snoozes', []) || []).filter((x) => x && x.id !== id));
+		}
+		function updateItem(id, patch) { saveItems(getItems().map((i) => (i.id === id ? { ...i, ...patch } : i))); forgetReminders(id); }
 
 		function go(n) { cursor = view === 'month' ? new Date(cursor.getFullYear(), cursor.getMonth() + n, 1) : addDays(cursor, view === 'week' ? 7 * n : n); render(); }
 		const weekStart = (d) => addDays(d, -d.getDay());
@@ -100,54 +120,96 @@ export default {
 			card.replaceChildren();
 			const close = el('button', 'news-card-close', '×'); close.setAttribute('aria-label', 'Close planner'); close.onclick = panel.close;
 			const views = el('div', 'pl-views');
-			for (const [id, label] of [['day', 'Day'], ['week', 'Week'], ['month', 'Month']]) {
+			for (const [id, label] of [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['search', 'Search']]) {
 				const b = el('button', 'pl-view' + (view === id ? ' active' : ''), label);
-				b.onclick = () => { view = id; storage.set('view', id); render(); };
+				b.onclick = () => { editingId = null; view = id; if (id !== 'search') storage.set('view', id); render(); };
 				views.appendChild(b);
 			}
+			card.append(close, views);
+			if (view === 'search') { renderSearch(); return; }
 			const head = el('div', 'pl-head');
 			const prev = el('button', 'pl-btn', '‹'); prev.setAttribute('aria-label', 'Previous'); prev.onclick = () => go(-1);
 			const next = el('button', 'pl-btn', '›'); next.setAttribute('aria-label', 'Next'); next.onclick = () => go(1);
 			const today = el('button', 'pl-btn', 'Today'); today.onclick = () => { cursor = new Date(); render(); };
 			head.append(prev, el('div', 'pl-title', titleText()), next, today);
-			card.append(close, views, head);
+			card.appendChild(head);
 			if (view === 'day') renderDay(); else if (view === 'week') renderWeek(); else renderMonth();
+			if (storage.get('notifyPage', true) !== false || storage.get('notifyBrowser', false) === true) card.appendChild(el('div', 'pl-hint', 'Reminders appear while an Ampere tab is open.'));
 		}
 
 		function openDay(d) { cursor = d; view = 'day'; storage.set('view', 'day'); render(); }
 
-		function renderDay() {
-			const day = key(cursor);
-			const form = el('div', 'pl-form');
-			const time = el('input', 'pl-input'); time.type = 'time'; time.setAttribute('aria-label', 'From');
-		const endTime = el('input', 'pl-input'); endTime.type = 'time'; endTime.setAttribute('aria-label', 'To');
-			const text = el('input', 'pl-input text'); text.placeholder = 'Add to this day…'; text.maxLength = MAX_TEXT;
+		// One form for adding and editing. `item` is null when adding.
+		function buildForm(item, day, onSaved) {
+			const form = el('div', 'pl-form' + (item ? ' pl-editing' : ''));
+			const time = el('input', 'pl-input'); time.type = 'time'; time.setAttribute('aria-label', 'From'); time.value = item?.time || '';
+			const endTime = el('input', 'pl-input'); endTime.type = 'time'; endTime.setAttribute('aria-label', 'To'); endTime.value = item?.endTime || '';
+			const text = el('input', 'pl-input text'); text.placeholder = 'Add to this day…'; text.maxLength = MAX_TEXT; text.value = item?.text || '';
+			const date = el('input', 'pl-input'); date.type = 'date'; date.setAttribute('aria-label', 'Date'); date.value = item?.date || day;
 			const rep = el('select', 'pl-input'); rep.setAttribute('aria-label', 'Repeat');
 			for (const [v, l] of [['none', 'Once'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']]) { const o = el('option', null, l); o.value = v; rep.appendChild(o); }
-			const add = el('button', 'pl-btn primary', 'Add');
+			rep.value = item?.repeat || 'none';
+			const remind = el('select', 'pl-input'); remind.setAttribute('aria-label', 'Reminder');
+			for (const [v, l] of REMIND_OPTIONS) { const o = el('option', null, l); o.value = v; remind.appendChild(o); }
+			remind.value = item?.remind === undefined ? '' : String(item.remind);
+			if (remind.value !== String(item?.remind ?? '')) remind.value = '';
+			const color = el('select', 'pl-input'); color.setAttribute('aria-label', 'Color');
+			for (const [v, l] of [['', 'No color'], ...Object.keys(COLORS).map((c) => [c, c[0].toUpperCase() + c.slice(1)])]) { const o = el('option', null, l); o.value = v; color.appendChild(o); }
+			color.value = item?.color || '';
+			const save = el('button', 'pl-btn primary', item ? 'Save' : 'Add');
 			const submit = () => {
 				const t = text.value.trim();
-				if (!t || getItems().length >= MAX_ITEMS) return;
+				if (!t) return;
 				const start = timeToMin(time.value), end = timeToMin(endTime.value);
-				saveItems([...getItems(), { id: uid(), date: day, time: start === null ? '' : time.value, endTime: start !== null && end !== null && end > start ? endTime.value : '', text: t.slice(0, MAX_TEXT), repeat: rep.value }]);
-				render(); panel.card.querySelector('.pl-input.text')?.focus();
+				const fields = {
+					date: validKey(date.value) ? date.value : day,
+					time: start === null ? '' : time.value,
+					endTime: start !== null && end !== null && end > start ? endTime.value : '',
+					text: t.slice(0, MAX_TEXT), repeat: rep.value, remind: remind.value, color: color.value
+				};
+				if (item) updateItem(item.id, fields);
+				else { if (getItems().length >= MAX_ITEMS) return; saveItems([...getItems(), { id: uid(), ...fields }]); }
+				onSaved(fields);
 			};
-			add.onclick = submit; text.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
-			form.append(el('span', 'pl-sep', 'From'), time, el('span', 'pl-sep', 'to'), endTime, text, rep, add);
+			save.onclick = submit; text.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+			form.append(el('span', 'pl-sep', 'From'), time, el('span', 'pl-sep', 'to'), endTime, text);
+			if (item) form.append(date);
+			form.append(rep, remind, color, save);
+			if (item) { const cancel = el('button', 'pl-btn', 'Cancel'); cancel.onclick = () => { editingId = null; render(); }; form.append(cancel); }
+			return form;
+		}
+
+		function renderDay() {
+			const day = key(cursor), todayKey = key(new Date());
+			panel.card.appendChild(buildForm(null, day, () => { render(); panel.card.querySelector('.pl-input.text')?.focus(); }));
+			// Things left undone on an earlier day can be moved to today in one click
+			if (day < todayKey) {
+				const left = getItems().filter((i) => (!i.repeat || i.repeat === 'none') && i.date === day && !isDone(i, day));
+				if (left.length) {
+					const mv = el('button', 'pl-btn pl-more', `Move ${left.length} unfinished to today`);
+					mv.onclick = () => { for (const i of left) updateItem(i.id, { date: todayKey }); cursor = new Date(); render(); };
+					panel.card.appendChild(mv);
+				}
+			}
 			const list = el('div', 'pl-list');
 			const items = itemsOn(day);
 			if (!items.length) list.appendChild(el('div', 'pl-empty', 'Nothing planned for this day.'));
 			for (const i of items) {
+				if (editingId === i.id) { list.appendChild(buildForm(i, day, () => { editingId = null; render(); })); continue; }
 				const row = el('label', 'pl-item' + (isDone(i, day) ? ' done' : ''));
+				if (colorOf(i)) row.style.borderLeft = '3px solid ' + colorOf(i);
 				const cb = el('input'); cb.type = 'checkbox'; cb.checked = isDone(i, day);
 				cb.onchange = () => { toggleDone(i.id, day); render(); };
+				const edit = el('button', 'pl-x edit', '✎'); edit.type = 'button'; edit.setAttribute('aria-label', 'Edit'); edit.title = 'Edit';
+				edit.onclick = (e) => { e.preventDefault(); editingId = i.id; render(); };
 				const x = el('button', 'pl-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Delete');
-				x.onclick = (e) => { e.preventDefault(); saveItems(getItems().filter((y) => y.id !== i.id)); render(); };
+				x.onclick = (e) => { e.preventDefault(); saveItems(getItems().filter((y) => y.id !== i.id)); forgetReminders(i.id); render(); };
 				row.append(cb, el('span', 't', clockText(i)), el('span', 'tx', i.text));
 				if (i.repeat && i.repeat !== 'none') row.appendChild(el('span', 'rep', '↻ ' + i.repeat));
-				row.appendChild(x); list.appendChild(row);
+				if (i.remind === 'off') row.appendChild(el('span', 'rm', 'no reminder'));
+				row.append(edit, x); list.appendChild(row);
 			}
-			panel.card.append(form, list);
+			panel.card.appendChild(list);
 		}
 
 		function renderWeek() {
@@ -158,8 +220,24 @@ export default {
 				const col = el('div', 'pl-col' + (k === todayKey ? ' today' : ''));
 				col.append(el('h4', null, `${DAY_NAMES[d.getDay()]} ${d.getDate()}`));
 				const items = itemsOn(k);
-				for (const i of items.slice(0, 6)) col.appendChild(el('span', 'pl-chip' + (isDone(i, k) ? ' done' : ''), (i.time ? i.time + (i.endTime ? '–' + i.endTime : '') + ' ' : '') + i.text));
+				for (const i of items.slice(0, 6)) {
+					const chip = el('span', 'pl-chip' + (isDone(i, k) ? ' done' : ''), (i.time ? i.time + (i.endTime ? '–' + i.endTime : '') + ' ' : '') + i.text);
+					if (colorOf(i)) chip.style.background = colorOf(i) + '66';
+					if (!i.repeat || i.repeat === 'none') {   // drag a one-off item to another day
+						chip.draggable = true; chip.title = 'Drag to another day';
+						chip.ondragstart = (e) => { e.dataTransfer.setData('text/plain', i.id); e.dataTransfer.effectAllowed = 'move'; };
+					}
+					col.appendChild(chip);
+				}
 				if (items.length > 6) col.appendChild(el('span', 'pl-chip', `+${items.length - 6} more`));
+				col.ondragover = (e) => { e.preventDefault(); col.classList.add('over'); };
+				col.ondragleave = () => col.classList.remove('over');
+				col.ondrop = (e) => {
+					e.preventDefault(); col.classList.remove('over');
+					const id = e.dataTransfer.getData('text/plain');
+					const it = getItems().find((y) => y.id === id);
+					if (it && (!it.repeat || it.repeat === 'none') && it.date !== k) { updateItem(id, { date: k }); render(); }
+				};
 				col.onclick = () => openDay(d);
 				grid.appendChild(col);
 			}
@@ -177,12 +255,39 @@ export default {
 				if (n >= 35 && d.getMonth() !== cursor.getMonth()) break;
 				const cell = el('div', 'pl-cell' + (d.getMonth() !== cursor.getMonth() ? ' other' : '') + (k === todayKey ? ' today' : ''));
 				cell.appendChild(el('span', 'n', String(d.getDate())));
-				const count = all.filter((i) => occursOn(i, k)).length;
-				if (count) { const dots = el('div', 'pl-dots'); for (let c = 0; c < Math.min(count, 6); c++) dots.appendChild(el('span', 'pl-dot')); cell.appendChild(dots); }
+				const on = all.filter((i) => occursOn(i, k));
+				if (on.length) {
+					const dots = el('div', 'pl-dots');
+					for (const i of on.slice(0, 6)) { const dot = el('span', 'pl-dot'); if (colorOf(i)) dot.style.background = colorOf(i); dots.appendChild(dot); }
+					cell.appendChild(dots);
+				}
 				cell.onclick = () => openDay(d);
 				grid.appendChild(cell);
 			}
 			panel.card.appendChild(grid);
+		}
+
+		function renderSearch() {
+			const input = el('input', 'pl-input pl-search'); input.placeholder = 'Search all plans…'; input.value = searchText; input.setAttribute('aria-label', 'Search plans');
+			const results = el('div', 'pl-list');
+			const show = () => {
+				results.replaceChildren();
+				const q = searchText.trim().toLowerCase();
+				if (!q) { results.appendChild(el('div', 'pl-empty', 'Type to search every plan.')); return; }
+				const found = getItems().filter((i) => i.text.toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100);
+				if (!found.length) { results.appendChild(el('div', 'pl-empty', 'No matching plans.')); return; }
+				for (const i of found) {
+					const row = el('div', 'pl-item'); row.style.cursor = 'pointer';
+					if (colorOf(i)) row.style.borderLeft = '3px solid ' + colorOf(i);
+					row.append(el('span', 't', i.date), el('span', 't', clockText(i)), el('span', 'tx', i.text));
+					if (i.repeat && i.repeat !== 'none') row.appendChild(el('span', 'rep', '↻ ' + i.repeat));
+					row.onclick = () => openDay(parseKey(i.date));
+					results.appendChild(row);
+				}
+			};
+			input.oninput = () => { searchText = input.value; show(); };
+			panel.card.append(input, results);
+			show(); input.focus();
 		}
 
 		// ─── reminders (run in the background, whether or not the planner is open) ───
@@ -191,6 +296,15 @@ export default {
 		const clampMin = (v, fb, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, 0), max) : fb; };
 		const lead = () => clampMin(storage.get('lead', 10), 10, 1440);
 		const again = () => Math.max(1, clampMin(storage.get('again', 5), 5, 240));
+		// minutes before the start, or null when this item has reminders switched off
+		const leadFor = (i) => (i.remind === 'off' ? null : /^\d+$/.test(String(i.remind ?? '')) && i.remind !== '' ? clampMin(i.remind, lead(), 1440) : lead());
+		const quiet = () => { const q = storage.get('quiet', null) || {}; return { on: q.on === true, from: /^\d{2}:\d{2}$/.test(q.from) ? q.from : '22:00', to: /^\d{2}:\d{2}$/.test(q.to) ? q.to : '07:00' }; };
+		const isQuiet = (nowMin) => {
+			const q = quiet(); if (!q.on) return false;
+			const a = timeToMin(q.from), b = timeToMin(q.to);
+			if (a === null || b === null || a === b) return false;
+			return a < b ? nowMin >= a && nowMin < b : nowMin >= a || nowMin < b;
+		};
 		const NOTICE_MS = 15 * 60000;
 		function remind(item, title) {
 			const text = clockText(item) + (item.repeat && item.repeat !== 'none' ? ' · repeats ' + item.repeat : '');
@@ -209,13 +323,14 @@ export default {
 		function checkReminders() {
 			if (!pageOn() && !browserOn()) return;
 			const nowD = new Date(), today = key(nowD), nowMin = nowD.getHours() * 60 + nowD.getMinutes() + nowD.getSeconds() / 60;
+			if (isQuiet(nowMin)) return;
 			const items = itemsOn(today);
 			const fired = (storage.get('fired', []) || []).filter((x) => typeof x === 'string' && x.startsWith(today + '|'));
 			let changed = false;
 			for (const i of items) {
-				const start = timeToMin(i.time);
-				if (start === null || isDone(i, today) || fired.includes(today + '|' + i.id)) continue;
-				if (nowMin < start - lead() || nowMin >= start + 1) continue;
+				const start = timeToMin(i.time), before = leadFor(i);
+				if (start === null || before === null || isDone(i, today) || fired.includes(today + '|' + i.id)) continue;
+				if (nowMin < start - before || nowMin >= start + 1) continue;
 				fired.push(today + '|' + i.id); changed = true;
 				const left = Math.ceil(start - nowMin);
 				remind(i, left > 0 ? `${i.text.slice(0, 50)} starts in ${left} min` : `${i.text.slice(0, 50)} starts now`);
@@ -251,8 +366,12 @@ export default {
 		const alertStatus = el('span', 'setting-hint', '');
 		const leadRow = el('div', 'setting-row'); leadRow.append(el('span', 'setting-label', 'Remind me (min) before an item starts'), numInput('Minutes before an item starts', lead(), 0, 1440, (v) => storage.set('lead', v)));
 		const againRow = el('div', 'setting-row'); againRow.append(el('span', 'setting-label', 'Remind me again in (min)'), numInput('Remind again minutes', again(), 1, 240, (v) => storage.set('again', v)));
+		const q0 = quiet();
+		const saveQuiet = (patch) => storage.set('quiet', { ...quiet(), ...patch });
+		const timeIn = (label, v, k) => { const i = el('input', 'modal-input'); i.type = 'time'; i.value = v; i.setAttribute('aria-label', label); i.style.cssText = 'margin:0;padding:6px 8px;width:110px;box-sizing:border-box'; i.onchange = () => { if (timeToMin(i.value) !== null) saveQuiet({ [k]: i.value }); }; return i; };
+		const quietTimes = el('div', 'setting-row'); quietTimes.append(el('span', 'setting-label', 'Quiet from / to'), timeIn('Quiet hours start', q0.from, 'from'), timeIn('Quiet hours end', q0.to, 'to'));
 		api.settings.append(
-			el('span', 'setting-hint', 'Plans are kept in this browser and included in Settings → Backup. Repeating items (daily, weekly, monthly) can be ticked off one day at a time. Items with a start time can remind you; reminders only appear while an Ampere new tab is open.'),
+			el('span', 'setting-hint', 'Plans are kept in this browser and included in Settings → Backup. Repeating items (daily, weekly, monthly) can be ticked off one day at a time. Items with a start time can remind you (each item can set its own reminder); reminders only appear while an Ampere new tab is open.'),
 			toggleRow('Reminder card on the page', pageOn(), (c) => storage.set('notifyPage', c.checked)),
 			toggleRow('Browser notification', browserOn(), async (c) => {
 				if (!c.checked) { storage.set('notifyBrowser', false); alertStatus.textContent = ''; return; }
@@ -260,8 +379,10 @@ export default {
 				if (r === 'granted') { storage.set('notifyBrowser', true); alertStatus.textContent = 'Browser notifications are on.'; }
 				else { c.checked = false; storage.set('notifyBrowser', false); alertStatus.textContent = r === 'unsupported' ? 'This browser does not support notifications.' : 'Notifications are blocked. Allow them for Ampere in Chrome settings, then try again.'; }
 			}),
-			alertStatus, leadRow, againRow);
-		panel.onOpen = () => { cursor = new Date(); render(); };
+			alertStatus, leadRow, againRow,
+			toggleRow('Quiet hours (no reminders)', q0.on, (c) => saveQuiet({ on: c.checked })), quietTimes);
+
+		panel.onOpen = () => { cursor = new Date(); editingId = null; if (view === 'search') view = 'day'; render(); };
 		return { dispose() { clearInterval(reminderTimer); panel.close(); btn.remove(); panel.card.remove(); } };
 	}
 };
