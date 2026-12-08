@@ -33,6 +33,8 @@ jobs:
         run: node Projects/Chat/tests/chat-id.test.mjs
       - name: Chat accounts
         run: node Projects/Chat/tests/account-scope.test.mjs
+      - name: Chat relay sender stamp
+        run: node Projects/Chat/tests/relay-stamp.test.mjs
       - name: Getaway bot
         run: node Projects/Games/Cards/tests/bot-avoid.test.mjs
       - name: News pages are up to date

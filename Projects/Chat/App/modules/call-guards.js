@@ -38,3 +38,17 @@ export async function answerRenegotiation(pc, sdp, impolite) {
 	await pc.setLocalDescription(ans);
 	return ans.sdp;
 }
+
+// Group-call messages name their sender in `from`, which anyone could forge. The relay host stamps every forwarded object with the
+// sender's connection id (`_src`, engine 1.8), and messages that arrive directly are tied to the connection they came in on.
+// Each claimed peer id is then bound to one connection and each connection to one peer id; anything else is rejected.
+export function senderMatches(binds, claimed, src, peerId) {
+	if (typeof claimed !== 'string' || !claimed) return false;
+	const conn = src != null ? 'r:' + src : 'd:' + peerId;
+	if (!binds.byPeer) { binds.byPeer = new Map(); binds.byConn = new Map(); }
+	const had = binds.byPeer.get(claimed), hadC = binds.byConn.get(conn);
+	if (had !== undefined && had !== conn) return false;
+	if (hadC !== undefined && hadC !== claimed) return false;
+	binds.byPeer.set(claimed, conn); binds.byConn.set(conn, claimed);
+	return true;
+}

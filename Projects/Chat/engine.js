@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.7.1
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.8.0
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -213,12 +213,18 @@ class BaseEngine {
 			if (evt.data === PING) { try { ch.send(PONG); } catch {} return; }
 			if (evt.data === PONG) return;
 			// Relay (group host): forward to every other peer; receivers filter on their own 'to' field
+			let msg = this._deser(evt.data), fwd = evt.data;
 			if (this._relay) {
+				// Objects are stamped with the sender's id on the host (`_src`), so receivers can tell who a relayed message really came
+				// from. Whatever `_src` a member sent itself is dropped first, so nobody can pose as another member.
+				if (msg && typeof msg === 'object' && !Array.isArray(msg) && !ArrayBuffer.isView(msg) && !(msg instanceof ArrayBuffer)) {
+					delete msg._src; fwd = this._ser({ ...msg, _src: peerId });
+				}
 				this.peers.forEach(({ channel: c }, pid) => {
-					if (pid !== peerId && c?.readyState === 'open') { try { c.send(evt.data); } catch {} }
+					if (pid !== peerId && c?.readyState === 'open') { try { c.send(fwd); } catch {} }
 				});
 			}
-			if (this._onMessage) this._onMessage(this._deser(evt.data), peerId);
+			if (this._onMessage) this._onMessage(msg, peerId);
 		};
 	}
 
@@ -699,7 +705,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.7.1';
+export const ENGINE_VERSION = '1.8.0';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
