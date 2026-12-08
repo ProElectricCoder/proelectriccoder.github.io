@@ -27,7 +27,7 @@ const HARD_TRICK_CAP = 3000;                                  // absolute safety
 // bots pick a random *legal* card instead of their normal deterministic
 // move — enough entropy to break the loop without touching Bot.js itself.
 let seenStates = new Set();
-// Cards that got a bot penalised (picked up): player idx → Set of card ids. Bots avoid replaying them (see Bot.js)
+// Cards that got a bot penalised (picked up): player idx → Set of card ids. Bots avoid replaying them until they get through a trick unpenalised (see Bot.js, resolveTrick)
 let penalized = new Map();
 function stateHash() {
 	return S.leaderIdx + '|' + S.trick.isFirstTrick + '|' +
@@ -208,6 +208,8 @@ function resolveTrick() {
 	const trick = S.trick;
 	const outcome = evaluateTrickOutcome(trick, trick.isFirstTrick);
 	const cards = trick.plays.map(p => p.card);
+	// A bot that played this trick without being penalised is forgiven: its flagged cards are free to play again
+	for (const p of trick.plays) if (!(outcome.action === 'PICKUP' && p.playerIdx === outcome.victimIdx)) penalized.delete(p.playerIdx);
 
 	if (outcome.action === 'PICKUP') {
 		const victim = S.players[outcome.victimIdx];
