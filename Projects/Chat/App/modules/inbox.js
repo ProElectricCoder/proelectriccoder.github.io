@@ -7,12 +7,14 @@ import { ChatEngine } from '../../engine.js';
 import { handleMsg } from './protocol.js';
 
 export const Inbox = {
-	engine: null,
+	engine: null, roomId: null,
 	_gidMap: new Map(), // gid -> sessId
 
 	start() {
-		if (!S.user || this.engine) return;
+		if (!S.user) return;
 		const roomId = S.user.uid;
+		if (this.engine) { if (this.roomId === roomId) return; this.stop(); }   // a different account signed in without a sign-out in between
+		this.roomId = roomId;
 		this.engine = new ChatEngine();
 		this.engine.init(firebase.firestore());
 		this.engine.onPeerConnected(gid => this._onConnect(gid, roomId));

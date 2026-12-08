@@ -29,6 +29,9 @@ export async function handleUser(user) {
 	if (user && _needsVerification(user)) { S.pendingVerify = user; user = null; }
 	S.user = user;
 	if (user) {
+		// A different account on this device must not inherit the previous person's display name
+		let prevUid = null; try { prevUid = localStorage.getItem('pec_uid'); localStorage.setItem('pec_uid', user.uid); } catch {}
+		if (prevUid && prevUid !== user.uid) localStorage.removeItem('pec_name');
 		if (!localStorage.getItem('pec_name')) { S.displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Anonymous'); localStorage.setItem('pec_name', S.displayName); }
 		S.avatarUrl = user.photoURL || ''; localStorage.setItem('pec_avatar', S.avatarUrl);
 		// Start inbox
