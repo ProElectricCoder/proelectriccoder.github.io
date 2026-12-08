@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+const { computeChatId, isAlias } = await import('../App/modules/chat-id.js');
+const gh = o => ({ providerData: [{ providerId: 'github.com' }], ...o });
+assert.deepEqual(await computeChatId(gh({ email: 'Me@Example.COM', emailVerified: true })), { id: 'github-me@example.com', provider: 'github.com' });
+assert.ok((await computeChatId(gh({ email: null, emailVerified: false }))).problem);
+assert.ok((await computeChatId(gh({ email: 'a@b.c', emailVerified: false }))).problem);
+assert.equal((await computeChatId({ providerData: [{ providerId: 'password' }], email: 'X@y.z' })).id, 'email-x@y.z');
+assert.ok(isAlias('github-a@b.c'));
+console.log('chat-id ok');

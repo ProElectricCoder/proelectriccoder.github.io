@@ -54,6 +54,7 @@ async function _registerChatId(user) {
 	try {
 		const c = await computeChatId(user); if (S.user !== user) return;
 		if (!c) { toast('Could not determine your Chat ID — your account ID is used instead'); return; }
+		if (c.problem) { toast(c.problem + ' — your account ID is used instead', 6000); return; }
 		const r = await claimChatId(firebase.firestore(), user, c); if (S.user !== user) return;
 		if (r.ok) { S.chatId = c.id; _refreshAuthUI(); return; }
 		console.warn('[ChatID]', r.message);

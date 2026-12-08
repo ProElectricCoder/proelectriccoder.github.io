@@ -30,7 +30,7 @@ import {
 import { acceptGroupCall, declineGroupCall, _gcCleanup } from './call-group.js';
 import { Inbox } from './inbox.js';
 import { DriveSync } from './drive-sync.js';
-import { isAlias, lookupChatId, rememberProvider, rememberGithubLogin, githubLoginFromToken } from './chat-id.js';
+import { isAlias, lookupChatId, rememberProvider } from './chat-id.js';
 import { handleUser } from './firebase-auth.js';
 import { ChatEngine, DirectEngine, CloudflareWSEngine, CF_WS_URL } from '../../engine.js';
 
@@ -442,12 +442,9 @@ export const App = {
 	async signInGitHub() {
 		try {
 			rememberProvider('github.com');
-			const res = await firebase.auth().signInWithPopup(new firebase.auth.GithubAuthProvider());
-			const gh = res.user.providerData.find(p => p.providerId === 'github.com');
-			// 1) ask GitHub with the OAuth token  2) fall back to the username Firebase reports at sign-in
-			const login = await githubLoginFromToken(res.credential?.accessToken, gh?.uid) || res.additionalUserInfo?.username;
-			// A new or renamed GitHub login changes the Chat ID: register it right away
-			if (rememberGithubLogin(gh?.uid, login)) await handleUser(res.user);
+			const provider = new firebase.auth.GithubAuthProvider();
+			provider.addScope('user:email');   // without it GitHub only shares a public email, and many accounts have none
+			await firebase.auth().signInWithPopup(provider);   // the Chat ID is registered by onAuthStateChanged
 		} catch (e) { toast(authErr(e)); }
 	},
 	// ── Email + password (the account must verify its address before it can be used) ──

@@ -9,7 +9,7 @@ export const S = {
 	sound:         localStorage.getItem('pec_sound') !== 'false',                  // play a sound for new messages (Settings)
 	readReceipts:  localStorage.getItem('pec_read_receipts') !== 'false',   // tell senders when I read their messages (Settings)
 	linkPreviews:  localStorage.getItem('pec_link_previews') !== 'false',   // Open Graph link previews (Settings)
-	chatId:        null,   // readable Chat ID (google-… / github-… / email-…), null until resolved
+	chatId:        null,   // readable Chat ID (google-… / github-… (email) / email-…), null until resolved
 	pendingVerify: null,   // email/password user who has not verified their address yet
 	displayName:   localStorage.getItem('pec_name')    || 'Anonymous',
 	avatarUrl:     localStorage.getItem('pec_avatar')  || '',
