@@ -1,5 +1,5 @@
 import { S, makeSess } from './state.js';
-import { DB } from './db.js';
+import { switchOwner } from './account-scope.js';
 import { applyTheme } from './theme.js';
 import { requestWakeLock } from './utils.js';
 import { injectPanels } from './panels-inject.js';
@@ -32,22 +32,7 @@ export async function init() {
 	applyTheme('void', null, false);
 	initFirebase();
 	if (S.wakeLockEnabled) requestWakeLock();
-	try {
-		const saved = await DB.getSessions();
-		// Dedup on load — keep one session per roomId, namespaced by engine type
-		// (a Firebase room and a Cloudflare relay room can legitimately share an ID)
-		const seenRoomIds = new Set();
-		for (const sd of saved) {
-			if (sd.roomId && !sd.isGroup) {
-				const dedupKey = sd.type + ':' + sd.roomId;
-				if (seenRoomIds.has(dedupKey)) continue; // skip duplicate
-				seenRoomIds.add(dedupKey);
-			}
-			const sess = makeSess(sd);
-			S.sessions.set(sess.id, sess);
-		}
-		renderChatList();
-		DriveSync.onRestored = renderChatList; DriveSync.onStatus = refreshDriveUI;
-		DriveSync.syncStale();
-	} catch (e) { console.warn('[DB] load failed:', e); }
+	DriveSync.onRestored = renderChatList; DriveSync.onStatus = refreshDriveUI;
+	// Firebase usually reports the account first (firebase-auth.js loads that account's chats); this covers no Firebase / no answer
+	if (S.owner === null) await switchOwner('guest');
 }

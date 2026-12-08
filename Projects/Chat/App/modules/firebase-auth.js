@@ -7,6 +7,7 @@ import { subscribeGroupMeta, writeGroupMeta } from './group-meta.js';
 import { syncAuthSection } from './panels-ui.js';
 import { findSessByRoomId, selectSess } from './sessions.js';
 import { bindEngine } from './protocol.js';
+import { switchOwner, ownerOf } from './account-scope.js';
 import { computeChatId, claimChatId } from './chat-id.js';
 
 export function initFirebase() {
@@ -28,6 +29,7 @@ export async function handleUser(user) {
 	S.pendingVerify = null; S.chatId = null;
 	if (user && _needsVerification(user)) { S.pendingVerify = user; user = null; }
 	S.user = user;
+	await switchOwner(ownerOf(user)); if (S.user !== user) return;   // show this account's chats only
 	if (user) {
 		// A different account on this device must not inherit the previous person's display name
 		let prevUid = null; try { prevUid = localStorage.getItem('pec_uid'); localStorage.setItem('pec_uid', user.uid); } catch {}
