@@ -5,6 +5,7 @@ export const S = {
 	sessions:      new Map(),
 	activeId:      null,
 	user:          null,
+	owner:         null,   // whose chats are loaded: a Firebase uid, or 'guest' when signed out (null until known)
 	notify:        localStorage.getItem('pec_notify') === 'true',                  // browser notifications (Settings)
 	sound:         localStorage.getItem('pec_sound') !== 'false',                  // play a sound for new messages (Settings)
 	readReceipts:  localStorage.getItem('pec_read_receipts') !== 'false',   // tell senders when I read their messages (Settings)
@@ -30,6 +31,7 @@ export const S = {
 // ── Session factory ────────────────────────────────────────────────────────
 export function makeSess(opts) {
 	return {
+		owner:         opts.owner         ?? S.owner,
 		id:            opts.id            || 'sess_' + Date.now() + '_' + uid(),
 		name:          opts.name          || 'New Chat',
 		type:          opts.type          || 'firebase',

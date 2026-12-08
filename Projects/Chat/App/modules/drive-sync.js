@@ -12,7 +12,9 @@ const API_ORIGIN = 'https://proelectriccoder.pages.dev';
 const SCOPE      = 'https://www.googleapis.com/auth/drive.file';
 const FOLDER     = 'P2P Chat Backups';
 const DEBOUNCE   = 8000, RETRY = 60000;
-const K = { auth: 'pec_drive_auth', auto: 'pec_drive_auto', files: 'pec_drive_files', folder: 'pec_drive_folder', last: 'pec_drive_last' };
+// Drive link, folder and file ids are kept per account on this device, so someone else signing in never backs up to (or restores from) your Drive
+const KEYS = ['auth', 'auto', 'files', 'folder', 'last'];
+const K = {}; for (const n of KEYS) Object.defineProperty(K, n, { enumerable: true, get: () => `pec_drive_${n}:${S.owner || 'guest'}` });
 
 const ls = {
 	get(k, d = null) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -134,6 +136,22 @@ export const DriveSync = {
 			const poll = setInterval(() => { if (w.closed) setTimeout(() => finish(reject, new Error('Sign-in window was closed')), 600); }, 500);
 			window.addEventListener('message', onMsg);
 		});
+	},
+
+	// Called when another account's chats are loaded
+	ownerChanged() {
+		this._timers.forEach(t => clearTimeout(t)); this._timers.clear();
+		this._set(this.isConnected() ? 'idle' : 'off');
+	},
+
+	// Drive settings saved before chats were kept per account belong to the first account that signs in
+	adoptLegacy(owner) {
+		if (!owner || owner === 'guest') return;
+		for (const n of KEYS) { try {
+			const old = 'pec_drive_' + n, v = localStorage.getItem(old), dst = `${old}:${owner}`;
+			if (v != null && localStorage.getItem(dst) == null) localStorage.setItem(dst, v);
+			if (v != null) localStorage.removeItem(old);
+		} catch {} }
 	},
 
 	disconnect() {
