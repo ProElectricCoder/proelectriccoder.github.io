@@ -3,6 +3,7 @@
 		"manifest.json",
 		"NewTab.html",
 		"NewTabJS.js",
+		"background.js",
 		"engines.js",
 		"Changelog.json",
 		"ProElectricCoder-logo-website-1.svg",
@@ -15,6 +16,16 @@
 		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js"
 	},
 	"releases": [
+		{
+			"version": "1.11.14",
+			"date": "2026-12-08",
+			"summary": "Reminders now work in the background, and the Planner looks like a calendar.",
+			"details": [
+				"Prayer Times and Planner reminders now arrive as system notifications even when no Ampere tab is open (Chrome only has to be running). The notification has a Remind me again button. This adds a small background file to the extension and the alarms and storage permissions.",
+				"Planner 1.4: Day and Week views are now a time grid like Google Calendar. Click a time slot to add an item, drag an item to move it, drag its bottom edge to change its end time, and overlapping items sit side by side. The Month view shows item names, and the earlier list view is still there as List.",
+				"Add-ons have a new helper, api.scheduleReminders(), to use the background reminders."
+			]
+		},
 		{
 			"version": "1.11.13",
 			"date": "2026-12-08",

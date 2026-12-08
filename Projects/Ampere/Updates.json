@@ -140,6 +140,10 @@
 		{
 			"version": "1.11.13",
 			"note": "Add-ons can require a newer Ampere and show what's new; Prayer Times and Planner improvements (edit, drag, search, colors, quiet hours, offline month)."
+		},
+		{
+			"version": "1.11.14",
+			"note": "Background reminders (system notifications even with no Ampere tab open) and a calendar-style Planner."
 		}
 	],
 	"notify": null

@@ -665,9 +665,9 @@ const REMOTE_BASE = 'https://proelectriccoder.pages.dev/Projects/Ampere/';
 // If anything goes wrong before step 3, the installed extension is exactly as it was.
 const STAGE_FILE = 'new-version.json';
 const SOURCE_ORIGIN = 'https://proelectriccoder.pages.dev/';   // shared files (like CubicGradient.js) may only come from here
-const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'Changelog.json'];
+const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'Changelog.json'];
 const APPLY_LAST = ['NewTab.html', 'NewTabJS.js', 'manifest.json'];   // replaced in this order, after every other file
-const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'Changelog.json',
+const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'Changelog.json',
 	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
 const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js' };
 
@@ -2015,6 +2015,25 @@ const addonsStatus = (text) => { document.getElementById('addonsStatus').replace
 function closeAddonPanels(except) { for (const p of addonPanels) if (p !== except) p.close(); }
 
 // What an add-on is allowed to use: small helpers, never the page's internals
+// Background reminders: add-ons give their upcoming reminders to background.js, which shows them as system notifications
+// even when no Ampere tab is open. Only available in the installed extension once Chrome has loaded the new manifest.
+const BG_KEY = 'ampere-reminders';
+let bgQueue = Promise.resolve();
+const hasBackgroundReminders = () => typeof chrome !== 'undefined' && !!(chrome.runtime?.id && chrome.storage?.local && chrome.alarms);
+function cleanReminders(list) {
+	const text = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+	const out = [];
+	for (const r of (Array.isArray(list) ? list : []).slice(0, 200)) {
+		if (!r || typeof r.id !== 'string' || !r.id || !Number.isFinite(r.at) || !Number.isFinite(r.until) || r.until <= r.at) continue;
+		out.push({
+			id: r.id.slice(0, 80), at: Math.round(r.at), until: Math.round(r.until), eventAt: Number.isFinite(r.eventAt) ? Math.round(r.eventAt) : undefined,
+			label: text(r.label, 60), titleIn: text(r.titleIn, 80), titleNow: text(r.titleNow, 80), text: text(r.text, 200),
+			snoozeMin: Math.min(Math.max(Math.round(r.snoozeMin) || 10, 1), 240)
+		});
+	}
+	return out;
+}
+
 function makeAddonApi(id, settingsEl) {
 	const ns = 'addon.' + id + '.';
 	return {
@@ -2065,6 +2084,21 @@ function makeAddonApi(id, settingsEl) {
 			}
 			n.mount();
 			return { close: n.hide };
+		},
+		// True when reminders can also be shown by the background worker (installed extension, new manifest loaded)
+		backgroundReminders: hasBackgroundReminders(),
+		// Replace this add-on's upcoming reminders: [{ id, at, until, eventAt, label, titleIn, titleNow, text, snoozeMin }] (times in ms).
+		// The worker shows each one as a system notification at `at` (never after `until`). Pass [] to clear. Returns false when unavailable.
+		scheduleReminders(list) {
+			if (!hasBackgroundReminders()) return false;
+			const clean = cleanReminders(list);
+			bgQueue = bgQueue.then(async () => {
+				const all = (await chrome.storage.local.get(BG_KEY))[BG_KEY] || {};
+				if (JSON.stringify(all[id] || []) === JSON.stringify(clean)) return;
+				if (clean.length) all[id] = clean; else delete all[id];
+				await chrome.storage.local.set({ [BG_KEY]: all });
+			}).catch(() => {});
+			return true;
 		},
 		// Browser (system) notifications. Ask once from a click, e.g. when a setting is switched on.
 		browserNotificationsSupported() { return typeof Notification !== 'undefined'; },
