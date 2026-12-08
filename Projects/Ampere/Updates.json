@@ -136,6 +136,10 @@
 		{
 			"version": "1.11.12",
 			"note": "Prayer Times and Planner reminders (on-page card and browser notification), iqamah and remind-again settings, and Planner items with a start and end time."
+		},
+		{
+			"version": "1.11.13",
+			"note": "Add-ons can require a newer Ampere and show what's new; Prayer Times and Planner improvements (edit, drag, search, colors, quiet hours, offline month)."
 		}
 	],
 	"notify": null

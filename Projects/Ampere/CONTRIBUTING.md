@@ -77,7 +77,7 @@ export default {
   "description": "Says hello. One sentence, 300 characters at most.", "file": "YourAddon.js" }
 ```
 
-Bump `version` whenever you change the file, so installed copies show an **Update** button.
+Bump `version` whenever you change the file, so installed copies show an **Update** button (the checks fail if the file changed but the version did not). If the add-on uses a newer `api.*` helper, add `"requires": "1.11.12"` (the first Ampere version that has it); older Ampere will not install it. Optional `"whatsNew": "…"` (300 characters) is shown next to the Update button.
 
 ### The `api` object
 

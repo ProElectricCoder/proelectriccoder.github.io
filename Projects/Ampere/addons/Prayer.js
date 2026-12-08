@@ -56,8 +56,19 @@ export default {
 		const browserOn = () => storage.get('notifyBrowser', false) === true;
 		const lead = () => clampMin(storage.get('lead', DEFAULT_LEAD), DEFAULT_LEAD, 120);
 		const iqamah = (k) => clampMin((storage.get('iqamah', {}) || {})[k], DEFAULT_IQAMAH[k]);
+		const muted = (k) => ((storage.get('muted', {}) || {})[k]) === true;
+		const jumuahOn = () => storage.get('jumuah', true) !== false;
+		const quiet = () => { const q = storage.get('quiet', null) || {}; return { on: q.on === true, from: /^\d{2}:\d{2}$/.test(q.from) ? q.from : '22:00', to: /^\d{2}:\d{2}$/.test(q.to) ? q.to : '07:00' }; };
+		const isQuiet = (nowMin) => {
+			const q = quiet(); if (!q.on) return false;
+			const a = parseTime(q.from), b = parseTime(q.to);
+			if (a === null || b === null || a === b) return false;
+			return a < b ? nowMin >= a && nowMin < b : nowMin >= a || nowMin < b;
+		};
+		const weekday = (dateStr) => { const [d, m, y] = dateStr.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+		const nameOf = (k, dateStr) => (k === 'Dhuhr' && jumuahOn() && dateStr && weekday(dateStr) === 5 ? 'Jumuah' : k);
 		const again = (k) => Math.max(1, clampMin((storage.get('again', {}) || {})[k], DEFAULT_AGAIN[k], 120));
-		api.addStyle('.pt-grid{display:grid;grid-template-columns:1fr 84px 84px;gap:6px;align-items:center;font-size:0.8rem}.pt-grid .pt-h{font-size:0.7rem;opacity:0.6}.pt-iq{opacity:0.55;font-size:0.72rem;margin-left:8px}');
+		api.addStyle('.pt-grid{display:grid;grid-template-columns:1fr 84px 84px 56px;gap:6px;align-items:center;font-size:0.8rem}.pt-grid .pt-h{font-size:0.7rem;opacity:0.6}.pt-iq{opacity:0.55;font-size:0.72rem;margin-left:8px}');
 
 		const panel = api.createPanel('prayer', 'Prayer times');
 		const button = api.addButton({ key: 'prayerBtn', label: 'Prayer times button', title: 'Prayer times', icon: MOSQUE_ICON, onClick: () => { panel.toggle(); } });
@@ -66,26 +77,48 @@ export default {
 		let failed = false;
 
 		// ─── data ──────────────────────────────────────────────────────
+		const dayKey = (city, dateStr) => `${city.lat.toFixed(3)},${city.lon.toFixed(3)},${method()},${school()},${dateStr}`;
+		const hijriText = (h) => (h && h.day && h.month?.en && h.year ? `${h.day} ${h.month.en} ${h.year} AH` : '');
+		const readTimes = (t) => {
+			const times = {};
+			for (const [k] of PRAYERS) { const mins = parseTime(t?.[k]); if (mins === null) return null; times[k] = mins; }
+			return times;
+		};
+		const query = (city) => `latitude=${city.lat}&longitude=${city.lon}&method=${method()}&school=${school()}`;
+		// One request for the whole month, so the next weeks also work offline
+		async function fetchMonth(city, dateStr) {
+			const [, mm, yyyy] = dateStr.split('-');
+			const res = await fetch(`https://api.aladhan.com/v1/calendar/${yyyy}/${+mm}?${query(city)}`, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+			if (!res.ok) throw new Error('prayer ' + res.status);
+			const out = {};
+			for (const d of (await res.json())?.data || []) {
+				const g = d?.date?.gregorian?.date, times = readTimes(d?.timings);
+				if (typeof g !== 'string' || !/^\d{2}-\d{2}-\d{4}$/.test(g) || !times) continue;
+				out[dayKey(city, g)] = { times, tz: d.meta?.timezone || null, hijri: hijriText(d.date?.hijri) };
+			}
+			return out;
+		}
+		const saveCache = (cache, extra) => {
+			const next = {};
+			for (const [k, v] of Object.entries({ ...cache, ...extra }).slice(-70)) next[k] = v;   // about two months
+			storage.set('cache', next);
+			return next;
+		};
 		async function fetchDay(city, dateStr) {
-			const key = `${city.lat.toFixed(3)},${city.lon.toFixed(3)},${method()},${school()},${dateStr}`;
+			const key = dayKey(city, dateStr);
 			const cache = storage.get('cache', {});
 			if (cache[key]) return cache[key];
-			const url = `https://api.aladhan.com/v1/timings/${dateStr}?latitude=${city.lat}&longitude=${city.lon}&method=${method()}&school=${school()}`;
-			const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+			try {
+				const month = await fetchMonth(city, dateStr);
+				if (month[key]) { saveCache(cache, month); return month[key]; }
+			} catch { /* fall back to a single day */ }
+			const res = await fetch(`https://api.aladhan.com/v1/timings/${dateStr}?${query(city)}`, { credentials: 'omit', referrerPolicy: 'no-referrer' });
 			if (!res.ok) throw new Error('prayer ' + res.status);
 			const json = await res.json();
-			const t = json?.data?.timings;
-			const times = {};
-			for (const [k] of PRAYERS) {
-				const mins = parseTime(t?.[k]);
-				if (mins === null) throw new Error('bad prayer data');
-				times[k] = mins;
-			}
-			const h = json.data.date?.hijri;
-			const day = { times, tz: json.data.meta?.timezone || null, hijri: h && h.day && h.month?.en && h.year ? `${h.day} ${h.month.en} ${h.year} AH` : '' };
-			const next = {};   // keep only a few days of cache
-			for (const [k, v] of Object.entries({ ...cache, [key]: day }).slice(-6)) next[k] = v;
-			storage.set('cache', next);
+			const times = readTimes(json?.data?.timings);
+			if (!times) throw new Error('bad prayer data');
+			const day = { times, tz: json.data.meta?.timezone || null, hijri: hijriText(json.data.date?.hijri) };
+			saveCache(cache, { [key]: day });
 			return day;
 		}
 
@@ -142,17 +175,21 @@ export default {
 			const big = el('div', 'wc-big');
 			big.append(el('div', 'wc-temp pt-next', next ? formatClock(next.mins, use24()) : '…'));
 			head.append(big, sub);
-			const until = el('div', 'wc-sub pt-until', next ? `${next.key} in ${formatLeft(next.left)}${next.tomorrow ? ' (tomorrow)' : ''}` : '');
+			const until = el('div', 'wc-sub pt-until', next ? `${nameOf(next.key, next.tomorrow ? zonedNow(state.tz, 1).date : state.date)} in ${formatLeft(next.left)}${next.tomorrow ? ' (tomorrow)' : ''}` : '');
 			card.append(head, until);
+			const nowM = zonedNow(state.tz, 0), nowMin = nowM.minutes + nowM.secs / 60;
+			const wait = REMINDER_PRAYERS.map((k) => ({ k, left: Math.ceil(state.today.times[k] + iqamah(k) - nowMin), started: nowMin >= state.today.times[k] })).find((x) => x.started && x.left > 0 && iqamah(x.k) > 0);
+			if (wait) card.appendChild(el('div', 'wc-sub pt-until', `Iqamah for ${nameOf(wait.k, state.date)} in ${formatLeft(wait.left)}`));
 			const list = el('div', 'pt-list');
 			for (const [k, name] of PRAYERS) {
 				const row = el('div', 'wc-day pt-row' + (next && !next.tomorrow && next.key === k ? ' pt-current' : ''));
 				const right = el('span', 'wc-day-t', formatClock(state.today.times[k], use24()));
 				if (REMINDER_PRAYERS.includes(k) && iqamah(k) > 0) right.appendChild(el('span', 'pt-iq', 'Iqamah ' + formatClock(state.today.times[k] + iqamah(k), use24())));
-				row.append(el('span', 'wc-day-n', name), right);
+				row.append(el('span', 'wc-day-n', nameOf(k, state.date)), right);
 				list.appendChild(row);
 			}
 			card.appendChild(list);
+			if (pageOn() || browserOn()) card.appendChild(el('div', 'wc-sub pt-iq', 'Reminders appear while an Ampere tab is open.'));
 		}
 
 		function tick() {
@@ -190,19 +227,20 @@ export default {
 			}
 			if (!pageOn() && !browserOn()) return;
 			const nowMin = now.minutes + now.secs / 60;
+			if (isQuiet(nowMin)) return;
 			const fired = (storage.get('fired', []) || []).filter((x) => typeof x === 'string' && x.startsWith(now.date + '|'));
 			let changed = false;
 			for (const k of REMINDER_PRAYERS) {
 				const t = state.today.times[k], id = now.date + '|' + k;
-				if (fired.includes(id) || nowMin < t - lead() || nowMin >= t + 1) continue;
+				if (muted(k) || fired.includes(id) || nowMin < t - lead() || nowMin >= t + 1) continue;
 				fired.push(id); changed = true;
 				const left = Math.ceil(t - nowMin);
-				remind(k, left > 0 ? `${k} in ${left} min` : `${k} time`);
+				remind(k, left > 0 ? `${nameOf(k, now.date)} in ${left} min` : `${nameOf(k, now.date)} time`);
 			}
 			if (changed) storage.set('fired', fired);
 			const snoozes = (storage.get('snoozes', []) || []).filter((x) => x && x.date === now.date && REMINDER_PRAYERS.includes(x.key));
 			const keep = snoozes.filter((x) => x.due > Date.now());
-			for (const x of snoozes) if (x.due <= Date.now()) remind(x.key, `Reminder: ${x.key}`);
+			for (const x of snoozes) if (x.due <= Date.now() && !muted(x.key)) remind(x.key, `Reminder: ${nameOf(x.key, now.date)}`);
 			if (keep.length !== (storage.get('snoozes', []) || []).length) storage.set('snoozes', keep);
 		}
 
@@ -273,12 +311,25 @@ export default {
 		leadRow.append(el('span', 'setting-label', 'Remind before the adhan (min)'), numInput('Minutes before the adhan', lead(), 0, 120, (v) => storage.set('lead', v)));
 		leadRow.lastChild.style.width = '84px';
 		const grid = el('div', 'pt-grid');
-		grid.append(el('span', 'pt-h', ''), el('span', 'pt-h', 'Iqamah (min after)'), el('span', 'pt-h', 'Remind again (min)'));
+		grid.append(el('span', 'pt-h', ''), el('span', 'pt-h', 'Iqamah (min after)'), el('span', 'pt-h', 'Remind again (min)'), el('span', 'pt-h', 'Remind'));
 		for (const k of REMINDER_PRAYERS) {
 			grid.append(el('span', null, k),
 				numInput(k + ' iqamah minutes after the adhan', iqamah(k), 0, 120, (v) => { storage.set('iqamah', { ...(storage.get('iqamah', {}) || {}), [k]: v }); render(); }),
-				numInput(k + ' remind again minutes', again(k), 1, 120, (v) => storage.set('again', { ...(storage.get('again', {}) || {}), [k]: v })));
+				numInput(k + ' remind again minutes', again(k), 1, 120, (v) => storage.set('again', { ...(storage.get('again', {}) || {}), [k]: v })),
+				(() => {
+					const t = el('label', 'toggle'); const c = el('input'); c.type = 'checkbox'; c.checked = !muted(k); c.setAttribute('aria-label', 'Remind me for ' + k);
+					t.append(c, el('div', 'toggle-track'), el('div', 'toggle-thumb'));
+					c.onchange = () => storage.set('muted', { ...(storage.get('muted', {}) || {}), [k]: !c.checked });
+					return t;
+				})());
 		}
+		const jumuahRow = toggleRow('Call Friday\'s Dhuhr "Jumuah"', jumuahOn(), (c) => { storage.set('jumuah', c.checked); render(); });
+		const q0 = quiet();
+		const saveQuiet = (patch) => storage.set('quiet', { ...quiet(), ...patch });
+		const quietRow = toggleRow('Quiet hours (no reminders)', q0.on, (c) => saveQuiet({ on: c.checked }));
+		const timeIn = (label, v, key) => { const i = el('input', 'modal-input'); i.type = 'time'; i.value = v; i.setAttribute('aria-label', label); i.style.cssText = 'margin:0;padding:6px 8px;width:110px;box-sizing:border-box'; i.onchange = () => { if (/^\d{2}:\d{2}$/.test(i.value)) saveQuiet({ [key]: i.value }); }; return i; };
+		const quietTimes = el('div', 'setting-row');
+		quietTimes.append(el('span', 'setting-label', 'Quiet from / to'), timeIn('Quiet hours start', q0.from, 'from'), timeIn('Quiet hours end', q0.to, 'to'));
 		const testBtn = el('button', 'btn-link', 'Send a test reminder');
 		testBtn.onclick = () => {
 			if (!state) { alertStatus.textContent = 'Load your prayer times first (set a city).'; return; }
@@ -289,7 +340,7 @@ export default {
 			el('span', 'setting-hint', 'Prayer times by the Aladhan service. Uses your Weather city unless you pick one here.'),
 			cityInput, findBtn, status, methodSel, schoolSel, clockRow,
 			el('span', 'setting-hint', 'Reminders only appear while an Ampere new tab is open. Iqamah and "remind again" times are in minutes (iqamah 0 hides it).'),
-			pageRow, browserRow, alertStatus, leadRow, grid, testBtn);
+			pageRow, browserRow, alertStatus, leadRow, grid, jumuahRow, quietRow, quietTimes, testBtn);
 
 		load().then(checkReminders);
 		return { dispose() { clearInterval(timer); clearInterval(reminderTimer); panel.close(); button.remove(); panel.card.remove(); } };

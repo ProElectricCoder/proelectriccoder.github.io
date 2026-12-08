@@ -16,6 +16,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.13",
+			"date": "2026-12-08",
+			"summary": "Add-ons can require a newer Ampere; Prayer Times and Planner get many improvements.",
+			"details": [
+				"Add-ons can now say which Ampere version they need. If yours is older, Settings shows what to update instead of installing a broken add-on, and shows what's new in an add-on update.",
+				"Prayer Times 1.2: loads a whole month at once so it works offline, calls Friday's Dhuhr Jumuah, shows the time left until iqamah, lets you switch reminders off for single prayers, and has quiet hours.",
+				"Planner 1.2: edit items (including their date), drag items to another day in the week view, search every plan, move unfinished items to today, set a reminder for each item, color items, and use quiet hours."
+			]
+		},
+		{
 			"version": "1.11.12",
 			"date": "2026-12-07",
 			"summary": "Prayer and Planner reminders, and tasks with a start and end time.",

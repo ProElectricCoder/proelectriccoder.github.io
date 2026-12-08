@@ -41,6 +41,24 @@ function readJson(file, label) {
 	try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { err(`${label} is not valid JSON: ${e.message}`); return null; }
 }
 
+// If an add-on's file changed since the last commit (or since the commit before, on a clean checkout), its version must have gone up.
+function checkVersionBumps(addons) {
+	const git = (args) => execFileSync('git', args, { cwd: ADDONS, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+	try {
+		const base = git(['status', '--porcelain', '--', '.']).trim() ? 'HEAD' : 'HEAD~1';
+		const changed = git(['diff', '--name-only', '--relative', base, '--', '.']).split('\n').filter(Boolean);
+		let old;
+		try { old = JSON.parse(git(['show', base + ':./addons.json'])); } catch { return; }
+		const before = new Map((old.addons || []).map((a) => [a.id, a.version]));
+		const num = (v) => String(v || '0').split('.').map(Number);
+		const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+		for (const a of addons) {
+			if (!changed.includes(a.file) || !before.has(a.id)) continue;
+			if (!newer(a.version, before.get(a.id))) err(`addons/${a.file} changed but "${a.id}" is still version ${a.version} in addons.json (it was ${before.get(a.id)}). Raise the version so installed copies show an Update button.`);
+		}
+	} catch { /* no git history here (for example a shallow checkout): skip */ }
+}
+
 function checkAddons() {
 	const catalog = readJson(path.join(ADDONS, 'addons.json'), 'addons/addons.json');
 	if (!catalog || !Array.isArray(catalog.addons)) { err('addons/addons.json needs an "addons" list'); return; }
@@ -54,6 +72,8 @@ function checkAddons() {
 		if (typeof a.name !== 'string' || !a.name || a.name.length > 40) err(`${where}: "name" is required, 40 characters at most`);
 		if (typeof a.description !== 'string' || !a.description || a.description.length > 300) err(`${where}: "description" is required, 300 characters at most`);
 		if (!/^\d+\.\d+$/.test(a.version || '')) err(`${where}: "version" must look like 1.0 (major.minor)`);
+		if (a.requires !== undefined && !/^\d+\.\d+(\.\d+)?$/.test(a.requires)) err(`${where}: "requires" must be an Ampere version such as 1.11.12`);
+		if (a.whatsNew !== undefined && (typeof a.whatsNew !== 'string' || a.whatsNew.length > 300)) err(`${where}: "whatsNew" must be text, 300 characters at most`);
 		const file = path.join(ADDONS, a.file);
 		if (!fs.existsSync(file)) { err(`${where}: addons/${a.file} does not exist`); continue; }
 		checkAddonFile(a, file);
@@ -62,6 +82,7 @@ function checkAddons() {
 		if (/\.js$/.test(f) && !files.has(f)) warn(`addons/${f} is not listed in addons.json, so nobody can install it`);
 		else if (!/\.(js|json)$/.test(f)) err(`addons/${f}: only .js and addons.json belong in this folder`);
 	}
+	checkVersionBumps(catalog.addons);
 }
 
 function checkAddonFile(a, file) {

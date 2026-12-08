@@ -2122,7 +2122,7 @@ function validateAddon(text, id) {
 
 // Same idea as the main updater: download → save as one file → read back and check → only then save the add-on file
 async function installAddon(entry) {
-	if (addonBusy) return;
+	if (addonBusy || addonNeedsNewerAmpere(entry)) return;
 	if (!extDirHandle) { addonsStatus('Link your extension folder first (see Auto-Updates below).'); return; }
 	addonBusy = true; renderAddons();
 	let dir = null;
@@ -2173,6 +2173,10 @@ async function removeAddon(id) {
 	setTimeout(() => { if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) chrome.runtime.reload(); else location.reload(); }, 400);
 }
 
+// The Ampere version Chrome is running, or null on the website preview (where nothing is held back)
+function runningAmpereVersion() { return typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : null; }
+const addonNeedsNewerAmpere = (entry) => { const v = runningAmpereVersion(); return !!(entry.requires && v && compareVersions(v, entry.requires) < 0); };
+
 function renderAddons() {
 	const box = document.getElementById('addonsBox');
 	const installed = addonsInstalled();
@@ -2185,13 +2189,16 @@ function renderAddons() {
 		const item = el('div', 'addon-item');
 		item.append(el('div', 'addon-name', entry.name + (have?.version ? ' · v' + have.version : entry.version ? ' · v' + entry.version : '')));
 		if (entry.description) item.append(el('div', 'addon-desc', entry.description));
+		const blocked = addonNeedsNewerAmpere(entry);
+		if (blocked) item.append(el('div', 'addon-desc', `Needs Ampere v${entry.requires} or newer. You are running v${runningAmpereVersion()}, so update Ampere first.`));
+		else if (entry.whatsNew && have && addonCatalog && compareVersions(entry.version, have.version || '0') > 0) item.append(el('div', 'addon-desc', `What's new in v${entry.version}: ${entry.whatsNew}`));
 		if (addonErrors.has(entry.id)) item.append(el('div', 'addon-desc', 'Could not start: ' + addonErrors.get(entry.id)));
 		const actions = el('div', 'addon-actions');
 		if (!have) {
-			const b = el('button', 'btn-link', 'Install'); b.disabled = addonBusy; b.onclick = () => installAddon(entry); actions.append(b);
+			const b = el('button', 'btn-link', 'Install'); b.disabled = addonBusy || blocked; b.onclick = () => installAddon(entry); actions.append(b);
 		} else {
 			if (addonCatalog && entry.version && compareVersions(entry.version, have.version || '0') > 0) {
-				const u = el('button', 'btn-link', 'Update to v' + entry.version); u.disabled = addonBusy; u.onclick = () => installAddon(entry); actions.append(u);
+				const u = el('button', 'btn-link', 'Update to v' + entry.version); u.disabled = addonBusy || blocked; u.onclick = () => installAddon(entry); actions.append(u);
 			}
 			const r = el('button', 'btn-link', 'Remove'); r.disabled = addonBusy; r.onclick = () => removeAddon(entry.id); actions.append(r);
 		}
@@ -2207,7 +2214,7 @@ async function loadAddonCatalog() {
 		if (!res.ok) throw new Error('catalog ' + res.status);
 		const json = await res.json();
 		addonCatalog = (Array.isArray(json.addons) ? json.addons : []).filter((a) => a && isAddonId(a.id) && isAddonFile(a.file) && typeof a.name === 'string' && typeof a.version === 'string')
-			.map((a) => ({ id: a.id, name: a.name.slice(0, 40), version: a.version, file: a.file, description: typeof a.description === 'string' ? a.description.slice(0, 300) : '' }));
+			.map((a) => ({ id: a.id, name: a.name.slice(0, 40), version: a.version, file: a.file, description: typeof a.description === 'string' ? a.description.slice(0, 300) : '', requires: typeof a.requires === 'string' && isVersionString(a.requires) ? a.requires : '', whatsNew: typeof a.whatsNew === 'string' ? a.whatsNew.slice(0, 300) : '' }));
 		addonsStatus('');
 	} catch { addonCatalog = null; addonsStatus('Could not load the list of add-ons.'); }
 	renderAddons();

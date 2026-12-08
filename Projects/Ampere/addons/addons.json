@@ -4,9 +4,11 @@
 		{
 			"id": "prayer",
 			"name": "Prayer Times",
-			"version": "1.1",
+			"version": "1.2",
 			"description": "Daily prayer times, the next prayer with a countdown, and the Hijri date, in a card next to the weather button.",
-			"file": "Prayer.js"
+			"file": "Prayer.js",
+			"requires": "1.11.12",
+			"whatsNew": "Whole-month offline cache, Jumuah label on Fridays, iqamah countdown, a switch for each prayer, and quiet hours."
 		},
 		{
 			"id": "productivity",
@@ -18,9 +20,11 @@
 		{
 			"id": "planner",
 			"name": "Planner",
-			"version": "1.1",
+			"version": "1.2",
 			"description": "A daily, weekly and monthly planner with times and repeating items.",
-			"file": "Planner.js"
+			"file": "Planner.js",
+			"requires": "1.11.12",
+			"whatsNew": "Edit items, drag items to another day, search, move unfinished items to today, a reminder for each item, colors, and quiet hours."
 		},
 		{
 			"id": "breaks",
