@@ -20,11 +20,11 @@
 		{
 			"id": "planner",
 			"name": "Planner",
-			"version": "1.2",
+			"version": "1.3",
 			"description": "A daily, weekly and monthly planner with times and repeating items.",
 			"file": "Planner.js",
 			"requires": "1.11.12",
-			"whatsNew": "Edit items, drag items to another day, search, move unfinished items to today, a reminder for each item, colors, and quiet hours."
+			"whatsNew": "Better arrangement: scheduled items by time, an Anytime list you can reorder, finished items at the bottom, now/next marks and overlap warnings."
 		},
 		{
 			"id": "breaks",
