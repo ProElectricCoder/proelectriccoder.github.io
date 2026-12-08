@@ -60,6 +60,8 @@ function ensureRoster(snapPlayers) {
 	}));
 }
 
+const validCard = c => c && typeof c === 'object' && typeof c.id === 'string' && 'SHDC'.includes(c.suit) && c.suit.length === 1 && Number.isInteger(c.rank) && c.rank >= 2 && c.rank <= 14;
+
 function handleHostMessage(data) {
 	if (!data || typeof data !== 'object') return;
 	switch (data.type) {
@@ -75,6 +77,7 @@ function handleHostMessage(data) {
 			S.localSeatIdx = data.seatIdx;
 			break;
 		case 'hand':
+			if (!Array.isArray(data.hand) || data.hand.length > 60 || !data.hand.every(validCard)) break;
 			if (S.players[S.localSeatIdx]) {
 				S.players[S.localSeatIdx].hand = data.hand;
 				S.players[S.localSeatIdx].count = data.hand.length;

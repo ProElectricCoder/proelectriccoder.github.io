@@ -15,8 +15,9 @@ export const DB = {
 					ms.createIndex('sessionId', 'sessionId');
 				}
 			};
-			r.onsuccess = e => res(e.target.result);
+			r.onsuccess = e => { const d = e.target.result; d.onversionchange = () => { d.close(); this._db = null; }; res(d); };   // let a newer tab upgrade the database
 			r.onerror   = e => rej(e.target.error);
+			r.onblocked = () => rej(new Error('Close the other ChatRooms tabs to finish updating the chat database'));
 		});
 		return this._db;
 	},

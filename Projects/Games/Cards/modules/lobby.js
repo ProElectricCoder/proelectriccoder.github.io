@@ -49,8 +49,9 @@ function onPeerMessage(gid, data) {
 		if (started) return; // room already underway — no late joins for now
 		if (roster.size >= S.maxSeats - 1) { Net.sendTo(gid, { type: 'full' }); return; }
 		const seatIdx = roster.size + 1; // seat 0 is always the host
-		const name = (data.name || '').trim() || `Player ${seatIdx}`;
-		roster.set(gid, { name, seatIdx, avatarUrl: data.avatarUrl || null });
+		const name = (typeof data.name === 'string' ? data.name.trim().slice(0, 24) : '') || `Player ${seatIdx}`;
+		const avatarUrl = typeof data.avatarUrl === 'string' && /^https:\/\//i.test(data.avatarUrl) && data.avatarUrl.length <= 400 ? data.avatarUrl : null;
+		roster.set(gid, { name, seatIdx, avatarUrl });
 		Net.sendTo(gid, { type: 'seat', seatIdx });
 		pushLog(`${name} joined the room.`);
 		Render.renderLog();
