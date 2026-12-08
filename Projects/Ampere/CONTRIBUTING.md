@@ -93,6 +93,7 @@ Bump `version` whenever you change the file, so installed copies show an **Updat
 | `api.applyAppearance({ theme, top, bottom, direction, power, steps })` | Sets the theme and gradient. `null` restores defaults. |
 | `api.notice({ title, text, buttons, kind, timeout })` | Shows a small card in the bottom right (like the update notice). `buttons` is `[{ label, primary, onClick }]`; a click closes the card. `timeout` is in milliseconds. |
 | `api.requestBrowserNotifications()` / `api.browserNotify(title, body, { tag })` | Browser notifications. Ask for permission from a click (for example when a setting is switched on), then notify. They only appear while an Ampere tab is open. |
+| `api.backgroundReminders` / `api.scheduleReminders(list)` | Hand over upcoming reminders (`{ id, at, until, eventAt, label, titleIn, titleNow, text, snoozeMin }`, times in ms) so the background worker shows them as system notifications even when no Ampere tab is open. `backgroundReminders` is false in the website preview and before Chrome has reloaded the extension; then keep using `api.browserNotify`. Pass `[]` to clear. |
 | `api.weatherCity()` | The city chosen for Weather (`{ name, label, lat, lon }`) or `null`. |
 
 Useful classes already on the page: `setting-row`, `setting-label`, `setting-hint`, `setting-select`, `modal-input`, `btn-link`, `toggle` / `toggle-track` / `toggle-thumb`, `wc-title`, `wc-sub`.

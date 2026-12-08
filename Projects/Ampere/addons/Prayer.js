@@ -200,6 +200,33 @@ export default {
 
 		// ─── reminders (run in the background, whether or not the card is open) ───
 		const noticeText = (k, t) => `Adhan ${formatClock(t, use24())}` + (iqamah(k) > 0 ? ` · Iqamah ${formatClock(t + iqamah(k), use24())}` : '');
+		// Keep the background worker's list of upcoming reminders (today and tomorrow) up to date
+		const set = (k, v) => { storage.set(k, v); sync(); };
+		function sync() {
+			if (!api.backgroundReminders) return;
+			const list = [];
+			if (state && browserOn()) {
+				const nowZ = zonedNow(state.tz, 0), nowMs = Date.now(), nowMin = nowZ.minutes + nowZ.secs / 60;
+				const days = [[state.today, 0, state.date]];
+				if (state.tomorrow) days.push([state.tomorrow, 1, zonedNow(state.tz, 1).date]);
+				for (const [day, off, dateStr] of days) {
+					for (const k of REMINDER_PRAYERS) {
+						const t = day.times[k];
+						if (muted(k) || !Number.isFinite(t)) continue;
+						const eventAt = Math.round((nowMs + (t + off * 1440 - nowMin) * 60000) / 60000) * 60000, at = eventAt - lead() * 60000;
+						if (eventAt + 60000 <= nowMs || isQuiet((((t - lead()) % 1440) + 1440) % 1440)) continue;
+						const label = nameOf(k, dateStr);
+						list.push({ id: dateStr + '|' + k, at, until: eventAt + 60000, eventAt, label, titleIn: label + ' in {n} min', titleNow: label + ' time', text: noticeText(k, t), snoozeMin: again(k) });
+					}
+				}
+				for (const x of (storage.get('snoozes', []) || [])) {
+					if (!x || x.date !== state.date || !(x.due > nowMs) || muted(x.key) || !state.today.times[x.key]) continue;
+					const label = nameOf(x.key, state.date);
+					list.push({ id: 'again|' + x.key + '|' + x.due, at: x.due, until: x.due + 30 * 60000, label, titleNow: 'Reminder: ' + label, text: noticeText(x.key, state.today.times[x.key]), snoozeMin: again(x.key) });
+				}
+			}
+			api.scheduleReminders(list);
+		}
 		function remind(k, title, snoozed) {
 			const t = state.today.times[k];
 			const text = noticeText(k, t);
@@ -209,17 +236,20 @@ export default {
 					{ label: 'Dismiss' }
 				] });
 			}
-			if (browserOn()) api.browserNotify(title, text, { tag: k });
+			if (browserOn() && !api.backgroundReminders) api.browserNotify(title, text, { tag: k });
 		}
 		function snooze(k) {
 			if (!state) return;
 			const list = (storage.get('snoozes', []) || []).filter((x) => x && x.date === state.date && x.key !== k);
 			list.push({ key: k, date: state.date, due: Date.now() + again(k) * 60000 });
 			storage.set('snoozes', list);
+			sync();
 		}
 		let reloadAt = 0;
 		function checkReminders() {
 			if (!state || !getCity()) return;
+			if (!state.tomorrow) ensureTomorrow().then(sync);
+			sync();
 			const now = zonedNow(state.tz, 0);
 			if (state.date !== now.date) {
 				if (Date.now() - reloadAt > 5 * 60000) { reloadAt = Date.now(); load(); }
@@ -280,8 +310,8 @@ export default {
 			} catch { status.textContent = 'Could not reach the city search'; }
 		};
 		cityInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') findBtn.click(); });
-		methodSel.onchange = () => { storage.set('method', +methodSel.value); state = null; load(); };
-		schoolSel.onchange = () => { storage.set('school', +schoolSel.value); state = null; load(); };
+		methodSel.onchange = () => { set('method', +methodSel.value); state = null; load(); };
+		schoolSel.onchange = () => { set('school', +schoolSel.value); state = null; load(); };
 		cb.onchange = () => { storage.set('use24', cb.checked); render(); };
 
 		// reminder settings
@@ -300,32 +330,32 @@ export default {
 			return i;
 		};
 		const alertStatus = el('span', 'setting-hint', '');
-		const pageRow = toggleRow('Reminder card on the page', pageOn(), (c) => storage.set('notifyPage', c.checked));
+		const pageRow = toggleRow('Reminder card on the page', pageOn(), (c) => set('notifyPage', c.checked));
 		const browserRow = toggleRow('Browser notification', browserOn(), async (c) => {
-			if (!c.checked) { storage.set('notifyBrowser', false); alertStatus.textContent = ''; return; }
+			if (!c.checked) { set('notifyBrowser', false); alertStatus.textContent = ''; return; }
 			const r = await api.requestBrowserNotifications();
-			if (r === 'granted') { storage.set('notifyBrowser', true); alertStatus.textContent = 'Browser notifications are on.'; }
-			else { c.checked = false; storage.set('notifyBrowser', false); alertStatus.textContent = r === 'unsupported' ? 'This browser does not support notifications.' : 'Notifications are blocked. Allow them for Ampere in Chrome settings, then try again.'; }
+			if (r === 'granted') { set('notifyBrowser', true); alertStatus.textContent = 'Browser notifications are on.'; }
+			else { c.checked = false; set('notifyBrowser', false); alertStatus.textContent = r === 'unsupported' ? 'This browser does not support notifications.' : 'Notifications are blocked. Allow them for Ampere in Chrome settings, then try again.'; }
 		});
 		const leadRow = el('div', 'setting-row');
-		leadRow.append(el('span', 'setting-label', 'Remind before the adhan (min)'), numInput('Minutes before the adhan', lead(), 0, 120, (v) => storage.set('lead', v)));
+		leadRow.append(el('span', 'setting-label', 'Remind before the adhan (min)'), numInput('Minutes before the adhan', lead(), 0, 120, (v) => set('lead', v)));
 		leadRow.lastChild.style.width = '84px';
 		const grid = el('div', 'pt-grid');
 		grid.append(el('span', 'pt-h', ''), el('span', 'pt-h', 'Iqamah (min after)'), el('span', 'pt-h', 'Remind again (min)'), el('span', 'pt-h', 'Remind'));
 		for (const k of REMINDER_PRAYERS) {
 			grid.append(el('span', null, k),
-				numInput(k + ' iqamah minutes after the adhan', iqamah(k), 0, 120, (v) => { storage.set('iqamah', { ...(storage.get('iqamah', {}) || {}), [k]: v }); render(); }),
-				numInput(k + ' remind again minutes', again(k), 1, 120, (v) => storage.set('again', { ...(storage.get('again', {}) || {}), [k]: v })),
+				numInput(k + ' iqamah minutes after the adhan', iqamah(k), 0, 120, (v) => { set('iqamah', { ...(storage.get('iqamah', {}) || {}), [k]: v }); render(); }),
+				numInput(k + ' remind again minutes', again(k), 1, 120, (v) => set('again', { ...(storage.get('again', {}) || {}), [k]: v })),
 				(() => {
 					const t = el('label', 'toggle'); const c = el('input'); c.type = 'checkbox'; c.checked = !muted(k); c.setAttribute('aria-label', 'Remind me for ' + k);
 					t.append(c, el('div', 'toggle-track'), el('div', 'toggle-thumb'));
-					c.onchange = () => storage.set('muted', { ...(storage.get('muted', {}) || {}), [k]: !c.checked });
+					c.onchange = () => set('muted', { ...(storage.get('muted', {}) || {}), [k]: !c.checked });
 					return t;
 				})());
 		}
-		const jumuahRow = toggleRow('Call Friday\'s Dhuhr "Jumuah"', jumuahOn(), (c) => { storage.set('jumuah', c.checked); render(); });
+		const jumuahRow = toggleRow('Call Friday\'s Dhuhr "Jumuah"', jumuahOn(), (c) => { set('jumuah', c.checked); render(); });
 		const q0 = quiet();
-		const saveQuiet = (patch) => storage.set('quiet', { ...quiet(), ...patch });
+		const saveQuiet = (patch) => set('quiet', { ...quiet(), ...patch });
 		const quietRow = toggleRow('Quiet hours (no reminders)', q0.on, (c) => saveQuiet({ on: c.checked }));
 		const timeIn = (label, v, key) => { const i = el('input', 'modal-input'); i.type = 'time'; i.value = v; i.setAttribute('aria-label', label); i.style.cssText = 'margin:0;padding:6px 8px;width:110px;box-sizing:border-box'; i.onchange = () => { if (/^\d{2}:\d{2}$/.test(i.value)) saveQuiet({ [key]: i.value }); }; return i; };
 		const quietTimes = el('div', 'setting-row');
@@ -343,6 +373,6 @@ export default {
 			pageRow, browserRow, alertStatus, leadRow, grid, jumuahRow, quietRow, quietTimes, testBtn);
 
 		load().then(checkReminders);
-		return { dispose() { clearInterval(timer); clearInterval(reminderTimer); panel.close(); button.remove(); panel.card.remove(); } };
+		return { dispose() { clearInterval(timer); clearInterval(reminderTimer); api.scheduleReminders([]); panel.close(); button.remove(); panel.card.remove(); } };
 	}
 };

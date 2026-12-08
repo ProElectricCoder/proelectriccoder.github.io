@@ -148,7 +148,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<div class="nav-left">
 		<img src="ProElectricCoder-logo-website-1.svg" alt="Logo" class="nav-logo" onerror="this.style.display='none'">
 		<span class="nav-title">Ampere</span>
-		<span class="nav-version" id="navVersion">v1.11.13</span>
+		<span class="nav-version" id="navVersion">v1.11.14</span>
 	</div>
 	<div class="nav-right">
 		<a class="nav-link" href="news/">News</a>
@@ -293,7 +293,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 </section>
 
 <footer>
-	Ampere · <span id="footerVersion">v1.11.13</span> · Built with ElectronCSS
+	Ampere · <span id="footerVersion">v1.11.14</span> · Built with ElectronCSS
 </footer>
 
 <div id="updateBanner">
@@ -390,7 +390,7 @@ function compareVersions(a, b) {
 // If anything goes wrong before step 3, the installed extension is exactly as it was.
 const STAGE_FILE = 'new-version.json';
 const SOURCE_ORIGIN = 'https://proelectriccoder.pages.dev/';   // shared files (like CubicGradient.js) may only come from here
-const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'Changelog.json'];
+const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'Changelog.json'];
 const APPLY_LAST = ['NewTab.html', 'NewTabJS.js', 'manifest.json'];   // replaced in this order, after every other file
 const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'Changelog.json',
 	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
