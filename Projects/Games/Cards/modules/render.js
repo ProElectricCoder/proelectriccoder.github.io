@@ -8,7 +8,7 @@ import { SUIT_META, RANK_LABEL, sortHand } from './deck.js';
 function $(id) { return document.getElementById(id); }
 
 export function escapeHtml(s) {
-	return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');   // quotes too: values are also used inside attributes
 }
 
 // ── Seat geometry: the local seat sits fixed at the bottom, the rest
@@ -33,7 +33,7 @@ function seatAvatarFallback(p, i) {
 // error, letting the fallback show through underneath — no inline-string
 // escaping tricks needed either way.
 export function avatarHtml(url, fallback) {
-	if (!url) return fallback;
+	if (!url || !/^https:\/\//i.test(String(url)) || String(url).length > 400) return fallback;   // photos only from https URLs
 	const img = `<img src="${escapeHtml(url)}" alt="" class="av-img" referrerpolicy="no-referrer" onerror="this.remove()">`;
 	return fallback + img;
 }
@@ -115,6 +115,7 @@ const PIP_LAYOUTS = {
 };
 
 export function renderCard(card, variant) {
+	const cid = String(card.id).replace(/[^\w-]/g, '');   // ids end up inside an onclick string and an attribute
 	const meta = SUIT_META[card.suit];
 	const rank = card.rank;
 	const rankLabel = RANK_LABEL[rank];
@@ -139,8 +140,8 @@ export function renderCard(card, variant) {
 	if (variant === 'pile') cls.push('card-sm');
 	if (variant === 'hand-playable') cls.push('card-playable');
 	if (variant === 'hand-disabled') cls.push('card-disabled');
-	const click = variant === 'hand-playable' ? ` onclick="CardsApp.humanPlay('${card.id}')"` : '';
-	return `<div class="${cls.join(' ')}" data-card-id="${card.id}"${click}>
+	const click = variant === 'hand-playable' ? ` onclick="CardsApp.humanPlay('${cid}')"` : '';
+	return `<div class="${cls.join(' ')}" data-card-id="${cid}"${click}>
 		<div class="card-idx tl" style="color:${meta.color}">${idx}</div>
 		<div class="card-center">${center}</div>
 		<div class="card-idx br" style="color:${meta.color}">${idx}</div>
