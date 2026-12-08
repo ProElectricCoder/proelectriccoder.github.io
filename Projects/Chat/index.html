@@ -214,7 +214,8 @@
 			color: var(--dim);
 			vertical-align: top;
 		}
-		.api-table tr:last-child td { border-bottom: none; }
+		.api-table tbody th { text-transform: none; letter-spacing: 0; font-weight: normal; font-size: 0.79rem; color: var(--cyan); white-space: nowrap; padding: 11px 14px; vertical-align: top; border-bottom: 1px solid rgba(0,255,255,0.05); }
+		.api-table tr:last-child td, .api-table tr:last-child th { border-bottom: none; }
 		.api-table tr:hover td { background: var(--card); }
 		.api-table .method {
 			font-family: 'JetBrains Mono', monospace;
@@ -338,7 +339,7 @@
 		/* ── Feature grid ── */
 		.feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 22px 0 8px; }
 		.feat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
-		.feat h4 { font-family: 'Syne', sans-serif; font-size: 0.92rem; margin-bottom: 6px; color: var(--cyan); }
+		.feat h3, .feat h4 { font-family: 'Syne', sans-serif; font-size: 0.92rem; margin-bottom: 6px; color: var(--cyan); }
 		.feat p { font-size: 0.8rem; color: var(--dim); line-height: 1.6; }
 		.note a, .sec-body a { color: var(--cyan); }
 
@@ -461,9 +462,9 @@
 		<table class="api-table">
 			<thead><tr><th>Engine</th><th>Signaling</th><th>Needs</th><th>Use it for</th></tr></thead>
 			<tbody>
-				<tr><td class="method">ChatEngine</td><td>Firestore documents</td><td>Firebase project</td><td>Rooms and inboxes where peers join at different times</td></tr>
-				<tr><td class="method">CloudflareWSEngine</td><td>WebSocket to a Durable Object</td><td>Firebase ID token</td><td>Live signaling with no Firestore round trips; used for the app’s Cloudflare rooms and groups</td></tr>
-				<tr><td class="method">DirectEngine</td><td>You copy and paste SDP</td><td>Nothing</td><td>Offline or serverless use</td></tr>
+				<tr><th scope="row" class="method">ChatEngine</th><td>Firestore documents</td><td>Firebase project</td><td>Rooms and inboxes where peers join at different times</td></tr>
+				<tr><th scope="row" class="method">CloudflareWSEngine</th><td>WebSocket to a Durable Object</td><td>Firebase ID token</td><td>Live signaling with no Firestore round trips; used for the app’s Cloudflare rooms and groups</td></tr>
+				<tr><th scope="row" class="method">DirectEngine</th><td>You copy and paste SDP</td><td>Nothing</td><td>Offline or serverless use</td></tr>
 			</tbody>
 		</table>
 
@@ -1388,9 +1389,9 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 		</p>
 
 		<div class="feat-grid">
-			<div class="feat"><h4><a href="/Projects/Chat/App/">Chat App</a></h4><p>The widest tour: all three engines, 1:1 chats and groups with a <code>relay: true</code> host, a message protocol on top, and call signaling carried over the chat&rsquo;s own channel.</p></div>
-			<div class="feat"><h4><a href="/Projects/IDE/">DeepBlue IDE collab</a></h4><p>A <code>CloudflareWSEngine</code> whose host relays, so guests see each other&rsquo;s edits. Yjs updates travel as <code>ArrayBuffer</code> frames, and both sides announce on every connect so a rejoining peer catches up.</p></div>
-			<div class="feat"><h4><a href="/Projects/Games/Cards/">Cards game</a></h4><p>A host that is the authority and does not relay. It deals each player a private hand with <code>engine.sendTo()</code>, so one player&rsquo;s cards never travel to another.</p></div>
+			<div class="feat"><h3><a href="/Projects/Chat/App/">Chat App</a></h3><p>The widest tour: all three engines, 1:1 chats and groups with a <code>relay: true</code> host, a message protocol on top, and call signaling carried over the chat&rsquo;s own channel.</p></div>
+			<div class="feat"><h3><a href="/Projects/IDE/">DeepBlue IDE collab</a></h3><p>A <code>CloudflareWSEngine</code> whose host relays, so guests see each other&rsquo;s edits. Yjs updates travel as <code>ArrayBuffer</code> frames, and both sides announce on every connect so a rejoining peer catches up.</p></div>
+			<div class="feat"><h3><a href="/Projects/Games/Cards/">Cards game</a></h3><p>A host that is the authority and does not relay. It deals each player a private hand with <code>engine.sendTo()</code>, so one player&rsquo;s cards never travel to another.</p></div>
 		</div>
 
 		<h3 class="sub">Moving an app from the engines to Peer</h3>
@@ -1423,14 +1424,14 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 		</p>
 
 		<div class="feat-grid">
-			<div class="feat"><h4>Chats</h4><p>1:1 over Direct, Firebase or Cloudflare, and groups with a host relay. Readable Chat IDs: <code>google-…</code>, <code>github-…</code>, <code>email-…</code>.</p></div>
-			<div class="feat"><h4>Messages</h4><p>Replies, reactions, edit and delete for everyone, and polls where votes can be changed and are visible.</p></div>
-			<div class="feat"><h4>Find things</h4><p>In-chat search with highlights, pinned messages, personal stars, and a library of media, files and links.</p></div>
-			<div class="feat"><h4>Voice and files</h4><p>Voice messages with a waveform, chunked file transfer with previews, and link previews through an Open Graph function.</p></div>
-			<div class="feat"><h4>Calls</h4><p>1:1 voice, video and screen sharing, plus group calls. Call signaling travels over the chat’s own channel.</p></div>
-			<div class="feat"><h4>Awareness</h4><p>Delivered and read ticks, “Seen by” in groups, typing indicators, browser notifications, per-chat mute.</p></div>
-			<div class="feat"><h4>Privacy</h4><p>Optional password-based AES-GCM encryption of message content, and disappearing messages: 5 minutes to 7 days, removed on every device.</p></div>
-			<div class="feat"><h4>Backup</h4><p>Optional Google Drive backup and restore of chats, with expired messages never included.</p></div>
+			<div class="feat"><h3>Chats</h3><p>1:1 over Direct, Firebase or Cloudflare, and groups with a host relay. Readable Chat IDs: <code>google-…</code>, <code>github-…</code>, <code>email-…</code>.</p></div>
+			<div class="feat"><h3>Messages</h3><p>Replies, reactions, edit and delete for everyone, and polls where votes can be changed and are visible.</p></div>
+			<div class="feat"><h3>Find things</h3><p>In-chat search with highlights, pinned messages, personal stars, and a library of media, files and links.</p></div>
+			<div class="feat"><h3>Voice and files</h3><p>Voice messages with a waveform, chunked file transfer with previews, and link previews through an Open Graph function.</p></div>
+			<div class="feat"><h3>Calls</h3><p>1:1 voice, video and screen sharing, plus group calls. Call signaling travels over the chat’s own channel.</p></div>
+			<div class="feat"><h3>Awareness</h3><p>Delivered and read ticks, “Seen by” in groups, typing indicators, browser notifications, per-chat mute.</p></div>
+			<div class="feat"><h3>Privacy</h3><p>Optional password-based AES-GCM encryption of message content, and disappearing messages: 5 minutes to 7 days, removed on every device.</p></div>
+			<div class="feat"><h3>Backup</h3><p>Optional Google Drive backup and restore of chats, with expired messages never included.</p></div>
 		</div>
 
 		<h3 class="sub">Message protocol</h3>
