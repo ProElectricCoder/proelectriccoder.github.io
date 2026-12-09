@@ -17,6 +17,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.18",
+			"date": "2026-12-09",
+			"summary": "Updates install all files at once, with cyan-blue install bars.",
+			"details": [
+				"After the download, every file is now installed at the same time instead of one by one.",
+				"The progress notice shows the installing as cyan-blue bars that start over on top of the green download bars, with the see-through average bar on top. The download page cards do the same."
+			]
+		},
+		{
 			"version": "1.11.17",
 			"date": "2026-12-09",
 			"summary": "Reminders a week ahead, notifications open the add-on, and add-ons show what they can access.",

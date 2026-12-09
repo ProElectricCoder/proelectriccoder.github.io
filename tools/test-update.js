@@ -3,6 +3,7 @@
 //
 //   node tools/test-update.js                 installed version = last commit (HEAD), new version = your working files
 //   node tools/test-update.js --from e7e53b3  installed version = any older commit or tag
+//   add --page-new to run the update with the NEW page code (to see the new progress display)
 //
 // How: the files of the old version are put into a private browser folder (OPFS) and also served as the new tab page.
 // The new tab page then runs its own auto-update against the files in your working copy (the web address of the
@@ -45,7 +46,9 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 
 	// 3. serve the old page
 	const pageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ampere-old-'));
-	for (const [n, b] of Object.entries(oldFiles)) fs.writeFileSync(path.join(pageDir, n), b);
+	// the page that runs the update is normally the installed (old) one; with --page-new it is the working copy, to look at the new progress display
+	const pageFiles = process.argv.includes('--page-new') ? Object.fromEntries(newNames.map((n) => [n, fs.readFileSync(n in (newLog.sources || {}) ? path.join(ROOT, 'ElectronCSS', n) : path.join(AMPERE, n))])) : oldFiles;
+	for (const [n, b] of Object.entries(pageFiles)) fs.writeFileSync(path.join(pageDir, n), b);
 	const server = http.createServer((q, r) => {
 		let f = path.join(pageDir, decodeURIComponent(q.url.split('?')[0]));
 		if (f.endsWith(path.sep)) f += 'NewTab.html';
@@ -56,6 +59,7 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 
 	const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 	const page = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage();
+	page.on('console', (m) => { if (/NewTab|rror/.test(m.text())) console.log('console:', m.text()); });
 	page.on('pageerror', (e) => console.log('page error:', e.message));
 	// the site address serves the working copy
 	await page.route('https://proelectriccoder.pages.dev/**', async (route) => {
@@ -67,6 +71,9 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 	});
 	await page.addInitScript((v) => { window.chrome = { runtime: { id: "test-extension", getURL: (p) => p, sendMessage() {}, onMessage: { addListener() {} }, reload() { window.__reloaded = true; }, getManifest: () => ({ version: v }) } }; }, oldVersion);
 
+	// slow the writes a little so the installing bars can be seen
+	await page.addInitScript(() => { const w = FileSystemWritableFileStream.prototype.write; FileSystemWritableFileStream.prototype.write = async function (...a) { await new Promise((ok) => setTimeout(ok, 120)); return w.apply(this, a); }; });
+	await page.addInitScript(() => { window.__seen = []; new MutationObserver(() => { const c = document.querySelector('.update-progress'); if (!c) return; const st = [...c.querySelectorAll('.update-progress-row > span')].map((b) => b.dataset.state + ':' + Math.round(parseFloat(b.style.width) || 0)).join(' '); if (c.classList.contains('installing') && window.__seen.length < 40) window.__seen.push(c.querySelector('.update-progress-title').textContent + ' | ' + st); }).observe(document, { subtree: true, childList: true, attributes: true }); });
 	// 4. first load only to get a database to put the folder in; then put the old files in a private folder and link it
 	await page.goto(pageUrl);
 	await page.waitForTimeout(800);
@@ -86,10 +93,12 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 
 	// 5. open it again: it should find the new version and update itself
 	let sawCard = false;
-	const watcher = setInterval(async () => { try { if (await page.$('.update-progress')) sawCard = true; } catch { /* page is reloading */ } }, 100);
+	let sawInstall = false;
+	const watcher = setInterval(async () => { try { if (await page.$('.update-progress')) sawCard = true; if (await page.$('.update-progress.installing .update-progress-row > span[data-state="install"]')) { if (!sawInstall && process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 300, y: 650, width: 500, height: 150 } }); sawInstall = true; } } catch { /* page is reloading */ } }, 20);
 	await page.reload();
 	try { await page.waitForFunction(() => window.__reloaded === true, null, { timeout: 30000 }); } catch { fail('the page never finished updating (no reload was requested)'); }
 	clearInterval(watcher);
+	if (process.env.SEEN) console.log((await page.evaluate(() => window.__seen)).filter((_, i, a) => i % 4 === 0).join('\n'));
 
 	// 6. what is in the folder now?
 	const inFolder = await page.evaluate(async (names) => {
@@ -109,6 +118,7 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 	console.log(`${ok} of ${newNames.length} files match the working copy`);
 	const stray = inFolder.left.filter((n) => /^new-version\.json$/.test(n));
 	if (stray.length) fail('a staging file was left behind: ' + stray.join(', '));
+	console.log(sawInstall ? 'The cyan installing bars appeared.' : 'The cyan installing bars were not seen (installing can be too quick to catch).');
 	console.log(sawCard ? 'The "Updating…" card appeared.' : 'The "Updating…" card did not appear (expected only if the installed version is older than 1.11.15).');
 	await browser.close();
 	server.close();
