@@ -24,6 +24,7 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
+from . import progress
 from . import encode, sfx
 
 HERE = Path(__file__).parent
@@ -84,7 +85,19 @@ class Video:
         """JavaScript that runs in every page before the page's own scripts (e.g. localStorage flags)."""
         self._init_scripts.append(js)
 
+    def _timings(self):
+        f = self.out_dir / '.timings.json'
+        try:
+            return json.loads(f.read_text())
+        except Exception:
+            return {}
+
     async def start(self):
+        est = self._timings().get(self.name)
+        progress.log(f'launching the browser ({self.vw}x{self.vh} page, {self.out_w}x{self.out_h} output, {self.fps} fps)')
+        self._bar = progress.Bar('filming ', total=est)
+        if not est:
+            progress.log('first render of this video: no length estimate yet, so no percentage (later renders have one)')
         self._pw = await async_playwright().start()
         args = ['--hide-scrollbars', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required',
                 '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
@@ -129,8 +142,22 @@ class Video:
         await self._route_prod(ctx)
         await self._preload(ctx)
         page = await ctx.new_page()
-        await page.goto(self.url(path), wait_until='load')
+        await self._open(page, self.url(path))
         return page
+
+    @staticmethod
+    async def _open(page, url):
+        """Open a page without letting one slow outside file (a font, an icon, a script) stall the whole render.
+        The page counts as open once its HTML is parsed; the full load and the fonts get 20 s each and are then given up on."""
+        await page.goto(url, wait_until='domcontentloaded', timeout=120000)
+        try:
+            await page.wait_for_load_state('load', timeout=20000)
+        except Exception:
+            print('  (page is still loading some outside file; carrying on)')
+        try:
+            await asyncio.wait_for(page.evaluate('document.fonts.ready'), 20)
+        except Exception:
+            pass
 
     def url(self, path):
         return path if path.startswith('http') else self.base + path
@@ -138,8 +165,7 @@ class Video:
     async def goto(self, path, wait=None):
         while self._init_scripts:                      # scripts registered with init_script() apply from this page on
             await self.ctx.add_init_script(script=self._init_scripts.pop(0))
-        await self.page.goto(self.url(path), wait_until='load')
-        await self.page.evaluate('document.fonts.ready')
+        await self._open(self.page, self.url(path))
         if wait:
             await self.page.wait_for_selector(wait, timeout=60000)
         self._dirty = True
@@ -202,6 +228,9 @@ class Video:
                 self._dirty = True
             await self._emit(self.n)
             self.n += 1
+        bar = getattr(self, '_bar', None)
+        if bar:
+            bar.update(self.t, f'video {self.t:5.1f} s  pictures {len(self._frames)}')
 
     def sfx(self, name, gain=1.0, at=None):
         self.sfx_events.append((self.t if at is None else at, name, gain))
@@ -433,13 +462,23 @@ class Video:
 
     # ── finish ───────────────────────────────────────────────────────────────
     async def finish(self):
+        if getattr(self, '_bar', None):
+            self._bar.close(f'video {self.t:.1f} s  pictures {len(self._frames)}')
+        progress.log(f'filming done: {self.t:.1f} s of video, {self.n} frames, {len(self._frames)} distinct pictures')
         await self.browser.close()
         await self._pw.stop()
         self.out_dir.mkdir(parents=True, exist_ok=True)
+        try:                                                  # remember the length: the next render of this video shows a percentage
+            tm = self._timings()
+            tm[self.name] = round(self.t, 2)
+            (self.out_dir / '.timings.json').write_text(json.dumps(tm))
+        except Exception:
+            pass
         out = self.out_dir / f'{self.name}.mp4'
         ff = encode.ffmpeg_path()
+        progress.log('looking for the fastest working encoder')
         enc = encode.pick_encoder(ff, prefer_gpu=self.gpu, force=self.encoder_name)
-        print(f'  encoder: {enc[0]}   frames: {self.n}   distinct pictures: {len(self._frames)}')
+        progress.log(f'encoder: {enc[0]}')
 
         lst = self._tmp / 'frames.txt'
         with lst.open('w') as fh:
@@ -447,17 +486,37 @@ class Video:
                 fh.write(f"file '{Path(f).as_posix()}'\nduration {count / self.fps:.6f}\n")
             fh.write(f"file '{Path(self._frames[-1][0]).as_posix()}'\n")
         silent = self._tmp / 'silent.mp4'
-        self._run(encode.video_cmd(ff, self.fps, str(lst), str(silent), enc, (self.out_w, self.out_h)))
+        progress.log('encoding the pictures into video')
+        self._run(encode.video_cmd(ff, self.fps, str(lst), str(silent), enc, (self.out_w, self.out_h)), 'encoding', self.t)
 
+        progress.log(f'making the sound ({len(self.sfx_events)} effects)')
         wav = self._tmp / 'sfx.wav'
         sfx.mix(self.sfx_events, self.t, str(wav))
-        self._run(encode.mux_cmd(ff, str(silent), str(wav), str(out)))
+        progress.log('joining video and sound')
+        self._run(encode.mux_cmd(ff, str(silent), str(wav), str(out)), 'joining ', self.t)
         shutil.rmtree(self._tmp, ignore_errors=True)
+        progress.log(f'saved {out}')
         return out
 
     @staticmethod
-    def _run(cmd):
+    def _run(cmd, label, total):
+        """Runs ffmpeg and shows its progress as a bar (ffmpeg reports how many seconds of video it has written)."""
         import subprocess
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode:
-            raise SystemExit('ffmpeg failed:\n' + r.stderr[-1500:])
+        import threading
+        cmd = cmd[:1] + ['-progress', 'pipe:1', '-nostats'] + cmd[1:]
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        err = []
+        threading.Thread(target=lambda: err.append(p.stderr.read()), daemon=True).start()
+        bar = progress.Bar(label, total=max(total, 0.1))
+        speed = ''
+        for line in p.stdout:
+            k, _, val = line.strip().partition('=')
+            if k == 'speed':
+                speed = f'speed {val}'
+            elif k == 'out_time_us' and val.lstrip('-').isdigit():
+                bar.update(int(val) / 1e6, speed)
+        p.wait()
+        if p.returncode:
+            bar.close()
+            raise SystemExit('ffmpeg failed:\n' + ''.join(err)[-1500:])
+        bar.close(speed)

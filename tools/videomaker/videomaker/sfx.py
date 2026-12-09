@@ -67,15 +67,15 @@ def pop(rng):
 
 
 def whoosh(rng):
-    """Filtered noise that swells and fades: for cuts and camera moves."""
-    n = int(SR * 0.5)
+    """Soft, clean glide for cuts and camera moves: two sine partials sliding up, no noise (noise sounds like scraping)."""
+    n = int(SR * 0.38)
     t = np.arange(n) / SR
-    x = _noise(n, rng)
-    bands = [_lowpass(x, 40), _lowpass(x, 14), _lowpass(x, 5)]
-    w = np.linspace(0, 1, n)
-    y = (1 - w) * bands[0] + np.sin(np.pi * w) * bands[1] + w * bands[2]
-    env = np.sin(np.pi * np.clip(t / 0.5, 0, 1)) ** 2
-    return 1.2 * y * env
+    p = t / 0.38
+    f = 260 * (2.6 ** (p ** 0.8))                     # about 260 Hz up to 680 Hz, quick then easing
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = np.sin(ph) + 0.28 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)
+    env = np.sin(np.pi * np.clip(p, 0, 1)) ** 2.2
+    return 0.26 * y * env
 
 
 def chime(rng):
@@ -97,12 +97,15 @@ def tick(rng):
 
 
 def swish(rng):
-    """Short, light rise: for highlighting something."""
-    n = int(SR * 0.28)
+    """Light, bright two-note rise for highlighting or changing something."""
+    n = int(SR * 0.22)
     t = np.arange(n) / SR
-    f = 500 + 1800 * (t / 0.28) ** 2
-    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.25 + _lowpass(_noise(n, rng), 3) * 0.15
-    return y * np.sin(np.pi * np.clip(t / 0.28, 0, 1)) ** 1.5
+    out = np.zeros(n)
+    for at, f in ((0.0, 740.0), (0.07, 988.0)):
+        i = int(at * SR)
+        tt = np.arange(n - i) / SR
+        out[i:] += np.sin(2 * np.pi * f * tt) * _env(n - i, 0.004, 0.07)
+    return 0.22 * out
 
 
 SOUNDS = {

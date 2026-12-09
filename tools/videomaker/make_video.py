@@ -52,10 +52,15 @@ async def main():
         rest.remove('all')
         failed = []
         names = available()
+        from videomaker import progress
+        t_all = time.time()
         for i, n in enumerate(names, 1):
             print(f'\n=== [{i}/{len(names)}] {n} ===', flush=True)
             if subprocess.call([sys.executable, str(Path(__file__).resolve()), n] + rest) != 0:
                 failed.append(n)
+            el = time.time() - t_all
+            print(f'--- {i}/{len(names)} videos done ({i / len(names) * 100:.0f}%), elapsed {progress.hms(el)}, '
+                  f'about {progress.hms(el / i * (len(names) - i))} left', flush=True)
         print('\nAll done.' if not failed else 'Finished. These failed: ' + ', '.join(failed))
         raise SystemExit(1 if failed else 0)
     if a.name not in available():
@@ -68,7 +73,10 @@ async def main():
     v = Video(a.name + ('-preview' if a.preview else ''), kind=mod.KIND, res=res, fps=fps, base=a.base, out_dir=a.out,
               gpu=not a.no_gpu, encoder=a.encoder, image_format=fmt, headed=a.headed, chrome=a.chrome)
     t0 = time.time()
-    print(f'Rendering {a.name}: {v.out_w}x{v.out_h} at {fps} fps')
+    from videomaker import progress
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    progress.set_logfile(Path(a.out) / f'{a.name}.log')
+    progress.log(f'Rendering {a.name}: {v.out_w}x{v.out_h} at {fps} fps')
     await v.start()
     try:
         await mod.scene(v)
@@ -76,7 +84,7 @@ async def main():
         await v.browser.close()
         raise
     out = await v.finish()
-    print(f'Done in {time.time() - t0:.0f} s: {out}  ({v.t:.1f} s long)')
+    progress.log(f'Done in {progress.hms(time.time() - t0)}: {out}  ({v.t:.1f} s long)')
 
 
 asyncio.run(main())

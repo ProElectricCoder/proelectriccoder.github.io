@@ -33,3 +33,39 @@ async def show(v, count=len(GRADIENTS), hold=1.0):
     await v.wait(0.4)
     for g in GRADIENTS[:count]:
         await gradient(v, *g, hold=hold)
+
+
+# ── shortcut icons ─────────────────────────────────────────────────────────────
+# Inside the real extension, shortcut icons come from Chrome's favicon cache (chrome-extension://…/_favicon/).
+# A normal web page has no such cache, so the film makes the page believe it is the extension and answers those requests
+# with the site's real icon from Google's favicon service (the one the extension itself uses elsewhere).
+
+async def fake_extension_icons(v):
+    v.init_script("window.chrome = window.chrome || {}; window.chrome.runtime = Object.assign(window.chrome.runtime || {}, "
+                  "{id: 'videomaker', getURL: p => location.origin + p});")
+
+    async def answer(route):
+        from urllib.parse import urlparse, parse_qs
+        page_url = parse_qs(urlparse(route.request.url).query).get('pageUrl', [''])[0]
+        host = urlparse(page_url).hostname or ''
+        try:
+            r = await route.fetch(url=f'https://www.google.com/s2/favicons?sz=64&domain={host}', timeout=8000)
+            if r.ok:
+                await route.fulfill(response=r)
+                return
+        except Exception:
+            pass
+        # no internet (or the service is down): a plain letter badge instead of a broken-image mark
+        letter = (host.replace('www.', '')[:1] or '?').upper()
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#3a4258"/>'
+               f'<text x="32" y="43" font-family="Arial,sans-serif" font-size="32" font-weight="700" text-anchor="middle" fill="#fff">{letter}</text></svg>')
+        await route.fulfill(status=200, content_type='image/svg+xml', body=svg)
+    await v.ctx.route('**/_favicon/**', answer)
+
+
+async def wait_icons(v, timeout=6):
+    """Real-time wait (not video time) until every shortcut icon on the page has loaded, or the time is up."""
+    try:
+        await v.wait_for_js("() => [...document.querySelectorAll('.shortcut-icon')].every(i => i.complete && i.naturalWidth > 0)", timeout=timeout)
+    except Exception:
+        pass

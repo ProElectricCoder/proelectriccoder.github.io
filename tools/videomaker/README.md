@@ -14,6 +14,14 @@ python make_video.py --list
 
 The finished file is written to `out/`.
 
+## What you see while it renders
+
+Timestamped log lines for each stage (browser launch, filming, encoder choice, encoding, sound, joining) and a bar for each
+long step with the percentage, time elapsed and time left. Filming has no known length the first time, so its percentage
+appears from the second render of a video (the length is remembered in `out/.timings.json`). Encoding and joining always show
+a percentage and ffmpeg's speed. Everything except the bars is also saved to `out/<video>.log`. `all` adds a
+"3/14 videos done" line with the time left.
+
 ## Install (once)
 
 1. Python 3.9 or newer.
