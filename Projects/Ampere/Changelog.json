@@ -17,6 +17,17 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.17",
+			"date": "2026-12-09",
+			"summary": "Reminders a week ahead, notifications open the add-on, and add-ons show what they can access.",
+			"details": [
+				"Prayer Times and Planner now schedule their background reminders up to a week ahead, so they still arrive if you do not open a new tab for a few days.",
+				"Clicking a reminder notification opens Ampere and shows that add-on's card.",
+				"Each add-on now lists the permissions it uses (notifications, background reminders) and the websites it talks to. Add-ons you installed earlier keep working as before until they are updated.",
+				"New Add-ons page on the website, with a screenshot of each add-on."
+			]
+		},
+		{
 			"version": "1.11.16",
 			"date": "2026-12-09",
 			"summary": "The update progress bars are joined into one bar.",

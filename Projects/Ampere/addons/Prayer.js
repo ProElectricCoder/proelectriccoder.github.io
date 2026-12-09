@@ -138,6 +138,14 @@ export default {
 			render();
 		}
 
+		// The next days too (from the month kept in the cache), so reminders keep coming if you do not open a tab for a while
+		async function ensureWeek() {
+			if (!state || state.week || state.loadingWeek) return;
+			const mine = state, week = [];
+			mine.loadingWeek = true;
+			try { for (let n = 2; n <= 6; n++) week.push(await fetchDay(mine.city, zonedNow(mine.tz, n).date)); mine.week = week; } catch { /* next tick retries */ }
+			mine.loadingWeek = false;
+		}
 		async function ensureTomorrow() {
 			if (!state || state.tomorrow || state.loadingTomorrow) return;
 			state.loadingTomorrow = true;
@@ -209,6 +217,7 @@ export default {
 				const nowZ = zonedNow(state.tz, 0), nowMs = Date.now(), nowMin = nowZ.minutes + nowZ.secs / 60;
 				const days = [[state.today, 0, state.date]];
 				if (state.tomorrow) days.push([state.tomorrow, 1, zonedNow(state.tz, 1).date]);
+				(state.week || []).forEach((d, n) => days.push([d, n + 2, zonedNow(state.tz, n + 2).date]));
 				for (const [day, off, dateStr] of days) {
 					for (const k of REMINDER_PRAYERS) {
 						const t = day.times[k];
@@ -248,7 +257,7 @@ export default {
 		let reloadAt = 0;
 		function checkReminders() {
 			if (!state || !getCity()) return;
-			if (!state.tomorrow) ensureTomorrow().then(sync);
+			if (!state.tomorrow) ensureTomorrow().then(sync); else if (!state.week) ensureWeek().then(sync);
 			sync();
 			const now = zonedNow(state.tz, 0);
 			if (state.date !== now.date) {

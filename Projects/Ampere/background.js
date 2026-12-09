@@ -11,6 +11,7 @@
 const REMINDERS = 'ampere-reminders';        // written by the add-ons (through the page)
 const SNOOZES = 'ampere-worker-snoozes';     // written only here
 const STATE = 'ampere-worker-state';         // only here: { fired: {key: until}, shown: {notificationId: info} }
+const OPEN = 'ampere-open';              // read by the page: { addon, at } open this add-on's card
 const ALARM = 'ampere-next';
 const TICK = 'ampere-tick';
 
@@ -50,7 +51,7 @@ async function run() {
 			type: 'basic', iconUrl: chrome.runtime.getURL('Icon128.png'), title: titleFor(r, now), message: String(r.text || '').slice(0, 200), priority: 1,
 			buttons: [{ title: `Remind me again in ${snoozeMin} min` }, { title: 'Dismiss' }]
 		});
-		state.shown[nid] = { label: String(r.label || 'Reminder').slice(0, 60), text: String(r.text || '').slice(0, 200), snoozeMin, until: now + 6 * 3600000 };
+		state.shown[nid] = { addon: r.addon === '_snooze' ? String(r.openAddon || '') : r.addon, label: String(r.label || 'Reminder').slice(0, 60), text: String(r.text || '').slice(0, 200), snoozeMin, until: now + 6 * 3600000 };
 	}
 	const keys = Object.keys(state.shown);
 	for (const k of keys.slice(0, Math.max(0, keys.length - 40))) delete state.shown[k];
@@ -80,14 +81,24 @@ chrome.notifications.onButtonClicked.addListener((nid, button) => serial(async (
 	if (button !== 0) return;   // 1 = Dismiss
 	const at = Date.now() + info.snoozeMin * 60000;
 	const list = (await read(SNOOZES, [])).filter((s) => s.until > Date.now());
-	list.push({ id: 'again|' + nid + '|' + at, at, until: at + 30 * 60000, label: info.label, titleNow: 'Reminder: ' + info.label, text: info.text, snoozeMin: info.snoozeMin });
+	list.push({ id: 'again|' + nid + '|' + at, at, until: at + 30 * 60000, openAddon: info.addon, label: info.label, titleNow: 'Reminder: ' + info.label, text: info.text, snoozeMin: info.snoozeMin });
 	await chrome.storage.local.set({ [SNOOZES]: list.slice(-50) });
 	await run();   // set the alarm for the new reminder
 }));
 
-chrome.notifications.onClicked.addListener((nid) => {
+// Clicking the notification brings Ampere forward and asks it to open the card of the add-on that sent it
+chrome.notifications.onClicked.addListener((nid) => serial(async () => {
+	const state = await read(STATE, { fired: {}, shown: {} });
+	const info = state.shown && state.shown[nid];
 	chrome.notifications.clear(nid);
-	chrome.windows.getLastFocused().then((w) => w && chrome.windows.update(w.id, { focused: true })).catch(() => {});
-});
+	if (info && info.addon && info.addon !== '_snooze') await chrome.storage.local.set({ [OPEN]: { addon: info.addon, at: Date.now() } });
+	try {
+		const tabs = chrome.runtime.getContexts ? await chrome.runtime.getContexts({ contextTypes: ['TAB'] }) : [];
+		if (tabs.length) {
+			await chrome.tabs.update(tabs[0].tabId, { active: true });
+			await chrome.windows.update(tabs[0].windowId, { focused: true });
+		} else await chrome.tabs.create({});
+	} catch { chrome.tabs.create({}).catch(() => {}); }
+}));
 
 update();

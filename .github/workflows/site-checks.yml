@@ -40,5 +40,7 @@ jobs:
       - name: News pages are up to date
         # Only a warning: the "Build news pages" workflow regenerates them on main after a merge
         run: node tools/build-news.js --check || echo "::warning::Generated news pages are out of date. Run node tools/build-news.js"
+      - name: Add-ons page is up to date
+        run: node tools/build-addons-page.js --check || echo "::warning::The add-ons page is out of date. Run node tools/build-addons-page.js"
       - name: Python syntax
         run: python3 -m compileall -q tools Projects/SEP

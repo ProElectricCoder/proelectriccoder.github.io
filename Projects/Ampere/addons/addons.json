@@ -4,62 +4,108 @@
 		{
 			"id": "prayer",
 			"name": "Prayer Times",
-			"version": "1.3",
+			"version": "1.4",
 			"description": "Daily prayer times, the next prayer with a countdown, and the Hijri date, in a card next to the weather button.",
 			"file": "Prayer.js",
 			"requires": "1.11.14",
-			"whatsNew": "Reminders now arrive as system notifications even when no Ampere tab is open."
+			"whatsNew": "Reminders are scheduled a week ahead, and clicking a reminder opens this card.",
+			"permissions": [
+				"notifications",
+				"background"
+			],
+			"hosts": [
+				"api.aladhan.com",
+				"geocoding-api.open-meteo.com"
+			]
 		},
 		{
 			"id": "productivity",
 			"name": "Notes, To-do & Focus",
 			"version": "1.0",
 			"description": "Sticky notes you can pin to the page, a to-do list, and a focus timer with short and long breaks.",
-			"file": "Productivity.js"
+			"file": "Productivity.js",
+			"permissions": [],
+			"hosts": []
 		},
 		{
 			"id": "planner",
 			"name": "Planner",
-			"version": "1.4",
+			"version": "1.5",
 			"description": "A daily, weekly and monthly planner with times and repeating items.",
 			"file": "Planner.js",
 			"requires": "1.11.14",
-			"whatsNew": "Google Calendar-style Day and Week grid: click a slot to add, drag to move, drag the bottom edge to resize. Reminders also arrive as system notifications when no Ampere tab is open."
+			"whatsNew": "Reminders are scheduled a week ahead, and clicking a reminder opens the planner.",
+			"permissions": [
+				"notifications",
+				"background"
+			],
+			"hosts": []
 		},
 		{
 			"id": "breaks",
 			"name": "Break Reminder",
 			"version": "1.0",
 			"description": "Gentle reminders to rest your eyes, stretch and drink water, with presets like 20-20-20.",
-			"file": "Breaks.js"
+			"file": "Breaks.js",
+			"permissions": [],
+			"hosts": []
 		},
 		{
 			"id": "themes",
 			"name": "Extra Themes",
 			"version": "1.0",
 			"description": "Eighteen ready-made colour presets, light and dark, applied in one click.",
-			"file": "Themes.js"
+			"file": "Themes.js",
+			"permissions": [],
+			"hosts": []
 		},
 		{
 			"id": "exammaster",
 			"name": "Exam Master",
 			"version": "1.0",
 			"description": "Pick board, level, subject, year, session and paper step by step, then open a search for that exact paper. Cambridge, OxfordAQA, Edexcel, AQA and OCR.",
-			"file": "ExamMaster.js"
+			"file": "ExamMaster.js",
+			"permissions": [],
+			"hosts": [
+				"qualifications.pearson.com",
+				"www.aqa.org.uk",
+				"www.cambridgeinternational.org",
+				"www.google.com",
+				"www.ocr.org.uk",
+				"www.oxfordaqa.com"
+			]
 		},
 		{
 			"id": "github-activity",
 			"name": "GitHub Activity",
 			"version": "1.0",
 			"description": "A public GitHub profile's recent activity and repositories. Sends only the username to GitHub.",
-			"file": "GitHubActivity.js"
+			"file": "GitHubActivity.js",
+			"permissions": [],
+			"hosts": [
+				"api.github.com",
+				"avatars.githubusercontent.com",
+				"github.com"
+			]
 		},
 		{
 			"id": "wallpapers",
 			"name": "Wallpapers",
 			"version": "1.0",
 			"description": "A new background picture from NASA APOD, Wikipedia, the Art Institute of Chicago, Picsum or Unsplash, changed daily or on every tab.",
-			"file": "Wallpapers.js"
+			"file": "Wallpapers.js",
+			"permissions": [],
+			"hosts": [
+				"api.artic.edu",
+				"api.nasa.gov",
+				"api.unsplash.com",
+				"apod.nasa.gov",
+				"commons.wikimedia.org",
+				"en.wikipedia.org",
+				"picsum.photos",
+				"unsplash.com",
+				"www.artic.edu"
+			]
 		}
 	]
 }
