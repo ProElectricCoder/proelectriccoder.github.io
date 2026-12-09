@@ -320,6 +320,26 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 .btn-link:hover { background: rgba(255,255,255,0.2); }
 .setting-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
 
+/* ─── "Updating…" card: a 100 x 1 px bar per file, stacked, plus a see-through bar for the average ─── */
+.update-progress {
+	position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(16px);
+	display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(92vw, 640px); box-sizing: border-box;
+	background: rgba(5, 18, 8, 0.92); border: 1px solid rgba(46, 204, 113, 0.45); color: white;
+	padding: 9px 16px 9px 20px; border-radius: 10px; font-size: 0.82rem; font-family: monospace; letter-spacing: 0.02em;
+	backdrop-filter: blur(12px); box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+	transition: opacity 0.3s ease, transform 0.3s ease; z-index: 9999; opacity: 0; pointer-events: none;
+}
+.update-progress.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.update-progress.failed { background: rgba(24, 6, 6, 0.94); border-color: rgba(229, 83, 75, 0.55); }
+.update-progress-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.update-progress-stack { position: relative; display: flex; flex-direction: column; gap: 1px; width: 100px; flex: none; }
+.update-progress-row { display: block; width: 100px; height: 1px; background: rgba(255,255,255,0.18); }
+.update-progress-row > span { display: block; height: 1px; width: 0; background: #2ecc71; transition: width 0.2s ease; }
+.update-progress-row > span[data-state="error"] { background: #e5534b; }
+.update-progress-avg { position: absolute; left: 0; top: -2px; bottom: -2px; width: 0; background: rgba(46, 204, 113, 0.35); transition: width 0.2s ease; pointer-events: none; }
+.update-progress.failed .update-progress-avg { background: rgba(229, 83, 75, 0.3); }
+@media (prefers-reduced-motion: reduce) { .update-progress, .update-progress-row > span, .update-progress-avg { transition: none; } }
+
 /* ─── Update Toast ────────────────────────────────────────────────────── */
 .update-toast {
 	position: fixed;

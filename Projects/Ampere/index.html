@@ -90,6 +90,16 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .dl-status.ok      { color: var(--green); }
 .dl-status.err     { color: var(--red); }
 .dl-status.loading { color: var(--yellow); }
+.dl-progress { display: none; align-items: center; gap: 14px; margin: 4px 0 12px; padding: 9px 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--border-hi); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text); width: max-content; max-width: 100%; box-sizing: border-box; }
+.dl-progress.on { display: flex; }
+.dl-progress.failed { border-color: var(--red); }
+.dl-progress-stack { position: relative; display: flex; flex-direction: column; gap: 1px; width: 100px; flex: none; }
+.dl-progress-row { display: block; width: 100px; height: 1px; background: var(--border-hi); }
+.dl-progress-row > span { display: block; height: 1px; width: 0; background: var(--green); transition: width 0.2s ease; }
+.dl-progress-row > span[data-state="error"] { background: var(--red); }
+.dl-progress-avg { position: absolute; left: 0; top: -2px; bottom: -2px; width: 0; background: rgba(46, 204, 113, 0.35); transition: width 0.2s ease; pointer-events: none; }
+.dl-progress.failed .dl-progress-avg { background: rgba(231, 76, 60, 0.3); }
+@media (prefers-reduced-motion: reduce) { .dl-progress-row > span, .dl-progress-avg { transition: none; } } }
 
 .steps { display: flex; flex-direction: column; gap: 0; }
 .step { display: flex; gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--border); }
@@ -148,7 +158,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<div class="nav-left">
 		<img src="ProElectricCoder-logo-website-1.svg" alt="Logo" class="nav-logo" onerror="this.style.display='none'">
 		<span class="nav-title">Ampere</span>
-		<span class="nav-version" id="navVersion">v1.11.14</span>
+		<span class="nav-version" id="navVersion">v1.11.15</span>
 	</div>
 	<div class="nav-right">
 		<a class="nav-link" href="news/">News</a>
@@ -203,6 +213,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 			<div class="dl-card-title">Select a Folder</div>
 			<div class="dl-card-desc">Uses the File System Access API to write all extension files directly into a folder you choose. No extraction needed — also links the folder so this page can push future updates directly.</div>
 			<p class="dl-status" id="folderStatus"></p>
+			<div class="dl-progress" id="folderProgress" aria-live="polite"></div>
 			<button class="btn btn-primary" id="btnFolder" onclick="downloadToFolder()">
 				<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v8.25m19.5 0v.75a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25v-.75"/></svg>
 				Choose Folder
@@ -213,6 +224,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 			<div class="dl-card-title">Download as ZIP</div>
 			<div class="dl-card-desc">Downloads a <code style="font-family:'JetBrains Mono',monospace;font-size:0.8em;color:var(--accent)">NewTab-extension.zip</code> containing all files. Unzip it somewhere permanent, then load that folder in Chrome.</div>
 			<p class="dl-status" id="zipStatus"></p>
+			<div class="dl-progress" id="zipProgress" aria-live="polite"></div>
 			<button class="btn btn-secondary" id="btnZip" onclick="downloadZip()">
 				<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
 				Download ZIP
@@ -270,6 +282,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 
 		<!-- Action feedback line (only shown during/after operations) -->
 		<p class="dl-status" id="updateActionStatus" style="margin-top:-8px"></p>
+		<div class="dl-progress" id="updateProgress" aria-live="polite"></div>
 
 		<div class="update-row">
 			<span class="update-sublabel" id="lastChecked">Never checked</span>
@@ -293,7 +306,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 </section>
 
 <footer>
-	Ampere · <span id="footerVersion">v1.11.14</span> · Built with ElectronCSS
+	Ampere · <span id="footerVersion">v1.11.15</span> · Built with ElectronCSS
 </footer>
 
 <div id="updateBanner">
@@ -431,17 +444,76 @@ async function resolveReleaseFiles(baseUrl) {
 	return { names: FALLBACK_FILES, sources: FALLBACK_SOURCES };
 }
 
-// Downloads the whole release into memory: { name: Uint8Array }
-async function downloadRelease(baseUrl) {
+// One file, with progress reported as it arrives
+async function fetchWithProgress(name, url, onProgress) {
+	const res = await fetch(url, { cache: 'no-cache' });
+	if (!res.ok) throw new Error(`Fetch failed: ${name} (${res.status})`);
+	const total = Number(res.headers.get('content-length')) || 0;
+	if (!res.body || !res.body.getReader) { const all = new Uint8Array(await res.arrayBuffer()); onProgress(all.length, all.length); return all; }
+	const reader = res.body.getReader(), chunks = [];
+	let loaded = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value); loaded += value.length; onProgress(loaded, total);
+	}
+	const out = new Uint8Array(loaded);
+	let at = 0;
+	for (const c of chunks) { out.set(c, at); at += c.length; }
+	return out;
+}
+
+// Downloads the whole release into memory, every file at the same time: { name: Uint8Array }
+// onProgress gets { type: 'start', names } once, then { type: 'file' | 'done' | 'error', name, loaded, total } per file.
+async function downloadRelease(baseUrl, onProgress = () => {}) {
 	const { names, sources } = await resolveReleaseFiles(baseUrl);
 	const jobs = [...names.map((n) => [n, baseUrl + n]), ...Object.entries(sources)];
 	const files = {};
+	onProgress({ type: 'start', names: jobs.map(([n]) => n) });
 	await Promise.all(jobs.map(async ([name, url]) => {
-		const res = await fetch(url, { cache: 'no-cache' });
-		if (!res.ok) throw new Error(`Fetch failed: ${name} (${res.status})`);
-		files[name] = new Uint8Array(await res.arrayBuffer());
+		try {
+			files[name] = await fetchWithProgress(name, url, (loaded, total) => onProgress({ type: 'file', name, loaded, total }));
+			onProgress({ type: 'done', name });
+		} catch (e) { onProgress({ type: 'error', name }); throw e; }
 	}));
 	return files;
+}
+
+// A card with one 100 x 1 px bar per file, stacked, and a see-through bar for the average. Shown inside the card that started the download.
+function fileProgress(containerId, titleText) {
+	const box = document.getElementById(containerId);
+	const title = document.createElement('span');
+	const stack = document.createElement('span'); stack.className = 'dl-progress-stack';
+	const avg = document.createElement('span'); avg.className = 'dl-progress-avg'; stack.appendChild(avg);
+	box.replaceChildren(title, stack); box.classList.remove('failed'); box.classList.add('on');
+	const fills = new Map();
+	let label = titleText;
+	const refresh = () => {
+		const all = [...fills.values()];
+		const pct = all.length ? all.reduce((sum, f) => sum + f.pct, 0) / all.length : 0;
+		avg.style.width = pct + '%';
+		title.textContent = `${label} ${Math.floor(pct)}%`;
+	};
+	refresh();
+	const set = (name, pct, state) => {
+		const f = fills.get(name); if (!f) return;
+		f.pct = Math.max(0, Math.min(100, pct));
+		f.bar.style.width = f.pct + '%'; f.bar.dataset.state = state;
+		refresh();
+	};
+	return (ev) => {
+		if (ev.type === 'start') {
+			for (const name of ev.names) {
+				const row = document.createElement('span'); row.className = 'dl-progress-row'; row.title = name;
+				const bar = document.createElement('span'); row.appendChild(bar);
+				stack.insertBefore(row, avg);
+				fills.set(name, { bar, pct: 0 });
+			}
+			refresh();
+		} else if (ev.type === 'file') set(ev.name, ev.total ? Math.min(99, ev.loaded / ev.total * 100) : 40, 'load');
+		else if (ev.type === 'done') set(ev.name, 100, 'done');
+		else if (ev.type === 'error') { set(ev.name, 100, 'error'); box.classList.add('failed'); }
+	};
 }
 
 async function packRelease(files, version) {
@@ -564,8 +636,8 @@ async function installRelease(dir, files, version, { onStage = () => {}, setStat
 	await setState(null);
 }
 
-async function fetchExtensionFiles() {
-	return downloadRelease(BASE_URL);
+async function fetchExtensionFiles(onProgress) {
+	return downloadRelease(BASE_URL, onProgress);
 }
 const decodeText = (bytes) => new TextDecoder().decode(bytes);
 
@@ -687,7 +759,7 @@ window.downloadToFolder = async function () {
 	try {
 		const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
 		setStatus('folderStatus', 'Fetching files from server…', 'loading');
-		const files = await fetchExtensionFiles();
+		const files = await fetchExtensionFiles(fileProgress('folderProgress', 'Downloading…'));
 
 		const manifest = JSON.parse(decodeText(files['manifest.json']));
 		await installRelease(dirHandle, files, manifest.version, { onStage: (m) => setStatus('folderStatus', m, 'loading') });
@@ -722,7 +794,7 @@ window.downloadZip = async function () {
 	btn.disabled = true;
 	setStatus('zipStatus', 'Fetching files…', 'loading');
 	try {
-		const files = await fetchExtensionFiles();
+		const files = await fetchExtensionFiles(fileProgress('zipProgress', 'Downloading…'));
 		// Also fetch Updates.json for the ZIP
 		const updatesRes = await fetch(BASE_URL + 'Updates.json');
 		if (updatesRes.ok) files['Updates.json'] = new Uint8Array(await updatesRes.arrayBuffer());
@@ -854,7 +926,7 @@ window.triggerUpdate = async function (autoTriggered = false) {
 	setStatus('updateActionStatus', 'Fetching files from server…', 'loading');
 
 	try {
-		const files = await fetchExtensionFiles();
+		const files = await fetchExtensionFiles(fileProgress('updateProgress', 'Updating…'));
 
 		const manifest = JSON.parse(decodeText(files['manifest.json']));
 		const data = (await readUpdatesJson(globalDirHandle)) || { autoUpdate: autoUpdateOn, log: [], notify: null };
