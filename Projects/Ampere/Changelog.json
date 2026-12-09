@@ -17,6 +17,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.16",
+			"date": "2026-12-09",
+			"summary": "The update progress bars are joined into one bar.",
+			"details": [
+				"The thin per-file bars in the update progress are now joined with no gaps, so they look like one bar made of parts."
+			]
+		},
+		{
 			"version": "1.11.15",
 			"date": "2026-12-09",
 			"summary": "Updates show their progress: one thin bar per file and an overall bar.",
