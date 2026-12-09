@@ -10,7 +10,8 @@
   const FONT = "'Inter','Segoe UI',system-ui,-apple-system,sans-serif";
   const root = document.createElement('div');
   root.id = '__vm';
-  root.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647;overflow:hidden;';
+  root.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647;overflow:hidden;margin:0;padding:0;border:0;background:transparent;inset:auto;';
+  root.setAttribute('popover', 'manual');       // lives in the browser's top layer, so a dialog or popover cannot cover the cursor
   const el = (css, parent = root) => { const e = document.createElement('div'); e._base = 'position:absolute;' + css; e.style.cssText = e._base; parent.appendChild(e); return e; };
   const put = (e, dyn) => { e.style.cssText = e._base + ';' + dyn; };    // constant part + this frame's part
 
@@ -27,13 +28,19 @@
   [cardTitle, cardSub].forEach(e => { e.style.position = 'relative'; });
 
   // an init script can run before <html> exists: attach as soon as it does
-  const attach = () => { if (document.documentElement && !root.isConnected) document.documentElement.appendChild(root); };
+  const lift = () => { try { if (root.isConnected && !root.matches(':popover-open')) root.showPopover(); } catch (e) {} };
+  const attach = () => { if (document.documentElement && !root.isConnected) { document.documentElement.appendChild(root); lift(); } };
   attach();
   if (!root.isConnected) { document.addEventListener('readystatechange', attach); new MutationObserver((_, o) => { attach(); if (root.isConnected) o.disconnect(); }).observe(document, { childList: true }); }
   const px = n => n + 'px';
 
   window.__vm = {
     set(s) {
+      // a dialog or popover opened after the overlay would sit above it: show the overlay again so it is the topmost layer
+      try {
+        const top = document.querySelector('dialog:modal, [popover]:popover-open:not(#__vm)');
+        if (top && root.matches(':popover-open')) { root.hidePopover(); root.showPopover(); } else lift();
+      } catch (e) {}
       const k = s.k, [cx, cy, cw, ch] = s.cam;
       const o = v => v / k;                       // output px -> page px
 

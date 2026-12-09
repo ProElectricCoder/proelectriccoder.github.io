@@ -14,6 +14,7 @@ SCROLL_TO = "sel => document.querySelector(sel).scrollIntoView({block: 'center',
 
 
 async def scene(v):
+    await bg.fake_extension_icons(v)
     await v.goto(PAGE, wait='#settingsBtn')
     await v.settle(1500)
 
@@ -35,6 +36,7 @@ async def scene(v):
     await v.wait(0.5)
     await v.click('#addShortcutModal .btn-save', dur=0.7)
     await v.settle(800)
+    await bg.wait_icons(v)
     v.sfx('pop')
     await v.camera('#shortcutsGrid', width=900, dur=0.8)
     await v.wait(1.6)
