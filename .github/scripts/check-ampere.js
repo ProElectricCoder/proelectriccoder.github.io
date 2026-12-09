@@ -106,6 +106,18 @@ function checkAddonFile(a, file) {
 		try { const u = new URL(m[0].replace(/\$\{.*$/, '')); domains.add(u.protocol === 'http:' ? 'INSECURE http://' + u.hostname : u.hostname); } catch { /* template part */ }
 	}
 	for (const d of domains) if (d.startsWith('INSECURE')) err(`${rel}: uses a non-https address (${d})`);
+	// what the catalog says it needs must match what the code does
+	const declared = new Set(Array.isArray(a.permissions) ? a.permissions : []);
+	const hosts = new Set(Array.isArray(a.hosts) ? a.hosts : []);
+	if (a.permissions === undefined || a.hosts === undefined) err(`${rel}: addons.json needs "permissions" (a list, maybe empty) and "hosts" (a list of websites, maybe empty) for "${a.id}"`);
+	for (const p of declared) if (!['notifications', 'background'].includes(p)) err(`${rel}: unknown permission "${p}" (use notifications or background)`);
+	const uses = { notifications: /\bapi\.(notice|browserNotify|requestBrowserNotifications|browserNotificationsSupported|browserNotificationsPermission)\b/.test(src), background: /\bapi\.(scheduleReminders|backgroundReminders)\b/.test(src) };
+	for (const [p, used] of Object.entries(uses)) {
+		if (used && !declared.has(p)) err(`${rel}: uses the "${p}" helpers but addons.json does not list "${p}" under permissions`);
+		if (!used && declared.has(p)) err(`${rel}: addons.json lists "${p}" but the add-on never uses it`);
+	}
+	for (const d of domains) if (!d.startsWith('INSECURE') && !hosts.has(d)) err(`${rel}: contains the website ${d} but addons.json does not list it under hosts`);
+	for (const h of hosts) if (!domains.has(h)) err(`${rel}: addons.json lists the host ${h} but the add-on never uses it`);
 	note(`${rel} contacts: ${domains.size ? [...domains].join(', ') : 'nothing (works offline)'}`);
 	if (/\bfetch\s*\(/.test(src) && !domains.size) warn(`${rel}: calls fetch() with an address the checker could not see. Explain it in the pull request`);
 }

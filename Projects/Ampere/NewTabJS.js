@@ -2113,8 +2113,13 @@ function cleanReminders(list) {
 	return out;
 }
 
+// What an add-on may ask the page to do for it. Add-ons installed before this existed have no list and keep full access.
+const ADDON_PERMISSIONS = { notifications: 'notifications', background: 'background reminders' };
+
 function makeAddonApi(id, settingsEl) {
 	const ns = 'addon.' + id + '.';
+	const granted = addonsInstalled()[id]?.permissions;
+	const can = (p) => !Array.isArray(granted) || granted.includes(p);
 	return {
 		el, weatherCity,
 		storage: { get: (k, f) => lsGet(ns + k, f), set: (k, v) => lsSet(ns + k, v) },
@@ -2157,6 +2162,7 @@ function makeAddonApi(id, settingsEl) {
 		// A small card in the bottom right corner (like the update and news notices).
 		// buttons: [{ label, primary, onClick }]. Clicking a button closes the card. Returns { close() }.
 		notice({ title, text, buttons = [], kind, timeout = 0 } = {}) {
+			if (!can('notifications')) { console.warn(`[addon] ${id} needs the "notifications" permission`); return { close() {} }; }
 			const n = createNotice(String(title || '').slice(0, 80), String(text || '').slice(0, 300), 'addon-' + id, { kind: 'addon-' + id + (kind ? '-' + String(kind).slice(0, 20) : ''), timeout: Math.min(Math.max(+timeout || 0, 0), 3600000) });
 			for (const b of buttons.slice(0, 3)) {
 				n.button(String(b.label || '').slice(0, 40), b.primary ? 'primary' : '', () => { n.hide(); try { if (typeof b.onClick === 'function') b.onClick(); } catch (e) { console.warn('[addon]', e); } });
@@ -2165,11 +2171,11 @@ function makeAddonApi(id, settingsEl) {
 			return { close: n.hide };
 		},
 		// True when reminders can also be shown by the background worker (installed extension, new manifest loaded)
-		backgroundReminders: hasBackgroundReminders(),
+		backgroundReminders: hasBackgroundReminders() && can('background'),
 		// Replace this add-on's upcoming reminders: [{ id, at, until, eventAt, label, titleIn, titleNow, text, snoozeMin }] (times in ms).
 		// The worker shows each one as a system notification at `at` (never after `until`). Pass [] to clear. Returns false when unavailable.
 		scheduleReminders(list) {
-			if (!hasBackgroundReminders()) return false;
+			if (!hasBackgroundReminders() || !can('background')) return false;
 			const clean = cleanReminders(list);
 			bgQueue = bgQueue.then(async () => {
 				const all = (await chrome.storage.local.get(BG_KEY))[BG_KEY] || {};
@@ -2180,15 +2186,16 @@ function makeAddonApi(id, settingsEl) {
 			return true;
 		},
 		// Browser (system) notifications. Ask once from a click, e.g. when a setting is switched on.
-		browserNotificationsSupported() { return typeof Notification !== 'undefined'; },
-		browserNotificationsPermission() { return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission; },
+		browserNotificationsSupported() { return typeof Notification !== 'undefined' && can('notifications'); },
+		browserNotificationsPermission() { return typeof Notification === 'undefined' ? 'unsupported' : can('notifications') ? Notification.permission : 'denied'; },
 		async requestBrowserNotifications() {
 			if (typeof Notification === 'undefined') return 'unsupported';
+			if (!can('notifications')) return 'denied';
 			if (Notification.permission !== 'default') return Notification.permission;
 			try { return await Notification.requestPermission(); } catch { return Notification.permission; }
 		},
 		browserNotify(title, body, { tag, onClick } = {}) {
-			if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+			if (!can('notifications') || typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
 			try {
 				const n = new Notification(String(title || '').slice(0, 80), { body: String(body || '').slice(0, 200), tag: tag ? 'addon-' + id + '-' + String(tag).slice(0, 40) : undefined, icon: new URL('Icon128.png', location.href).href });
 				n.onclick = () => { try { window.focus(); } catch { /* ignore */ } n.close(); if (typeof onClick === 'function') onClick(); };
@@ -2202,7 +2209,7 @@ function makeAddonApi(id, settingsEl) {
 			card.onclick = (e) => e.stopPropagation();
 			document.body.appendChild(card);
 			const p = {
-				card, onOpen: null,
+				card, onOpen: null, addonId: id,
 				open() { closeWeatherCard(); closeAddonPanels(p); card.hidden = false; if (p.onOpen) p.onOpen(); },
 				close() { card.hidden = true; },
 				toggle() { if (card.hidden) p.open(); else p.close(); }
@@ -2256,7 +2263,7 @@ async function installAddon(entry) {
 		await writeFileTo(dir, entry.file, files[entry.file]);
 		if (await sha256Hex(await readBytesFrom(dir, entry.file)) !== await sha256Hex(files[entry.file])) throw new Error('the file was not saved correctly');
 		try { await dir.removeEntry(ADDON_STAGE); } catch { /* already gone */ }
-		lsSet('addonsInstalled', { ...addonsInstalled(), [entry.id]: { name: entry.name, version: entry.version, file: entry.file } });
+		lsSet('addonsInstalled', { ...addonsInstalled(), [entry.id]: { name: entry.name, version: entry.version, file: entry.file, permissions: entry.permissions, hosts: entry.hosts } });
 		addonsStatus(`${entry.name} installed. Reloading…`);
 		setTimeout(() => { if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) chrome.runtime.reload(); else location.reload(); }, 600);
 	} catch (e) {
@@ -2302,6 +2309,17 @@ function renderAddons() {
 		const item = el('div', 'addon-item');
 		item.append(el('div', 'addon-name', entry.name + (have?.version ? ' · v' + have.version : entry.version ? ' · v' + entry.version : '')));
 		if (entry.description) item.append(el('div', 'addon-desc', entry.description));
+		// Entries made from an install record (catalog not loaded, or installed before permissions existed) may not have the lists
+		const entryPerms = Array.isArray(entry.permissions) ? entry.permissions : null, entryHosts = Array.isArray(entry.hosts) ? entry.hosts : [];
+		if (entryPerms) {
+			const bits = entryPerms.map((p) => ADDON_PERMISSIONS[p]);
+			if (entryHosts.length) bits.push('websites: ' + entryHosts.slice(0, 5).join(', ') + (entryHosts.length > 5 ? ` and ${entryHosts.length - 5} more` : ''));
+			item.append(el('div', 'addon-desc', bits.length ? 'It uses ' + bits.join('; ') + '.' : 'It needs no extra access.'));
+		}
+		if (entryPerms && have && Array.isArray(have.permissions)) {
+			const added = entryPerms.filter((p) => !have.permissions.includes(p));
+			if (added.length) item.append(el('div', 'addon-desc', 'This update also asks for ' + added.map((p) => ADDON_PERMISSIONS[p]).join(' and ') + '.'));
+		}
 		const blocked = addonNeedsNewerAmpere(entry);
 		if (blocked) item.append(el('div', 'addon-desc', `Needs Ampere v${entry.requires} or newer. You are running v${runningAmpereVersion()}, so update Ampere first.`));
 		else if (entry.whatsNew && have && addonCatalog && compareVersions(entry.version, have.version || '0') > 0) item.append(el('div', 'addon-desc', `What's new in v${entry.version}: ${entry.whatsNew}`));
@@ -2327,7 +2345,7 @@ async function loadAddonCatalog() {
 		if (!res.ok) throw new Error('catalog ' + res.status);
 		const json = await res.json();
 		addonCatalog = (Array.isArray(json.addons) ? json.addons : []).filter((a) => a && isAddonId(a.id) && isAddonFile(a.file) && typeof a.name === 'string' && typeof a.version === 'string')
-			.map((a) => ({ id: a.id, name: a.name.slice(0, 40), version: a.version, file: a.file, description: typeof a.description === 'string' ? a.description.slice(0, 300) : '', requires: typeof a.requires === 'string' && isVersionString(a.requires) ? a.requires : '', whatsNew: typeof a.whatsNew === 'string' ? a.whatsNew.slice(0, 300) : '' }));
+			.map((a) => ({ id: a.id, name: a.name.slice(0, 40), version: a.version, file: a.file, description: typeof a.description === 'string' ? a.description.slice(0, 300) : '', requires: typeof a.requires === 'string' && isVersionString(a.requires) ? a.requires : '', permissions: Array.isArray(a.permissions) ? a.permissions.filter((p) => Object.hasOwn(ADDON_PERMISSIONS, p)) : [], hosts: Array.isArray(a.hosts) ? a.hosts.filter((h) => typeof h === 'string' && /^[a-z0-9.-]{3,80}$/i.test(h)).slice(0, 20) : [], whatsNew: typeof a.whatsNew === 'string' ? a.whatsNew.slice(0, 300) : '' }));
 		addonsStatus('');
 	} catch { addonCatalog = null; addonsStatus('Could not load the list of add-ons.'); }
 	renderAddons();
@@ -2349,6 +2367,22 @@ async function initAddons() {
 		}
 	}
 	renderAddons();
+	openRequestedPanel();
+}
+
+// A notification from the background worker was clicked: open the card of the add-on that sent it
+async function openRequestedPanel() {
+	if (typeof chrome === 'undefined' || !chrome.storage?.local || !chrome.runtime?.id) return;
+	try {
+		const req = (await chrome.storage.local.get('ampere-open'))['ampere-open'];
+		if (!req) return;
+		await chrome.storage.local.remove('ampere-open');
+		if (typeof req.addon !== 'string' || !(Date.now() - req.at < 120000)) return;
+		[...addonPanels].find((p) => p.addonId === req.addon)?.open();
+	} catch { /* ignore */ }
+}
+if (typeof chrome !== 'undefined' && chrome.storage?.onChanged && chrome.runtime?.id) {
+	chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes['ampere-open']?.newValue) openRequestedPanel(); });
 }
 
 loadLogo();

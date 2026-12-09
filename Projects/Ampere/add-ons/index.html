@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Ampere add-ons</title>
+	<meta name="description" content="Optional extras for the Ampere new tab: Prayer Times, Notes, To-do &amp; Focus, Planner, Break Reminder, Extra Themes, Exam Master, GitHub Activity, Wallpapers. Each one lists what it can access.">
+	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/add-ons/">
+	<meta property="og:title" content="Ampere add-ons">
+	<meta property="og:description" content="Optional extras for the Ampere new tab, with screenshots and what each one can access.">
+	<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/Ampere/add-ons/">
+	<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg">
+	<link rel="icon" href="/Favicon.svg">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+	<style>
+		:root { --bg:#02030a; --card:rgba(255,255,255,0.035); --border:rgba(255,255,255,0.1); --text:#fff; --dim:rgba(255,255,255,0.62); --accent:#6f93ff; --green:#2ecc71; }
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		body { background: var(--bg); color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; line-height: 1.55; }
+		nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); }
+		nav a { color: var(--text); text-decoration: none; }
+		.nav-left { display: flex; align-items: center; gap: 10px; font-family: 'Syne', sans-serif; font-weight: 700; }
+		.nav-left img { width: 28px; height: auto; }
+		.nav-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; }
+		.nav-right a { color: var(--dim); font-size: 0.9rem; margin-left: 18px; }
+		.nav-right a:hover { color: var(--text); }
+		main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px; }
+		h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 5vw, 2.6rem); letter-spacing: -0.02em; margin-bottom: 8px; }
+		.lead { color: var(--dim); max-width: 640px; margin-bottom: 28px; }
+		.how { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 28px; color: var(--dim); font-size: 0.92rem; }
+		.how b { color: var(--text); }
+		.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; }
+		.card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+		.shot { display: block; width: 100%; height: auto; background: #05070f; border-bottom: 1px solid var(--border); }
+		.body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+		h2 { font-family: 'Syne', sans-serif; font-size: 1.15rem; }
+		.ver { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent); font-weight: 500; margin-left: 6px; }
+		.body p { color: var(--dim); font-size: 0.93rem; }
+		.uses { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--dim); }
+		.uses li { display: flex; align-items: flex-start; gap: 7px; }
+		.uses svg { flex: none; margin-top: 3px; color: var(--green); }
+		.foot { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--dim); }
+		.foot a { color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+		.foot a:hover { text-decoration: underline; }
+		@media (prefers-reduced-motion: no-preference) { .card { transition: border-color 0.2s; } .card:hover { border-color: rgba(111,147,255,0.5); } }
+	</style>
+</head>
+<body>
+<nav>
+	<a class="nav-left" href="../index.html"><img src="../ProElectricCoder-logo-website-1.svg" alt="" onerror="this.style.display='none'"><span>Ampere</span><span class="nav-tag">Add-ons</span></a>
+	<div class="nav-right"><a href="../index.html">Home</a><a href="../news/">News</a><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Make your own</a></div>
+</nav>
+<main>
+	<h1>Add-ons</h1>
+	<p class="lead">Optional extras for the Ampere new tab. Nothing here is installed until you choose it, and each add-on lists what it is allowed to do.</p>
+	<div class="how"><b>To install:</b> open Ampere, then Settings, then Add-ons, and press Install. Link your extension folder first so Ampere can save the file.</div>
+	<div class="grid">
+	<article class="card" id="prayer">
+		<img class="shot" src="shots/prayer.jpg" alt="Prayer Times add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>Prayer Times <span class="ver">v1.4</span></h2>
+			<p>Daily prayer times, the next prayer with a countdown, and the Hijri date, in a card next to the weather button.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Background reminders</li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to api.aladhan.com, geocoding-api.open-meteo.com</li></ul>
+			<div class="foot"><span class="req">Needs Ampere 1.11.14 or newer</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/Prayer.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	<article class="card" id="productivity">
+		<img class="shot" src="shots/productivity.jpg" alt="Notes, To-do &amp; Focus add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>Notes, To-do &amp; Focus <span class="ver">v1.0</span></h2>
+			<p>Sticky notes you can pin to the page, a to-do list, and a focus timer with short and long breaks.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Needs no extra access</li></ul>
+			<div class="foot"><span class="req">Works with any Ampere</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/Productivity.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	<article class="card" id="planner">
+		<img class="shot" src="shots/planner.jpg" alt="Planner add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>Planner <span class="ver">v1.5</span></h2>
+			<p>A daily, weekly and monthly planner with times and repeating items.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Background reminders</li></ul>
+			<div class="foot"><span class="req">Needs Ampere 1.11.14 or newer</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/Planner.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	<article class="card" id="breaks">
+		<img class="shot" src="shots/breaks.jpg" alt="Break Reminder add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>Break Reminder <span class="ver">v1.0</span></h2>
+			<p>Gentle reminders to rest your eyes, stretch and drink water, with presets like 20-20-20.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Needs no extra access</li></ul>
+			<div class="foot"><span class="req">Works with any Ampere</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/Breaks.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	<article class="card" id="themes">
+		<img class="shot" src="shots/themes.jpg" alt="Extra Themes add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>Extra Themes <span class="ver">v1.0</span></h2>
+			<p>Eighteen ready-made colour presets, light and dark, applied in one click.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Needs no extra access</li></ul>
+			<div class="foot"><span class="req">Works with any Ampere</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/Themes.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	<article class="card" id="exammaster">
+		<img class="shot" src="shots/exammaster.jpg" alt="Exam Master add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>Exam Master <span class="ver">v1.0</span></h2>
+			<p>Pick board, level, subject, year, session and paper step by step, then open a search for that exact paper. Cambridge, OxfordAQA, Edexcel, AQA and OCR.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to qualifications.pearson.com, www.aqa.org.uk, www.cambridgeinternational.org, www.google.com, www.ocr.org.uk, www.oxfordaqa.com</li></ul>
+			<div class="foot"><span class="req">Works with any Ampere</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/ExamMaster.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	<article class="card" id="github-activity">
+		<img class="shot" src="shots/github-activity.jpg" alt="GitHub Activity add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>GitHub Activity <span class="ver">v1.0</span></h2>
+			<p>A public GitHub profile&#39;s recent activity and repositories. Sends only the username to GitHub.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to api.github.com, avatars.githubusercontent.com, github.com</li></ul>
+			<div class="foot"><span class="req">Works with any Ampere</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/GitHubActivity.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	<article class="card" id="wallpapers">
+		<img class="shot" src="shots/wallpapers.jpg" alt="Wallpapers add-on" loading="lazy" width="440">
+		<div class="body">
+			<h2>Wallpapers <span class="ver">v1.0</span></h2>
+			<p>A new background picture from NASA APOD, Wikipedia, the Art Institute of Chicago, Picsum or Unsplash, changed daily or on every tab.</p>
+			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to api.artic.edu, api.nasa.gov, api.unsplash.com, apod.nasa.gov, commons.wikimedia.org, en.wikipedia.org, picsum.photos, unsplash.com, www.artic.edu</li></ul>
+			<div class="foot"><span class="req">Works with any Ampere</span><a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/Wallpapers.js" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Source</a></div>
+		</div>
+	</article>
+	</div>
+</main>
+</body>
+</html>

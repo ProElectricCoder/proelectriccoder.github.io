@@ -471,13 +471,13 @@ export default {
 			return a < b ? nowMin >= a && nowMin < b : nowMin >= a || nowMin < b;
 		};
 		const set = (k, v) => { storage.set(k, v); sync(); };
-		// Keep the background worker's list of upcoming reminders (next three days) up to date
+		// Keep the background worker's list of upcoming reminders (next seven days) up to date
 		function sync() {
 			if (!api.backgroundReminders) return;
 			const list = [];
 			if (browserOn()) {
 				const nowMs = Date.now();
-				for (let n = 0; n < 3; n++) {
+				for (let n = 0; n < 7; n++) {
 					const d = addDays(new Date(), n), dk = key(d);
 					for (const i of itemsOn(dk)) {
 						const start = timeToMin(i.time), before = leadFor(i);

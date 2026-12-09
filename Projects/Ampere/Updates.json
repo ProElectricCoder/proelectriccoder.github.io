@@ -152,6 +152,10 @@
 		{
 			"version": "1.11.16",
 			"note": "Update progress bars are joined into one bar."
+		},
+		{
+			"version": "1.11.17",
+			"note": "Reminders are scheduled a week ahead, clicking a notification opens the add-on, add-ons list what they can access, and there is an Add-ons page."
 		}
 	],
 	"notify": null
