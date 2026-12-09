@@ -96,8 +96,10 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .dl-progress-stack { position: relative; display: flex; flex-direction: column; gap: 0; width: 100px; flex: none; }
 .dl-progress-row { display: block; width: 100px; height: 1px; background: var(--border-hi); }
 .dl-progress-row > span { display: block; height: 1px; width: 0; background: var(--green); transition: width 0.2s ease; }
+.dl-progress-row > span[data-state="install"] { background: #22d3ee; }
 .dl-progress-row > span[data-state="error"] { background: var(--red); }
 .dl-progress-avg { position: absolute; left: 0; top: -2px; bottom: -2px; width: 0; background: rgba(46, 204, 113, 0.35); transition: width 0.2s ease; pointer-events: none; }
+.dl-progress.installing .dl-progress-avg { background: rgba(34, 211, 238, 0.35); }
 .dl-progress.failed .dl-progress-avg { background: rgba(231, 76, 60, 0.3); }
 @media (prefers-reduced-motion: reduce) { .dl-progress-row > span, .dl-progress-avg { transition: none; } } }
 
@@ -158,7 +160,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<div class="nav-left">
 		<img src="ProElectricCoder-logo-website-1.svg" alt="Logo" class="nav-logo" onerror="this.style.display='none'">
 		<span class="nav-title">Ampere</span>
-		<span class="nav-version" id="navVersion">v1.11.17</span>
+		<span class="nav-version" id="navVersion">v1.11.18</span>
 	</div>
 	<div class="nav-right">
 		<a class="nav-link" href="news/">News</a>
@@ -307,7 +309,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 </section>
 
 <footer>
-	Ampere · <span id="footerVersion">v1.11.17</span> · Built with ElectronCSS
+	Ampere · <span id="footerVersion">v1.11.18</span> · Built with ElectronCSS
 </footer>
 
 <div id="updateBanner">
@@ -514,6 +516,11 @@ function fileProgress(containerId, titleText) {
 		} else if (ev.type === 'file') set(ev.name, ev.total ? Math.min(99, ev.loaded / ev.total * 100) : 40, 'load');
 		else if (ev.type === 'done') set(ev.name, 100, 'done');
 		else if (ev.type === 'error') { set(ev.name, 100, 'error'); box.classList.add('failed'); }
+		else if (ev.type === 'install-start') {   // cyan-blue "installing" bars start over on top of the finished green ones
+			label = 'Installing…'; box.classList.add('installing');
+			for (const name of fills.keys()) set(name, 0, 'install');
+		} else if (ev.type === 'install') set(ev.name, ev.pct, 'install');
+		else if (ev.type === 'install-error') { set(ev.name, 100, 'error'); box.classList.add('failed'); }
 	};
 }
 
@@ -607,19 +614,33 @@ async function checkStaged(dir, expectedVersion) {
 	return { problems, files, version: pack.version };
 }
 
-// Replaces the installed files; each is read back and compared before moving on
-async function applyRelease(dir, files, onStage = () => {}) {
-	const rank = (n) => APPLY_LAST.indexOf(n) + 1;
-	const names = Object.keys(files).sort((a, b) => rank(a) - rank(b));
-	for (const [i, name] of names.entries()) {
-		onStage(`Installing ${name} (${i + 1}/${names.length})…`);
-		await writeFileTo(dir, name, files[name]);
-		if (await sha256Hex(await readBytesFrom(dir, name)) !== await sha256Hex(files[name])) throw new Error(`${name} was not written correctly`);
+// Replaces the installed files, all at the same time. Each is written in pieces (so progress can be shown), then read back and
+// compared. If this is interrupted, the saved new-version.json lets the next start finish the job, so the order does not matter.
+async function writeFileChunked(dir, name, data, onPct) {
+	const fh = await dir.getFileHandle(name, { create: true });
+	const wr = await fh.createWritable();   // changes only land when close() succeeds
+	const CHUNK = 16384;
+	for (let i = 0; i < data.length; i += CHUNK) {
+		await wr.write(data.subarray(i, i + CHUNK));
+		onPct(Math.min(90, i + CHUNK >= data.length ? 90 : (i + CHUNK) / data.length * 90));
 	}
+	await wr.close();
+}
+async function applyRelease(dir, files, onStage = () => {}, onFile = null) {
+	const names = Object.keys(files);
+	if (onFile) onFile({ type: 'install-start', names });
+	else onStage(`Installing ${names.length} files…`);
+	await Promise.all(names.map(async (name) => {
+		try {
+			await writeFileChunked(dir, name, files[name], (pct) => onFile?.({ type: 'install', name, pct }));
+			if (await sha256Hex(await readBytesFrom(dir, name)) !== await sha256Hex(files[name])) throw new Error(`${name} was not written correctly`);
+			onFile?.({ type: 'install', name, pct: 100 });
+		} catch (e) { onFile?.({ type: 'install-error', name }); throw e; }
+	}));
 }
 
 // Stage → check → apply. setState(stage) lets the caller record progress: 'writing', 'applying', then null when done.
-async function installRelease(dir, files, version, { onStage = () => {}, setState = async () => {} } = {}) {
+async function installRelease(dir, files, version, { onStage = () => {}, setState = async () => {}, onFile = null } = {}) {
 	onStage('Saving the new version…');
 	await setState('writing');
 	try { await writeFileTo(dir, STAGE_FILE, JSON.stringify(await packRelease(files, version))); }
@@ -632,7 +653,7 @@ async function installRelease(dir, files, version, { onStage = () => {}, setStat
 		throw new Error('The downloaded update did not pass its checks, so nothing was changed: ' + check.problems.join('; '));
 	}
 	await setState('applying');
-	await applyRelease(dir, check.files, onStage);
+	await applyRelease(dir, check.files, onStage, onFile);
 	await discardStage(dir);
 	await setState(null);
 }
@@ -760,10 +781,11 @@ window.downloadToFolder = async function () {
 	try {
 		const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
 		setStatus('folderStatus', 'Fetching files from server…', 'loading');
-		const files = await fetchExtensionFiles(fileProgress('folderProgress', 'Downloading…'));
+		const progress = fileProgress('folderProgress', 'Downloading…');
+		const files = await fetchExtensionFiles(progress);
 
 		const manifest = JSON.parse(decodeText(files['manifest.json']));
-		await installRelease(dirHandle, files, manifest.version, { onStage: (m) => setStatus('folderStatus', m, 'loading') });
+		await installRelease(dirHandle, files, manifest.version, { onStage: (m) => setStatus('folderStatus', m, 'loading'), onFile: progress });
 
 		// Create/merge Updates.json — preserve existing autoUpdate setting if re-downloading
 		const existingData = await readUpdatesJson(dirHandle);
@@ -927,12 +949,14 @@ window.triggerUpdate = async function (autoTriggered = false) {
 	setStatus('updateActionStatus', 'Fetching files from server…', 'loading');
 
 	try {
-		const files = await fetchExtensionFiles(fileProgress('updateProgress', 'Updating…'));
+		const progress = fileProgress('updateProgress', 'Updating…');
+		const files = await fetchExtensionFiles(progress);
 
 		const manifest = JSON.parse(decodeText(files['manifest.json']));
 		const data = (await readUpdatesJson(globalDirHandle)) || { autoUpdate: autoUpdateOn, log: [], notify: null };
 		await installRelease(globalDirHandle, files, manifest.version, {
 			onStage: (m) => setStatus('updateActionStatus', m, 'loading'),
+			onFile: progress,
 			// Progress is saved in Updates.json so an interrupted update can be finished later
 			setState: async (stage) => { data.pending = stage ? { from: fromVersion, to: manifest.version, stage } : null; await writeUpdatesJson(globalDirHandle, data); }
 		});

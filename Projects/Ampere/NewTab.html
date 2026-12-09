@@ -335,8 +335,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 .update-progress-stack { position: relative; display: flex; flex-direction: column; gap: 0; width: 100px; flex: none; }
 .update-progress-row { display: block; width: 100px; height: 1px; background: rgba(255,255,255,0.18); }
 .update-progress-row > span { display: block; height: 1px; width: 0; background: #2ecc71; transition: width 0.2s ease; }
+.update-progress-row > span[data-state="install"] { background: #22d3ee; }
 .update-progress-row > span[data-state="error"] { background: #e5534b; }
 .update-progress-avg { position: absolute; left: 0; top: -2px; bottom: -2px; width: 0; background: rgba(46, 204, 113, 0.35); transition: width 0.2s ease; pointer-events: none; }
+.update-progress.installing .update-progress-avg { background: rgba(34, 211, 238, 0.35); }
 .update-progress.failed .update-progress-avg { background: rgba(229, 83, 75, 0.3); }
 @media (prefers-reduced-motion: reduce) { .update-progress, .update-progress-row > span, .update-progress-avg { transition: none; } }
 

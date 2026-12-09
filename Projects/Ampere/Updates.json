@@ -156,6 +156,10 @@
 		{
 			"version": "1.11.17",
 			"note": "Reminders are scheduled a week ahead, clicking a notification opens the add-on, add-ons list what they can access, and there is an Add-ons page."
+		},
+		{
+			"version": "1.11.18",
+			"note": "Updates install all files at once, shown as cyan-blue install bars."
 		}
 	],
 	"notify": null

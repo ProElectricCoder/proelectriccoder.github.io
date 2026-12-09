@@ -831,19 +831,33 @@ async function checkStaged(dir, expectedVersion) {
 	return { problems, files, version: pack.version };
 }
 
-// Replaces the installed files; each is read back and compared before moving on
-async function applyRelease(dir, files, onStage = () => {}) {
-	const rank = (n) => APPLY_LAST.indexOf(n) + 1;
-	const names = Object.keys(files).sort((a, b) => rank(a) - rank(b));
-	for (const [i, name] of names.entries()) {
-		onStage(`Installing ${name} (${i + 1}/${names.length})…`);
-		await writeFileTo(dir, name, files[name]);
-		if (await sha256Hex(await readBytesFrom(dir, name)) !== await sha256Hex(files[name])) throw new Error(`${name} was not written correctly`);
+// Replaces the installed files, all at the same time. Each is written in pieces (so progress can be shown), then read back and
+// compared. If this is interrupted, the saved new-version.json lets the next start finish the job, so the order does not matter.
+async function writeFileChunked(dir, name, data, onPct) {
+	const fh = await dir.getFileHandle(name, { create: true });
+	const wr = await fh.createWritable();   // changes only land when close() succeeds
+	const CHUNK = 16384;
+	for (let i = 0; i < data.length; i += CHUNK) {
+		await wr.write(data.subarray(i, i + CHUNK));
+		onPct(Math.min(90, i + CHUNK >= data.length ? 90 : (i + CHUNK) / data.length * 90));
 	}
+	await wr.close();
+}
+async function applyRelease(dir, files, onStage = () => {}, onFile = null) {
+	const names = Object.keys(files);
+	if (onFile) onFile({ type: 'install-start', names });
+	else onStage(`Installing ${names.length} files…`);
+	await Promise.all(names.map(async (name) => {
+		try {
+			await writeFileChunked(dir, name, files[name], (pct) => onFile?.({ type: 'install', name, pct }));
+			if (await sha256Hex(await readBytesFrom(dir, name)) !== await sha256Hex(files[name])) throw new Error(`${name} was not written correctly`);
+			onFile?.({ type: 'install', name, pct: 100 });
+		} catch (e) { onFile?.({ type: 'install-error', name }); throw e; }
+	}));
 }
 
 // Stage → check → apply. setState(stage) lets the caller record progress: 'writing', 'applying', then null when done.
-async function installRelease(dir, files, version, { onStage = () => {}, setState = async () => {} } = {}) {
+async function installRelease(dir, files, version, { onStage = () => {}, setState = async () => {}, onFile = null } = {}) {
 	onStage('Saving the new version…');
 	await setState('writing');
 	try { await writeFileTo(dir, STAGE_FILE, JSON.stringify(await packRelease(files, version))); }
@@ -856,7 +870,7 @@ async function installRelease(dir, files, version, { onStage = () => {}, setStat
 		throw new Error('The downloaded update did not pass its checks, so nothing was changed: ' + check.problems.join('; '));
 	}
 	await setState('applying');
-	await applyRelease(dir, check.files, onStage);
+	await applyRelease(dir, check.files, onStage, onFile);
 	await discardStage(dir);
 	await setState(null);
 }
@@ -875,13 +889,13 @@ function createUpdateProgress() {
 	const fills = new Map();
 	document.body.appendChild(box);
 	requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
-	let closeTimer = null, stageText = '';
+	let closeTimer = null, stageText = '', mode = 'Updating…';
 	const close = (ms) => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { box.classList.remove('show'); setTimeout(() => box.remove(), 400); }, ms); };
 	const refresh = () => {
 		const all = [...fills.values()];
 		const pct = all.length ? all.reduce((sum, f) => sum + f.pct, 0) / all.length : 0;
 		avg.style.width = pct + '%';
-		title.textContent = stageText || `Updating… ${Math.floor(pct)}%`;
+		title.textContent = stageText || `${mode} ${Math.floor(pct)}%`;
 	};
 	const set = (name, pct, state) => {
 		const f = fills.get(name); if (!f) return;
@@ -903,6 +917,11 @@ function createUpdateProgress() {
 			} else if (ev.type === 'file') set(ev.name, ev.total ? Math.min(99, ev.loaded / ev.total * 100) : 40, 'load');
 			else if (ev.type === 'done') set(ev.name, 100, 'done');
 			else if (ev.type === 'error') set(ev.name, 100, 'error');
+			else if (ev.type === 'install-start') {   // the cyan-blue "installing" bars start over on top of the finished green ones
+				mode = 'Installing…'; stageText = ''; box.classList.add('installing');
+				for (const name of fills.keys()) set(name, 0, 'install');
+			} else if (ev.type === 'install') set(ev.name, ev.pct, 'install');
+			else if (ev.type === 'install-error') set(ev.name, 100, 'error');
 		},
 		// after the download: "Saving…", "Installing…" (shown instead of the percentage)
 		stage(text) { stageText = text; refresh(); },
@@ -1306,6 +1325,7 @@ async function performSilentUpdate(fromVersion, toVersion, updatesData) {
 		files = await downloadRelease(REMOTE_BASE, (ev) => progress.handle(ev));
 		await installRelease(extDirHandle, files, toVersion, {
 			onStage: (m) => progress.stage(m),
+			onFile: (ev) => progress.handle(ev),
 			// Progress is recorded in Updates.json so an interrupted update can be finished the next time the page opens
 			setState: async (stage) => { updatesData.pending = stage ? { from: fromVersion, to: toVersion, stage } : null; await writeUpdatesJson(updatesData); }
 		});
