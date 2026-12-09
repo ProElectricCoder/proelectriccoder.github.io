@@ -148,6 +148,10 @@
 		{
 			"version": "1.11.15",
 			"note": "Update progress: one thin bar per file plus an average bar, in the new tab and on the download page."
+		},
+		{
+			"version": "1.11.16",
+			"note": "Update progress bars are joined into one bar."
 		}
 	],
 	"notify": null
