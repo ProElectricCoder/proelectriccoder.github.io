@@ -706,15 +706,37 @@ async function resolveReleaseFiles(baseUrl) {
 	return { names: FALLBACK_FILES, sources: FALLBACK_SOURCES };
 }
 
-// Downloads the whole release into memory: { name: Uint8Array }
-async function downloadRelease(baseUrl) {
+// One file, with progress reported as it arrives
+async function fetchWithProgress(name, url, onProgress) {
+	const res = await fetch(url, { cache: 'no-cache' });
+	if (!res.ok) throw new Error(`Fetch failed: ${name} (${res.status})`);
+	const total = Number(res.headers.get('content-length')) || 0;
+	if (!res.body || !res.body.getReader) { const all = new Uint8Array(await res.arrayBuffer()); onProgress(all.length, all.length); return all; }
+	const reader = res.body.getReader(), chunks = [];
+	let loaded = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value); loaded += value.length; onProgress(loaded, total);
+	}
+	const out = new Uint8Array(loaded);
+	let at = 0;
+	for (const c of chunks) { out.set(c, at); at += c.length; }
+	return out;
+}
+
+// Downloads the whole release into memory, every file at the same time: { name: Uint8Array }
+// onProgress gets { type: 'start', names } once, then { type: 'file' | 'done' | 'error', name, loaded, total } per file.
+async function downloadRelease(baseUrl, onProgress = () => {}) {
 	const { names, sources } = await resolveReleaseFiles(baseUrl);
 	const jobs = [...names.map((n) => [n, baseUrl + n]), ...Object.entries(sources)];
 	const files = {};
+	onProgress({ type: 'start', names: jobs.map(([n]) => n) });
 	await Promise.all(jobs.map(async ([name, url]) => {
-		const res = await fetch(url, { cache: 'no-cache' });
-		if (!res.ok) throw new Error(`Fetch failed: ${name} (${res.status})`);
-		files[name] = new Uint8Array(await res.arrayBuffer());
+		try {
+			files[name] = await fetchWithProgress(name, url, (loaded, total) => onProgress({ type: 'file', name, loaded, total }));
+			onProgress({ type: 'done', name });
+		} catch (e) { onProgress({ type: 'error', name }); throw e; }
 	}));
 	return files;
 }
@@ -837,6 +859,56 @@ async function installRelease(dir, files, version, { onStage = () => {}, setStat
 	await applyRelease(dir, check.files, onStage);
 	await discardStage(dir);
 	await setState(null);
+}
+
+// ─── "Updating…" card: one 100 × 1 px bar per file, stacked, with a see-through bar for the average ───
+function createUpdateProgress() {
+	document.querySelector('.update-progress')?.remove();
+	const box = document.createElement('div');
+	box.className = 'update-progress';
+	box.setAttribute('role', 'status');
+	const title = document.createElement('span'); title.className = 'update-progress-title'; title.textContent = 'Updating…';
+	const stack = document.createElement('span'); stack.className = 'update-progress-stack';
+	const avg = document.createElement('span'); avg.className = 'update-progress-avg';
+	stack.appendChild(avg);
+	box.append(title, stack);
+	const fills = new Map();
+	document.body.appendChild(box);
+	requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
+	let closeTimer = null, stageText = '';
+	const close = (ms) => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { box.classList.remove('show'); setTimeout(() => box.remove(), 400); }, ms); };
+	const refresh = () => {
+		const all = [...fills.values()];
+		const pct = all.length ? all.reduce((sum, f) => sum + f.pct, 0) / all.length : 0;
+		avg.style.width = pct + '%';
+		title.textContent = stageText || `Updating… ${Math.floor(pct)}%`;
+	};
+	const set = (name, pct, state) => {
+		const f = fills.get(name); if (!f) return;
+		f.pct = Math.max(0, Math.min(100, pct));
+		f.bar.style.width = f.pct + '%';
+		f.bar.dataset.state = state;
+		refresh();
+	};
+	return {
+		handle(ev) {
+			if (ev.type === 'start') {
+				for (const name of ev.names) {
+					const row = document.createElement('span'); row.className = 'update-progress-row'; row.title = name;
+					const bar = document.createElement('span'); row.appendChild(bar);
+					stack.insertBefore(row, avg);
+					fills.set(name, { bar, pct: 0 });
+				}
+				refresh();
+			} else if (ev.type === 'file') set(ev.name, ev.total ? Math.min(99, ev.loaded / ev.total * 100) : 40, 'load');
+			else if (ev.type === 'done') set(ev.name, 100, 'done');
+			else if (ev.type === 'error') set(ev.name, 100, 'error');
+		},
+		// after the download: "Saving…", "Installing…" (shown instead of the percentage)
+		stage(text) { stageText = text; refresh(); },
+		fail(message) { stageText = message; box.classList.add('failed'); refresh(); close(8000); },
+		close
+	};
 }
 
 // ─── Update toast + changelog ──────────────────────────────────────────────
@@ -1228,12 +1300,19 @@ async function silentUpdateCheck() {
 }
 
 async function performSilentUpdate(fromVersion, toVersion, updatesData) {
-	const files = await downloadRelease(REMOTE_BASE);
-	await installRelease(extDirHandle, files, toVersion, {
-		// Progress is recorded in Updates.json so an interrupted update can be finished the next time the page opens
-		setState: async (stage) => { updatesData.pending = stage ? { from: fromVersion, to: toVersion, stage } : null; await writeUpdatesJson(updatesData); }
-	});
+	const progress = createUpdateProgress();
+	let files;
+	try {
+		files = await downloadRelease(REMOTE_BASE, (ev) => progress.handle(ev));
+		await installRelease(extDirHandle, files, toVersion, {
+			onStage: (m) => progress.stage(m),
+			// Progress is recorded in Updates.json so an interrupted update can be finished the next time the page opens
+			setState: async (stage) => { updatesData.pending = stage ? { from: fromVersion, to: toVersion, stage } : null; await writeUpdatesJson(updatesData); }
+		});
+	} catch (e) { progress.fail('Update failed. Nothing was changed.'); throw e; }
+	progress.stage('Done. Reloading…');
 	await finishUpdate(updatesData, fromVersion, toVersion, 'Auto-updated by NewTab');
+	progress.close(1500);
 }
 
 // Bookkeeping once the new files are in place: log it, queue the "what's new" toast, reload the extension

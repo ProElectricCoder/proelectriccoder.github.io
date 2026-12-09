@@ -17,6 +17,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.11.15",
+			"date": "2026-12-09",
+			"summary": "Updates show their progress: one thin bar per file and an overall bar.",
+			"details": [
+				"While the new tab updates itself, a small \"Updating…\" notice appears at the bottom. It has one thin 100 pixel bar for each file, all downloading at the same time, and a see-through bar over them that shows the average progress.",
+				"The download page shows the same progress inside its Select a Folder, ZIP and Update cards."
+			]
+		},
+		{
 			"version": "1.11.14",
 			"date": "2026-12-08",
 			"summary": "Reminders now work in the background, and the Planner looks like a calendar.",
