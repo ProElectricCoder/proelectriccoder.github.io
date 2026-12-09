@@ -93,6 +93,8 @@ download or license. The sounds are triggered by the same actions that draw thin
 
 `await v.peer(path)` opens a second, unfilmed browser with its own storage (another person's computer) and returns a normal Playwright page.
 `videos/chat_short.py` uses it: the filmed browser makes a direct-chat offer, the hidden one answers it, and they exchange messages.
+`ampere-install-*` really downloads the ZIP from the Ampere page, which needs JSZip from cdnjs. On a computer with no access to it, set `VIDEOMAKER_JSZIP=path/to/jszip.min.js`.
+
 For debugging only, `VIDEOMAKER_PRELOAD=file.js` runs a script in every page (for example to stub a blocked SDK).
 
 ## Frame rate
@@ -103,7 +105,7 @@ Real renders are 60 fps by default (`--fps` changes it). `--preview` is 30 fps o
 
 | Name | Kind | About |
 | --- | --- | --- |
-| `sep-short`, `ampere-short`, `chat-short`, `ide-short`, `engine-short`, `getaway-short` | vertical 9:16 | 20 to 32 s each |
+| `sep-short`, `ampere-short`, `chat-short`, `ide-short`, `engine-short`, `getaway-short`, `ampere-install-short` | vertical 9:16 | 20 to 32 s each |
 | `sep-long`, `ampere-long`, `chat-long`, `engine-long`, `ide-long`, `getaway-long` | landscape 16:9 | 55 to 85 s each |
 | `trailer` | landscape 16:9 | about 40 s, the channel trailer |
 

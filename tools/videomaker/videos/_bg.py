@@ -69,3 +69,13 @@ async def wait_icons(v, timeout=6):
         await v.wait_for_js("() => [...document.querySelectorAll('.shortcut-icon')].every(i => i.complete && i.naturalWidth > 0)", timeout=timeout)
     except Exception:
         pass
+
+
+# ── offline renders ────────────────────────────────────────────────────────────
+async def local_jszip(v):
+    """Only for a render on a computer with no access to cdnjs: VIDEOMAKER_JSZIP=path/to/jszip.min.js serves that file instead
+    (the Ampere download page needs JSZip to build its ZIP). Nothing happens when the variable is not set."""
+    import os
+    path = os.environ.get('VIDEOMAKER_JSZIP')
+    if path:
+        await v.ctx.route('**/jszip.min.js', lambda route: route.fulfill(path=path, content_type='application/javascript'))
