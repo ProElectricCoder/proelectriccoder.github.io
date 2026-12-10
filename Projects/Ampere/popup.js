@@ -2,6 +2,10 @@
 // It shows the time, date, search bar and shortcuts, or (Settings → "Show") one add-on's own interface.
 // Styles are copied from NewTab.html, so the popup always looks like the new tab page.
 import { BUILTIN_ENGINES } from './engines.js';
+// The same gradient engine as the new tab page (a plain two-colour gradient if the file is missing)
+let cubicGradient;
+try { ({ cubicGradient } = await import('./CubicGradient.js')); }
+catch { cubicGradient = ({ direction = 'to bottom right', start = '#000000', end = '#000066' } = {}) => `linear-gradient(${direction}, ${start}, ${end})`; }
 
 const $ = (s, r = document) => r.querySelector(s);
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -60,7 +64,8 @@ async function loadLook() {
 	const top = custom ? localStorage.getItem('bgTop') : theme === 'light' ? '#ffffff' : '#000000';
 	const bottom = custom ? localStorage.getItem('bgBottom') : theme === 'light' ? '#bcd2ff' : '#000066';
 	const dir = custom && /^to [a-z ]+$/.test(localStorage.getItem('bgDirection') || '') ? localStorage.getItem('bgDirection') : 'to bottom right';
-	document.documentElement.style.background = `linear-gradient(${dir}, ${top}, ${bottom})`;
+	const power = parseFloat(localStorage.getItem('bgPower')) || 3, steps = parseInt(localStorage.getItem('bgSteps'), 10) || 20;
+	document.documentElement.style.background = cubicGradient({ direction: dir, start: top, end: bottom, steps, power });
 	document.documentElement.style.backgroundAttachment = 'fixed';
 	document.body.style.background = 'transparent';
 	document.body.style.color = theme === 'light' ? '#111' : '#fff';

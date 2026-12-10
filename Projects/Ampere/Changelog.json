@@ -19,6 +19,17 @@
 	},
 	"releases": [
 		{
+			"version": "1.12.1",
+			"date": "2026-12-10",
+			"summary": "Fixes: popup gradient, add-on install text, new tab after a reload, newer Google icon.",
+			"details": [
+				"The popup background now uses the same gradient engine as the new tab page, so smooth gradients with your power and steps settings look the same.",
+				"While an add-on installs, updates or is removed, the progress text appears under that add-on instead of under the last one in the list.",
+				"After Ampere reloads itself (an update, or installing or removing an add-on), the tab you were on shows the Ampere new tab again instead of a plain Chrome one.",
+				"The Google search icon is the newer Google logo."
+			]
+		},
+		{
 			"version": "1.12.0",
 			"date": "2026-12-10",
 			"summary": "The toolbar popup now shows the time and date.",

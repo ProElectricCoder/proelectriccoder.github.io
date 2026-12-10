@@ -168,6 +168,10 @@
 		{
 			"version": "1.12.0",
 			"note": "Time and date in the toolbar popup."
+		},
+		{
+			"version": "1.12.1",
+			"note": "Fixes: popup gradient, add-on install text placement, Ampere tab after a reload, newer Google icon."
 		}
 	],
 	"notify": null

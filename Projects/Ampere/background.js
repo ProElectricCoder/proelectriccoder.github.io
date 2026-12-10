@@ -102,3 +102,19 @@ chrome.notifications.onClicked.addListener((nid) => serial(async () => {
 }));
 
 update();
+
+
+// After the extension is reloaded (an update or an add-on was installed), put an Ampere new tab back where the page was.
+// The page leaves { at, tabId } in storage just before it asks for the reload.
+async function reopenAfterReload() {
+	const REOPEN = 'ampere-reopen';
+	const r = (await chrome.storage.local.get(REOPEN))[REOPEN];
+	if (!r) return;
+	await chrome.storage.local.remove(REOPEN);
+	if (!(Date.now() - r.at < 60000)) return;   // an old note from a reload that never happened
+	if (Number.isInteger(r.tabId)) {
+		try { await chrome.tabs.get(r.tabId); await chrome.tabs.update(r.tabId, { url: 'chrome://newtab/' }); return; } catch { /* the tab is gone */ }
+	}
+	await chrome.tabs.create({});
+}
+reopenAfterReload().catch((e) => console.warn('[Ampere] could not reopen the new tab:', e.message));
