@@ -1187,11 +1187,22 @@ function createNotice(titleText, bodyText, snoozeKey, { kind = 'update', timeout
 	return notice;
 }
 
+// Reloads the extension. Chrome leaves the page that asked for it showing nothing useful, so a note is left for background.js,
+// which puts an Ampere new tab back in that tab (or opens one) as soon as the extension is running again.
+async function reloadExtension() {
+	if (typeof chrome === 'undefined' || !chrome.runtime?.reload) { location.reload(); return; }
+	try {
+		const tab = chrome.tabs?.getCurrent ? await chrome.tabs.getCurrent() : null;
+		await chrome.storage.local.set({ 'ampere-reopen': { at: Date.now(), tabId: tab?.id ?? null } });
+	} catch { /* reload anyway */ }
+	chrome.runtime.reload();
+}
+
 function showReloadNotice(running, installed) {
 	const n = createNotice('Reload to finish updating', `Ampere v${installed} is installed, but Chrome is still running v${running}.`, 'reload-' + installed);
 	n.button('Reload extension', 'primary', () => {
 		n.title.textContent = 'Reloading…';
-		try { chrome.runtime.reload(); } catch (e) { n.title.textContent = 'Reload failed'; n.text.textContent = 'Open chrome://extensions and press the reload button on Ampere.'; }
+		try { reloadExtension(); } catch (e) { n.title.textContent = 'Reload failed'; n.text.textContent = 'Open chrome://extensions and press the reload button on Ampere.'; }
 	});
 	n.button('Later', '', n.later);
 	n.mount();
@@ -1343,7 +1354,7 @@ async function finishUpdate(data, from, to, note) {
 	data.notify = { from: pendingFrom || from, to };
 	data.pending = null;
 	await writeUpdatesJson(data);
-	if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) chrome.runtime.reload();
+	if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) await reloadExtension();
 }
 
 // A leftover new-version.json means an update was interrupted. If it stopped half-way through replacing files
@@ -1374,7 +1385,7 @@ async function installGradientEngine() {
 		const src = res.ok ? await res.text() : '';
 		if (!/export\s+function\s+cubicGradient\b/.test(src)) return;
 		await writeFileTo(extDirHandle, 'CubicGradient.js', src);
-		if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) chrome.runtime.reload();
+		if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) await reloadExtension();
 	} catch (e) { console.warn('[NewTab] Could not install the gradient engine:', e.message); }
 }
 
@@ -2109,7 +2120,19 @@ let addonBusy = false;
 const isAddonId = (n) => typeof n === 'string' && /^[a-z][a-z0-9-]{0,30}$/.test(n);
 const isAddonFile = (n) => typeof n === 'string' && /^[A-Za-z][\w-]{0,40}\.js$/.test(n);
 const addonsInstalled = () => { const v = lsGet('addonsInstalled', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
-const addonsStatus = (text) => { document.getElementById('addonsStatus').replaceChildren(document.createTextNode(text || '')); };
+// Status text for installing/removing: shown under the add-on it is about (id), or at the top of the list when there is no id
+let addonStatusFor = '', addonStatusNodes = [];
+function paintAddonStatus() {
+	const top = document.getElementById('addonsStatus');
+	const nodes = () => addonStatusNodes.map((n) => n.cloneNode(true));
+	top.replaceChildren(...(addonStatusFor ? [] : nodes()));
+	document.querySelectorAll('.addon-status').forEach((box) => box.replaceChildren(...(box.dataset.addon === addonStatusFor ? nodes() : [])));
+}
+function addonsStatus(text, id = '', nodes = null) {
+	addonStatusFor = id || '';
+	addonStatusNodes = nodes || (text ? [document.createTextNode(text)] : []);
+	paintAddonStatus();
+}
 
 function closeAddonPanels(except) { for (const p of addonPanels) if (p !== except) p.close(); }
 
@@ -2263,19 +2286,19 @@ function validateAddon(text, id) {
 // Same idea as the main updater: download → save as one file → read back and check → only then save the add-on file
 async function installAddon(entry) {
 	if (addonBusy || addonNeedsNewerAmpere(entry)) return;
-	if (!extDirHandle) { addonsStatus('Link your extension folder first (see Auto-Updates below).'); return; }
+	if (!extDirHandle) { addonsStatus('Link your extension folder first (see Auto-Updates below).', entry.id); return; }
 	addonBusy = true; renderAddons();
 	let dir = null;
 	try {
 		if (await extDirHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('The folder needs to be reconnected (see Auto-Updates below).');
-		addonsStatus(`Downloading ${entry.name}…`);
+		addonsStatus(`Downloading ${entry.name}…`, entry.id);
 		const res = await fetch(ADDONS_URL + entry.file + '?_=' + Date.now(), { cache: 'no-cache' });
 		if (!res.ok) throw new Error(`download failed (${res.status})`);
 		const bytes = new Uint8Array(await res.arrayBuffer());
 		dir = await extDirHandle.getDirectoryHandle('addons', { create: true });
-		addonsStatus('Saving…');
+		addonsStatus('Saving…', entry.id);
 		await writeFileTo(dir, ADDON_STAGE, JSON.stringify(await packRelease({ [entry.file]: bytes }, entry.version)));
-		addonsStatus('Checking…');
+		addonsStatus('Checking…', entry.id);
 		const { files, problems } = await unpackRelease(JSON.parse(new TextDecoder().decode(await readBytesFrom(dir, ADDON_STAGE))));
 		if (!files[entry.file]) problems.push('the file is missing');
 		if (!problems.length) { const why = validateAddon(new TextDecoder().decode(files[entry.file]), entry.id); if (why) problems.push(why); }
@@ -2284,17 +2307,17 @@ async function installAddon(entry) {
 		if (await sha256Hex(await readBytesFrom(dir, entry.file)) !== await sha256Hex(files[entry.file])) throw new Error('the file was not saved correctly');
 		try { await dir.removeEntry(ADDON_STAGE); } catch { /* already gone */ }
 		lsSet('addonsInstalled', { ...addonsInstalled(), [entry.id]: { name: entry.name, version: entry.version, file: entry.file, permissions: entry.permissions, hosts: entry.hosts } });
-		addonsStatus(`${entry.name} installed. Reloading…`);
-		setTimeout(() => { if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) chrome.runtime.reload(); else location.reload(); }, 600);
+		addonsStatus(`${entry.name} installed. Reloading…`, entry.id);
+		setTimeout(reloadExtension, 600);
 	} catch (e) {
 		if (dir) { try { await dir.removeEntry(ADDON_STAGE); } catch { /* nothing staged */ } }
-		const box = document.getElementById('addonsStatus');
-		box.replaceChildren(document.createTextNode(`Could not install ${entry.name}: ${e.message}`));
+		const nodes = [document.createTextNode(`Could not install ${entry.name}: ${e.message}`)];
 		if (e && (e.name === 'SecurityError' || /security|abort/i.test(String(e.message)))) {
 			const a = el('a', 'contact-link', 'Download the file');
 			a.href = ADDONS_URL + entry.file; a.target = '_blank'; a.rel = 'noopener noreferrer';
-			box.append(document.createTextNode(' Chrome blocked saving it. '), a, document.createTextNode(' and put it in the addons folder inside the extension folder yourself.'));
+			nodes.push(document.createTextNode(' Chrome blocked saving it. '), a, document.createTextNode(' and put it in the addons folder inside the extension folder yourself.'));
 		}
+		addonsStatus('', entry.id, nodes);
 		addonBusy = false; renderAddons();
 	}
 }
@@ -2309,8 +2332,8 @@ async function removeAddon(id) {
 		}
 	} catch { /* no addons folder */ }
 	const next = addonsInstalled(); delete next[id]; lsSet('addonsInstalled', next);
-	addonsStatus('Removed. Reloading…');
-	setTimeout(() => { if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.reload) chrome.runtime.reload(); else location.reload(); }, 400);
+	addonsStatus('Removed. Reloading…', id);
+	setTimeout(reloadExtension, 400);
 }
 
 // The Ampere version Chrome is running, or null on the website preview (where nothing is held back)
@@ -2354,9 +2377,11 @@ function renderAddons() {
 			const r = el('button', 'btn-link', 'Remove'); r.disabled = addonBusy; r.onclick = () => removeAddon(entry.id); actions.append(r);
 		}
 		item.append(actions);
+		const status = el('div', 'setting-hint addon-status'); status.dataset.addon = entry.id; item.append(status);
 		if (have && addonSettingsEls.has(entry.id)) item.append(addonSettingsEls.get(entry.id));
 		return item;
 	}));
+	paintAddonStatus();
 }
 
 async function loadAddonCatalog() {
