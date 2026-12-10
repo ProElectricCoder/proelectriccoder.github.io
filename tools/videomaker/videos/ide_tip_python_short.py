@@ -4,7 +4,7 @@ from . import _ide as ide
 KIND = 'short'
 
 
-async def scene(v):
+async def scene(v, final=True):
     await ide.setup(v, open_file='hello.py', run=False)
     await v.camera_xy(670, 300, ide.CAM_W, dur=0)
     v.caption('It runs Python too', 2.6)
@@ -18,4 +18,5 @@ async def scene(v):
     await v.camera_xy(1390, 330, ide.CAM_W, dur=0.9)
     await v.wait_for_js("""() => [...document.querySelectorAll('iframe')].some(f => { try { return f.contentDocument.body.innerText.includes('Hello 2'); } catch (e) { return false; } })""", timeout=120)
     await v.wait(3.2)
-    await ide.end(v)
+    if final:
+        await ide.end(v)
