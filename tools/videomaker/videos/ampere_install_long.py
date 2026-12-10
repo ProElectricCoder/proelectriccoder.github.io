@@ -39,9 +39,8 @@ async def scene(v):
     # ── 3. the ZIP ────────────────────────────────────────────────────────────
     await v.highlight('#btnZip', dur=2.0)
     v.caption('Or download a ZIP.', 2.4)
-    await v.click('#btnZip', dur=1.0)
-    await v.camera('#zipProgress', width=900, dur=0.9)
-    await v.wait_for_js("() => /ZIP downloaded|✗/.test(document.querySelector('#zipStatus').textContent)", timeout=120)
+    await v.camera('#download .dl-card:nth-child(2)', width=900, dur=0.9)
+    await bg.paced_download(v, '#btnZip', '#zipStatus', seconds=1.0)
     v.sfx('chime')
     await v.settle(400)
     await v.camera('#download .download-cards', width=1300, dur=0.8)

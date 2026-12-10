@@ -79,3 +79,50 @@ async def local_jszip(v):
     path = os.environ.get('VIDEOMAKER_JSZIP')
     if path:
         await v.ctx.route('**/jszip.min.js', lambda route: route.fulfill(path=path, content_type='application/javascript'))
+
+
+# ── a download bar that takes exactly `seconds` of video time ──────────────────
+PACE_JS = """() => {
+    const vm = window.__pace = {ticks: 0, armed: false, pending: 0};
+    const orig = window.fetch.bind(window);
+    window.fetch = async (url, init) => {
+        const res = await orig(url, init);
+        // only the release files: not the file list (it has ?_= in the address), not other requests
+        if (!vm.armed || String(url).includes('?_=') || !(init && init.cache === 'no-cache') || !res.ok) return res;
+        const buf = new Uint8Array(await res.arrayBuffer());
+        const STEPS = 10, size = Math.ceil(buf.length / STEPS);
+        vm.pending++;
+        let i = 0;
+        const stream = new ReadableStream({
+            async pull(ctl) {
+                while (vm.ticks <= i) await new Promise(r => setTimeout(r, 4));
+                ctl.enqueue(buf.slice(i * size, (i + 1) * size));
+                if (++i >= STEPS) ctl.close();
+            }
+        });
+        return new Response(stream, {status: res.status, headers: {'content-length': String(buf.length)}});
+    };
+}"""
+
+
+async def paced_download(v, button, status, seconds=1.0, timeout=120):
+    """Clicks `button` and shows the download bar filling in exactly `seconds` of video time, however fast the real download is.
+    The files are fetched at full speed in the background; the page is handed them in ten equal steps."""
+    await v.js(PACE_JS)
+    await v.js("() => { window.__pace.armed = true; }")
+    await v.click(button, dur=1.0)
+    # real time: wait until every file has arrived (the count stops growing)
+    last, still = -1, 0
+    for _ in range(int(timeout / 0.2)):
+        n = await v.js("() => window.__pace.pending")
+        still = still + 1 if (n == last and n > 0) else 0
+        last = n
+        if still >= 4:
+            break
+        await v.settle(200)
+    steps = 10
+    for k in range(1, steps + 1):
+        await v.js(f"() => {{ window.__pace.ticks = {k}; }}")
+        await v.settle(80)                                   # real time: lets the page draw this step
+        await v.wait(seconds / steps)                        # video time: one tenth of the bar
+    await v.wait_for_js(f"() => /downloaded|✗/.test(document.querySelector('{status}').textContent)", timeout=timeout)
