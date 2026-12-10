@@ -4,7 +4,7 @@ from . import _ide as ide
 KIND = 'short'
 
 
-async def scene(v):
+async def scene(v, final=True):
     await ide.setup(v)
     await v.camera_xy(670, 420, ide.CAM_W, dur=0)
     v.caption('Ctrl+P opens any file', 2.8)
@@ -19,4 +19,5 @@ async def scene(v):
     await v.camera_xy(670, 420, ide.CAM_W, dur=0.8)
     v.caption('Type a few letters. Enter.', 2.4)
     await v.wait(3.0)
-    await ide.end(v)
+    if final:
+        await ide.end(v)

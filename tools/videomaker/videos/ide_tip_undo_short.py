@@ -4,7 +4,7 @@ from . import _ide as ide
 KIND = 'short'
 
 
-async def scene(v):
+async def scene(v, final=True):
     await ide.setup(v)
     await v.page.click('.sidebar >> text=DeepBlue')           # open the folder (not filmed)
     await v.settle(500)
@@ -20,4 +20,5 @@ async def scene(v):
     await v.settle(600)
     v.sfx('chime')
     await v.wait(3.0)
-    await ide.end(v)
+    if final:
+        await ide.end(v)

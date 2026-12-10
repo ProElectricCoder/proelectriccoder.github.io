@@ -5,7 +5,7 @@ KIND = 'short'
 BTN = '[data-action="setPresetSize"][data-arg="{}"]'
 
 
-async def scene(v):
+async def scene(v, final=True):
     await ide.setup(v)
     await v.camera_xy(1600, 500, ide.CAM_W, dur=0)
     v.caption('Test any screen size', 2.8)
@@ -14,4 +14,5 @@ async def scene(v):
         await v.click(BTN.format(kind), dur=0.8)
         await v.settle(800)
         await v.wait(1.8)
-    await ide.end(v)
+    if final:
+        await ide.end(v)
