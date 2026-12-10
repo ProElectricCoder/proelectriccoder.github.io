@@ -1,5 +1,5 @@
 // Ampere popup: the toolbar button opens a small version of the new tab page.
-// It shows the search bar and shortcuts, or (Settings → "Show") one add-on's own interface.
+// It shows the time, date, search bar and shortcuts, or (Settings → "Show") one add-on's own interface.
 // Styles are copied from NewTab.html, so the popup always looks like the new tab page.
 import { BUILTIN_ENGINES } from './engines.js';
 
@@ -37,6 +37,10 @@ async function loadLook() {
 		.pop-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
 		html[data-theme="light"] .pop-btn { color: rgba(0,0,0,0.55); } html[data-theme="light"] .pop-btn:hover { color: #000; background: rgba(0,0,0,0.08); }
 		.pop-title { margin-right: auto; padding-left: 6px; font-size: 0.8rem; opacity: 0.7; letter-spacing: 0.04em; }
+		#popClock { text-align: center; padding: 6px 16px 0; }
+		#popClock .clock { font-size: 2.3rem; margin-bottom: 2px; }
+		#popClock .date { font-size: 0.9rem; margin-bottom: 12px; }
+		html[data-theme="light"] #popClock .clock { text-shadow: none; } html[data-theme="light"] #popClock .date { color: rgba(0,0,0,0.6); text-shadow: none; }
 		#popSearch { padding: 6px 16px 0; } #popSearch .search-container { padding: 0; max-width: none; }
 		#popSearch .dropdown-menu { right: 0; left: auto; max-height: 220px; }
 		#shortcutsGrid { position: static; margin: 10px 8px 0; max-height: 330px; overflow-y: auto; transform: none; width: auto; max-width: none; padding: 0 4px; }
@@ -68,6 +72,19 @@ function openUrl(url) {
 	window.close();
 }
 function normalizeUrl(raw) { raw = (raw || '').trim(); if (!raw) return ''; return /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : 'https://' + raw; }
+
+// ─── Time and date (same format as the new tab page) ───
+function buildClock() {
+	const wrap = el('div'); wrap.id = 'popClock';
+	const clock = el('div', 'clock'), date = el('div', 'date'); wrap.append(clock, date);
+	const tick = () => {
+		const now = new Date(); const h = now.getHours();
+		clock.textContent = `${h % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+		date.textContent = now.toLocaleDateString('default', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+	};
+	tick(); setInterval(tick, 1000);
+	return wrap;
+}
 
 // ─── Search engines (same list and settings as the new tab page) ───
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
@@ -267,6 +284,6 @@ async function main() {
 	gear.onclick = () => { settings.hidden = !settings.hidden; };
 
 	if (view.startsWith('addon:')) await showAddon(view.slice(6), stage, settings);
-	else { stage.append(buildSearch(), buildShortcuts()); }
+	else { stage.append(buildClock(), buildSearch(), buildShortcuts()); }
 }
 main().catch((e) => { document.body.style.visibility = 'visible'; document.body.textContent = 'The popup could not start: ' + e.message; });

@@ -164,6 +164,10 @@
 		{
 			"version": "1.11.19",
 			"note": "Toolbar popup: search bar and shortcuts, or an add-on's card."
+		},
+		{
+			"version": "1.12.0",
+			"note": "Time and date in the toolbar popup."
 		}
 	],
 	"notify": null
