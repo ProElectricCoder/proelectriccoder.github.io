@@ -160,6 +160,10 @@
 		{
 			"version": "1.11.18",
 			"note": "Updates install all files at once, shown as cyan-blue install bars."
+		},
+		{
+			"version": "1.11.19",
+			"note": "Toolbar popup: search bar and shortcuts, or an add-on's card."
 		}
 	],
 	"notify": null

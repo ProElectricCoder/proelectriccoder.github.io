@@ -4,6 +4,8 @@
 		"NewTab.html",
 		"NewTabJS.js",
 		"background.js",
+		"popup.html",
+		"popup.js",
 		"engines.js",
 		"Changelog.json",
 		"ProElectricCoder-logo-website-1.svg",
@@ -16,6 +18,16 @@
 		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js"
 	},
 	"releases": [
+		{
+			"version": "1.11.19",
+			"date": "2026-12-10",
+			"summary": "New toolbar popup with search and shortcuts, or an add-on's card.",
+			"details": [
+				"Clicking the Ampere button in Chrome's toolbar now opens a small popup with the search bar and your shortcuts.",
+				"The gear in the popup lets you show an add-on's card instead, such as the Planner or Prayer Times.",
+				"The popup copies the look of the new tab page, so it follows your theme and colours."
+			]
+		},
 		{
 			"version": "1.11.18",
 			"date": "2026-12-09",
