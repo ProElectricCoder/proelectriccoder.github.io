@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ampere",
-  "version": "1.11.18",
+  "version": "1.11.19",
   "description": "Custom NewTab Page by ProElectricCoder",
   "permissions": [
     "favicon",
@@ -24,6 +24,7 @@
     "default_icon": {
       "16": "Icon16.png",
       "48": "Icon48.png"
-    }
+    },
+    "default_popup": "popup.html"
   }
 }
