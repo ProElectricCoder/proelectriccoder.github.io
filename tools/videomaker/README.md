@@ -105,7 +105,7 @@ Real renders are 60 fps by default (`--fps` changes it). `--preview` is 30 fps o
 
 | Name | Kind | About |
 | --- | --- | --- |
-| `sep-short`, `ampere-short`, `chat-short`, `ide-short`, `engine-short`, `getaway-short`, `ampere-install-short` | vertical 9:16 | 20 to 32 s each |
+| `sep-short`, `ampere-short`, `chat-short`, `ide-short`, `engine-short`, `getaway-short`, `ampere-install-short`, `ide-tip-open-short`, `ide-tip-search-short`, `ide-tip-undo-short`, `ide-tip-devices-short`, `ide-tip-python-short`, `ide-tip-shortcuts-short` | vertical 9:16 | 20 to 32 s each |
 | `sep-long`, `ampere-long`, `chat-long`, `engine-long`, `ide-long`, `getaway-long` | landscape 16:9 | 55 to 85 s each |
 | `trailer` | landscape 16:9 | about 40 s, the channel trailer |
 
