@@ -188,6 +188,10 @@
 		{
 			"version": "1.16.0",
 			"note": "Separate fonts for the clock/search area and the rest of the page, with custom system fonts."
+		},
+		{
+			"version": "1.17.0",
+			"note": "Smoother animated backgrounds, optional Google and Microsoft app shortcuts."
 		}
 	],
 	"notify": null

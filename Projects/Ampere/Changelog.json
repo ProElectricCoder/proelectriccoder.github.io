@@ -24,6 +24,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.17.0",
+			"date": "2026-12-11",
+			"summary": "Smoother animated backgrounds and optional Google and Microsoft app shortcuts.",
+			"details": [
+				"The animated network and dot grid no longer jerk when the mouse moves: points glide towards the mouse and the animation runs at full speed while the mouse is moving.",
+				"Settings → App shortcuts adds Google (Gmail, Drive, Docs, Calendar, YouTube and more) and Microsoft (Outlook, OneDrive, Word, Excel, Teams and more) shortcuts with one press each."
+			]
+		},
+		{
 			"version": "1.16.0",
 			"date": "2026-12-11",
 			"summary": "Two font choices, including any font on your computer.",
