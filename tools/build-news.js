@@ -18,9 +18,9 @@ const CHECK = process.argv.includes('--check');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const https = (u) => { try { return new URL(u).protocol === 'https:' ? new URL(u).href : ''; } catch { return ''; } };
 const fmtDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
-const author = (p) => (typeof p.author === 'string' ? p.author : p.author && p.author.github) || '';
+const { creator } = require('./creator.js');
+const author = (p) => creator(p.author);
 const bgOf = (p) => String(p.img_bg ?? p['img-bg'] ?? '').toLowerCase().replace(/[\s-]+/g, '_');
-const userOk = (u) => /^[A-Za-z0-9-]{1,39}$/.test(u);
 
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>';
 const ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
@@ -42,7 +42,7 @@ function postPage(p) {
 	const image = https(p.image) || (fs.existsSync(ogFile) ? SITE + 'og/' + p.id + '.jpg' : 'https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg');
 	const who = author(p);
 	const related = posts.filter((x) => x.id !== p.id).slice(0, 3);
-	const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: p.title, datePublished: p.date, image: [image], description: desc, mainEntityOfPage: url, ...(userOk(who) ? { author: { '@type': 'Person', name: who, url: 'https://github.com/' + who } } : {}) };
+	const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: p.title, datePublished: p.date, image: [image], description: desc, mainEntityOfPage: url, ...(who ? { author: { '@type': 'Person', name: who.name, ...(who.url ? { url: who.url } : {}) } } : {}) };
 	return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -81,7 +81,7 @@ function postPage(p) {
 <main>
 	<a class="back" href="../">${ICON_BACK}All news</a>
 	<article class="post">
-		<div class="meta"><span class="tag">${esc(p.project || 'Ampere')}</span><span>${esc(fmtDate(p.date))}</span>${userOk(who) ? `<span class="dev"><img src="https://github.com/${esc(who)}.png?size=36" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">${esc(who)}</span>` : ''}</div>
+		<div class="meta"><span class="tag">${esc(p.project || 'Ampere')}</span><span>${esc(fmtDate(p.date))}</span>${who ? `<span class="dev">${who.avatar ? `<img src="${esc(who.avatar)}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${esc(who.name)}</span>` : ''}</div>
 		<h1>${esc(p.title)}</h1>
 ${https(p.image) ? `		<img class="post-img" src="${esc(https(p.image))}" alt=""${bgOf(p) ? ` data-bg="${esc(bgOf(p))}"` : ''} onerror="this.remove()">\n` : ''}${p.summary && !(p.body || []).length ? `		<p class="post-summary">${esc(p.summary)}</p>\n` : ''}${(p.body || []).length ? `		<div class="post-body">\n${p.body.map((t) => `			<p>${esc(t)}</p>`).join('\n')}\n		</div>\n` : ''}${(p.tags || []).length ? `		<div class="post-tags">${p.tags.map((t) => `<a href="../#${esc(encodeURIComponent(t))}">#${esc(t)}</a>`).join('')}</div>\n` : ''}${https(p.url) ? `		<a class="btn" href="${esc(https(p.url))}" target="_blank" rel="noopener noreferrer">Read more${ICON_EXT}</a>\n` : ''}	</article>
 ${related.length ? `	<section class="more"><h3>More news</h3><div class="grid">${related.map(relatedCard).join('')}</div></section>\n` : ''}	<div class="foot"><span>Posted ${esc(fmtDate(p.date))}</span><a href="../">All news</a></div>
@@ -106,7 +106,7 @@ function atom() {
 		<link rel="alternate" href="${esc(SITE + p.id + '/')}"/>
 		<published>${esc(p.date)}T00:00:00Z</published>
 		<updated>${esc(p.date)}T00:00:00Z</updated>
-${userOk(who) ? `		<author><name>${esc(who)}</name><uri>https://github.com/${esc(who)}</uri></author>\n` : ''}${p.project ? `		<category term="${esc(p.project)}"/>\n` : ''}${(p.tags || []).map((t) => `		<category term="${esc(t)}"/>\n`).join('')}		<summary>${esc(p.summary || '')}</summary>
+${who ? `		<author><name>${esc(who.name)}</name>${who.url ? `<uri>${esc(who.url)}</uri>` : ''}</author>\n` : ''}${p.project ? `		<category term="${esc(p.project)}"/>\n` : ''}${(p.tags || []).map((t) => `		<category term="${esc(t)}"/>\n`).join('')}		<summary>${esc(p.summary || '')}</summary>
 		<content type="text">${esc(content)}</content>
 	</entry>`;
 	}).join('\n');

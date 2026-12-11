@@ -2,7 +2,7 @@
 // It shows the time, date, search bar and shortcuts, or (Settings → "Show") one add-on's own interface.
 // Styles are copied from NewTab.html, so the popup always looks like the new tab page.
 import { BUILTIN_ENGINES } from './engines.js';
-import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle } from './updater.js';
+import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle, packRelease, unpackRelease, readBytesFrom, writeFileTo, sha256Hex, validateAddonText } from './updater.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 // The same gradient engine as the new tab page (a plain two-colour gradient if the file is missing)
 let cubicGradient;
@@ -324,26 +324,15 @@ async function takeCommand() {
 	if (!cmd) return null;
 	await chrome.storage.local.remove(COMMAND_KEY);
 	try { chrome.action?.setBadgeText({ text: '' }); } catch { /* no badge */ }
-	return cmd.type === 'update' && Date.now() - cmd.at < 5 * 60 * 1000 ? cmd : null;
+	return (cmd.type === 'update' || (cmd.type === 'install-addon' && isAddonId(cmd.id))) && Date.now() - cmd.at < 5 * 60 * 1000 ? cmd : null;
 }
 async function runUpdate(stage) {
 	document.documentElement.classList.add('wide');
 	const say = (text, state) => { const p = el('p', 'pop-empty', text); stage.replaceChildren(p); publish({ state, text }); return p; };
 	let last = 0, lastSnap = null;
 	const publish = (snap) => { lastSnap = { ...snap, at: Date.now() }; chrome.storage.local.set({ [PROGRESS_KEY]: lastSnap }).catch(() => {}); };
-	const handle = await getHandle();
-	if (!handle) { say('Ampere does not know where its files are yet. Open Ampere\'s settings → Auto-Updates on a new tab and link the extension folder once.', 'error'); return; }
-	let perm = await handle.queryPermission({ mode: 'readwrite' });
-	if (perm !== 'granted') {
-		// Chrome only asks for folder access after a click
-		await new Promise((done) => {
-			const b = el('button', 'btn-link', 'Allow Ampere to update its files');
-			stage.replaceChildren(el('p', 'pop-empty', 'Chrome needs your OK before Ampere can write to its folder.'), b);
-			publish({ state: 'waiting', text: 'Waiting for your OK in the Ampere popup' });
-			b.onclick = async () => { perm = await handle.requestPermission({ mode: 'readwrite' }); done(); };
-		});
-		if (perm !== 'granted') { say('Folder access was not allowed, so nothing was changed.', 'error'); return; }
-	}
+	const handle = await getFolder(stage, say, publish);
+	if (!handle) return;
 	stage.replaceChildren(); stage.appendChild(el('p', 'pop-empty', 'Checking for a new version…'));
 	try {
 		const remote = await (await fetch(REMOTE_BASE + 'manifest.json?_=' + Date.now())).json();
@@ -373,6 +362,83 @@ async function runUpdate(stage) {
 	} catch (e) { say('Could not update: ' + String(e.message).slice(0, 140), 'error'); }
 }
 
+// The extension folder the person linked once. Chrome only asks for folder access after a click, so a button is shown when needed.
+async function getFolder(stage, say, publish) {
+	const handle = await getHandle();
+	if (!handle) {
+		const b = el('button', 'btn-link', 'Open Ampere to link the folder');
+		b.onclick = () => { if (chrome.tabs?.create) chrome.tabs.create({}); window.close(); };
+		stage.replaceChildren(el('p', 'pop-empty', 'Ampere does not know where its files are yet. On a new tab, open Settings → Auto-Updates and link the extension folder once. After that, installs and updates from the website work from here.'), b);
+		publish({ state: 'error', text: 'Ampere needs its folder linked once (Settings → Auto-Updates on a new tab).' });
+		return null;
+	}
+	let perm = await handle.queryPermission({ mode: 'readwrite' });
+	if (perm !== 'granted') {
+		await new Promise((done) => {
+			const b = el('button', 'btn-link', 'Allow Ampere to change its files');
+			stage.replaceChildren(el('p', 'pop-empty', 'Chrome needs your OK before Ampere can write to its folder.'), b);
+			publish({ state: 'waiting', text: 'Waiting for your OK in the Ampere popup' });
+			b.onclick = async () => { perm = await handle.requestPermission({ mode: 'readwrite' }); done(); };
+		});
+		if (perm !== 'granted') { say('Folder access was not allowed, so nothing was changed.', 'error'); return null; }
+	}
+	return handle;
+}
+
+// Add-on asked for by the Ampere add-ons page: download, check, save, record, reload (same bars as an update)
+async function runInstallAddon(stage, id) {
+	document.documentElement.classList.add('wide');
+	let last = 0;
+	const publish = (snap) => chrome.storage.local.set({ [PROGRESS_KEY]: { ...snap, at: Date.now() } }).catch(() => {});
+	const say = (text, state) => { stage.replaceChildren(el('p', 'pop-empty', text)); publish({ state, text }); };
+	const handle = await getFolder(stage, say, publish);
+	if (!handle) return;
+	say('Looking up the add-on…', 'running');
+	let dir = null;
+	const STAGE = 'new-addon.json';
+	try {
+		const base = REMOTE_BASE + 'addons/';
+		const catalog = await (await fetch(base + 'addons.json?_=' + Date.now(), { cache: 'no-cache' })).json();
+		const entry = (catalog.addons || []).find((a) => a && a.id === id && isAddonFile(a.file));
+		if (!entry) { say('That add-on is not in the list.', 'error'); return; }
+		const mine = chrome.runtime.getManifest().version;
+		if (entry.requires && compareVersions(mine, entry.requires) < 0) { say(`${entry.name} needs Ampere ${entry.requires} or newer. You have ${mine}. Update Ampere first.`, 'error'); return; }
+		if (addonsInstalled()[id]) { say(`${entry.name} is already installed.`, 'done'); return; }
+		stage.replaceChildren();
+		const card = el('div'); card.style.padding = '8px 0'; stage.appendChild(card);
+		const progress = createUpdateProgress({ mount: card, onChange: (s) => { const now = Date.now(); if (now - last > 120 || s.pct >= 100) { last = now; publish({ state: 'running', ...s, text: `${entry.name}: ${s.text}` }); } } });
+		progress.handle({ type: 'start', names: [entry.file] });
+		const res = await fetch(base + entry.file + '?_=' + Date.now(), { cache: 'no-cache' });
+		if (!res.ok) throw new Error(`download failed (${res.status})`);
+		const bytes = new Uint8Array(await res.arrayBuffer());
+		progress.handle({ type: 'done', name: entry.file });
+		progress.stage('Checking…');
+		dir = await handle.getDirectoryHandle('addons', { create: true });
+		await writeFileTo(dir, STAGE, JSON.stringify(await packRelease({ [entry.file]: bytes }, entry.version)));
+		const { files, problems } = await unpackRelease(JSON.parse(new TextDecoder().decode(await readBytesFrom(dir, STAGE))));
+		if (!files[entry.file]) problems.push('the file is missing');
+		if (!problems.length) { const why = validateAddonText(new TextDecoder().decode(files[entry.file]), id); if (why) problems.push(why); }
+		if (problems.length) throw new Error('it did not pass its checks (' + problems.join('; ') + '), so nothing was installed');
+		progress.stage('Installing…');
+		await writeFileTo(dir, entry.file, files[entry.file]);
+		if (await sha256Hex(await readBytesFrom(dir, entry.file)) !== await sha256Hex(files[entry.file])) throw new Error('the file was not saved correctly');
+		try { await dir.removeEntry(STAGE); } catch { /* already gone */ }
+		const installed = { ...addonsInstalled(), [id]: { name: entry.name, version: entry.version, file: entry.file, permissions: entry.permissions || [], hosts: entry.hosts || [] } };
+		lsSet('addonsInstalled', installed);
+		try {   // share the list with other browsers that use this folder
+			let data; try { data = JSON.parse(await (await (await handle.getFileHandle('Updates.json')).getFile()).text()); } catch { data = { autoUpdate: false, log: [], notify: null }; }
+			data.addons = installed;
+			const w = await (await handle.getFileHandle('Updates.json', { create: true })).createWritable(); await w.write(JSON.stringify(data, null, '\t')); await w.close();
+		} catch { /* the list is still saved in this browser */ }
+		progress.stage('Done. Reloading…');
+		publish({ state: 'done', text: `${entry.name} installed. Ampere is reloading.`, addon: id });
+		setTimeout(() => chrome.runtime.reload(), 900);
+	} catch (e) {
+		if (dir) { try { await dir.removeEntry(STAGE); } catch { /* nothing staged */ } }
+		say(`Could not install: ${String(e.message).slice(0, 160)}`, 'error');
+	}
+}
+
 // ─── Page ───
 const VIEW_KEY = 'popupView';   // 'home' or 'addon:<id>'
 async function main() {
@@ -400,7 +466,7 @@ async function main() {
 	gear.onclick = () => { settings.hidden = !settings.hidden; };
 
 	const cmd = await takeCommand();
-	if (cmd) { await runUpdate(stage); return; }
+	if (cmd) { await (cmd.type === 'install-addon' ? runInstallAddon(stage, cmd.id) : runUpdate(stage)); return; }
 	if (view.startsWith('addon:')) await showAddon(view.slice(6), stage, settings);
 	else if (view === 'weather') await showWeather(stage, settings);
 	else {

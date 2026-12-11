@@ -37,7 +37,7 @@ News lives in [`News.json`](News.json) and appears in the News panel. Add an obj
 - `id` is unique; `date` is `YYYY-MM-DD`; `title` ≤ 120 characters; `summary` ≤ 300; `project` ≤ 40.
 - `url` and `image` (optional) must be **https**. Images should be around 1200×630.
 - `img_bg` (optional) sets the colour behind a picture with transparent areas: `"black"`, `"white"`, `"default_dark"` (a faint light tint) or `"default_light"` (a faint dark tint). `"img-bg"` also works. Leave it out for the normal look.
-- `author` is your **GitHub username**. Your name and profile picture appear as a small tag on your post.
+- `author` is your **GitHub username**, and your name and profile picture appear as a small tag on your post. No GitHub profile? Use an object instead: `"author": { "name": "Sam", "avatar": "https://example.com/sam.png" }` (`avatar` is the address of a picture; `github` and `url` are optional). The same `author` field works on an add-on in `addons/addons.json`; without it, the site owner is shown.
 - `tags` (optional) is a list of up to 5 short labels, such as `["font", "release"]`. They become filter chips on the News page.
 - `body` (optional) is a list of up to 8 paragraphs (each up to 600 characters) shown on the post's own page. Without a body, the page shows the summary.
 - You only edit `News.json`. After it is merged, a GitHub Action builds the post's page, the feed and the sitemap entries for you. (To preview locally, run `node tools/build-news.js`.)

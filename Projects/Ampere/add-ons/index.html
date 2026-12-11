@@ -31,7 +31,8 @@
 		.how b { color: var(--text); }
 		.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; }
 		.card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
-		.shot { display: block; width: 100%; height: auto; background: #05070f; border-bottom: 1px solid var(--border); }
+		.by { margin: 2px 0 10px; font-size: 0.8rem; } .by a, .by span { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); text-decoration: none; } .by a:hover { color: var(--text); } .by img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,0.12); }
+		.shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #05070f; border-bottom: 1px solid var(--border); }
 		.body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 		h2 { font-family: 'Syne', sans-serif; font-size: 1.15rem; }
 		.ver { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent); font-weight: 500; margin-left: 6px; }
@@ -59,13 +60,14 @@
 <main>
 	<h1>Add-ons</h1>
 	<p class="lead">Optional extras for the Ampere new tab. Nothing here is installed until you choose it, and each add-on lists what it is allowed to do.</p>
-	<div class="how" id="how"><b>To install:</b> with Ampere in this browser, press Install on an add-on and Ampere opens a new tab and installs it. Ampere needs its extension folder linked once (Settings, Auto-Updates). Weather is built in and always there.</div>
+	<div class="how" id="how"><b>To install:</b> with Ampere in this browser, press Install on an add-on and Ampere's popup opens and installs it, with a progress bar, then reloads itself. Weather is built in and always there.</div>
 	<div class="grid">
 	<article class="card" id="prayer">
-		<img class="shot" src="shots/prayer.jpg" alt="Prayer Times add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/prayer.jpg" alt="Prayer Times add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>Prayer Times <span class="ver">v1.5</span></h2>
 			<p>Daily prayer times, the next prayer with a countdown, and the Hijri date, in a card next to the weather button.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Background reminders</li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to api.aladhan.com, geocoding-api.open-meteo.com</li></ul>
 			<div class="actions" data-id="prayer" data-needs="1.11.14">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -77,10 +79,11 @@
 		</div>
 	</article>
 	<article class="card" id="productivity">
-		<img class="shot" src="shots/productivity.jpg" alt="Notes, To-do &amp; Focus add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/productivity.jpg" alt="Notes, To-do &amp; Focus add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>Notes, To-do &amp; Focus <span class="ver">v1.0</span></h2>
 			<p>Sticky notes you can pin to the page, a to-do list, and a focus timer with short and long breaks.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Needs no extra access</li></ul>
 			<div class="actions" data-id="productivity" data-needs="">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -92,10 +95,11 @@
 		</div>
 	</article>
 	<article class="card" id="planner">
-		<img class="shot" src="shots/planner.jpg" alt="Planner add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/planner.jpg" alt="Planner add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>Planner <span class="ver">v1.6</span></h2>
 			<p>A daily, weekly and monthly planner with times and repeating items.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Background reminders</li></ul>
 			<div class="actions" data-id="planner" data-needs="1.11.14">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -107,10 +111,11 @@
 		</div>
 	</article>
 	<article class="card" id="breaks">
-		<img class="shot" src="shots/breaks.jpg" alt="Break Reminder add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/breaks.jpg" alt="Break Reminder add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>Break Reminder <span class="ver">v1.0</span></h2>
 			<p>Gentle reminders to rest your eyes, stretch and drink water, with presets like 20-20-20.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Needs no extra access</li></ul>
 			<div class="actions" data-id="breaks" data-needs="">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -122,10 +127,11 @@
 		</div>
 	</article>
 	<article class="card" id="themes">
-		<img class="shot" src="shots/themes.jpg" alt="Extra Themes add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/themes.jpg" alt="Extra Themes add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>Extra Themes <span class="ver">v1.0</span></h2>
 			<p>Eighteen ready-made colour presets, light and dark, applied in one click.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Needs no extra access</li></ul>
 			<div class="actions" data-id="themes" data-needs="">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -137,10 +143,11 @@
 		</div>
 	</article>
 	<article class="card" id="exammaster">
-		<img class="shot" src="shots/exammaster.jpg" alt="Exam Master add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/exammaster.jpg" alt="Exam Master add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>Exam Master <span class="ver">v1.1</span></h2>
 			<p>Pick board, level, subject, year, session and paper step by step, then open a search for that exact paper. Cambridge, OxfordAQA, Edexcel, AQA and OCR.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to papers.gceguide.com, papers.xtremepape.rs, qualifications.pearson.com, www.aqa.org.uk, www.cambridgeinternational.org, www.google.com, www.ocr.org.uk, www.oxfordaqa.com</li></ul>
 			<div class="actions" data-id="exammaster" data-needs="">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -152,10 +159,11 @@
 		</div>
 	</article>
 	<article class="card" id="github-activity">
-		<img class="shot" src="shots/github-activity.jpg" alt="GitHub Activity add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/github-activity.jpg" alt="GitHub Activity add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>GitHub Activity <span class="ver">v1.1</span></h2>
 			<p>A public GitHub profile&#39;s recent activity and repositories. Sends only the username to GitHub.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to api.github.com, avatars.githubusercontent.com, github.com</li></ul>
 			<div class="actions" data-id="github-activity" data-needs="1.13.0">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -167,10 +175,11 @@
 		</div>
 	</article>
 	<article class="card" id="wallpapers">
-		<img class="shot" src="shots/wallpapers.jpg" alt="Wallpapers add-on" loading="lazy" width="440">
+		<img class="shot" src="shots/wallpapers.jpg" alt="Wallpapers add-on" loading="lazy" width="640" height="400">
 		<div class="body">
 			<h2>Wallpapers <span class="ver">v1.0</span></h2>
 			<p>A new background picture from NASA APOD, Wikipedia, the Art Institute of Chicago, Picsum or Unsplash, changed daily or on every tab.</p>
+			<div class="by"><a href="https://github.com/ProElectricCoder" target="_blank" rel="noopener noreferrer"><img src="https://proelectriccoder.pages.dev/Favicon.svg" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">@ProElectricCoder</a></div>
 			<ul class="uses"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>Talks to api.artic.edu, api.nasa.gov, api.unsplash.com, apod.nasa.gov, commons.wikimedia.org, en.wikipedia.org, picsum.photos, unsplash.com, www.artic.edu</li></ul>
 			<div class="actions" data-id="wallpapers" data-needs="">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -189,7 +198,7 @@
 	const mark = 'ampere';
 	const ask = (msg) => window.postMessage({ mark, from: 'page', ...msg }, location.origin);
 	const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-	let hello = null;
+	let hello = null, current = '';
 	function paint() {
 		for (const box of document.querySelectorAll('.actions')) {
 			const install = box.querySelector('.install'), state = box.querySelector('.state'), get = box.querySelector('.get');
@@ -199,13 +208,22 @@
 			get.hidden = true;
 			if (hello.addons.includes(id)) { state.hidden = false; state.textContent = 'Installed'; }
 			else if (need && cmp(hello.version, need) < 0) { state.hidden = false; state.style.color = 'var(--dim)'; state.textContent = 'Needs Ampere ' + need + ' (you have ' + hello.version + ')'; }
-			else { install.hidden = false; install.onclick = () => { install.disabled = true; install.textContent = 'Opening Ampere…'; ask({ type: 'install-addon', id }); setTimeout(() => { install.disabled = false; install.textContent = 'Install in Ampere'; }, 6000); }; }
+			else { install.hidden = false; install.onclick = () => { current = id; install.disabled = true; install.textContent = 'Installing…'; ask({ type: 'install-addon', id }); setTimeout(() => { if (!document.querySelector('.state:not([hidden])[data-live]')) { install.disabled = false; install.textContent = 'Install in Ampere'; } }, 8000); }; }
 		}
 	}
 	window.addEventListener('message', (e) => {
 		if (e.source !== window || e.origin !== location.origin) return;
 		const m = e.data; if (!m || m.mark !== mark || m.from !== 'extension') return;
-		if (m.type === 'hello' && /^d+(.d+){1,2}$/.test(String(m.version))) { hello = { version: String(m.version), addons: Array.isArray(m.addons) ? m.addons.filter((x) => typeof x === 'string') : [] }; paint(); }
+		if (m.type === 'progress' && current && m.progress) {
+			const box = document.querySelector('.actions[data-id="' + current + '"]'); if (!box) return;
+			const st = box.querySelector('.state'), inst = box.querySelector('.install'), pr = m.progress;
+			inst.hidden = true; st.hidden = false; st.dataset.live = '1';
+			st.style.color = pr.state === 'error' ? '#ff7b72' : pr.state === 'done' ? 'var(--green)' : 'var(--dim)';
+			st.textContent = String(pr.text || '').slice(0, 140);
+			if (pr.state === 'error') { inst.hidden = false; inst.disabled = false; inst.textContent = 'Try again'; }
+			if (pr.state === 'done') setTimeout(() => ask({ type: 'hello' }), 2500);
+		}
+		if (m.type === 'hello' && /^\d+(\.\d+){1,2}$/.test(String(m.version))) { hello = { version: String(m.version), addons: Array.isArray(m.addons) ? m.addons.filter((x) => typeof x === 'string') : [] }; paint(); }
 	});
 	paint(); ask({ type: 'hello' });
 })();

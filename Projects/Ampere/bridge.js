@@ -15,9 +15,9 @@
 		if (!m || m.mark !== MARK || m.from !== 'page') return;
 		if (m.type === 'hello') hello();
 		else if (m.type === 'install-addon' && typeof m.id === 'string' && /^[a-z][a-z0-9-]{0,30}$/.test(m.id)) {
-			// a new tab opens (or the open one is used) and starts the install, because that is where the add-on list and folder access are
+			// the popup does the install (same bars as an update); it reads this note when it opens
 			await chrome.storage.local.set({ 'ampere-command': { type: 'install-addon', id: m.id, at: Date.now() } });
-			chrome.runtime.sendMessage({ type: 'open-tab' }).catch(() => {});
+			chrome.runtime.sendMessage({ type: 'open-popup' }).catch(() => {});
 			post({ type: 'accepted-addon', id: m.id });
 		}
 		else if (m.type === 'update') {
