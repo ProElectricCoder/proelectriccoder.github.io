@@ -9,6 +9,7 @@
 		"updater.js",
 		"weather.js",
 		"liveBg.js",
+		"fonts.js",
 		"bridge.js",
 		"engines.js",
 		"Changelog.json",
@@ -22,6 +23,15 @@
 		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js"
 	},
 	"releases": [
+		{
+			"version": "1.16.0",
+			"date": "2026-12-11",
+			"summary": "Two font choices, including any font on your computer.",
+			"details": [
+				"Settings → Appearance now has a font for the time, date, search bar and shortcuts, and a separate font for everything else.",
+				"Either one can be a custom font: type the name of a font installed on your computer, or list your installed fonts and pick one."
+			]
+		},
 		{
 			"version": "1.15.0",
 			"date": "2026-12-11",

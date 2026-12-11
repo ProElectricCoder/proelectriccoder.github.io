@@ -3,6 +3,7 @@
 // Styles are copied from NewTab.html, so the popup always looks like the new tab page.
 import { BUILTIN_ENGINES } from './engines.js';
 import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle, packRelease, unpackRelease, readBytesFrom, writeFileTo, sha256Hex, validateAddonText } from './updater.js';
+import { applyFonts } from './fonts.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 // The same gradient engine as the new tab page (a plain two-colour gradient if the file is missing)
 let cubicGradient;
@@ -63,9 +64,7 @@ async function loadLook() {
 	const t = localStorage.getItem('theme') || 'dark';
 	const theme = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
 	document.documentElement.dataset.theme = theme;
-	{ const f = localStorage.getItem('uiFont'), stacks = { electrolyte: "'Electrolyte', ui-monospace, Consolas, monospace", mono: "ui-monospace, 'SF Mono', Consolas, monospace", serif: "Georgia, 'Times New Roman', serif", rounded: "ui-rounded, 'Segoe UI', system-ui, sans-serif" };
-	  if (stacks[f]) { document.documentElement.style.setProperty('--ui-font', stacks[f]); document.documentElement.dataset.font = f;
-	    if (f === 'electrolyte') { const s = document.createElement('style'); s.textContent = "@font-face { font-family: 'Electrolyte'; src: url('https://proelectriccoder.pages.dev/Fonts/Electrolyte.otf') format('opentype'); font-display: swap; }"; document.head.appendChild(s); } } }
+	applyFonts();
 	const custom = localStorage.getItem('bgCustom') === '1' && /^#[0-9a-f]{6}$/i.test(localStorage.getItem('bgTop') || '') && /^#[0-9a-f]{6}$/i.test(localStorage.getItem('bgBottom') || '');
 	const top = custom ? localStorage.getItem('bgTop') : theme === 'light' ? '#ffffff' : '#000000';
 	const bottom = custom ? localStorage.getItem('bgBottom') : theme === 'light' ? '#bcd2ff' : '#000066';
