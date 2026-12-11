@@ -62,11 +62,14 @@
 		{
 			"id": "exammaster",
 			"name": "Exam Master",
-			"version": "1.0",
+			"version": "1.1",
+			"whatsNew": "Cambridge papers now open directly as PDFs (question paper, mark scheme, examiner report) once you pick paper and variant.",
 			"description": "Pick board, level, subject, year, session and paper step by step, then open a search for that exact paper. Cambridge, OxfordAQA, Edexcel, AQA and OCR.",
 			"file": "ExamMaster.js",
 			"permissions": [],
 			"hosts": [
+				"papers.gceguide.com",
+				"papers.xtremepape.rs",
 				"qualifications.pearson.com",
 				"www.aqa.org.uk",
 				"www.cambridgeinternational.org",
