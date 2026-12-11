@@ -161,5 +161,10 @@ chrome.runtime.onMessage.addListener(async (msg) => {
 		return;
 	}
 	if (msg?.type !== 'open-popup') return;
-	chrome.action.openPopup().catch(async () => { await chrome.action.setBadgeText({ text: '!' }); await chrome.action.setBadgeBackgroundColor({ color: '#22c55e' }); });
+	// Older Chrome versions only open the popup from a click on the toolbar button. Then the same screen opens in a tab instead,
+	// so an update or install asked for on the website still starts by itself.
+	chrome.action.openPopup().catch(async () => {
+		try { await chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') }); }
+		catch { await chrome.action.setBadgeText({ text: '!' }); await chrome.action.setBadgeBackgroundColor({ color: '#22c55e' }); }
+	});
 });

@@ -24,6 +24,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.17.1",
+			"date": "2026-12-11",
+			"summary": "More reliable updates and installs from the website on older versions.",
+			"details": [
+				"The built-in file lists used when an update cannot read the release list were missing fonts.js, so an update that fell back to them would have left Ampere broken. Fixed, and the automatic checks now catch this.",
+				"If your Chrome only opens the toolbar popup from a click, an update or install asked for on the website now opens the same screen in a tab instead of waiting."
+			]
+		},
+		{
 			"version": "1.17.0",
 			"date": "2026-12-11",
 			"summary": "Smoother animated backgrounds and optional Google and Microsoft app shortcuts.",

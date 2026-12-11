@@ -192,6 +192,10 @@
 		{
 			"version": "1.17.0",
 			"note": "Smoother animated backgrounds, optional Google and Microsoft app shortcuts."
+		},
+		{
+			"version": "1.17.1",
+			"note": "More reliable website updates and installs on older versions."
 		}
 	],
 	"notify": null
