@@ -36,6 +36,8 @@ export function startLiveBackground(canvas, options = {}) {
 	let rgb = hexToRgb(color);
 	let w = 0, h = 0, scale = 1, ox = 0, oy = 0, raf = 0, last = 0, stopped = false;
 	const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999 };   // in world units
+	const lean = WALKERS.map(() => [0, 0]);                       // how far the mouse has pushed each point (personal, eased so it never jumps)
+	let calm = 0, prev = 0;                                       // calm: frames since anything last moved because of the mouse
 	const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	function resize() {
@@ -51,7 +53,7 @@ export function startLiveBackground(canvas, options = {}) {
 	// The part of the world that is on screen
 	const view = () => ({ x0: -ox / scale, y0: -oy / scale, x1: (w - ox) / scale, y1: (h - oy) / scale });
 
-	function drawDots(t) {
+	function drawDots(t, dt) {
 		const gap = 30, v = view();
 		const c0 = Math.floor(v.x0 / gap) - 1, c1 = Math.ceil(v.x1 / gap) + 1, r0 = Math.floor(v.y0 / gap) - 1, r1 = Math.ceil(v.y1 / gap) + 1;
 		for (let r = r0; r <= r1; r++) {
@@ -67,13 +69,19 @@ export function startLiveBackground(canvas, options = {}) {
 			}
 		}
 	}
-	function drawNetwork(t) {
-		const link = 150, pts = WALKERS.map((p) => {
+	function drawNetwork(t, dt) {
+		const link = 150, ease = 1 - Math.exp(-dt / 110);
+		let moving = false;
+		const pts = WALKERS.map((p, i) => {
 			let [x, y] = walk(p, t);
 			const dx = mouse.x - x, dy = mouse.y - y, d = Math.sqrt(dx * dx + dy * dy);
-			if (d < 170 && d > 1) { const pull = (1 - d / 170) * 38; x += dx / d * pull; y += dy / d * pull; }   // points lean towards the mouse (drawing only)
-			return [x, y];
+			let tx = 0, ty = 0;
+			if (d < 190 && d > 1) { const k = 1 - d / 190, pull = k * k * (3 - 2 * k) * 40; tx = dx / d * pull; ty = dy / d * pull; }   // smooth falloff: points lean towards the mouse (drawing only)
+			const o = lean[i]; o[0] += (tx - o[0]) * ease; o[1] += (ty - o[1]) * ease;                                              // and glide there instead of jumping
+			if (Math.abs(tx - o[0]) + Math.abs(ty - o[1]) > 0.05) moving = true;
+			return [x + o[0], y + o[1]];
 		});
+		if (moving) calm = 0;
 		ctx.lineWidth = 1.2;
 		for (let i = 0; i < pts.length; i++) {
 			for (let j = i + 1; j < pts.length; j++) {
@@ -94,18 +102,23 @@ export function startLiveBackground(canvas, options = {}) {
 		}
 	}
 
-	function frame() {
+	function frame(now = prev + 16) {
 		const t = Date.now();                                    // real time: the same for everybody
-		mouse.x += (mouse.tx - mouse.x) * 0.18; mouse.y += (mouse.ty - mouse.y) * 0.18;
+		const dt = Math.min(64, Math.max(1, now - prev)); prev = now;
+		const m = 1 - Math.exp(-dt / 70);                        // the mouse position is eased by time, not by frame count
+		mouse.x += (mouse.tx - mouse.x) * m; mouse.y += (mouse.ty - mouse.y) * m;
+		if (Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) > 0.2) calm = 0;
 		const v = view();
 		ctx.clearRect(v.x0 - 2, v.y0 - 2, v.x1 - v.x0 + 4, v.y1 - v.y0 + 4);
-		if (style === 'network') drawNetwork(t); else if (style === 'drift') drawDrift(t); else drawDots(t);
+		if (style === 'network') drawNetwork(t, dt); else if (style === 'drift') drawDrift(t); else drawDots(t, dt);
+		calm++;
 	}
 	function loop(now) {
 		if (stopped) return;
 		raf = requestAnimationFrame(loop);
-		if (document.hidden || now - last < 32) return;   // about 30 frames a second
-		last = now; frame();
+		// Smooth (every screen frame) while the mouse is doing something, about 30 frames a second otherwise to save power
+		if (document.hidden || (calm > 45 && now - last < 32)) return;
+		last = now; frame(now);
 	}
 	const onMove = (e) => { mouse.tx = (e.clientX - ox) / scale; mouse.ty = (e.clientY - oy) / scale; if (mouse.x < -9000) { mouse.x = mouse.tx; mouse.y = mouse.ty; } };
 	const onLeave = () => { mouse.tx = mouse.ty = -9999; mouse.x = mouse.y = -9999; };

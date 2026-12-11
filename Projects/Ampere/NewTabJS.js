@@ -54,6 +54,38 @@ let draggedIndex = null;
 const GITHUB_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#fff" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>');
 const OLD_GITHUB_ICON = 'https://www.google.com/s2/favicons?sz=64&domain=github.com';
 
+// Optional app shortcuts (Settings → App shortcuts). Icons are small drawn SVGs, so nothing is fetched.
+const appIcon = (text, color) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${color}"/><text x="32" y="42" font-family="Segoe UI,Arial,sans-serif" font-size="${text.length > 1 ? 26 : 34}" font-weight="700" fill="#fff" text-anchor="middle">${text}</text></svg>`);
+const APP_PACKS = {
+	packGoogle: [['Gmail', 'https://mail.google.com', 'Gm', '#EA4335'], ['Drive', 'https://drive.google.com', 'Dr', '#1E8E3E'], ['Docs', 'https://docs.google.com/document/', 'Dc', '#4285F4'], ['Sheets', 'https://docs.google.com/spreadsheets/', 'Sh', '#0F9D58'],
+		['Slides', 'https://docs.google.com/presentation/', 'Sl', '#F4B400'], ['Calendar', 'https://calendar.google.com', 'Ca', '#1A73E8'], ['Photos', 'https://photos.google.com', 'Ph', '#DB4437'], ['Maps', 'https://maps.google.com', 'Ma', '#34A853'],
+		['YouTube', 'https://www.youtube.com', 'Yt', '#FF0000'], ['Meet', 'https://meet.google.com', 'Me', '#00897B'], ['Translate', 'https://translate.google.com', 'Tr', '#4285F4'], ['Classroom', 'https://classroom.google.com', 'Cl', '#0F9D58']],
+	packMicrosoft: [['Outlook', 'https://outlook.live.com/mail/', 'Ol', '#0078D4'], ['OneDrive', 'https://onedrive.live.com', 'Od', '#0A5FB5'], ['Word', 'https://www.office.com/launch/word', 'W', '#2B579A'], ['Excel', 'https://www.office.com/launch/excel', 'X', '#217346'],
+		['PowerPoint', 'https://www.office.com/launch/powerpoint', 'P', '#D24726'], ['OneNote', 'https://www.office.com/launch/onenote', 'N', '#7719AA'], ['Teams', 'https://teams.microsoft.com', 'T', '#5059C9'], ['Microsoft 365', 'https://www.office.com', 'Of', '#D83B01'],
+		['Copilot', 'https://copilot.microsoft.com', 'Co', '#7B3FE4'], ['Calendar', 'https://outlook.live.com/calendar/', 'Ca', '#106EBE'], ['To Do', 'https://to-do.live.com', 'Td', '#2564CF'], ['Bing', 'https://www.bing.com', 'Bi', '#008373']]
+};
+function setupAppPacks() {
+	const key = (u) => { try { const x = new URL(normalizeUrl(u)); return x.host.replace(/^www\./, '') + x.pathname.replace(/\/$/, ''); } catch { return u; } };
+	const paint = () => {
+		const have = new Set(safeParseShortcuts().map((s) => key(s.url)));
+		for (const [id, apps] of Object.entries(APP_PACKS)) {
+			document.getElementById(id).replaceChildren(...apps.map(([name, url, text, color]) => {
+				const b = el('button', 'pack-chip'); b.type = 'button';
+				const img = document.createElement('img'); img.alt = ''; img.src = appIcon(text, color);
+				b.append(img, document.createTextNode(have.has(key(url)) ? name + ' (added)' : name));
+				b.disabled = have.has(key(url));
+				b.onclick = () => {
+					const sc = safeParseShortcuts(); sc.push({ name, url, icon: appIcon(text, color) });
+					localStorage.setItem('shortcuts', JSON.stringify(sc)); renderShortcuts(); paint();
+				};
+				return b;
+			}));
+		}
+	};
+	paint();
+	document.getElementById('settingsBtn').addEventListener('click', paint);   // shortcuts may have changed since
+}
+
 // Shortcuts a fresh install starts with. "builtin" keeps them out of the suggestion cards: GitHub only counts
 // as a coding-site shortcut when the person adds it themselves.
 const DEFAULT_SHORTCUTS = [
@@ -2305,6 +2337,7 @@ function setupFonts() {
 	applyFonts();
 }
 setupFonts();
+setupAppPacks();
 document.getElementById('themeInput').onchange = (e) => {
 	localStorage.setItem('theme', e.target.value);
 	applyTheme();
