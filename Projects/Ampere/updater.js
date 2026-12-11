@@ -29,6 +29,15 @@ export const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'e
 	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
 export const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js' };
 
+// Basic checks on an add-on file before it is saved into the extension folder
+export function validateAddonText(text, id) {
+	if (text.length < 200) return 'the file is too short';
+	if (!/export\s+default\b/.test(text)) return 'it is not an add-on module';
+	if (!new RegExp(`\\bid:\\s*['"]${id}['"]`).test(text)) return 'it does not belong to this add-on';
+	if (!/[;}]\s*$/.test(text)) return 'the file looks cut off';
+	return '';
+}
+
 export const isSafeFileName = (n) => typeof n === 'string' && /^(?!\.+$)[\w.-]+$/.test(n) && n !== 'Updates.json' && n !== STAGE_FILE;
 
 export async function sha256Hex(bytes) {

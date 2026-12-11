@@ -1,7 +1,7 @@
 import { BUILTIN_ENGINES } from './engines.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
-import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
+import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, validateAddonText, writeFileTo } from './updater.js';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
 // (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
 // refreshes it from the shared file. If the file is ever missing, the background uses a plain two-colour gradient
@@ -1242,18 +1242,28 @@ const clip = (v, n) => String(v ?? '').slice(0, n);
 
 // A contributor's GitHub username (a plain name, or { github: "name" }); shown as a tag with their profile picture
 const GITHUB_USER = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
-function cleanAuthor(a) {
-	const name = typeof a === 'string' ? a : a && typeof a === 'object' ? a.github : '';
-	return typeof name === 'string' && GITHUB_USER.test(name) ? name : '';
+// Who made a post, add-on or background: a GitHub username, or { name, avatar, github, url } (not everyone has a GitHub profile).
+// Same rules as tools/creator.js. The owner's picture is the site's Favicon.svg.
+const OWNER_NAME = 'ProElectricCoder', OWNER_AVATAR = SOURCE_ORIGIN + 'Favicon.svg';
+function cleanCreator(a) {
+	const o = typeof a === 'string' ? { github: a } : a && typeof a === 'object' ? a : null;
+	if (!o) return null;
+	const github = typeof o.github === 'string' && GITHUB_USER.test(o.github) ? o.github : '';
+	const name = (typeof o.name === 'string' ? o.name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) : '') || github;
+	if (!name) return null;
+	const avatar = safeHttpsUrl(o.avatar) || (github ? (github === OWNER_NAME ? OWNER_AVATAR : `https://github.com/${github}.png?size=64`) : '');
+	return { name, avatar: avatar || '', url: safeHttpsUrl(o.url) || (github ? 'https://github.com/' + github : ''), github };
 }
-function devTag(user) {
-	if (!user) return null;
-	const a = el('a', 'news-dev');
-	a.href = 'https://github.com/' + encodeURIComponent(user); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = 'GitHub profile of ' + user;
-	const img = el('img', 'news-dev-pic'); img.alt = ''; img.width = 16; img.height = 16; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-	img.onerror = () => img.remove();
-	img.src = 'https://github.com/' + encodeURIComponent(user) + '.png?size=32';
-	a.append(img, document.createTextNode('@' + user));
+const cleanAuthor = cleanCreator;
+function devTag(c) {
+	if (!c) return null;
+	const a = el(c.url ? 'a' : 'span', 'news-dev');
+	if (c.url) { a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = 'Profile of ' + c.name; }
+	if (c.avatar) {
+		const img = el('img', 'news-dev-pic'); img.alt = ''; img.width = 16; img.height = 16; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+		img.onerror = () => img.remove(); img.src = c.avatar; a.appendChild(img);
+	}
+	a.appendChild(document.createTextNode(c.github && c.name === c.github ? '@' + c.name : c.name));
 	return a;
 }
 function cleanNews(raw) {
@@ -1936,13 +1946,7 @@ function makeAddonApi(id, settingsEl) {
 	};
 }
 
-function validateAddon(text, id) {
-	if (text.length < 200) return 'the file is too short';
-	if (!/export\s+default\b/.test(text)) return 'it is not an add-on module';
-	if (!new RegExp(`\\bid:\\s*['"]${id}['"]`).test(text)) return 'it does not belong to this add-on';
-	if (!/[;}]\s*$/.test(text)) return 'the file looks cut off';
-	return '';
-}
+const validateAddon = validateAddonText;
 
 // Same idea as the main updater: download → save as one file → read back and check → only then save the add-on file
 async function installAddon(entry) {
@@ -2021,6 +2025,7 @@ function renderAddons() {
 		const item = el('div', 'addon-item');
 		item.append(el('div', 'addon-name', entry.name + (have?.version ? ' · v' + have.version : entry.version ? ' · v' + entry.version : '')));
 		if (entry.description) item.append(el('div', 'addon-desc', entry.description));
+		if (entry.author) { const by = el('div', 'addon-desc'); by.append('By ', devTag(entry.author)); item.append(by); }
 		// Entries made from an install record (catalog not loaded, or installed before permissions existed) may not have the lists
 		const entryPerms = Array.isArray(entry.permissions) ? entry.permissions : null, entryHosts = Array.isArray(entry.hosts) ? entry.hosts : [];
 		if (entryPerms) {
@@ -2085,7 +2090,7 @@ async function loadAddonCatalog() {
 		if (!res.ok) throw new Error('catalog ' + res.status);
 		const json = await res.json();
 		addonCatalog = (Array.isArray(json.addons) ? json.addons : []).filter((a) => a && isAddonId(a.id) && isAddonFile(a.file) && typeof a.name === 'string' && typeof a.version === 'string')
-			.map((a) => ({ id: a.id, name: a.name.slice(0, 40), version: a.version, file: a.file, description: typeof a.description === 'string' ? a.description.slice(0, 300) : '', requires: typeof a.requires === 'string' && isVersionString(a.requires) ? a.requires : '', permissions: Array.isArray(a.permissions) ? a.permissions.filter((p) => Object.hasOwn(ADDON_PERMISSIONS, p)) : [], hosts: Array.isArray(a.hosts) ? a.hosts.filter((h) => typeof h === 'string' && /^[a-z0-9.-]{3,80}$/i.test(h)).slice(0, 20) : [], whatsNew: typeof a.whatsNew === 'string' ? a.whatsNew.slice(0, 300) : '' }));
+			.map((a) => ({ id: a.id, name: a.name.slice(0, 40), version: a.version, file: a.file, description: typeof a.description === 'string' ? a.description.slice(0, 300) : '', requires: typeof a.requires === 'string' && isVersionString(a.requires) ? a.requires : '', permissions: Array.isArray(a.permissions) ? a.permissions.filter((p) => Object.hasOwn(ADDON_PERMISSIONS, p)) : [], hosts: Array.isArray(a.hosts) ? a.hosts.filter((h) => typeof h === 'string' && /^[a-z0-9.-]{3,80}$/i.test(h)).slice(0, 20) : [], whatsNew: typeof a.whatsNew === 'string' ? a.whatsNew.slice(0, 300) : '', author: cleanCreator(a.author) || cleanCreator(OWNER_NAME) }));
 		addonsStatus('');
 	} catch { addonCatalog = null; addonsStatus('Could not load the list of add-ons.'); }
 	renderAddons();
@@ -2245,14 +2250,15 @@ async function loadGallery() {
 		const base = SOURCE_ORIGIN + 'Projects/Ampere/Backgrounds/';
 		const res = await fetch(base + 'index.json', { cache: 'no-cache' });
 		if (!res.ok) throw new Error(res.status);
-		const list = ((await res.json()).images || []).filter((i) => i && /^[\w. -]{1,120}\.(jpe?g|png|webp|avif)$/i.test(i.file)).slice(0, 60);
+		const list = ((await res.json()).images || []).filter((i) => i && /^[\w. -]{1,120}\.(jpe?g|png|webp|avif)$/i.test(i.file)).slice(0, 60).map((i) => ({ ...i, author: cleanCreator(i.author) }));
 		if (!list.length) return;
 		grid.replaceChildren(...list.map((item) => {
 			const url = base + encodeURIComponent(item.file);
-			const b = el('button', 'preset-swatch'); b.title = item.name || item.file; b.setAttribute('aria-label', (item.name || item.file) + ' background');
+			const b = el('button', 'preset-swatch'); b.title = (item.name || item.file) + (item.author ? ' · by ' + item.author.name : ''); b.setAttribute('aria-label', (item.name || item.file) + ' background');
 			const img = document.createElement('img'); img.src = url; img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer';
 			img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit';
 			b.style.position = 'relative'; b.append(img, el('span', null, item.name || item.file));
+			if (item.author?.avatar) { const pic = el('img', 'news-dev-pic'); pic.alt = ''; pic.referrerPolicy = 'no-referrer'; pic.src = item.author.avatar; pic.title = 'By ' + item.author.name; pic.onerror = () => pic.remove(); pic.style.cssText = 'position:absolute;top:4px;right:4px;border:1px solid rgba(255,255,255,0.6)'; b.appendChild(pic); }
 			b.onclick = async () => {
 				localStorage.setItem('bgImageUrl', url); localStorage.removeItem('bgPreset'); localStorage.setItem('bgMode', 'picture');
 				try { await bgDbSet(null); } catch { /* nothing stored */ }

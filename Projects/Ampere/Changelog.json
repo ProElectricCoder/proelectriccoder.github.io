@@ -23,6 +23,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.15.0",
+			"date": "2026-12-11",
+			"summary": "Add-ons install from the popup, creator names and pictures, backgrounds that match for everyone.",
+			"details": [
+				"Pressing Install on the add-ons page makes Ampere's popup open and install the add-on with progress bars, the same way updates work. Nothing else needs to be opened.",
+				"News posts, add-ons and gallery backgrounds can show who made them: a GitHub username, or a name and picture for people without a GitHub profile.",
+				"The animated dot grid, network and glow now follow the real clock, so everybody sees the same animation at the same moment (only the mouse effect is personal)."
+			]
+		},
+		{
 			"version": "1.14.0",
 			"date": "2026-12-11",
 			"summary": "Fonts, animated backgrounds and a background gallery.",

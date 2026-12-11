@@ -24,11 +24,19 @@ const ICON = {
 	code: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>'
 };
 
+const { creator, ownerCreator } = require('./creator.js');
 const catalog = JSON.parse(fs.readFileSync(path.join(AMPERE, 'addons', 'addons.json'), 'utf8'));
 const addons = (catalog.addons || []).filter((a) => a && a.id && a.name);
 
+function by(a) {
+	const c = creator(a.author) || ownerCreator();
+	const pic = c.avatar ? `<img src="${esc(c.avatar)}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">` : '';
+	const name = esc(c.github && c.name === c.github ? '@' + c.name : c.name);
+	return `<div class="by">${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${pic}${name}</a>` : `<span>${pic}${name}</span>`}</div>`;
+}
+
 function card(a) {
-	const shot = fs.existsSync(path.join(SHOTS, a.id + '.jpg')) ? `<img class="shot" src="shots/${esc(a.id)}.jpg" alt="${esc(a.name)} add-on" loading="lazy" width="440">` : '';
+	const shot = fs.existsSync(path.join(SHOTS, a.id + '.jpg')) ? `<img class="shot" src="shots/${esc(a.id)}.jpg" alt="${esc(a.name)} add-on" loading="lazy" width="640" height="400">` : '';
 	const perms = (a.permissions || []).map((p) => `<li>${ICON.bell}${esc(PERM[p] || p)}</li>`);
 	const hosts = (a.hosts || []).length ? [`<li>${ICON.globe}Talks to ${(a.hosts || []).map(esc).join(', ')}</li>`] : [];
 	const none = !perms.length && !hosts.length ? [`<li>${ICON.lock}Needs no extra access</li>`] : [];
@@ -37,6 +45,7 @@ function card(a) {
 		<div class="body">
 			<h2>${esc(a.name)} <span class="ver">v${esc(a.version)}</span></h2>
 			<p>${esc(a.description || '')}</p>
+			${by(a)}
 			<ul class="uses">${[...perms, ...hosts, ...none].join('')}</ul>
 			<div class="actions" data-id="${esc(a.id)}" data-needs="${esc(a.requires || '')}">
 				<button class="btn install" type="button" hidden>Install in Ampere</button>
@@ -82,7 +91,8 @@ const html = `<!DOCTYPE html>
 		.how b { color: var(--text); }
 		.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; }
 		.card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
-		.shot { display: block; width: 100%; height: auto; background: #05070f; border-bottom: 1px solid var(--border); }
+		.by { margin: 2px 0 10px; font-size: 0.8rem; } .by a, .by span { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); text-decoration: none; } .by a:hover { color: var(--text); } .by img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,0.12); }
+		.shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #05070f; border-bottom: 1px solid var(--border); }
 		.body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 		h2 { font-family: 'Syne', sans-serif; font-size: 1.15rem; }
 		.ver { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent); font-weight: 500; margin-left: 6px; }
@@ -110,7 +120,7 @@ const html = `<!DOCTYPE html>
 <main>
 	<h1>Add-ons</h1>
 	<p class="lead">Optional extras for the Ampere new tab. Nothing here is installed until you choose it, and each add-on lists what it is allowed to do.</p>
-	<div class="how" id="how"><b>To install:</b> with Ampere in this browser, press Install on an add-on and Ampere opens a new tab and installs it. Ampere needs its extension folder linked once (Settings, Auto-Updates). Weather is built in and always there.</div>
+	<div class="how" id="how"><b>To install:</b> with Ampere in this browser, press Install on an add-on and Ampere's popup opens and installs it, with a progress bar, then reloads itself. Weather is built in and always there.</div>
 	<div class="grid">
 ${addons.map(card).join('\n')}
 	</div>
@@ -121,7 +131,7 @@ ${addons.map(card).join('\n')}
 	const mark = 'ampere';
 	const ask = (msg) => window.postMessage({ mark, from: 'page', ...msg }, location.origin);
 	const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-	let hello = null;
+	let hello = null, current = '';
 	function paint() {
 		for (const box of document.querySelectorAll('.actions')) {
 			const install = box.querySelector('.install'), state = box.querySelector('.state'), get = box.querySelector('.get');
@@ -131,13 +141,22 @@ ${addons.map(card).join('\n')}
 			get.hidden = true;
 			if (hello.addons.includes(id)) { state.hidden = false; state.textContent = 'Installed'; }
 			else if (need && cmp(hello.version, need) < 0) { state.hidden = false; state.style.color = 'var(--dim)'; state.textContent = 'Needs Ampere ' + need + ' (you have ' + hello.version + ')'; }
-			else { install.hidden = false; install.onclick = () => { install.disabled = true; install.textContent = 'Opening Ampere…'; ask({ type: 'install-addon', id }); setTimeout(() => { install.disabled = false; install.textContent = 'Install in Ampere'; }, 6000); }; }
+			else { install.hidden = false; install.onclick = () => { current = id; install.disabled = true; install.textContent = 'Installing…'; ask({ type: 'install-addon', id }); setTimeout(() => { if (!document.querySelector('.state:not([hidden])[data-live]')) { install.disabled = false; install.textContent = 'Install in Ampere'; } }, 8000); }; }
 		}
 	}
 	window.addEventListener('message', (e) => {
 		if (e.source !== window || e.origin !== location.origin) return;
 		const m = e.data; if (!m || m.mark !== mark || m.from !== 'extension') return;
-		if (m.type === 'hello' && /^\d+(\.\d+){1,2}$/.test(String(m.version))) { hello = { version: String(m.version), addons: Array.isArray(m.addons) ? m.addons.filter((x) => typeof x === 'string') : [] }; paint(); }
+		if (m.type === 'progress' && current && m.progress) {
+			const box = document.querySelector('.actions[data-id="' + current + '"]'); if (!box) return;
+			const st = box.querySelector('.state'), inst = box.querySelector('.install'), pr = m.progress;
+			inst.hidden = true; st.hidden = false; st.dataset.live = '1';
+			st.style.color = pr.state === 'error' ? '#ff7b72' : pr.state === 'done' ? 'var(--green)' : 'var(--dim)';
+			st.textContent = String(pr.text || '').slice(0, 140);
+			if (pr.state === 'error') { inst.hidden = false; inst.disabled = false; inst.textContent = 'Try again'; }
+			if (pr.state === 'done') setTimeout(() => ask({ type: 'hello' }), 2500);
+		}
+		if (m.type === 'hello' && /^\\d+(\\.\\d+){1,2}$/.test(String(m.version))) { hello = { version: String(m.version), addons: Array.isArray(m.addons) ? m.addons.filter((x) => typeof x === 'string') : [] }; paint(); }
 	});
 	paint(); ask({ type: 'hello' });
 })();

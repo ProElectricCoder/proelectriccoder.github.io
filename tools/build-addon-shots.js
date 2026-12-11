@@ -61,7 +61,7 @@ function mocks(page) {
 	const base = `http://localhost:${server.address().port}/NewTab.html`;
 	const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 	for (const a of todo) {
-		const ctx = await browser.newContext({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1.5, timezoneId: 'UTC', colorScheme: 'dark' });
+		const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: 2, timezoneId: 'UTC', colorScheme: 'dark' });
 		const page = await ctx.newPage();
 		await mocks(page);
 		page.on('pageerror', (e) => console.log(`${a.id}: page error: ${e.message}`));
@@ -90,7 +90,13 @@ function mocks(page) {
 			target = await page.$('.addon-settings');
 		}
 		if (!target) { console.log(`${a.id}: nothing to photograph`); await ctx.close(); continue; }
-		await target.screenshot({ path: path.join(OUT, a.id + '.jpg'), type: 'jpeg', quality: 86 });
+		// Every picture has the same 16:10 shape, so the cards line up: a window of the real page around the add-on, sharp at 2x
+		const box = await target.boundingBox();
+		const vw = 1500, vh = 1000;
+		let ch = Math.min(vh, Math.max(300, box.height + 80)), cw = ch * 1.6;
+		if (cw < box.width + 80) { cw = Math.min(vw, box.width + 80); ch = cw / 1.6; }
+		const cx = Math.min(Math.max(box.x + box.width / 2 - cw / 2, 0), vw - cw), cy = Math.min(Math.max(box.y + box.height / 2 - ch / 2, 0), vh - ch);
+		await page.screenshot({ path: path.join(OUT, a.id + '.jpg'), type: 'jpeg', quality: 90, clip: { x: cx, y: cy, width: cw, height: ch } });
 		console.log(`${a.id}.jpg  ${Math.round(fs.statSync(path.join(OUT, a.id + '.jpg')).size / 1024)} KB`);
 		await ctx.close();
 	}

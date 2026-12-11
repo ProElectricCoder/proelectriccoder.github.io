@@ -180,6 +180,10 @@
 		{
 			"version": "1.14.0",
 			"note": "Fonts, animated backgrounds and a background gallery."
+		},
+		{
+			"version": "1.15.0",
+			"note": "Add-ons install from the popup, creator names and pictures, animations shared in real time."
 		}
 	],
 	"notify": null
