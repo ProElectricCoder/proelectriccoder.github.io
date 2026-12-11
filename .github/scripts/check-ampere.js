@@ -42,6 +42,24 @@ function readJson(file, label) {
 }
 
 // If an add-on's file changed since the last commit (or since the commit before, on a clean checkout), its version must have gone up.
+// The built-in fallback file lists (used when the release's Changelog.json cannot be read) must name every release file,
+// or an update that falls back to them leaves out a new file and Ampere breaks.
+function checkReleaseLists() {
+	const log = readJson(path.join(ROOT, 'Changelog.json'), 'Changelog.json');
+	if (!log || !Array.isArray(log.files)) return;
+	const sources = Object.keys(log.sources || {});
+	for (const file of ['updater.js', 'index.html']) {
+		const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+		for (const name of ['REQUIRED_FILES', 'FALLBACK_FILES']) {
+			const m = new RegExp('const ' + name + ' = \\[([^\\]]*)\\]').exec(text);
+			if (!m) { err(`${file} has no ${name} list`); continue; }
+			const have = new Set([...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]));
+			const missing = log.files.filter((n) => !have.has(n) && !sources.includes(n) && !(name === 'REQUIRED_FILES' && /\.(svg|png)$/.test(n)) && n !== 'Updates.json');
+			if (missing.length) err(`${file} ${name} is missing ${missing.join(', ')}, which Changelog.json lists as release files`);
+		}
+	}
+}
+
 function checkVersionBumps(addons) {
 	const git = (args) => execFileSync('git', args, { cwd: ADDONS, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 	try {
@@ -83,6 +101,7 @@ function checkAddons() {
 		else if (!/\.(js|json)$/.test(f)) err(`addons/${f}: only .js and addons.json belong in this folder`);
 	}
 	checkVersionBumps(catalog.addons);
+	checkReleaseLists();
 }
 
 function checkAddonFile(a, file) {
