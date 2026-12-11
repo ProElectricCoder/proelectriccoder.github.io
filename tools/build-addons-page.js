@@ -38,6 +38,12 @@ function card(a) {
 			<h2>${esc(a.name)} <span class="ver">v${esc(a.version)}</span></h2>
 			<p>${esc(a.description || '')}</p>
 			<ul class="uses">${[...perms, ...hosts, ...none].join('')}</ul>
+			<div class="actions" data-id="${esc(a.id)}" data-needs="${esc(a.requires || '')}">
+				<button class="btn install" type="button" hidden>Install in Ampere</button>
+				<span class="state" hidden></span>
+				<a class="btn alt get" href="../index.html#download" hidden>Get Ampere first</a>
+				<a class="dl" href="../addons/${esc(a.file)}" download>Download the file</a>
+			</div>
 			<div class="foot">${a.requires ? `<span class="req">Needs Ampere ${esc(a.requires)} or newer</span>` : '<span class="req">Works with any Ampere</span>'}<a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Ampere/addons/${esc(a.file)}" target="_blank" rel="noopener noreferrer">${ICON.code}Source</a></div>
 		</div>
 	</article>`;
@@ -87,6 +93,12 @@ const html = `<!DOCTYPE html>
 		.foot { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--dim); }
 		.foot a { color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 		.foot a:hover { text-decoration: underline; }
+		.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+		.btn { font: 500 0.88rem 'DM Sans', sans-serif; color: #fff; background: var(--accent); border: 0; border-radius: 9px; padding: 8px 14px; cursor: pointer; text-decoration: none; }
+		.btn:hover { filter: brightness(1.12); } .btn:disabled { opacity: 0.55; cursor: default; filter: none; }
+		.btn.alt { background: rgba(255,255,255,0.1); }
+		.state { font-size: 0.85rem; color: var(--green); }
+		.dl { margin-left: auto; font-size: 0.78rem; color: var(--dim); text-decoration: underline; }
 		@media (prefers-reduced-motion: no-preference) { .card { transition: border-color 0.2s; } .card:hover { border-color: rgba(111,147,255,0.5); } }
 	</style>
 </head>
@@ -98,11 +110,38 @@ const html = `<!DOCTYPE html>
 <main>
 	<h1>Add-ons</h1>
 	<p class="lead">Optional extras for the Ampere new tab. Nothing here is installed until you choose it, and each add-on lists what it is allowed to do.</p>
-	<div class="how"><b>To install:</b> open Ampere, then Settings, then Add-ons, and press Install. Link your extension folder first so Ampere can save the file.</div>
+	<div class="how" id="how"><b>To install:</b> with Ampere in this browser, press Install on an add-on and Ampere opens a new tab and installs it. Ampere needs its extension folder linked once (Settings, Auto-Updates). Weather is built in and always there.</div>
 	<div class="grid">
 ${addons.map(card).join('\n')}
 	</div>
 </main>
+<script>
+// Talks to Ampere through its bridge (only present when the extension is installed in this browser)
+(() => {
+	const mark = 'ampere';
+	const ask = (msg) => window.postMessage({ mark, from: 'page', ...msg }, location.origin);
+	const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+	let hello = null;
+	function paint() {
+		for (const box of document.querySelectorAll('.actions')) {
+			const install = box.querySelector('.install'), state = box.querySelector('.state'), get = box.querySelector('.get');
+			const id = box.dataset.id, need = box.dataset.needs;
+			install.hidden = state.hidden = true; get.hidden = false;
+			if (!hello) continue;
+			get.hidden = true;
+			if (hello.addons.includes(id)) { state.hidden = false; state.textContent = 'Installed'; }
+			else if (need && cmp(hello.version, need) < 0) { state.hidden = false; state.style.color = 'var(--dim)'; state.textContent = 'Needs Ampere ' + need + ' (you have ' + hello.version + ')'; }
+			else { install.hidden = false; install.onclick = () => { install.disabled = true; install.textContent = 'Opening Ampere…'; ask({ type: 'install-addon', id }); setTimeout(() => { install.disabled = false; install.textContent = 'Install in Ampere'; }, 6000); }; }
+		}
+	}
+	window.addEventListener('message', (e) => {
+		if (e.source !== window || e.origin !== location.origin) return;
+		const m = e.data; if (!m || m.mark !== mark || m.from !== 'extension') return;
+		if (m.type === 'hello' && /^\d+(\.\d+){1,2}$/.test(String(m.version))) { hello = { version: String(m.version), addons: Array.isArray(m.addons) ? m.addons.filter((x) => typeof x === 'string') : [] }; paint(); }
+	});
+	paint(); ask({ type: 'hello' });
+})();
+</script>
 </body>
 </html>
 `;

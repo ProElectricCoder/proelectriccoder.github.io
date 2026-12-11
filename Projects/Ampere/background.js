@@ -118,3 +118,48 @@ async function reopenAfterReload() {
 	await chrome.tabs.create({});
 }
 reopenAfterReload().catch((e) => console.warn('[Ampere] could not reopen the new tab:', e.message));
+
+
+// ─── Toolbar icon ───
+// The popup stores { path, fill } (an SVG path in a 24 x 24 box) for what it shows; this draws it on a small badge.
+// Without one the normal Ampere icon is used. setIcon does not survive a browser restart, so it is redone whenever the worker starts.
+async function applyToolbarIcon() {
+	const v = (await chrome.storage.local.get('ampere-icon'))['ampere-icon'];
+	if (!v || typeof v.path !== 'string' || v.path.length > 2000) {
+		await chrome.action.setIcon({ path: { 16: 'Icon16.png',48: 'Icon48.png', 128: 'Icon128.png' } });
+		return;
+	}
+	const imageData = {};
+	for (const size of [16, 32, 48]) {
+		const c = new OffscreenCanvas(size, size), g = c.getContext('2d');
+		const bg = g.createLinearGradient(0, 0, size, size); bg.addColorStop(0, '#0a1c55'); bg.addColorStop(1, '#0b3b9e');
+		g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, size, size, size * 0.22); g.fill();
+		g.translate(size * 0.14, size * 0.14); g.scale(size * 0.72 / 24, size * 0.72 / 24);
+		const path = new Path2D(v.path);
+		if (v.fill) { g.fillStyle = '#ffffff'; g.fill(path); }
+		else { g.strokeStyle = '#7fe7ff'; g.lineWidth = size < 24 ? 2.2 : 1.8; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(path); }
+		imageData[size] = g.getImageData(0, 0, size, size);
+	}
+	await chrome.action.setIcon({ imageData });
+}
+applyToolbarIcon().catch((e) => console.warn('[Ampere] toolbar icon:', e.message));
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes['ampere-icon']) applyToolbarIcon().catch(() => {}); });
+
+
+// ─── The Ampere website asks for an update ───
+// bridge.js leaves a note and asks for the popup; the popup does the update. If Chrome will not open it on its own,
+// a badge on the toolbar button asks for a click (the popup finds the note when it opens).
+chrome.runtime.onMessage.addListener(async (msg) => {
+	if (msg?.type === 'open-tab') {
+		// reuse an open Ampere tab (it hears about the note through storage), otherwise open one
+		try {
+			const ctxs = await chrome.runtime.getContexts({ contextTypes: ['TAB'] });
+			const t = ctxs.find((c) => c.tabId >= 0);
+			if (t) { await chrome.tabs.update(t.tabId, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); return; }
+		} catch { /* fall through */ }
+		chrome.tabs.create({});
+		return;
+	}
+	if (msg?.type !== 'open-popup') return;
+	chrome.action.openPopup().catch(async () => { await chrome.action.setBadgeText({ text: '!' }); await chrome.action.setBadgeBackgroundColor({ color: '#22c55e' }); });
+});

@@ -90,7 +90,7 @@ Bump `version` whenever you change the file, so installed copies show an **Updat
 | `api.storage.get(key, fallback)` / `.set(key, value)` | Saves JSON data in the browser. It is included in Settings → Backup. Use this instead of `localStorage`. |
 | `api.settings` | An empty element shown inside your add-on's block in Settings → Add-ons. Put your options there. |
 | `api.createPanel(id, { width })` | Creates a card (like the Weather card). Returns `{ card, open(), close(), toggle(), onOpen }`. Only one card is open at a time. |
-| `api.addButton({ title, icon, onClick })` | Adds a button next to News. `icon` is the `d` of one 24×24 stroke SVG path. Returns the element. |
+| `api.addButton({ title, icon, fill, onClick })` | Adds a button next to News. `icon` is the `d` of one 24×24 SVG path, drawn as an outline, or filled in when `fill` is `true` (like a logo; needs Ampere 1.13). The same icon is shown on Ampere's toolbar button while the popup shows this add-on. Returns the element. |
 | `api.addStyle(css)` | Adds CSS. Prefix your class names (for example `.hello-…`) and also style `html[data-theme="light"]`. |
 | `api.setBackgroundImage(url)` / `api.clearBackgroundImage()` / `api.backgroundImageUrl()` | Uses an https picture as the page background, goes back to the gradient, or tells you the current picture address. |
 | `api.applyAppearance({ theme, top, bottom, direction, power, steps })` | Sets the theme and gradient. `null` restores defaults. |
@@ -159,7 +159,7 @@ THE api OBJECT (the only thing you may use from the host page)
 - api.storage.get(key, fallback) / api.storage.set(key, value): saved JSON data.
 - api.settings: an empty element for this add-on's options in the settings sidebar.
 - api.createPanel(id, { width }) -> { card, open(), close(), toggle(), onOpen }.
-- api.addButton({ title, icon, onClick }) -> element. icon is the "d" of one 24x24 stroke SVG path.
+- api.addButton({ title, icon, fill, onClick }) -> element. icon is the "d" of one 24x24 SVG path (outline, or filled when fill is true; fill needs Ampere 1.13).
 - api.addStyle(css): add CSS. Prefix class names. Also style html[data-theme="light"].
 - api.notice({ title, text, buttons: [{ label, primary, onClick }], kind, timeout }): small card in the bottom right.
 - api.requestBrowserNotifications() -> 'granted'|'denied'|'default'|'unsupported'; api.browserNotify(title, body, { tag }) -> boolean.

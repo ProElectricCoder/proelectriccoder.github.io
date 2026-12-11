@@ -79,7 +79,8 @@ html[data-theme="light"] .pl-chip { background: rgba(0,90,255,0.18); }
 .pl-cal-allday > div { padding: 2px; min-width: 0; border-left: 1px solid rgba(255,255,255,0.08); }
 .pl-cal-allday > div:first-child { border-left: 0; font-size: 0.62rem; opacity: 0.55; padding-top: 6px; }
 .pl-cal-allday .pl-chip { margin: 1px 0; color: #fff; cursor: pointer; }
-.pl-cal-scroll { max-height: min(62vh, 620px); overflow-y: auto; position: relative; }
+.pl-cal-scroll { max-height: clamp(180px, calc(100vh - 250px), 620px); overflow-y: auto; overscroll-behavior: contain; position: relative; }
+#addonPanel_planner { overscroll-behavior: contain; }
 .pl-cal-body { position: relative; height: ${24 * HOUR_PX}px; }
 .pl-cal-gut { position: relative; }
 .pl-cal-gut span { position: absolute; right: 6px; font-size: 0.62rem; opacity: 0.55; transform: translateY(-50%); }
@@ -178,7 +179,6 @@ export default {
 			head.append(prev, el('div', 'pl-title', titleText()), next, today);
 			card.appendChild(head);
 			if (view === 'day') renderGrid([cursor]); else if (view === 'week') renderGrid(Array.from({ length: 7 }, (_, n) => addDays(weekStart(cursor), n))); else if (view === 'month') renderMonth(); else renderDay();
-			if (storage.get('notifyPage', true) !== false || storage.get('notifyBrowser', false) === true) card.appendChild(el('div', 'pl-hint', 'Reminders appear while an Ampere tab is open.'));
 		}
 
 		function openDay(d) { calScroll = null; cursor = d; view = 'day'; storage.set('view', 'day'); render(); }

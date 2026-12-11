@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ampere",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "Custom NewTab Page by ProElectricCoder",
   "permissions": [
     "favicon",
@@ -26,5 +26,16 @@
       "48": "Icon48.png"
     },
     "default_popup": "popup.html"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://proelectriccoder.pages.dev/Projects/Ampere/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }

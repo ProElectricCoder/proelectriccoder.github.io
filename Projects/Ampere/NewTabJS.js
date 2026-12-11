@@ -1,4 +1,6 @@
 import { BUILTIN_ENGINES } from './engines.js';
+import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
+import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
 // (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
 // refreshes it from the shared file. If the file is ever missing, the background uses a plain two-colour gradient
@@ -643,293 +645,6 @@ function renderShortcuts() {
 	refreshNewsCard();   // adding or removing a shortcut can make a suggestion appear or go away
 }
 
-// ─── Version comparison ────────────────────────────────────────────────────
-function compareVersions(a, b) {
-	const pa = a.split('.').map(Number);
-	const pb = b.split('.').map(Number);
-	for (let i = 0; i < 3; i++) {
-		if ((pa[i]||0) > (pb[i]||0)) return 1;
-		if ((pa[i]||0) < (pb[i]||0)) return -1;
-	}
-	return 0;
-}
-
-// ─── Remote update config ─────────────────────────────────────────────────
-const REMOTE_BASE = 'https://proelectriccoder.pages.dev/Projects/Ampere/';
-
-// ─── Staged updates ───────────────────────────────────────────────────────
-// An update never touches the installed files until the whole new version is safely on disk and checked:
-//   1. every file of the release is downloaded and saved together in ONE file, new-version.json
-//   2. that file is read back from the folder and validated (sizes, SHA-256 hashes, manifest, imports …)
-//   3. only then are the installed files replaced from it, with manifest.json last
-// If anything goes wrong before step 3, the installed extension is exactly as it was.
-const STAGE_FILE = 'new-version.json';
-const SOURCE_ORIGIN = 'https://proelectriccoder.pages.dev/';   // shared files (like CubicGradient.js) may only come from here
-const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'Changelog.json'];
-const APPLY_LAST = ['NewTab.html', 'NewTabJS.js', 'manifest.json'];   // replaced in this order, after every other file
-const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'Changelog.json',
-	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
-const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js' };
-
-const isSafeFileName = (n) => typeof n === 'string' && /^(?!\.+$)[\w.-]+$/.test(n) && n !== 'Updates.json' && n !== STAGE_FILE;
-
-async function sha256Hex(bytes) {
-	const d = await crypto.subtle.digest('SHA-256', bytes);
-	return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-function bytesToBase64(bytes) {
-	let s = '';
-	for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-	return btoa(s);
-}
-function base64ToBytes(b64) {
-	const s = atob(b64), out = new Uint8Array(s.length);
-	for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-	return out;
-}
-const isTextFile = (n) => /\.(json|js|html|svg|css|txt|md)$/i.test(n);
-
-// The release's Changelog.json lists its files ("files") and any shared files it takes from elsewhere on the site ("sources")
-async function resolveReleaseFiles(baseUrl) {
-	try {
-		const res = await fetch(baseUrl + 'Changelog.json?_=' + Date.now(), { cache: 'no-cache' });
-		if (res.ok) {
-			const json = await res.json();
-			const names = Array.isArray(json.files) ? json.files.filter(isSafeFileName) : [];
-			const sources = {};
-			for (const [n, u] of Object.entries(json.sources && typeof json.sources === 'object' ? json.sources : {})) {
-				if (isSafeFileName(n) && typeof u === 'string' && u.startsWith(SOURCE_ORIGIN)) sources[n] = u;
-			}
-			if (names.length) return { names: [...new Set([...names, 'manifest.json', 'Changelog.json'])].filter((n) => !sources[n]), sources };
-		}
-	} catch { /* fall back to the built-in lists */ }
-	return { names: FALLBACK_FILES, sources: FALLBACK_SOURCES };
-}
-
-// One file, with progress reported as it arrives
-async function fetchWithProgress(name, url, onProgress) {
-	const res = await fetch(url, { cache: 'no-cache' });
-	if (!res.ok) throw new Error(`Fetch failed: ${name} (${res.status})`);
-	const total = Number(res.headers.get('content-length')) || 0;
-	if (!res.body || !res.body.getReader) { const all = new Uint8Array(await res.arrayBuffer()); onProgress(all.length, all.length); return all; }
-	const reader = res.body.getReader(), chunks = [];
-	let loaded = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		chunks.push(value); loaded += value.length; onProgress(loaded, total);
-	}
-	const out = new Uint8Array(loaded);
-	let at = 0;
-	for (const c of chunks) { out.set(c, at); at += c.length; }
-	return out;
-}
-
-// Downloads the whole release into memory, every file at the same time: { name: Uint8Array }
-// onProgress gets { type: 'start', names } once, then { type: 'file' | 'done' | 'error', name, loaded, total } per file.
-async function downloadRelease(baseUrl, onProgress = () => {}) {
-	const { names, sources } = await resolveReleaseFiles(baseUrl);
-	const jobs = [...names.map((n) => [n, baseUrl + n]), ...Object.entries(sources)];
-	const files = {};
-	onProgress({ type: 'start', names: jobs.map(([n]) => n) });
-	await Promise.all(jobs.map(async ([name, url]) => {
-		try {
-			files[name] = await fetchWithProgress(name, url, (loaded, total) => onProgress({ type: 'file', name, loaded, total }));
-			onProgress({ type: 'done', name });
-		} catch (e) { onProgress({ type: 'error', name }); throw e; }
-	}));
-	return files;
-}
-
-async function packRelease(files, version) {
-	const pack = { format: 1, version, created: new Date().toISOString(), files: {} };
-	for (const [name, bytes] of Object.entries(files)) {
-		const entry = { size: bytes.length, sha256: await sha256Hex(bytes) };
-		if (isTextFile(name)) {   // readable text where it round-trips exactly, base64 otherwise
-			try {
-				const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-				if (new TextEncoder().encode(text).length === bytes.length) entry.text = text;
-			} catch { /* binary or not UTF-8 */ }
-		}
-		if (entry.text === undefined) entry.base64 = bytesToBase64(bytes);
-		pack.files[name] = entry;
-	}
-	return pack;
-}
-
-async function unpackRelease(pack) {
-	const files = {}, problems = [];
-	for (const [name, entry] of Object.entries(pack.files || {})) {
-		if (!isSafeFileName(name) || !entry || typeof entry !== 'object') { problems.push(`unexpected entry "${name}"`); continue; }
-		let bytes;
-		try { bytes = typeof entry.text === 'string' ? new TextEncoder().encode(entry.text) : base64ToBytes(String(entry.base64)); }
-		catch { problems.push(`${name} cannot be decoded`); continue; }
-		if (bytes.length !== entry.size) problems.push(`${name} has the wrong size`);
-		else if (await sha256Hex(bytes) !== entry.sha256) problems.push(`${name} does not match its checksum`);
-		files[name] = bytes;
-	}
-	return { files, problems };
-}
-
-// Looks at the new version as a whole: is everything there, and does it hang together?
-async function validateRelease(files, expectedVersion, localHas) {
-	const problems = [];
-	const text = (n) => new TextDecoder().decode(files[n]);
-	for (const n of REQUIRED_FILES) if (!files[n] || !files[n].length) problems.push(`${n} is missing or empty`);
-	if (problems.length) return problems;
-	const has = async (n) => !!files[n] || await localHas(n);
-
-	for (const [n, b] of Object.entries(files)) {
-		if (!b.length) problems.push(`${n} is empty`);
-		else if (/\.json$/i.test(n)) { try { JSON.parse(text(n)); } catch { problems.push(`${n} is not valid JSON`); } }
-		else if (/\.png$/i.test(n) && !(b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)) problems.push(`${n} is not a PNG image`);
-		else if (/\.svg$/i.test(n) && !/<svg[\s>]/i.test(text(n))) problems.push(`${n} is not an SVG image`);
-	}
-	if (problems.length) return problems;
-
-	const manifest = JSON.parse(text('manifest.json'));
-	if (manifest.manifest_version !== 3) problems.push('manifest.json is not a Manifest V3 file');
-	if (expectedVersion && manifest.version !== expectedVersion) problems.push(`manifest.json says v${manifest.version}, expected v${expectedVersion}`);
-	const page = manifest.chrome_url_overrides?.newtab;
-	if (!page || !(await has(page))) problems.push('the new tab page named in manifest.json is missing');
-	const icons = [...Object.values(manifest.icons || {}), ...Object.values(manifest.action?.default_icon || {})];
-	for (const icon of icons) if (!(await has(icon))) problems.push(`manifest.json names ${icon}, which is missing`);
-
-	const log = JSON.parse(text('Changelog.json'));
-	if (expectedVersion && !(Array.isArray(log.releases) && log.releases.some((r) => r && r.version === expectedVersion))) problems.push(`Changelog.json has no entry for v${expectedVersion}`);
-	for (const n of Array.isArray(log.files) ? log.files.filter(isSafeFileName) : []) if (!(await has(n))) problems.push(`Changelog.json lists ${n}, which is missing`);
-
-	const html = text('NewTab.html');
-	if (!/<\/html>\s*$/i.test(html)) problems.push('NewTab.html looks cut off');
-	for (const m of html.matchAll(/\bsrc="([^"#?:]+\.js)"/gi)) if (!(await has(m[1]))) problems.push(`NewTab.html loads ${m[1]}, which is missing`);
-
-	const js = text('NewTabJS.js');
-	if (js.length < 1000 || !/[;}]\s*$/.test(js)) problems.push('NewTabJS.js looks cut off');
-	for (const m of js.matchAll(/(?:from|import\()\s*['"]\.\/([\w.-]+\.js)['"]/g)) if (!(await has(m[1]))) problems.push(`NewTabJS.js imports ${m[1]}, which is missing`);
-	return problems;
-}
-
-async function writeFileTo(dir, name, data) {
-	const fh = await dir.getFileHandle(name, { create: true });
-	const wr = await fh.createWritable();   // changes only land when close() succeeds
-	await wr.write(data);
-	await wr.close();
-}
-async function readBytesFrom(dir, name) { return new Uint8Array(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer()); }
-const folderHas = (dir) => async (n) => { try { await dir.getFileHandle(n); return true; } catch { return false; } };
-async function discardStage(dir) { try { await dir.removeEntry(STAGE_FILE); } catch { /* nothing staged */ } }
-
-// Reads new-version.json back from the folder and validates what is on disk, not what is in memory
-async function checkStaged(dir, expectedVersion) {
-	let pack;
-	try { pack = JSON.parse(new TextDecoder().decode(await readBytesFrom(dir, STAGE_FILE))); }
-	catch { return { problems: [`${STAGE_FILE} cannot be read`], files: {} }; }
-	if (!pack || pack.format !== 1 || typeof pack.files !== 'object' || pack.files === null) return { problems: [`${STAGE_FILE} is not a valid update file`], files: {} };
-	const { files, problems } = await unpackRelease(pack);
-	if (expectedVersion && pack.version !== expectedVersion) problems.push(`the saved update is v${pack.version}, expected v${expectedVersion}`);
-	if (!problems.length) problems.push(...await validateRelease(files, pack.version, folderHas(dir)));
-	return { problems, files, version: pack.version };
-}
-
-// Replaces the installed files, all at the same time. Each is written in pieces (so progress can be shown), then read back and
-// compared. If this is interrupted, the saved new-version.json lets the next start finish the job, so the order does not matter.
-async function writeFileChunked(dir, name, data, onPct) {
-	const fh = await dir.getFileHandle(name, { create: true });
-	const wr = await fh.createWritable();   // changes only land when close() succeeds
-	const CHUNK = 16384;
-	for (let i = 0; i < data.length; i += CHUNK) {
-		await wr.write(data.subarray(i, i + CHUNK));
-		onPct(Math.min(90, i + CHUNK >= data.length ? 90 : (i + CHUNK) / data.length * 90));
-	}
-	await wr.close();
-}
-async function applyRelease(dir, files, onStage = () => {}, onFile = null) {
-	const names = Object.keys(files);
-	if (onFile) onFile({ type: 'install-start', names });
-	else onStage(`Installing ${names.length} files…`);
-	await Promise.all(names.map(async (name) => {
-		try {
-			await writeFileChunked(dir, name, files[name], (pct) => onFile?.({ type: 'install', name, pct }));
-			if (await sha256Hex(await readBytesFrom(dir, name)) !== await sha256Hex(files[name])) throw new Error(`${name} was not written correctly`);
-			onFile?.({ type: 'install', name, pct: 100 });
-		} catch (e) { onFile?.({ type: 'install-error', name }); throw e; }
-	}));
-}
-
-// Stage → check → apply. setState(stage) lets the caller record progress: 'writing', 'applying', then null when done.
-async function installRelease(dir, files, version, { onStage = () => {}, setState = async () => {}, onFile = null } = {}) {
-	onStage('Saving the new version…');
-	await setState('writing');
-	try { await writeFileTo(dir, STAGE_FILE, JSON.stringify(await packRelease(files, version))); }
-	catch (e) { await discardStage(dir); await setState(null); throw new Error(`Could not save ${STAGE_FILE}: ${e.message}`); }
-	onStage('Checking the new version…');
-	const check = await checkStaged(dir, version);
-	if (check.problems.length) {
-		await discardStage(dir);
-		await setState(null);
-		throw new Error('The downloaded update did not pass its checks, so nothing was changed: ' + check.problems.join('; '));
-	}
-	await setState('applying');
-	await applyRelease(dir, check.files, onStage, onFile);
-	await discardStage(dir);
-	await setState(null);
-}
-
-// ─── "Updating…" card: one 100 × 1 px bar per file, stacked, with a see-through bar for the average ───
-function createUpdateProgress() {
-	document.querySelector('.update-progress')?.remove();
-	const box = document.createElement('div');
-	box.className = 'update-progress';
-	box.setAttribute('role', 'status');
-	const title = document.createElement('span'); title.className = 'update-progress-title'; title.textContent = 'Updating…';
-	const stack = document.createElement('span'); stack.className = 'update-progress-stack';
-	const avg = document.createElement('span'); avg.className = 'update-progress-avg';
-	stack.appendChild(avg);
-	box.append(title, stack);
-	const fills = new Map();
-	document.body.appendChild(box);
-	requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
-	let closeTimer = null, stageText = '', mode = 'Updating…';
-	const close = (ms) => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { box.classList.remove('show'); setTimeout(() => box.remove(), 400); }, ms); };
-	const refresh = () => {
-		const all = [...fills.values()];
-		const pct = all.length ? all.reduce((sum, f) => sum + f.pct, 0) / all.length : 0;
-		avg.style.width = pct + '%';
-		title.textContent = stageText || `${mode} ${Math.floor(pct)}%`;
-	};
-	const set = (name, pct, state) => {
-		const f = fills.get(name); if (!f) return;
-		f.pct = Math.max(0, Math.min(100, pct));
-		f.bar.style.width = f.pct + '%';
-		f.bar.dataset.state = state;
-		refresh();
-	};
-	return {
-		handle(ev) {
-			if (ev.type === 'start') {
-				for (const name of ev.names) {
-					const row = document.createElement('span'); row.className = 'update-progress-row'; row.title = name;
-					const bar = document.createElement('span'); row.appendChild(bar);
-					stack.insertBefore(row, avg);
-					fills.set(name, { bar, pct: 0 });
-				}
-				refresh();
-			} else if (ev.type === 'file') set(ev.name, ev.total ? Math.min(99, ev.loaded / ev.total * 100) : 40, 'load');
-			else if (ev.type === 'done') set(ev.name, 100, 'done');
-			else if (ev.type === 'error') set(ev.name, 100, 'error');
-			else if (ev.type === 'install-start') {   // the cyan-blue "installing" bars start over on top of the finished green ones
-				mode = 'Installing…'; stageText = ''; box.classList.add('installing');
-				for (const name of fills.keys()) set(name, 0, 'install');
-			} else if (ev.type === 'install') set(ev.name, ev.pct, 'install');
-			else if (ev.type === 'install-error') set(ev.name, 100, 'error');
-		},
-		// after the download: "Saving…", "Installing…" (shown instead of the percentage)
-		stage(text) { stageText = text; refresh(); },
-		fail(message) { stageText = message; box.classList.add('failed'); refresh(); close(8000); },
-		close
-	};
-}
-
 // ─── Update toast + changelog ──────────────────────────────────────────────
 // Toast = one line + "Details" button. Details opens a dialog listing every
 // release between the old and new version, taken from Changelog.json.
@@ -1231,38 +946,7 @@ async function showUpdateAvailable(installed, latest, data) {
 	n.mount();
 }
 
-// ─── IndexedDB for folder handle ──────────────────────────────────────────
-const DB_NAME = 'NewTabExtDB';
-const STORE_NAME = 'handles';
 let extDirHandle = null;
-
-function initDB() {
-	return new Promise((resolve, reject) => {
-		const req = indexedDB.open(DB_NAME, 1);
-		req.onupgradeneeded = (e) => e.target.result.createObjectStore(STORE_NAME);
-		req.onsuccess = () => resolve(req.result);
-		req.onerror = () => reject(req.error);
-	});
-}
-
-async function saveHandle(handle) {
-	const db = await initDB();
-	return new Promise((resolve) => {
-		const tx = db.transaction(STORE_NAME, 'readwrite');
-		tx.objectStore(STORE_NAME).put(handle, 'extFolder');
-		tx.oncomplete = resolve;
-	});
-}
-
-async function getHandle() {
-	const db = await initDB();
-	return new Promise((resolve) => {
-		const tx = db.transaction(STORE_NAME, 'readonly');
-		const req = tx.objectStore(STORE_NAME).get('extFolder');
-		req.onsuccess = () => resolve(req.result || null);
-		req.onerror = () => resolve(null);
-	});
-}
 
 // ─── Updates.json helpers ─────────────────────────────────────────────────
 async function readUpdatesJson() {
@@ -1282,11 +966,41 @@ async function writeUpdatesJson(data) {
 	await wr.close();
 }
 
+// ─── Installed add-ons shared through the folder ───
+// The list of installed add-ons is also kept in Updates.json, inside the extension folder. Another browser that uses
+// the same folder picks it up the next time a new tab opens, so add-ons installed in one browser appear in the other.
+const folderWritable = async () => { try { return !!extDirHandle && await extDirHandle.queryPermission({ mode: 'readwrite' }) === 'granted'; } catch { return false; } };
+async function saveAddonsToFolder() {
+	if (!await folderWritable()) return;
+	try { const data = await readUpdatesJson(); data.addons = addonsInstalled(); await writeUpdatesJson(data); } catch (e) { console.warn('[Ampere] could not share the add-on list:', e.message); }
+}
+// Returns true when the list changed here (the extension is then reloading)
+async function syncAddonsFromFolder(data) {
+	if (!await folderWritable()) return false;
+	const here = addonsInstalled();
+	const fromFolder = data.addons && typeof data.addons === 'object' && !Array.isArray(data.addons) ? data.addons : null;
+	const firstTime = localStorage.getItem('addonsSynced') !== '1';
+	if (!fromFolder) { if (Object.keys(here).length) { data.addons = here; await writeUpdatesJson(data); } localStorage.setItem('addonsSynced', '1'); return false; }
+	// Only add-ons whose file really is in this folder can be adopted
+	let dir = null; try { dir = await extDirHandle.getDirectoryHandle('addons'); } catch { /* none yet */ }
+	const there = async (file) => { try { await dir.getFileHandle(file); return true; } catch { return false; } };
+	const merged = {};
+	for (const [id, m] of Object.entries(fromFolder)) if (isAddonId(id) && m && isAddonFile(m.file) && dir && await there(m.file)) merged[id] = m;
+	if (firstTime) for (const [id, m] of Object.entries(here)) if (!merged[id] && isAddonId(id) && m && isAddonFile(m.file) && dir && await there(m.file)) merged[id] = m;   // keep what this browser already had
+	localStorage.setItem('addonsSynced', '1');
+	if (JSON.stringify(merged) === JSON.stringify(here)) { if (JSON.stringify(merged) !== JSON.stringify(fromFolder)) { data.addons = merged; await writeUpdatesJson(data); } return false; }
+	lsSet('addonsInstalled', merged);
+	data.addons = merged; await writeUpdatesJson(data);
+	await reloadExtension();
+	return true;
+}
+
 // ─── Silent auto-update on load ───────────────────────────────────────────
 // Called once on page load if folder is already linked with permission.
 // 1. Checks for a pending notify (written by a previous update) → shows toast + clears it.
 // 2. If autoUpdate is on, fetches remote manifest, compares, downloads files, and reloads.
 async function silentUpdateCheck() {
+	try { chrome.storage?.local?.set({ 'ampere-status': { folder: !!extDirHandle, addons: Object.keys(addonsInstalled()), at: Date.now() } }); } catch { /* not in the extension */ }
 	if (!extDirHandle) return;
 
 	try {
@@ -1300,6 +1014,9 @@ async function silentUpdateCheck() {
 			await writeUpdatesJson(data);
 			showUpdateNotification(pending).catch((e) => console.warn('[NewTab] Update toast failed:', e.message));
 		}
+
+		// Add-ons installed or removed in another browser using this folder
+		if (await syncAddonsFromFolder(data)) return;
 
 		// An interrupted update from last time? Finish it (or clean it up) before anything else.
 		if (await resumeStagedUpdate(data)) return;
@@ -1865,28 +1582,12 @@ function buildVisibilityBox() {
 }
 
 // ─── Weather (Open-Meteo: free, no account) ───────────────────────────────
-const WEATHER_TTL_MS = 30 * 60 * 1000;
 const weatherEnabled = () => localStorage.getItem('weatherEnabled') === '1';
 const weatherUnit = () => localStorage.getItem('weatherUnit') === 'f' ? 'f' : 'c';
 const weatherCity = () => {
 	const c = lsGet('weatherCity', null);
 	return c && Number.isFinite(c.lat) && Number.isFinite(c.lon) && typeof c.name === 'string' ? c : null;
 };
-
-// WMO weather codes -> [emoji by day, emoji by night, words]
-function weatherLook(code, isDay) {
-	const day = isDay !== 0;
-	if (code === 0) return [day ? '☀️' : '🌙', 'Clear sky'];
-	if (code === 1) return [day ? '🌤️' : '🌙', 'Mostly clear'];
-	if (code === 2) return ['⛅', 'Partly cloudy'];
-	if (code === 3) return ['☁️', 'Overcast'];
-	if (code === 45 || code === 48) return ['🌫️', 'Fog'];
-	if (code >= 51 && code <= 57) return ['🌦️', 'Drizzle'];
-	if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['🌧️', 'Rain'];
-	if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['❄️', 'Snow'];
-	if (code >= 95) return ['⛈️', 'Thunderstorm'];
-	return ['🌡️', 'Weather'];
-}
 
 function setWeatherEnabled(on) {
 	localStorage.setItem('weatherEnabled', on ? '1' : '0');
@@ -1897,8 +1598,6 @@ function setWeatherEnabled(on) {
 
 let weatherLast = null;   // { data, city } for the card
 let weatherFailed = false;
-
-const hour12 = (iso) => { const h = parseInt(iso.slice(11, 13), 10); return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
 
 function openWeatherCard() {
 	closeAddonPanels();
@@ -1918,58 +1617,13 @@ function renderWeatherCard() {
 		card.appendChild(el('p', 'news-empty', weatherFailed ? 'The forecast is unavailable right now.' : weatherCity() ? 'Loading the forecast…' : 'Set your city in Settings → Weather to see the forecast.'));
 		return;
 	}
-	const { data, city } = weatherLast, c = data.current, d = data.daily, u = weatherUnit() === 'f' ? '°F' : '°C';
-	const deg = (n) => Math.round(n) + '°';
-	const [icon, words] = weatherLook(c.weather_code, c.is_day);
-	const head = el('div', 'wc-head');
-	const big = el('div', 'wc-big'); big.append(el('span', 'weather-icon', icon), el('span', 'wc-temp', deg(c.temperature_2m) + u.slice(1)));
-	const sub = el('div', 'wc-sub');
-	sub.append(el('div', 'wc-title', city.label || city.name), el('div', null, words + (Number.isFinite(c.apparent_temperature) ? ` · feels like ${deg(c.apparent_temperature)}` : '')));
-	head.append(big, sub);
-	card.appendChild(head);
-
-	const stats = el('div', 'wc-stats');
-	const stat = (label, value) => { const s = el('div', 'wc-stat'); s.append(el('span', 'wc-stat-v', value), el('span', 'wc-stat-l', label)); return s; };
-	if (Number.isFinite(c.relative_humidity_2m)) stats.appendChild(stat('Humidity', Math.round(c.relative_humidity_2m) + '%'));
-	if (Number.isFinite(c.wind_speed_10m)) stats.appendChild(stat('Wind', Math.round(c.wind_speed_10m) + (weatherUnit() === 'f' ? ' mph' : ' km/h')));
-	if (Array.isArray(d.sunrise) && typeof d.sunrise[0] === 'string') stats.appendChild(stat('Sunrise', d.sunrise[0].slice(11, 16)));
-	if (Array.isArray(d.sunset) && typeof d.sunset[0] === 'string') stats.appendChild(stat('Sunset', d.sunset[0].slice(11, 16)));
-	if (stats.childElementCount) card.appendChild(stats);
-
-	const hr = data.hourly;
-	if (hr && Array.isArray(hr.time) && Array.isArray(hr.temperature_2m) && Array.isArray(hr.weather_code) && typeof c.time === 'string') {
-		const from = hr.time.findIndex((t) => t >= c.time.slice(0, 13) + ':00');
-		if (from >= 0) {
-			const strip = el('div', 'wc-hours');
-			for (let i = from; i < Math.min(from + 8, hr.time.length); i++) {
-				const h = el('div', 'wc-hour');
-				h.append(el('span', 'wc-hour-t', i === from ? 'Now' : hour12(hr.time[i])), el('span', 'weather-icon', weatherLook(hr.weather_code[i], 1)[0]), el('span', null, deg(hr.temperature_2m[i])));
-				strip.appendChild(h);
-			}
-			card.appendChild(strip);
-		}
-	}
-
-	const days = el('div', 'wc-days');
-	for (let i = 0; i < d.time.length; i++) {
-		const row = el('div', 'wc-day');
-		const name = i === 0 ? 'Today' : new Date(d.time[i] + 'T12:00:00').toLocaleDateString('default', { weekday: 'long' });
-		row.append(el('span', 'wc-day-n', name), el('span', 'weather-icon', weatherLook(d.weather_code[i], 1)[0]), el('span', 'wc-day-t', `${deg(d.temperature_2m_max[i])} / ${deg(d.temperature_2m_min[i])}`));
-		days.appendChild(row);
-	}
-	card.appendChild(days);
+	renderWeatherBody(card, weatherLast, weatherUnit());
 }
 
 function renderWeather(data, city) {
 	weatherLast = { data, city };
 	weatherFailed = false;
 	if (!document.getElementById('weatherCard').hidden) renderWeatherCard();
-}
-
-function validWeather(d) {
-	const nums = (a) => Array.isArray(a) && a.length >= 2 && a.every((x) => Number.isFinite(x));
-	return d && d.current && Number.isFinite(d.current.temperature_2m) && Number.isFinite(d.current.weather_code) &&
-		d.daily && Array.isArray(d.daily.time) && nums(d.daily.temperature_2m_max) && nums(d.daily.temperature_2m_min) && nums(d.daily.weather_code);
 }
 
 async function loadWeather(force) {
@@ -1984,14 +1638,7 @@ async function loadWeather(force) {
 	if (cached) renderWeather(cache.data, city);
 	if (!force && cached && Date.now() - cache.fetchedAt < WEATHER_TTL_MS) return;
 	try {
-		const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat + '&longitude=' + city.lon +
-			'&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day' +
-			'&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=7' +
-			(unit === 'f' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '');
-		const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
-		if (!res.ok) throw new Error('weather ' + res.status);
-		const data = await res.json();
-		if (!validWeather(data)) throw new Error('bad weather data');
+		const data = await fetchForecast(city, unit);
 		lsSet('weatherCache', { key, fetchedAt: Date.now(), data });
 		renderWeather(data, city);
 	} catch {
@@ -2005,11 +1652,10 @@ async function findWeatherCity() {
 	if (q.length < 2) { status.textContent = 'Type a city name'; return; }
 	status.textContent = 'Searching…';
 	try {
-		const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=' + encodeURIComponent(q), { credentials: 'omit', referrerPolicy: 'no-referrer' });
-		const hit = (await res.json())?.results?.[0];
-		if (!hit || !Number.isFinite(hit.latitude) || !Number.isFinite(hit.longitude)) { status.textContent = 'City not found'; return; }
-		const name = [hit.name, hit.admin1 && hit.admin1 !== hit.name ? hit.admin1 : '', hit.country_code].filter(Boolean).join(', ').slice(0, 60);
-		lsSet('weatherCity', { name: hit.name.slice(0, 40), label: name, lat: hit.latitude, lon: hit.longitude });
+		const found = await geocodeCity(q);
+		if (!found) { status.textContent = 'City not found'; return; }
+		const name = found.label;
+		lsSet('weatherCity', found);
 		status.textContent = 'Using ' + name;
 		if (!weatherEnabled()) setWeatherEnabled(true); else loadWeather(true);
 	} catch { status.textContent = 'Could not reach the weather service'; }
@@ -2260,12 +1906,13 @@ function makeAddonApi(id, settingsEl) {
 			addonPanels.add(p);
 			return p;
 		},
-		addButton({ key, label, title, icon, onClick }) {
+		// icon is an SVG path in a 24 x 24 box: drawn as an outline, or filled in when fill is true (like the GitHub mark)
+		addButton({ key, label, title, icon, fill, onClick }) {
 			const b = el('div', 'news-btn');
 			b.title = title; b.setAttribute('role', 'button'); b.setAttribute('aria-label', title);
 			const NS = 'http://www.w3.org/2000/svg';
 			const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
-			svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.5');
+			svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', fill ? 'currentColor' : 'none'); if (!fill) { svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.5'); }
 			path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round'); path.setAttribute('d', icon);
 			svg.appendChild(path); b.appendChild(svg);
 			b.onclick = (e) => { e.stopPropagation(); onClick(); };
@@ -2307,6 +1954,7 @@ async function installAddon(entry) {
 		if (await sha256Hex(await readBytesFrom(dir, entry.file)) !== await sha256Hex(files[entry.file])) throw new Error('the file was not saved correctly');
 		try { await dir.removeEntry(ADDON_STAGE); } catch { /* already gone */ }
 		lsSet('addonsInstalled', { ...addonsInstalled(), [entry.id]: { name: entry.name, version: entry.version, file: entry.file, permissions: entry.permissions, hosts: entry.hosts } });
+		await saveAddonsToFolder();
 		addonsStatus(`${entry.name} installed. Reloading…`, entry.id);
 		setTimeout(reloadExtension, 600);
 	} catch (e) {
@@ -2332,6 +1980,7 @@ async function removeAddon(id) {
 		}
 	} catch { /* no addons folder */ }
 	const next = addonsInstalled(); delete next[id]; lsSet('addonsInstalled', next);
+	await saveAddonsToFolder();
 	addonsStatus('Removed. Reloading…', id);
 	setTimeout(reloadExtension, 400);
 }
@@ -2346,8 +1995,14 @@ function renderAddons() {
 	const entries = new Map();
 	for (const [id, m] of Object.entries(installed)) if (isAddonId(id) && isAddonFile(m?.file)) entries.set(id, { id, name: String(m.name || id), version: String(m.version || ''), file: m.file, description: '' });
 	for (const c of addonCatalog || []) entries.set(c.id, { ...c });
-	if (!entries.size) { box.replaceChildren(el('span', 'setting-hint', addonCatalog ? 'No add-ons available yet.' : 'Open this panel with an internet connection to see the available add-ons.')); return; }
-	box.replaceChildren(...[...entries.values()].map((entry) => {
+	// Installed add-ons come first (the built-in Weather counts as installed). With fewer than 3 in all, a few others are offered too.
+	const all = [...entries.values()];
+	const mine = all.filter((e) => installed[e.id]), others = all.filter((e) => !installed[e.id]);
+	const offer = Math.max(0, 3 - 1 - mine.length);
+	const wanted = others.find((e) => e.id === wantedAddonId);
+	const shown = [...mine, ...others.filter((e) => e !== wanted).slice(0, offer), ...(wanted ? [wanted] : [])];
+	if (!entries.size && !addonCatalog) { box.replaceChildren(weatherAddonItem(), el('span', 'setting-hint', 'Open this panel with an internet connection to see the available add-ons.'), browseAddonsLink()); return; }
+	box.replaceChildren(weatherAddonItem(), ...shown.map((entry) => {
 		const have = installed[entry.id];
 		const item = el('div', 'addon-item');
 		item.append(el('div', 'addon-name', entry.name + (have?.version ? ' · v' + have.version : entry.version ? ' · v' + entry.version : '')));
@@ -2380,8 +2035,34 @@ function renderAddons() {
 		const status = el('div', 'setting-hint addon-status'); status.dataset.addon = entry.id; item.append(status);
 		if (have && addonSettingsEls.has(entry.id)) item.append(addonSettingsEls.get(entry.id));
 		return item;
-	}));
+	}), browseAddonsLink());
 	paintAddonStatus();
+}
+let wantedAddonId = '';
+function weatherAddonItem() {
+	const item = el('div', 'addon-item');
+	item.append(el('div', 'addon-name', 'Weather · built in'), el('div', 'addon-desc', 'The forecast card. It uses the weather button on the page and the city you choose there. Open-Meteo is the only website it talks to.'));
+	return item;
+}
+function browseAddonsLink() {
+	const a = el('a', 'contact-link', 'See all add-ons');
+	a.href = SOURCE_ORIGIN + 'Projects/Ampere/add-ons/'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+	const p = el('div', 'setting-hint'); p.append(a, document.createTextNode(' with screenshots, and install them from there.'));
+	return p;
+}
+
+// An add-on picked on the Ampere add-ons page: the page leaves a note, this opens the add-ons list and starts the install
+async function takeInstallRequest() {
+	try {
+		const cmd = (await chrome.storage.local.get('ampere-command'))['ampere-command'];
+		if (!cmd || cmd.type !== 'install-addon' || !(Date.now() - cmd.at < 5 * 60 * 1000) || !isAddonId(cmd.id)) return;
+		await chrome.storage.local.remove('ampere-command');
+		wantedAddonId = cmd.id;
+		document.getElementById('settingsSidebar').classList.add('open');
+		await loadAddonCatalog();
+		const entry = (addonCatalog || []).find((a) => a.id === cmd.id);
+		if (entry && !addonsInstalled()[entry.id]) { document.getElementById('addonsBox')?.scrollIntoView?.(); installAddon(entry); }
+	} catch { /* not in the extension, or no note */ }
 }
 
 async function loadAddonCatalog() {
@@ -2413,6 +2094,7 @@ async function initAddons() {
 	}
 	renderAddons();
 	openRequestedPanel();
+	takeInstallRequest();
 }
 
 // A notification from the background worker was clicked: open the card of the add-on that sent it
@@ -2427,7 +2109,7 @@ async function openRequestedPanel() {
 	} catch { /* ignore */ }
 }
 if (typeof chrome !== 'undefined' && chrome.storage?.onChanged && chrome.runtime?.id) {
-	chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes['ampere-open']?.newValue) openRequestedPanel(); });
+	chrome.storage.onChanged.addListener((changes, area) => { if (area !== 'local') return; if (changes['ampere-open']?.newValue) openRequestedPanel(); if (changes['ampere-command']?.newValue?.type === 'install-addon') takeInstallRequest(); });
 }
 
 loadLogo();
