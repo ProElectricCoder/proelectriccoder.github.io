@@ -1,6 +1,7 @@
 import { BUILTIN_ENGINES } from './engines.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
+import { FONT_CHOICES, applyFonts, cleanFontName, installedFonts } from './fonts.js';
 import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, validateAddonText, writeFileTo } from './updater.js';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
 // (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
@@ -1695,7 +1696,7 @@ function syncWeatherSettings() {
 
 // ─── Backup: export / import ──────────────────────────────────────────────
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
-	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'uiFont', 'bgDim', 'bgPreset', 'bgImageUrl',
+	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
 	'weatherEnabled', 'weatherCity', 'weatherUnit'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
@@ -2275,27 +2276,35 @@ document.getElementById('bgDimInput').oninput = (e) => {
 	document.getElementById('bgDimValue').textContent = e.target.value + '%';
 	paintBackground();
 };
-// Font for the whole page. Electrolyte is loaded from the site the first time it is chosen (then the browser keeps it).
-const FONT_STACKS = {
-	electrolyte: "'Electrolyte', ui-monospace, Consolas, monospace",
-	mono: "ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace",
-	serif: "Georgia, 'Times New Roman', serif",
-	rounded: "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif"
-};
-function applyFont() {
-	const key = localStorage.getItem('uiFont') || '';
-	const root = document.documentElement;
-	document.getElementById('fontInput').value = FONT_STACKS[key] ? key : '';
-	if (!FONT_STACKS[key]) { delete root.dataset.font; root.style.removeProperty('--ui-font'); return; }
-	if (key === 'electrolyte' && !document.getElementById('electrolyteFace')) {
-		const s = document.createElement('style'); s.id = 'electrolyteFace';
-		s.textContent = `@font-face { font-family: 'Electrolyte'; src: url('${SOURCE_ORIGIN}Fonts/Electrolyte.otf') format('opentype'); font-display: swap; }`;
-		document.head.appendChild(s);
+// Fonts: one choice for the time, date, search bar and shortcuts, another for everything else (see fonts.js)
+function setupFonts() {
+	const pairs = [['fontInput', 'fontCustomInput', 'uiFont', 'uiFontCustom'], ['fontAllInput', 'fontAllCustomInput', 'uiFontAll', 'uiFontAllCustom']];
+	const hint = document.getElementById('fontHint');
+	for (const [selId, txtId, key, customKey] of pairs) {
+		const sel = document.getElementById(selId), txt = document.getElementById(txtId);
+		sel.replaceChildren(...FONT_CHOICES.map(([v, t]) => { const o = el('option', null, t); o.value = v; return o; }));
+		sel.value = FONT_CHOICES.some(([v]) => v === (localStorage.getItem(key) || '')) ? (localStorage.getItem(key) || '') : '';
+		txt.value = localStorage.getItem(customKey) || '';
+		txt.hidden = sel.value !== 'custom';
+		sel.onchange = () => { localStorage.setItem(key, sel.value); txt.hidden = sel.value !== 'custom'; if (!txt.hidden) txt.focus(); applyFonts(); };
+		txt.oninput = () => {
+			const name = cleanFontName(txt.value);
+			if (txt.value.trim()) localStorage.setItem(customKey, name); else localStorage.removeItem(customKey);
+			hint.textContent = txt.value.trim() && !name ? 'That is not a valid font name.' : '';
+			applyFonts();
+		};
 	}
-	root.style.setProperty('--ui-font', FONT_STACKS[key]); root.dataset.font = key;
+	// Chrome can list the installed fonts after a click and an OK from the person
+	const find = document.getElementById('fontFindBtn');
+	find.hidden = !window.queryLocalFonts;
+	find.onclick = async () => {
+		const names = await installedFonts();
+		document.getElementById('fontList').replaceChildren(...names.map((n) => { const o = document.createElement('option'); o.value = n; return o; }));
+		hint.textContent = names.length ? `${names.length} fonts found. Start typing in the custom box to pick one.` : 'No fonts were listed (access not allowed).';
+	};
+	applyFonts();
 }
-document.getElementById('fontInput').onchange = (e) => { localStorage.setItem('uiFont', e.target.value); applyFont(); };
-applyFont();
+setupFonts();
 document.getElementById('themeInput').onchange = (e) => {
 	localStorage.setItem('theme', e.target.value);
 	applyTheme();

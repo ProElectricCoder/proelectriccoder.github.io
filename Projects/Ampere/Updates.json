@@ -184,6 +184,10 @@
 		{
 			"version": "1.15.0",
 			"note": "Add-ons install from the popup, creator names and pictures, animations shared in real time."
+		},
+		{
+			"version": "1.16.0",
+			"note": "Separate fonts for the clock/search area and the rest of the page, with custom system fonts."
 		}
 	],
 	"notify": null

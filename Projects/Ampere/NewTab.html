@@ -12,8 +12,10 @@
 #bgLayer[hidden] { display: none; }
 #liveBg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 #liveBg[hidden] { display: none; }
-/* A chosen font replaces the fonts everywhere on the page (icons keep their shapes) */
-html[data-font] body, html[data-font] body *:not(svg):not(svg *) { font-family: var(--ui-font) !important; }
+/* Fonts (see fonts.js): "all" changes every text on the page, "main" changes only the clock, date, search bar and shortcuts */
+html[data-font-all] body, html[data-font-all] body *:not(svg):not(svg *) { font-family: var(--font-all) !important; }
+html[data-font-main] body .clock, html[data-font-main] body .date, html[data-font-main] body #searchForm, html[data-font-main] body #searchForm *,
+html[data-font-main] body .shortcuts-grid, html[data-font-main] body .shortcuts-grid *:not(svg):not(svg *) { font-family: var(--font-main) !important; }
 #bgLayer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 #bgLayer .bg-veil { position: absolute; inset: 0; }
 body {
@@ -769,14 +771,17 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 		</div>
 
 		<div class="setting-item">
-			<span class="setting-label">Font (whole page)</span>
-			<select id="fontInput" class="setting-select">
-				<option value="">Default</option>
-				<option value="electrolyte">Electrolyte (monospace)</option>
-				<option value="mono">System monospace</option>
-				<option value="serif">Serif</option>
-				<option value="rounded">Rounded</option>
-			</select>
+			<span class="setting-label">Font: time, date, search bar and shortcuts</span>
+			<select id="fontInput" class="setting-select"></select>
+			<input type="text" id="fontCustomInput" class="modal-input" list="fontList" placeholder="Font name, e.g. Comic Sans MS" autocomplete="off" maxlength="60" style="margin:0;padding:8px 10px" hidden>
+		</div>
+		<div class="setting-item">
+			<span class="setting-label">Font: everything else on the page</span>
+			<select id="fontAllInput" class="setting-select"></select>
+			<input type="text" id="fontAllCustomInput" class="modal-input" list="fontList" placeholder="Font name, e.g. Segoe UI" autocomplete="off" maxlength="60" style="margin:0;padding:8px 10px" hidden>
+			<datalist id="fontList"></datalist>
+			<button class="btn-link" id="fontFindBtn" type="button" hidden>List the fonts on this computer</button>
+			<span class="setting-hint" id="fontHint"></span>
 		</div>
 
 		<span class="settings-section-title" style="margin-top:15px">Show on page</span>
