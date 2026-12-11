@@ -90,11 +90,11 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .dl-status.ok      { color: var(--green); }
 .dl-status.err     { color: var(--red); }
 .dl-status.loading { color: var(--yellow); }
-.dl-progress { display: none; align-items: center; gap: 14px; margin: 4px 0 12px; padding: 9px 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--border-hi); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text); width: max-content; max-width: 100%; box-sizing: border-box; }
+.dl-progress { display: none; align-items: center; gap: 14px; margin: 4px 0 12px; padding: 9px 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--border-hi); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text); width: 100%; max-width: 100%; box-sizing: border-box; }
 .dl-progress.on { display: flex; }
 .dl-progress.failed { border-color: var(--red); }
-.dl-progress-stack { position: relative; display: flex; flex-direction: column; gap: 0; width: 100px; flex: none; }
-.dl-progress-row { display: block; width: 100px; height: 1px; background: var(--border-hi); }
+.dl-progress-stack { position: relative; display: flex; flex-direction: column; gap: 0; flex: 1; min-width: 80px; }
+.dl-progress-row { display: block; width: 100%; height: 1px; background: var(--border-hi); }
 .dl-progress-row > span { display: block; height: 1px; width: 0; background: var(--green); transition: width 0.2s ease; }
 .dl-progress-row > span[data-state="install"] { background: #22d3ee; }
 .dl-progress-row > span[data-state="error"] { background: var(--red); }
@@ -160,7 +160,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<div class="nav-left">
 		<img src="ProElectricCoder-logo-website-1.svg" alt="Logo" class="nav-logo" onerror="this.style.display='none'">
 		<span class="nav-title">Ampere</span>
-		<span class="nav-version" id="navVersion">v1.12.1</span>
+		<span class="nav-version" id="navVersion">v1.13.0</span>
 	</div>
 	<div class="nav-right">
 		<a class="nav-link" href="news/">News</a>
@@ -309,7 +309,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 </section>
 
 <footer>
-	Ampere · <span id="footerVersion">v1.12.1</span> · Built with ElectronCSS
+	Ampere · <span id="footerVersion">v1.13.0</span> · Built with ElectronCSS
 </footer>
 
 <div id="updateBanner">
@@ -406,9 +406,9 @@ function compareVersions(a, b) {
 // If anything goes wrong before step 3, the installed extension is exactly as it was.
 const STAGE_FILE = 'new-version.json';
 const SOURCE_ORIGIN = 'https://proelectriccoder.pages.dev/';   // shared files (like CubicGradient.js) may only come from here
-const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'Changelog.json'];
+const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'bridge.js', 'Changelog.json'];
 const APPLY_LAST = ['NewTab.html', 'NewTabJS.js', 'manifest.json'];   // replaced in this order, after every other file
-const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'Changelog.json',
+const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'bridge.js', 'Changelog.json',
 	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
 const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js' };
 
@@ -504,7 +504,8 @@ function fileProgress(containerId, titleText) {
 		f.bar.style.width = f.pct + '%'; f.bar.dataset.state = state;
 		refresh();
 	};
-	return (ev) => {
+	// The card goes away a moment after a finished download or install; a failed one stays so the problem can be read
+	const handler = (ev) => {
 		if (ev.type === 'start') {
 			for (const name of ev.names) {
 				const row = document.createElement('span'); row.className = 'dl-progress-row'; row.title = name;
@@ -522,6 +523,8 @@ function fileProgress(containerId, titleText) {
 		} else if (ev.type === 'install') set(ev.name, ev.pct, 'install');
 		else if (ev.type === 'install-error') { set(ev.name, 100, 'error'); box.classList.add('failed'); }
 	};
+	handler.finish = (ms = 1500) => setTimeout(() => { if (!box.classList.contains('failed')) box.classList.remove('on'); }, ms);
+	return handler;
 }
 
 async function packRelease(files, version) {
@@ -805,6 +808,7 @@ window.downloadToFolder = async function () {
 		setLinkBtnState('hidden');
 		refreshUpdateUI();
 		setStatus('folderStatus', `✓ All files written — v${manifest.version} installed.`, 'ok');
+		progress.finish();
 	} catch (err) {
 		setStatus('folderStatus', err.name === 'AbortError' ? 'Cancelled.' : `✗ ${err.message}`, 'err');
 	}
@@ -817,7 +821,8 @@ window.downloadZip = async function () {
 	btn.disabled = true;
 	setStatus('zipStatus', 'Fetching files…', 'loading');
 	try {
-		const files = await fetchExtensionFiles(fileProgress('zipProgress', 'Downloading…'));
+		const progress = fileProgress('zipProgress', 'Downloading…');
+		const files = await fetchExtensionFiles(progress);
 		// Also fetch Updates.json for the ZIP
 		const updatesRes = await fetch(BASE_URL + 'Updates.json');
 		if (updatesRes.ok) files['Updates.json'] = new Uint8Array(await updatesRes.arrayBuffer());
@@ -834,6 +839,7 @@ window.downloadZip = async function () {
 		link.href = url;
 		link.download = `NewTab-extension-v${manifest.version}.zip`;
 		link.click();
+		progress.finish();
 		URL.revokeObjectURL(url);
 		setStatus('zipStatus', `✓ ZIP downloaded — v${manifest.version}.`, 'ok');
 	} catch (err) {
@@ -888,6 +894,7 @@ window.checkForUpdates = async function () {
 };
 
 function refreshUpdateUI() {
+	if (bridge) document.getElementById('btnLinkFolder').style.display = 'none';
 	const installedEl = document.getElementById('installedVer');
 	const statusEl    = document.getElementById('updateStatus');
 	const updateBtn   = document.getElementById('btnUpdate');
@@ -918,9 +925,66 @@ function refreshUpdateUI() {
 	}
 }
 
+// ─── Ampere in this browser (through its bridge) ──────────────────────────
+// When the extension is installed it answers this page with its version. Updating then means asking Ampere to do it:
+// its popup opens, downloads and installs the files, and reports progress back here. No folder has to be linked on this page.
+let bridge = null, bridgeBar = null, bridgeAsked = 0, bridgeSeen = { start: false, install: false };
+function askAmpere(type) { window.postMessage({ mark: 'ampere', from: 'page', type }, location.origin); }
+function useBridgeUI() {
+	document.getElementById('btnLinkFolder').style.display = 'none';
+	const row = document.getElementById('autoUpdateToggle').closest('.update-row'); if (row) row.style.display = 'none';
+	const divider = document.querySelector('#update .divider'); if (divider) divider.style.display = 'none';
+	document.querySelector('#update .section-sub').textContent = 'Ampere is installed in this browser. Press Update and Ampere\'s own popup opens to download and install the new files. Auto-update can be switched on in Ampere\'s settings.';
+}
+window.addEventListener('message', (e) => {
+	if (e.source !== window || e.origin !== location.origin) return;
+	const m = e.data;
+	if (!m || m.mark !== 'ampere' || m.from !== 'extension') return;
+	if (m.type === 'hello' && /^\d+(\.\d+){1,2}$/.test(String(m.version))) {
+		bridge = { version: String(m.version), folder: !!m.folder };
+		localManifestVersion = bridge.version;
+		useBridgeUI(); refreshUpdateUI();
+	} else if (m.type === 'progress' && m.progress && typeof m.progress === 'object') onBridgeProgress(m.progress);
+});
+function onBridgeProgress(p) {
+	if (!bridgeAsked || !(p.at >= bridgeAsked - 2000)) return;   // an old update, not the one just asked for
+	const text = String(p.text || '').slice(0, 160);
+	if (p.state === 'error') { setStatus('updateActionStatus', '✗ ' + text, 'err'); return; }
+	if (p.state === 'waiting') { setStatus('updateActionStatus', text, 'loading'); return; }
+	if (p.state === 'running' && p.files && bridgeBar) {
+		const names = Object.keys(p.files).slice(0, 40);
+		if (!bridgeSeen.start && names.length) { bridgeBar({ type: 'start', names }); bridgeSeen.start = true; }
+		const installing = /^Installing/.test(String(p.mode));
+		if (installing && !bridgeSeen.install) { bridgeBar({ type: 'install-start', names }); bridgeSeen.install = true; }
+		for (const n of names) {
+			const f = p.files[n], pct = Number(f?.pct) || 0;
+			if (installing) bridgeBar({ type: 'install', name: n, pct });
+			else if (f?.state === 'done') bridgeBar({ type: 'done', name: n });
+			else bridgeBar({ type: 'file', name: n, loaded: pct, total: 100 });
+		}
+		setStatus('updateActionStatus', text, 'loading');
+	} else if (p.state === 'done') {
+		if (p.version && /^\d+(\.\d+){1,2}$/.test(String(p.version))) { bridge.version = localManifestVersion = String(p.version); refreshUpdateUI(); }
+		setStatus('updateActionStatus', '✓ ' + text, 'ok');
+		bridgeBar?.finish?.();
+	}
+}
+function bridgeUpdate() {
+	bridgeAsked = Date.now(); bridgeSeen = { start: false, install: false };
+	bridgeBar = fileProgress('updateProgress', 'Updating…');
+	setStatus('updateActionStatus', 'Asking Ampere to update. Its popup should open…', 'loading');
+	askAmpere('update');
+	setTimeout(() => { if (bridgeAsked && !bridgeSeen.start && document.getElementById('updateActionStatus').textContent.startsWith('Asking')) setStatus('updateActionStatus', 'If the Ampere popup did not open, click the Ampere button in the toolbar.', 'loading'); }, 4000);
+}
+askAmpere('hello');
+
 // ─── Trigger update ────────────────────────────────────────────────────────
 window.triggerUpdate = async function (autoTriggered = false) {
 	dismissBanner();
+	if (bridge) {
+		if (autoTriggered) { setStatus('updateActionStatus', `v${latestVersion} is ready. Press Update to let Ampere install it.`, 'loading'); document.getElementById('btnUpdate').style.display = ''; return; }
+		bridgeUpdate(); return;
+	}
 
 	if (!globalDirHandle) {
 		setStatus('updateActionStatus', 'No folder linked — use "Link Folder" first.', 'err');
@@ -980,6 +1044,7 @@ window.triggerUpdate = async function (autoTriggered = false) {
 		await readFolderData();
 		refreshUpdateUI();
 		setStatus('updateActionStatus', `✓ Updated to v${manifest.version} — reload the extension in chrome://extensions.`, 'ok');
+		progress.finish();
 	} catch (e) {
 		setStatus('updateActionStatus', `✗ Update failed: ${e.message}`, 'err');
 	}

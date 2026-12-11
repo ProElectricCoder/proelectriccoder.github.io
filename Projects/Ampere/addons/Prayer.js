@@ -68,7 +68,7 @@ export default {
 		const weekday = (dateStr) => { const [d, m, y] = dateStr.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
 		const nameOf = (k, dateStr) => (k === 'Dhuhr' && jumuahOn() && dateStr && weekday(dateStr) === 5 ? 'Jumuah' : k);
 		const again = (k) => Math.max(1, clampMin((storage.get('again', {}) || {})[k], DEFAULT_AGAIN[k], 120));
-		api.addStyle('.pt-grid{display:grid;grid-template-columns:1fr 84px 84px 56px;gap:6px;align-items:center;font-size:0.8rem}.pt-grid .pt-h{font-size:0.7rem;opacity:0.6}.pt-iq{opacity:0.55;font-size:0.72rem;margin-left:8px}');
+		api.addStyle('.pt-grid{display:grid;grid-template-columns:1fr 84px 84px 56px;gap:6px;align-items:center;font-size:0.8rem}.pt-grid .pt-h{font-size:0.7rem;opacity:0.6}.pt-iq{opacity:0.55;font-size:0.72rem;margin-left:8px}.pt-list .pt-row{display:grid;grid-template-columns:1fr 5.5em 5.5em;gap:8px;align-items:center}.pt-list .pt-row .wc-day-t{text-align:right}.pt-head{font-size:0.7rem;opacity:0.6;padding-bottom:2px}.pt-iqcol{opacity:0.8}');
 
 		const panel = api.createPanel('prayer', 'Prayer times');
 		const button = api.addButton({ key: 'prayerBtn', label: 'Prayer times button', title: 'Prayer times', icon: MOSQUE_ICON, onClick: () => { panel.toggle(); } });
@@ -189,15 +189,16 @@ export default {
 			const wait = REMINDER_PRAYERS.map((k) => ({ k, left: Math.ceil(state.today.times[k] + iqamah(k) - nowMin), started: nowMin >= state.today.times[k] })).find((x) => x.started && x.left > 0 && iqamah(x.k) > 0);
 			if (wait) card.appendChild(el('div', 'wc-sub pt-until', `Iqamah for ${nameOf(wait.k, state.date)} in ${formatLeft(wait.left)}`));
 			const list = el('div', 'pt-list');
+			const hd = el('div', 'wc-day pt-row pt-head');
+			hd.append(el('span', 'wc-day-n', 'Prayer'), el('span', 'wc-day-t', 'Adhan'), el('span', 'wc-day-t', 'Iqamah'));
+			list.appendChild(hd);
 			for (const [k, name] of PRAYERS) {
 				const row = el('div', 'wc-day pt-row' + (next && !next.tomorrow && next.key === k ? ' pt-current' : ''));
-				const right = el('span', 'wc-day-t', formatClock(state.today.times[k], use24()));
-				if (REMINDER_PRAYERS.includes(k) && iqamah(k) > 0) right.appendChild(el('span', 'pt-iq', 'Iqamah ' + formatClock(state.today.times[k] + iqamah(k), use24())));
-				row.append(el('span', 'wc-day-n', nameOf(k, state.date)), right);
+				const hasIq = REMINDER_PRAYERS.includes(k) && iqamah(k) > 0;
+				row.append(el('span', 'wc-day-n', nameOf(k, state.date)), el('span', 'wc-day-t', formatClock(state.today.times[k], use24())), el('span', 'wc-day-t pt-iqcol', hasIq ? formatClock(state.today.times[k] + iqamah(k), use24()) : '–'));
 				list.appendChild(row);
 			}
 			card.appendChild(list);
-			if (pageOn() || browserOn()) card.appendChild(el('div', 'wc-sub pt-iq', 'Reminders appear while an Ampere tab is open.'));
 		}
 
 		function tick() {
@@ -378,7 +379,7 @@ export default {
 		box.append(
 			el('span', 'setting-hint', 'Prayer times by the Aladhan service. Uses your Weather city unless you pick one here.'),
 			cityInput, findBtn, status, methodSel, schoolSel, clockRow,
-			el('span', 'setting-hint', 'Reminders only appear while an Ampere new tab is open. Iqamah and "remind again" times are in minutes (iqamah 0 hides it).'),
+			el('span', 'setting-hint', 'Iqamah and "remind again" times are in minutes (iqamah 0 hides it).'),
 			pageRow, browserRow, alertStatus, leadRow, grid, jumuahRow, quietRow, quietTimes, testBtn);
 
 		load().then(checkReminders);

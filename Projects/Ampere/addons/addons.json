@@ -4,7 +4,7 @@
 		{
 			"id": "prayer",
 			"name": "Prayer Times",
-			"version": "1.4",
+			"version": "1.5",
 			"description": "Daily prayer times, the next prayer with a countdown, and the Hijri date, in a card next to the weather button.",
 			"file": "Prayer.js",
 			"requires": "1.11.14",
@@ -30,7 +30,7 @@
 		{
 			"id": "planner",
 			"name": "Planner",
-			"version": "1.5",
+			"version": "1.6",
 			"description": "A daily, weekly and monthly planner with times and repeating items.",
 			"file": "Planner.js",
 			"requires": "1.11.14",
@@ -78,9 +78,10 @@
 		{
 			"id": "github-activity",
 			"name": "GitHub Activity",
-			"version": "1.0",
+			"version": "1.1",
 			"description": "A public GitHub profile's recent activity and repositories. Sends only the username to GitHub.",
 			"file": "GitHubActivity.js",
+			"requires": "1.13.0",
 			"permissions": [],
 			"hosts": [
 				"api.github.com",

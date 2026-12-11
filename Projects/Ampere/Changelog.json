@@ -6,6 +6,9 @@
 		"background.js",
 		"popup.html",
 		"popup.js",
+		"updater.js",
+		"weather.js",
+		"bridge.js",
 		"engines.js",
 		"Changelog.json",
 		"ProElectricCoder-logo-website-1.svg",
@@ -18,6 +21,19 @@
 		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js"
 	},
 	"releases": [
+		{
+			"version": "1.13.0",
+			"date": "2026-12-11",
+			"summary": "Update from the website, weather in the popup, toolbar icon, add-ons shared between browsers.",
+			"details": [
+				"The Ampere website now talks to Ampere: it shows the installed version, and the Update button makes Ampere's own popup open and install the update, with the same progress bars. No folder has to be linked on the website any more.",
+				"The popup can show the weather, and the toolbar button wears the icon of what the popup shows (an add-on or the weather).",
+				"Add-ons you install are remembered in the extension folder, so another browser using the same folder gets them too.",
+				"Prayer Times has a separate Iqamah column. The Planner's time grid no longer fights the card over scrolling. The GitHub activity add-on uses the GitHub logo, and the GitHub search icon has no border.",
+				"The progress bars are wider: full width on the website and in the popup, twice as wide on the new tab page. The website's card goes away when an install finishes.",
+				"Weather icons are drawn as SVG instead of emoji, so they look the same on every system."
+			]
+		},
 		{
 			"version": "1.12.1",
 			"date": "2026-12-10",

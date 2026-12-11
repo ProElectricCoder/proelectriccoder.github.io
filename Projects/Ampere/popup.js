@@ -2,6 +2,8 @@
 // It shows the time, date, search bar and shortcuts, or (Settings → "Show") one add-on's own interface.
 // Styles are copied from NewTab.html, so the popup always looks like the new tab page.
 import { BUILTIN_ENGINES } from './engines.js';
+import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle } from './updater.js';
+import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 // The same gradient engine as the new tab page (a plain two-colour gradient if the file is missing)
 let cubicGradient;
 try { ({ cubicGradient } = await import('./CubicGradient.js')); }
@@ -36,6 +38,7 @@ async function loadLook() {
 		html, body { width: 380px; min-width: 380px; height: auto; min-height: 120px; max-height: 600px; overflow-x: hidden; overflow-y: auto; }
 		body { display: block; justify-content: initial; align-items: initial; visibility: visible; padding-bottom: 10px; }
 		html.wide, html.wide body { width: 480px; min-width: 480px; }
+		html.wide body { min-height: 420px; }
 		#popBar { display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 8px 10px 0; }
 		.pop-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: none; background: none; color: rgba(255,255,255,0.6); cursor: pointer; }
 		.pop-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
@@ -235,7 +238,7 @@ function makePopupApi(id, settingsEl, stage, session) {
 			const p = { card, onOpen: null, addonId: id, open() { for (const o of session.panels) if (o !== p) o.card.hidden = true; card.hidden = false; if (p.onOpen) p.onOpen(); }, close() { card.hidden = true; }, toggle() { if (card.hidden) p.open(); else p.close(); } };
 			session.panels.push(p); return p;
 		},
-		addButton({ onClick }) { const b = document.createElement('div'); session.buttons.push(onClick); return b; }
+		addButton({ onClick, icon, fill, title }) { const b = document.createElement('div'); session.buttons.push({ onClick, icon: typeof icon === 'string' ? icon.slice(0, 2000) : '', fill: !!fill, title }); return b; }
 	};
 }
 
@@ -253,14 +256,118 @@ async function showAddon(id, stage, settingsPanel) {
 		return;
 	}
 	document.documentElement.classList.add('wide');
+	const first = session.buttons.find((b) => b.icon);
+	if (first) setToolbarIcon({ path: first.icon, fill: first.fill });
 	// the add-on's own settings (a city, quiet hours…) sit under the gear, so they can be changed without opening the new tab page
 	if (session.panels.length && box.childElementCount) { const h = el('div', 'setting-label', 'Add-on settings'); h.style.marginTop = '12px'; settingsPanel.append(h, box); }
 	if (session.panels.length) session.panels[0].open();
-	else if (session.buttons.length) { try { session.buttons[0](); } catch (e) { console.warn('[popup]', e); } }
+	else if (session.buttons.length) { try { session.buttons[0].onClick(); } catch (e) { console.warn('[popup]', e); } }
 	if (!session.panels.length || session.panels.every((p) => p.card.hidden)) {
 		if (box.childElementCount) stage.appendChild(box);
 		else stage.appendChild(el('div', 'pop-empty', `${meta.name || id} has nothing to show in a popup.`));
 	}
+}
+
+// ─── Weather in the popup ───
+const WEATHER_ICON = 'M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.758-3.848 5.25 5.25 0 0 0-10.233 2.33A4.502 4.502 0 0 0 2.25 15Z';
+async function showWeather(stage, settingsPanel) {
+	const unit = localStorage.getItem('weatherUnit') === 'f' ? 'f' : 'c';
+	const card = el('div', 'weather-card'); card.style.display = 'block'; stage.appendChild(card);
+	const draw = (last, failed = false) => {
+		card.replaceChildren();
+		if (!last) {
+			card.appendChild(el('div', 'wc-title', 'Weather'));
+			card.appendChild(el('p', 'news-empty', failed ? 'The forecast is unavailable right now.' : weatherCity() ? 'Loading the forecast…' : 'Type your city under the gear to see the forecast.'));
+		} else renderWeatherBody(card, last, unit);
+	};
+	// choose a city here (the new tab page uses the same setting)
+	const row = el('div', 'setting-row'); row.appendChild(el('div', 'setting-label', 'Weather city'));
+	const input = document.createElement('input'); input.type = 'text'; input.className = 'setting-input'; input.placeholder = 'City name'; input.value = weatherCity()?.label || '';
+	const go = el('button', 'btn-link', 'Use this city'); const status = el('div', 'setting-hint');
+	go.onclick = async () => {
+		const q = input.value.trim(); if (q.length < 2) { status.textContent = 'Type a city name'; return; }
+		status.textContent = 'Searching…';
+		try { const c = await geocodeCity(q); if (!c) { status.textContent = 'City not found'; return; } lsSet('weatherCity', c); localStorage.setItem('weatherEnabled', '1'); status.textContent = 'Using ' + c.label; load(true); }
+		catch { status.textContent = 'Could not reach the weather service'; }
+	};
+	row.append(input, go); settingsPanel.append(row, status);
+	const load = async (force) => {
+		const city = weatherCity(); if (!city) { draw(null); return; }
+		const key = `v2,${city.lat},${city.lon},${unit}`, cache = lsGet('weatherCache', null);
+		const cached = cache?.key === key && validWeather(cache.data);
+		if (cached) draw({ data: cache.data, city });
+		if (!force && cached && Date.now() - cache.fetchedAt < WEATHER_TTL_MS) return;
+		try { const data = await fetchForecast(city, unit); lsSet('weatherCache', { key, fetchedAt: Date.now(), data }); draw({ data, city }); }
+		catch { if (!cached) draw(null, true); }
+	};
+	draw(null); load(false);
+	document.documentElement.classList.add('wide');
+	setToolbarIcon({ path: WEATHER_ICON, fill: false });
+}
+
+// The toolbar button wears the icon of what the popup shows. background.js draws it (and keeps it after a restart).
+function setToolbarIcon(icon) {
+	if (!hasChrome || !chrome.storage?.local) return;
+	if (icon) chrome.storage.local.set({ 'ampere-icon': icon }); else chrome.storage.local.remove('ampere-icon');
+}
+
+// ─── Update asked for by the Ampere website ───
+// bridge.js leaves a note; the popup opens, does the update and shows the same progress card as the new tab page.
+// Progress is also written to storage so the website can show it.
+const COMMAND_KEY = 'ampere-command', PROGRESS_KEY = 'ampere-progress';
+async function takeCommand() {
+	if (!hasChrome || !chrome.storage?.local) return null;
+	const cmd = (await chrome.storage.local.get(COMMAND_KEY))[COMMAND_KEY];
+	if (!cmd) return null;
+	await chrome.storage.local.remove(COMMAND_KEY);
+	try { chrome.action?.setBadgeText({ text: '' }); } catch { /* no badge */ }
+	return cmd.type === 'update' && Date.now() - cmd.at < 5 * 60 * 1000 ? cmd : null;
+}
+async function runUpdate(stage) {
+	document.documentElement.classList.add('wide');
+	const say = (text, state) => { const p = el('p', 'pop-empty', text); stage.replaceChildren(p); publish({ state, text }); return p; };
+	let last = 0, lastSnap = null;
+	const publish = (snap) => { lastSnap = { ...snap, at: Date.now() }; chrome.storage.local.set({ [PROGRESS_KEY]: lastSnap }).catch(() => {}); };
+	const handle = await getHandle();
+	if (!handle) { say('Ampere does not know where its files are yet. Open Ampere\'s settings → Auto-Updates on a new tab and link the extension folder once.', 'error'); return; }
+	let perm = await handle.queryPermission({ mode: 'readwrite' });
+	if (perm !== 'granted') {
+		// Chrome only asks for folder access after a click
+		await new Promise((done) => {
+			const b = el('button', 'btn-link', 'Allow Ampere to update its files');
+			stage.replaceChildren(el('p', 'pop-empty', 'Chrome needs your OK before Ampere can write to its folder.'), b);
+			publish({ state: 'waiting', text: 'Waiting for your OK in the Ampere popup' });
+			b.onclick = async () => { perm = await handle.requestPermission({ mode: 'readwrite' }); done(); };
+		});
+		if (perm !== 'granted') { say('Folder access was not allowed, so nothing was changed.', 'error'); return; }
+	}
+	stage.replaceChildren(); stage.appendChild(el('p', 'pop-empty', 'Checking for a new version…'));
+	try {
+		const remote = await (await fetch(REMOTE_BASE + 'manifest.json?_=' + Date.now())).json();
+		const local = JSON.parse(await (await (await handle.getFileHandle('manifest.json')).getFile()).text());
+		if (compareVersions(remote.version, local.version) <= 0) { say(`Ampere v${local.version} is already the newest version.`, 'done'); return; }
+		stage.replaceChildren();
+		const card = el('div'); card.style.padding = '8px 0'; stage.appendChild(card);
+		const progress = createUpdateProgress({ mount: card, onChange: (s) => { const now = Date.now(); if (now - last > 120 || s.pct >= 100) { last = now; publish({ state: 'running', ...s }); } } });
+		let data; try { data = JSON.parse(await (await (await handle.getFileHandle('Updates.json')).getFile()).text()); } catch { data = { autoUpdate: false, log: [], notify: null }; }
+		const writeData = async () => { const w = await (await handle.getFileHandle('Updates.json', { create: true })).createWritable(); await w.write(JSON.stringify(data, null, '\t')); await w.close(); };
+		let files;
+		try {
+			files = await downloadRelease(REMOTE_BASE, (ev) => progress.handle(ev));
+			await installRelease(handle, files, remote.version, {
+				onStage: (m) => progress.stage(m), onFile: (ev) => progress.handle(ev),
+				setState: async (st) => { data.pending = st ? { from: local.version, to: remote.version, stage: st } : null; await writeData(); }
+			});
+		} catch (e) { progress.fail('Update failed. Nothing was changed.'); publish({ state: 'error', text: 'Update failed. Nothing was changed. ' + String(e.message).slice(0, 120) }); return; }
+		progress.stage('Done. Reloading…');
+		data.log = Array.isArray(data.log) ? data.log : [];
+		data.log.push({ timestamp: new Date().toLocaleString(), from: local.version, to: remote.version, note: 'Updated from the Ampere website' });
+		const pendingFrom = data.notify && typeof data.notify === 'object' ? data.notify.from : '';
+		data.notify = { from: pendingFrom || local.version, to: remote.version }; data.pending = null;
+		await writeData();
+		publish({ state: 'done', text: `Updated to v${remote.version}. Ampere is reloading.`, version: remote.version });
+		setTimeout(() => chrome.runtime.reload(), 900);
+	} catch (e) { say('Could not update: ' + String(e.message).slice(0, 140), 'error'); }
 }
 
 // ─── Page ───
@@ -282,13 +389,18 @@ async function main() {
 	const row = el('div', 'setting-row'); row.appendChild(el('div', 'setting-label', 'Show in the popup'));
 	const sel = el('select', 'setting-select');
 	sel.add(new Option('Search and shortcuts', 'home'));
+	sel.add(new Option('Weather', 'weather'));
 	for (const [id, m] of Object.entries(addonsInstalled())) if (isAddonId(id) && isAddonFile(m?.file)) sel.add(new Option(m.name || id, 'addon:' + id));
 	sel.value = [...sel.options].some((o) => o.value === view) ? view : 'home';
 	sel.onchange = () => { localStorage.setItem(VIEW_KEY, sel.value); location.reload(); };
 	row.appendChild(sel); settings.append(row, el('div', 'setting-hint', 'An add-on shows its own card here. Shortcuts are edited on the new tab page.'));
 	gear.onclick = () => { settings.hidden = !settings.hidden; };
 
+	const cmd = await takeCommand();
+	if (cmd) { await runUpdate(stage); return; }
 	if (view.startsWith('addon:')) await showAddon(view.slice(6), stage, settings);
-	else { stage.append(buildClock(), buildSearch(), buildShortcuts()); }
+	else if (view === 'weather') await showWeather(stage, settings);
+	else {
+		setToolbarIcon(null); stage.append(buildClock(), buildSearch(), buildShortcuts()); }
 }
 main().catch((e) => { document.body.style.visibility = 'visible'; document.body.textContent = 'The popup could not start: ' + e.message; });

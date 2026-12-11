@@ -172,6 +172,10 @@
 		{
 			"version": "1.12.1",
 			"note": "Fixes: popup gradient, add-on install text placement, Ampere tab after a reload, newer Google icon."
+		},
+		{
+			"version": "1.13.0",
+			"note": "Update from the website, weather in the popup, toolbar icon, add-ons shared between browsers."
 		}
 	],
 	"notify": null
