@@ -1,5 +1,6 @@
 import { BUILTIN_ENGINES } from './engines.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
+import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
 import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
 // (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
@@ -196,11 +197,12 @@ const currentTheme = () => {
 const bgDefaults = () => currentTheme() === 'light' ? { top: '#ffffff', bottom: '#bcd2ff' } : { top: '#000000', bottom: '#000066' };
 const bgIsCustom = () => localStorage.getItem('bgCustom') === '1' ||
 	((localStorage.getItem('bgTop') ?? '#000000') !== '#000000' || (localStorage.getItem('bgBottom') ?? '#000066') !== '#000066');
-const bgMode = () => localStorage.getItem('bgMode') === 'picture' ? 'picture' : 'gradient';
+const bgMode = () => { const m = localStorage.getItem('bgMode'); return m === 'picture' || m === 'live' ? m : 'gradient'; };
 
 // Paints either the gradient or the picture (with a dimming layer so text stays readable)
 function paintBackground() {
 	const layer = bgLayer();
+	paintLive(bgMode() === 'live');
 	if (bgMode() === 'picture' && (bgImageSrc || bgPreset())) {
 		const dim = (parseInt(localStorage.getItem('bgDim') ?? '35', 10) || 0) / 100;
 		const tint = currentTheme() === 'light' ? '255,255,255' : '0,0,0';
@@ -221,8 +223,18 @@ function paintBackground() {
 		}
 	} else {
 		layer.root.hidden = true;
-		document.body.style.background = currentGradient;
+		document.body.style.background = currentGradient;   // also the base under the animated background
 	}
+}
+
+// Animated background (liveBg.js): one canvas over the gradient, behind the page
+let liveCanvas = null, liveRun = null;
+function paintLive(on) {
+	if (!on) { if (liveRun) { liveRun.stop(); liveRun = null; } if (liveCanvas) liveCanvas.hidden = true; return; }
+	const opts = { style: localStorage.getItem('bgLiveStyle') || 'dots', color: localStorage.getItem('bgLiveColor') || '#6ea8ff' };
+	if (!liveCanvas) { liveCanvas = document.createElement('canvas'); liveCanvas.id = 'liveBg'; liveCanvas.setAttribute('aria-hidden', 'true'); document.body.prepend(liveCanvas); }
+	liveCanvas.hidden = false;
+	if (liveRun) liveRun.set(opts); else liveRun = startLiveBackground(liveCanvas, opts);
 }
 
 // Two fixed layers behind the page: the picture and a dimming veil over it
@@ -282,8 +294,10 @@ async function loadPictureSource() {
 function syncBackgroundMode() {
 	const mode = bgMode();
 	document.getElementById('bgModeInput').value = mode;
-	document.getElementById('bgGradientBox').hidden = mode !== 'gradient';
 	document.getElementById('bgPictureBox').hidden = mode !== 'picture';
+	document.getElementById('bgLiveBox').hidden = mode !== 'live';
+	document.getElementById('bgGradientBox').hidden = mode === 'picture';   // the animation is drawn over the gradient colours
+	if (mode === 'picture') loadGallery();
 	const dim = localStorage.getItem('bgDim') ?? '35';
 	document.getElementById('bgDimInput').value = dim;
 	document.getElementById('bgDimValue').textContent = dim + '%';
@@ -1671,7 +1685,7 @@ function syncWeatherSettings() {
 
 // ─── Backup: export / import ──────────────────────────────────────────────
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
-	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgDim', 'bgPreset', 'bgImageUrl',
+	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'uiFont', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
 	'weatherEnabled', 'weatherCity', 'weatherUnit'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
@@ -2214,11 +2228,68 @@ document.getElementById('bgPresetGrid').replaceChildren(...BG_PRESETS.map((p) =>
 	};
 	return b;
 }));
+const liveStyleSel = document.getElementById('bgLiveStyle');
+liveStyleSel.replaceChildren(...LIVE_STYLES.map(([v, t]) => { const o = el('option', null, t); o.value = v; return o; }));
+liveStyleSel.value = localStorage.getItem('bgLiveStyle') || 'dots';
+document.getElementById('bgLiveColor').value = localStorage.getItem('bgLiveColor') || '#6ea8ff';
+liveStyleSel.onchange = () => { localStorage.setItem('bgLiveStyle', liveStyleSel.value); paintBackground(); };
+document.getElementById('bgLiveColor').oninput = (e) => { localStorage.setItem('bgLiveColor', e.target.value); paintBackground(); };
+
+// Gallery: pictures kept in the Ampere folder on the site (Projects/Ampere/Backgrounds). Hidden when there are none.
+let galleryLoaded = false;
+async function loadGallery() {
+	if (galleryLoaded) return;
+	galleryLoaded = true;
+	const box = document.getElementById('bgGallery'), grid = document.getElementById('bgGalleryGrid');
+	try {
+		const base = SOURCE_ORIGIN + 'Projects/Ampere/Backgrounds/';
+		const res = await fetch(base + 'index.json', { cache: 'no-cache' });
+		if (!res.ok) throw new Error(res.status);
+		const list = ((await res.json()).images || []).filter((i) => i && /^[\w. -]{1,120}\.(jpe?g|png|webp|avif)$/i.test(i.file)).slice(0, 60);
+		if (!list.length) return;
+		grid.replaceChildren(...list.map((item) => {
+			const url = base + encodeURIComponent(item.file);
+			const b = el('button', 'preset-swatch'); b.title = item.name || item.file; b.setAttribute('aria-label', (item.name || item.file) + ' background');
+			const img = document.createElement('img'); img.src = url; img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+			img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit';
+			b.style.position = 'relative'; b.append(img, el('span', null, item.name || item.file));
+			b.onclick = async () => {
+				localStorage.setItem('bgImageUrl', url); localStorage.removeItem('bgPreset'); localStorage.setItem('bgMode', 'picture');
+				try { await bgDbSet(null); } catch { /* nothing stored */ }
+				syncBackgroundMode(); await loadPictureSource();
+			};
+			return b;
+		}));
+		box.hidden = false;
+	} catch { galleryLoaded = false; box.hidden = true; }   // offline or no gallery yet: nothing shown, try again next time
+}
+
 document.getElementById('bgDimInput').oninput = (e) => {
 	localStorage.setItem('bgDim', e.target.value);
 	document.getElementById('bgDimValue').textContent = e.target.value + '%';
 	paintBackground();
 };
+// Font for the whole page. Electrolyte is loaded from the site the first time it is chosen (then the browser keeps it).
+const FONT_STACKS = {
+	electrolyte: "'Electrolyte', ui-monospace, Consolas, monospace",
+	mono: "ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace",
+	serif: "Georgia, 'Times New Roman', serif",
+	rounded: "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif"
+};
+function applyFont() {
+	const key = localStorage.getItem('uiFont') || '';
+	const root = document.documentElement;
+	document.getElementById('fontInput').value = FONT_STACKS[key] ? key : '';
+	if (!FONT_STACKS[key]) { delete root.dataset.font; root.style.removeProperty('--ui-font'); return; }
+	if (key === 'electrolyte' && !document.getElementById('electrolyteFace')) {
+		const s = document.createElement('style'); s.id = 'electrolyteFace';
+		s.textContent = `@font-face { font-family: 'Electrolyte'; src: url('${SOURCE_ORIGIN}Fonts/Electrolyte.otf') format('opentype'); font-display: swap; }`;
+		document.head.appendChild(s);
+	}
+	root.style.setProperty('--ui-font', FONT_STACKS[key]); root.dataset.font = key;
+}
+document.getElementById('fontInput').onchange = (e) => { localStorage.setItem('uiFont', e.target.value); applyFont(); };
+applyFont();
 document.getElementById('themeInput').onchange = (e) => {
 	localStorage.setItem('theme', e.target.value);
 	applyTheme();

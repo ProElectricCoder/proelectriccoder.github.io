@@ -8,6 +8,7 @@
 		"popup.js",
 		"updater.js",
 		"weather.js",
+		"liveBg.js",
 		"bridge.js",
 		"engines.js",
 		"Changelog.json",
@@ -21,6 +22,16 @@
 		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js"
 	},
 	"releases": [
+		{
+			"version": "1.14.0",
+			"date": "2026-12-11",
+			"summary": "Fonts, animated backgrounds and a background gallery.",
+			"details": [
+				"Settings → Appearance has a Font choice for the whole page, including Electrolyte (a monospace font by ProElectricCoder).",
+				"Settings → Background has a new Animated type: a dot grid that swells in waves and around the mouse, a drifting network, or a soft glow, drawn over your gradient colours. It pauses in hidden tabs and stands still if your system asks for reduced motion.",
+				"Under Picture, an Ampere gallery shows pictures kept on the Ampere website. It stays hidden when there are none."
+			]
+		},
 		{
 			"version": "1.13.0",
 			"date": "2026-12-11",

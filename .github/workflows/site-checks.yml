@@ -42,5 +42,7 @@ jobs:
         run: node tools/build-news.js --check || echo "::warning::Generated news pages are out of date. Run node tools/build-news.js"
       - name: Add-ons page is up to date
         run: node tools/build-addons-page.js --check || echo "::warning::The add-ons page is out of date. Run node tools/build-addons-page.js"
+      - name: Background gallery list
+        run: node tools/build-backgrounds.js --check || echo "::warning::Backgrounds/index.json is out of date. Run node tools/build-backgrounds.js"
       - name: Python syntax
         run: python3 -m compileall -q tools Projects/SEP
