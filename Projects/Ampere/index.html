@@ -152,7 +152,32 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
-	</style>
+	
+/* ── Reviews ── */
+.rv-top { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; margin-bottom: 28px; }
+.rv-score { font-family: 'Syne', sans-serif; font-size: 3rem; font-weight: 800; line-height: 1; }
+.rv-stars { display: inline-flex; gap: 2px; color: var(--yellow); vertical-align: middle; }
+.rv-stars svg { width: 18px; height: 18px; } .rv-stars .off { color: rgba(255,255,255,0.18); }
+.rv-count { color: var(--text-dim); font-size: 0.85rem; margin-top: 4px; }
+.rv-bars { flex: 1; min-width: 200px; max-width: 360px; display: grid; gap: 4px; font-size: 0.75rem; color: var(--text-dim); }
+.rv-bar { display: grid; grid-template-columns: 14px 1fr 28px; gap: 8px; align-items: center; }
+.rv-bar i { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; } .rv-bar b { display: block; height: 100%; background: var(--yellow); }
+.rv-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; align-items: start; }
+.rv-form, .rv-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.rv-form { display: grid; gap: 12px; }
+.rv-form label { font-size: 0.8rem; color: var(--text-dim); display: grid; gap: 6px; }
+.rv-form input[type=email], .rv-form textarea { font: inherit; color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--border-hi); border-radius: 9px; padding: 10px 12px; width: 100%; }
+.rv-form textarea { min-height: 96px; resize: vertical; }
+.rv-pick { display: inline-flex; gap: 4px; }
+.rv-pick button { background: none; border: 0; padding: 2px; cursor: pointer; color: rgba(255,255,255,0.22); }
+.rv-pick button.on { color: var(--yellow); } .rv-pick svg { width: 28px; height: 28px; display: block; }
+.rv-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.rv-note { font-size: 0.75rem; color: var(--text-faint); }
+.rv-msg { font-size: 0.85rem; min-height: 1.2em; } .rv-msg.ok { color: var(--green); } .rv-msg.err { color: var(--red); }
+.rv-list { display: grid; gap: 12px; }
+.rv-item p { margin-top: 8px; color: var(--text-dim); font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-item time { font-size: 0.72rem; color: var(--text-faint); margin-left: 10px; }
+</style>
 </head>
 <body>
 
@@ -167,6 +192,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 		<a class="nav-link" href="add-ons/">Add-ons</a>
 		<a class="nav-link" href="#features">Features</a>
 		<a class="nav-link" href="#download">Download</a>
+		<a class="nav-link" href="#reviews">Reviews</a>
 		<a class="nav-link" href="#install">Install</a>
 		<a class="nav-link" href="#update">Auto-Update</a>
 	</div>
@@ -305,6 +331,25 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 				</button>
 			</div>
 		</div>
+	</div>
+</section>
+
+<section id="reviews">
+	<p class="section-label reveal">What people think</p>
+	<h2 class="section-title reveal">Reviews</h2>
+	<p class="section-sub reveal">Rate Ampere and say what you think. No account needed and no email is sent. Your address is only kept so I can reply, and it is never shown.</p>
+	<div id="rvSummary" class="rv-top reveal"></div>
+	<div class="rv-cols">
+		<form class="rv-form reveal" id="rvForm" novalidate>
+			<div><div style="font-size:0.8rem;color:var(--text-dim);margin-bottom:6px">Your rating</div><div class="rv-pick" id="rvPick" role="radiogroup" aria-label="Rating"></div></div>
+			<label>Email<input type="email" id="rvEmail" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>
+			<label>Your review (optional)<textarea id="rvText" maxlength="1000" placeholder="What do you like, and what could be better?"></textarea></label>
+			<input class="rv-hp" type="text" id="rvWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
+			<button class="btn btn-primary" type="submit" id="rvSend">Send review</button>
+			<div class="rv-msg" id="rvMsg" role="status"></div>
+			<div class="rv-note">Sending again with the same email replaces your earlier review.</div>
+		</form>
+		<div class="rv-list reveal" id="rvList"></div>
 	</div>
 </section>
 
@@ -1087,6 +1132,65 @@ window.scrollToDownload = function () {
 // ─── Init ──────────────────────────────────────────────────────────────────
 initFolderLink();
 checkForUpdates();
+
+// ─── Reviews ───────────────────────────────────────────────────────────────
+(() => {
+	const API = '/api/reviews', PRODUCT = 'ampere';
+	const STAR = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
+	const star = (cls = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', STAR); s.appendChild(p); return s; };
+	const starsRow = (n) => { const w = document.createElement('span'); w.className = 'rv-stars'; w.setAttribute('role', 'img'); w.setAttribute('aria-label', n + ' out of 5 stars'); for (let k = 1; k <= 5; k++) w.appendChild(star(k <= Math.round(n) ? '' : 'off')); return w; };
+	const $ = (id) => document.getElementById(id);
+	let chosen = 0;
+	const pick = $('rvPick');
+	for (let k = 1; k <= 5; k++) {
+		const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.setAttribute('aria-label', k + (k === 1 ? ' star' : ' stars'));
+		b.appendChild(star()); b.onclick = () => { chosen = k; [...pick.children].forEach((c, j) => { c.classList.toggle('on', j < k); c.setAttribute('aria-checked', String(j + 1 === k)); }); };
+		pick.appendChild(b);
+	}
+	function paint(d) {
+		const sum = $('rvSummary'), list = $('rvList'); sum.replaceChildren(); list.replaceChildren();
+		if (!d || !d.count) { sum.appendChild(Object.assign(document.createElement('div'), { className: 'rv-count', textContent: 'No reviews yet. Be the first.' })); return; }
+		const big = document.createElement('div');
+		const score = Object.assign(document.createElement('div'), { className: 'rv-score', textContent: d.average.toFixed(1) });
+		const cnt = Object.assign(document.createElement('div'), { className: 'rv-count', textContent: d.count + (d.count === 1 ? ' review' : ' reviews') });
+		big.append(score, starsRow(d.average), cnt); sum.appendChild(big);
+		const bars = document.createElement('div'); bars.className = 'rv-bars';
+		for (let k = 5; k >= 1; k--) {
+			const row = document.createElement('div'); row.className = 'rv-bar';
+			const i = document.createElement('i'), b = document.createElement('b'); b.style.width = (d.count ? d.counts[k - 1] / d.count * 100 : 0) + '%'; i.appendChild(b);
+			row.append(Object.assign(document.createElement('span'), { textContent: k }), i, Object.assign(document.createElement('span'), { textContent: d.counts[k - 1] }));
+			bars.appendChild(row);
+		}
+		sum.appendChild(bars);
+		for (const r of d.reviews) {
+			const item = document.createElement('div'); item.className = 'rv-item';
+			const t = document.createElement('time'); t.textContent = new Date(r.updated).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+			const head = document.createElement('div'); head.append(starsRow(r.stars), t);
+			item.append(head, Object.assign(document.createElement('p'), { textContent: r.text }));
+			list.appendChild(item);
+		}
+	}
+	async function load() {
+		try { const r = await fetch(API + '?product=' + PRODUCT); if (!r.ok) throw new Error(r.status); paint(await r.json()); }
+		catch { $('rvSummary').replaceChildren(Object.assign(document.createElement('div'), { className: 'rv-count', textContent: 'Reviews are not available right now.' })); }
+	}
+	$('rvForm').addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const msg = $('rvMsg'), btn = $('rvSend'); msg.className = 'rv-msg';
+		if (!chosen) { msg.textContent = 'Choose a star rating first.'; msg.classList.add('err'); return; }
+		if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('rvEmail').value.trim())) { msg.textContent = 'Enter a valid email address.'; msg.classList.add('err'); return; }
+		btn.disabled = true; msg.textContent = 'Sending…';
+		try {
+			const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: PRODUCT, stars: chosen, email: $('rvEmail').value.trim(), text: $('rvText').value.trim(), website: $('rvWebsite').value }) });
+			const out = await r.json().catch(() => ({}));
+			if (!r.ok || out.error) throw new Error(out.error || 'Could not send the review');
+			msg.textContent = out.replaced ? 'Thanks! Your earlier review was replaced.' : 'Thanks for your review!'; msg.classList.add('ok');
+			$('rvText').value = ''; load();
+		} catch (err) { msg.textContent = err.message; msg.classList.add('err'); }
+		btn.disabled = false;
+	});
+	load();
+})();
 </script>
 </body>
 </html>
