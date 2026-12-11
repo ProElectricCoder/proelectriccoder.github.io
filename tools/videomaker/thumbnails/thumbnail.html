@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Video thumbnails (1280×720)</title>
+<title>Video thumbnails (1280×720 long, 1080×1920 short)</title>
 <!-- One template, four looks. Open it with #ide, #sep, #chat or #ampere. make_thumbnails.py renders each to a JPEG.
      1280×720 is what YouTube asks for (16:9, under 2 MB). Keep the words in the left 60%: the timestamp badge covers the bottom-right corner. -->
 <style>
@@ -36,6 +36,15 @@ h1 { font-size: 104px; font-weight: 800; letter-spacing: -.045em; line-height: 1
 .tiles span:nth-child(1) { background: linear-gradient(135deg, #00e5ff, #007aff); } .tiles span:nth-child(3) { background: linear-gradient(135deg, #7a00ff, #d6336c); }
 .card { display:inline-block; width:110px; height:156px; border-radius:14px; background:#fff; color:#111; font:800 44px/1.15 system-ui; padding:14px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
 .v { display: none; } body[data-v="ide"] .v-ide, body[data-v="sep"] .v-sep, body[data-v="chat"] .v-chat, body[data-v="ampere"] .v-ampere, body[data-v="engine"] .v-engine, body[data-v="getaway"] .v-getaway { display: block; }
+/* vertical (Shorts): open with #ide-short, #sep-short ... : 1080x1920, words on top, picture below */
+html.short, html.short body { width: 1080px; height: 1920px; }
+html.short body { background: radial-gradient(900px 800px at 50% 78%, rgba(0,122,255,.34), transparent 70%), radial-gradient(700px 500px at 0% 0%, rgba(0,229,255,.14), transparent 70%), #050a14; }
+html.short .text { left: 70px; right: 70px; width: auto; top: 150px; bottom: auto; justify-content: flex-start; }
+html.short .kicker { font-size: 34px; margin-bottom: 26px; }
+html.short h1 { font-size: 158px; }
+html.short .hook { font-size: 58px; margin-top: 34px; }
+html.short .rule { width: 190px; height: 8px; margin-top: 40px; }
+html.short .art { right: auto; left: 50%; top: auto; bottom: 170px; margin-left: -240px; transform: scale(1.75); transform-origin: 50% 100%; }
 </style>
 </head>
 <body>
@@ -102,7 +111,9 @@ const V = {
   engine: ['Detailed tour', 'P2P Chat Engine', 'Host a room. <b>Join a room.</b>'],
   getaway: ['Detailed tour', 'Getaway', 'The card game where <b>nobody wants to be last</b>'],
 };
-const k = (location.hash || '#ide').slice(1); const d = V[k] || V.ide;
+const h = (location.hash || '#ide').slice(1); const isShort = h.endsWith('-short'); const k = h.replace('-short', '');
+const d = V[k] || V.ide;
+if (isShort) { document.documentElement.classList.add('short'); d[0] = 'Quick tour'; }
 document.body.dataset.v = k;
 document.getElementById('kicker').textContent = d[0];
 document.getElementById('title').textContent = d[1];

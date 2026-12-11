@@ -62,6 +62,8 @@ class Video:
         self.t = 0.0                    # the video clock, in seconds
         self.n = 0                      # next frame number
         self.sfx_events = []
+        self.lead = 0.0                 # seconds the thumbnail stays as the very first picture (0 = none)
+        self.poster = None
         self._dirty = True
         self._last_key = None
         self._last_file = None
@@ -480,6 +482,14 @@ class Video:
         enc = encode.pick_encoder(ff, prefer_gpu=self.gpu, force=self.encoder_name)
         progress.log(f'encoder: {enc[0]}')
 
+        total = self.t
+        if self.poster and self.lead > 0 and Path(self.poster).exists():
+            # the thumbnail is the first picture, so the video's first frame and its thumbnail are the same image
+            poster = self._poster_like(ff, self._frames[0][0])
+            self._frames.insert(0, [poster, max(1, round(self.lead * self.fps))])
+            self.sfx_events = [(t + self.lead, n, g) for t, n, g in self.sfx_events]
+            total = self.t + self.lead
+            progress.log(f'thumbnail {Path(self.poster).name} used as the first {self.lead:.1f} s')
         lst = self._tmp / 'frames.txt'
         with lst.open('w') as fh:
             for f, count in self._frames:
@@ -487,16 +497,27 @@ class Video:
             fh.write(f"file '{Path(self._frames[-1][0]).as_posix()}'\n")
         silent = self._tmp / 'silent.mp4'
         progress.log('encoding the pictures into video')
-        self._run(encode.video_cmd(ff, self.fps, str(lst), str(silent), enc, (self.out_w, self.out_h)), 'encoding', self.t)
+        self._run(encode.video_cmd(ff, self.fps, str(lst), str(silent), enc, (self.out_w, self.out_h)), 'encoding', total)
 
         progress.log(f'making the sound ({len(self.sfx_events)} effects)')
         wav = self._tmp / 'sfx.wav'
-        sfx.mix(self.sfx_events, self.t, str(wav))
+        sfx.mix(self.sfx_events, total, str(wav))
         progress.log('joining video and sound')
-        self._run(encode.mux_cmd(ff, str(silent), str(wav), str(out)), 'joining ', self.t)
+        self._run(encode.mux_cmd(ff, str(silent), str(wav), str(out)), 'joining ', total)
         shutil.rmtree(self._tmp, ignore_errors=True)
         progress.log(f'saved {out}')
         return out
+
+    def _poster_like(self, ff, frame):
+        """The thumbnail converted to the same size and picture format as the filmed frames (the frame list needs them identical)."""
+        import re
+        import subprocess
+        info = subprocess.run([ff, '-hide_banner', '-i', frame], capture_output=True, text=True).stderr
+        m = re.search(r'Video:.*?(\d{2,5})x(\d{2,5})', info)
+        w, h = (int(m.group(1)), int(m.group(2))) if m else (self.out_w, self.out_h)
+        out = self._tmp / ('poster' + Path(frame).suffix)
+        subprocess.run([ff, '-y', '-v', 'error', '-i', str(Path(self.poster).resolve()), '-vf', f'scale={w}:{h}:flags=lanczos', '-frames:v', '1', str(out)], check=True)
+        return str(out)
 
     @staticmethod
     def _run(cmd, label, total):

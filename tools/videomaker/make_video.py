@@ -38,6 +38,7 @@ async def main():
     ap.add_argument('--jpeg', action='store_true', help='faster, slightly softer pictures (default is lossless PNG)')
     ap.add_argument('--preview', action='store_true', help='quick draft: 720 wide, 30 fps, JPEG')
     ap.add_argument('--chrome', action='store_true', help='use the installed Google Chrome instead of the bundled Chromium')
+    ap.add_argument('--lead', type=float, default=0.4, help='seconds the project thumbnail is shown as the first picture of the video (default 0.4, 0 = off)')
     ap.add_argument('--headed', action='store_true', help='show the browser window while rendering')
     a = ap.parse_args()
     from videomaker import encode
@@ -75,6 +76,9 @@ async def main():
     t0 = time.time()
     from videomaker import progress
     Path(a.out).mkdir(parents=True, exist_ok=True)
+    thumb = Path(__file__).parent / 'thumbnails' / f"{a.name.split('-')[0]}-{'short' if a.name.endswith('-short') else 'long'}.jpg"
+    if a.lead > 0 and thumb.exists():
+        v.poster, v.lead = str(thumb), a.lead
     progress.set_logfile(Path(a.out) / f'{a.name}.log')
     progress.log(f'Rendering {a.name}: {v.out_w}x{v.out_h} at {fps} fps')
     await v.start()
