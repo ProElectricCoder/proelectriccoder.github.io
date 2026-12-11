@@ -176,6 +176,10 @@
 		{
 			"version": "1.13.0",
 			"note": "Update from the website, weather in the popup, toolbar icon, add-ons shared between browsers."
+		},
+		{
+			"version": "1.14.0",
+			"note": "Fonts, animated backgrounds and a background gallery."
 		}
 	],
 	"notify": null
