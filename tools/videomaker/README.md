@@ -22,6 +22,13 @@ appears from the second render of a video (the length is remembered in `out/.tim
 a percentage and ffmpeg's speed. Everything except the bars is also saved to `out/<video>.log`. `all` adds a
 "3/14 videos done" line with the time left.
 
+## Thumbnails
+
+`python thumbnails/make_thumbnails.py` renders one picture per project and size: `<project>-long.jpg` (1280×720) and
+`<project>-short.jpg` (1080×1920, 9:16). Every video of that project (`ide-*`, `ampere-install-*` use `ide` and `ampere`)
+starts with its thumbnail for 0.4 s (`--lead 0.4`, `--lead 0` turns it off), so the first frame of the video is the thumbnail
+whatever way YouTube picks it, and you can also upload the JPEG itself. The trailer has no thumbnail of its own.
+
 ## Install (once)
 
 1. Python 3.9 or newer.
