@@ -23,11 +23,12 @@ export const REMOTE_BASE = 'https://proelectriccoder.pages.dev/Projects/Ampere/'
 // If anything goes wrong before step 3, the installed extension is exactly as it was.
 export const STAGE_FILE = 'new-version.json';
 export const SOURCE_ORIGIN = 'https://proelectriccoder.pages.dev/';   // shared files (like CubicGradient.js) may only come from here
-export const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json'];
+export const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json', 'chatbg.html', 'chatbg.js', 'fsrest.js', 'chatbridge.js'];
 export const APPLY_LAST = ['NewTab.html', 'NewTabJS.js', 'manifest.json'];   // replaced in this order, after every other file
-export const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json',
+export const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json', 'chatbg.html', 'chatbg.js', 'fsrest.js', 'chatbridge.js',
 	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
-export const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js', 'FireStorm.js': SOURCE_ORIGIN + 'ElectronCSS/FireStorm.js' };
+export const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js', 'FireStorm.js': SOURCE_ORIGIN + 'ElectronCSS/FireStorm.js',
+	'ChatEngine.js': SOURCE_ORIGIN + 'Projects/Chat/engine.js', 'WebPushCrypto.js': SOURCE_ORIGIN + 'Projects/Chat/App/modules/webpush-crypto.js' };
 
 // Basic checks on an add-on file before it is saved into the extension folder
 export function validateAddonText(text, id) {

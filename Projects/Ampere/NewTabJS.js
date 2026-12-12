@@ -1883,7 +1883,35 @@ function cleanReminders(list) {
 }
 
 // What an add-on may ask the page to do for it. Add-ons installed before this existed have no list and keep full access.
-const ADDON_PERMISSIONS = { notifications: 'notifications', background: 'background reminders' };
+const ADDON_PERMISSIONS = { notifications: 'notifications', background: 'background reminders', chat: 'a background connection to your ChatRooms chats' };
+
+// ChatRooms in Ampere. The connections live in a hidden page (chatbg.html) kept alive by the background worker; the add-on only
+// sees chats through these calls and never the sign-in. Not available outside the installed extension.
+const CHAT_APP_URL = 'https://proelectriccoder.pages.dev/Projects/Chat/App/';
+function makeChatApi() {
+	const ext = typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local;
+	if (!ext) return null;
+	const ask = async (op, data = {}) => { try { return await chrome.runtime.sendMessage({ target: 'offscreen', op, ...data }); } catch { return null; } };
+	const KEY = 'ampere-chat-account', ON = 'ampere-chat-enabled';
+	return {
+		// { linked, name, enabled }: is ChatRooms linked to Ampere, and is the add-on switched on
+		async status() { const s = await chrome.storage.local.get([KEY, ON]); return { linked: !!s[KEY]?.refreshToken, name: s[KEY]?.name || '', enabled: !!s[ON] }; },
+		async enable(on) { await chrome.storage.local.set({ [ON]: !!on }); try { await chrome.runtime.sendMessage({ target: 'background', op: 'chat-ensure' }); } catch { /* worker asleep */ } },
+		async unlink() { await chrome.storage.local.remove(KEY); },
+		async state() { return (await ask('state')) || { signedIn: false, rooms: [], starting: true }; },
+		async history(room) { return (await ask('history', { room: String(room) })) || { msgs: [] }; },
+		async open(room) { return ask('open', { room: String(room) }); },
+		async send(room, text) { return (await ask('send', { room: String(room), text: String(text).slice(0, 4000) })) || { ok: false, error: 'ChatRooms is still starting. Try again in a moment.' }; },
+		async reconnect(room) { return ask('reconnect', { room: String(room) }); },
+		// Tell ChatRooms that a chat is on screen right now, so notifications for it are held back (call with false when it is not)
+		async setViewing(on, room) { return ask('viewing', { on: !!on, room: room ? String(room) : null }); },
+		// fn({ event: 'message' | 'update' | 'status' | 'rooms' | 'needs-app' | 'auth', ... }). Returns a function that stops listening.
+		onEvent(fn) { const h = (m) => { if (m && m.ch === 'ampere-chat') { try { fn(m); } catch (e) { console.warn('[addon]', e); } } }; chrome.runtime.onMessage.addListener(h); return () => chrome.runtime.onMessage.removeListener(h); },
+		// Files and calls are done in the ChatRooms app
+		// openApp({ link: true }) opens ChatRooms on the screen that links it to Ampere
+		openApp(opts) { window.open(CHAT_APP_URL + (opts && opts.link ? '?link=ampere' : ''), '_blank', 'noopener'); }
+	};
+}
 
 function makeAddonApi(id, settingsEl) {
 	const ns = 'addon.' + id + '.';
@@ -1891,6 +1919,8 @@ function makeAddonApi(id, settingsEl) {
 	const can = (p) => !Array.isArray(granted) || granted.includes(p);
 	return {
 		el, weatherCity,
+		// null when the add-on has no "chat" permission or Ampere is not running as the installed extension
+		chat: can('chat') ? makeChatApi() : null,
 		storage: { get: (k, f) => lsGet(ns + k, f), set: (k, v) => lsSet(ns + k, v) },
 		settings: settingsEl,
 		addStyle(css) {

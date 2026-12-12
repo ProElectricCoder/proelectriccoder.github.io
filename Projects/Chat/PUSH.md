@@ -17,6 +17,6 @@ Messages reach you while the app is closed. The service worker lives in the Chat
 ## Limits
 - There is no roster of room members on the server, so any signed-in user can ask to push another user. Rate limits (60/min per sender, 240/min per receiver) bound abuse.
 - Only groups push for now. A 1:1 chat knows its peer only by a temporary id, not an account, so it needs the Chat ID exchange first.
-- Every group member is pushed; a window that is open and focused ignores it. Presence ("viewing") is not tracked on the server.
+- Every group member is pushed. A ChatRooms window that is open and focused ignores it, and so does anyone who has the Ampere add-on open on a focused tab: the add-on reports "viewing" to `/api/push/presence` (a flag that expires after 60 s), and the server then skips message pushes (calls still go through).
 - Pushes carry about 4 KB at most (messages are cut at 200 characters). They need the browser to be running; iOS needs the app installed to the home screen.
 - Tests: `node Projects/Chat/tests/push.mjs`.

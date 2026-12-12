@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Ampere",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "description": "Custom NewTab Page by ProElectricCoder",
   "permissions": [
     "favicon",
     "notifications",
     "alarms",
-    "storage"
+    "storage",
+    "offscreen"
   ],
   "background": {
     "service_worker": "background.js"
@@ -34,6 +35,15 @@
       ],
       "js": [
         "bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://proelectriccoder.pages.dev/Projects/Chat/App/*"
+      ],
+      "js": [
+        "chatbridge.js"
       ],
       "run_at": "document_start"
     }

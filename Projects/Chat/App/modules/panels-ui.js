@@ -1,4 +1,5 @@
 import { S } from './state.js';
+import { paintAmpere } from './ampere.js';
 import { iconSvg } from './icons.js';
 import { DriveSync } from './drive-sync.js';
 import { THEMES } from './constants.js';
@@ -29,6 +30,7 @@ export function refreshDriveUI() {
 
 export function openSettings() {
 	const o = el('settingsOverlay'); if (!o) return;
+	paintAmpere();
 	const ni = el('spName'); if (ni) ni.value = S.displayName;
 	const wt = el('spWakeToggle'); if (wt) wt.checked = S.wakeLockEnabled;
 	const lt = el('spLinkToggle'); if (lt) lt.checked = S.linkPreviews;

@@ -33,7 +33,7 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 	const oldLog = JSON.parse(git(['show', `${FROM}:${REL}/Changelog.json`]).toString());
 	const oldFiles = {};
 	for (const n of oldLog.files) oldFiles[n] = git(['show', `${FROM}:${REL}/${n}`]);
-	for (const n of Object.keys(oldLog.sources || {})) oldFiles[n] = fs.readFileSync(path.join(ROOT, 'ElectronCSS', n));
+	for (const n of Object.keys(oldLog.sources || {})) oldFiles[n] = fs.readFileSync(path.join(ROOT, new URL(oldLog.sources[n]).pathname));
 	oldFiles['Updates.json'] = Buffer.from(JSON.stringify({ autoUpdate: true, log: [], notify: null }));
 	const oldVersion = JSON.parse(oldFiles['manifest.json']).version;
 
@@ -47,7 +47,7 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 	// 3. serve the old page
 	const pageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ampere-old-'));
 	// the page that runs the update is normally the installed (old) one; with --page-new it is the working copy, to look at the new progress display
-	const pageFiles = process.argv.includes('--page-new') ? Object.fromEntries(newNames.map((n) => [n, fs.readFileSync(n in (newLog.sources || {}) ? path.join(ROOT, 'ElectronCSS', n) : path.join(AMPERE, n))])) : oldFiles;
+	const pageFiles = process.argv.includes('--page-new') ? Object.fromEntries(newNames.map((n) => [n, fs.readFileSync(n in (newLog.sources || {}) ? path.join(ROOT, new URL(newLog.sources[n]).pathname) : path.join(AMPERE, n))])) : oldFiles;
 	for (const [n, b] of Object.entries(pageFiles)) fs.writeFileSync(path.join(pageDir, n), b);
 	const server = http.createServer((q, r) => {
 		let f = path.join(pageDir, decodeURIComponent(q.url.split('?')[0]));
@@ -112,7 +112,7 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 	}, newNames);
 	let ok = 0;
 	for (const n of newNames) {
-		const want = sha(fs.readFileSync(n in (newLog.sources || {}) ? path.join(ROOT, 'ElectronCSS', n) : path.join(AMPERE, n)));
+		const want = sha(fs.readFileSync(n in (newLog.sources || {}) ? path.join(ROOT, new URL(newLog.sources[n]).pathname) : path.join(AMPERE, n)));
 		if (inFolder.hashes[n] === want) ok++; else fail(`${n}: ${inFolder.hashes[n] === null ? 'missing from the folder' : 'differs from the working copy'}`);
 	}
 	console.log(`${ok} of ${newNames.length} files match the working copy`);

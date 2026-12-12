@@ -12,6 +12,10 @@
   Access-Control-Allow-Origin: *
 /ElectronCSS/FireStorm.js
   Access-Control-Allow-Origin: *
+/Projects/Chat/engine.js
+  Access-Control-Allow-Origin: *
+/Projects/Chat/App/modules/webpush-crypto.js
+  Access-Control-Allow-Origin: *
 /Fonts/*
   Access-Control-Allow-Origin: *
 

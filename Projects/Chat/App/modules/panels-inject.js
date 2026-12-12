@@ -237,6 +237,10 @@ mark.srch.cur{background:rgba(255,160,0,.75);color:#000}
 			<button class="btn btn-s btn-full" onclick="App.copyUserId()">Copy ID</button>
 		</div>
 		<div class="panel-section">
+			<div class="panel-section-lbl">Ampere (new tab)</div>
+			<div id="spAmpereArea"></div>
+		</div>
+		<div class="panel-section">
 			<div class="panel-section-lbl">Preferences</div>
 			<div class="sp-row">
 				<div class="col" style="gap:2px"><span class="sp-label">Keep screen awake</span><span style="font-size:.65rem;color:var(--faint)">Prevents mobile disconnects</span></div>

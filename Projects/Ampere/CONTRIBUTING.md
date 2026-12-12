@@ -78,7 +78,7 @@ export default {
   "permissions": [], "hosts": [] }
 ```
 
-`permissions` lists what the add-on uses: `"notifications"` (`api.notice`, `api.browserNotify`, `api.requestBrowserNotifications`) and `"background"` (`api.scheduleReminders`). `hosts` lists every website the code talks to (for example `"api.aladhan.com"`). Both are required, shown to people before they install, and checked automatically: every permission or host must be used in the code, and every one used must be listed.
+`permissions` lists what the add-on uses: `"notifications"` (`api.notice`, `api.browserNotify`, `api.requestBrowserNotifications`) `"background"` (`api.scheduleReminders`) and `"chat"` (`api.chat`, the ChatRooms connection: `status`, `state`, `history`, `send`, `onEvent`, `setViewing`, `openApp`; it is `null` in the toolbar popup and outside the extension). `hosts` lists every website the code talks to (for example `"api.aladhan.com"`). Both are required, shown to people before they install, and checked automatically: every permission or host must be used in the code, and every one used must be listed.
 
 Bump `version` whenever you change the file, so installed copies show an **Update** button (the checks fail if the file changed but the version did not). If the add-on uses a newer `api.*` helper, add `"requires": "1.11.12"` (the first Ampere version that has it); older Ampere will not install it. Optional `"whatsNew": "…"` (300 characters) is shown next to the Update button.
 

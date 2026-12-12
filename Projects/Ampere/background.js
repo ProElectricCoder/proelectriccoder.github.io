@@ -149,7 +149,7 @@ chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' &
 // ─── The Ampere website asks for an update ───
 // bridge.js leaves a note and asks for the popup; the popup does the update. If Chrome will not open it on its own,
 // a badge on the toolbar button asks for a click (the popup finds the note when it opens).
-chrome.runtime.onMessage.addListener(async (msg) => {
+const handleSiteMessage = async (msg) => {
 	if (msg?.type === 'open-tab') {
 		// reuse an open Ampere tab (it hears about the note through storage), otherwise open one
 		try {
@@ -167,4 +167,50 @@ chrome.runtime.onMessage.addListener(async (msg) => {
 		try { await chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') }); }
 		catch { await chrome.action.setBadgeText({ text: '!' }); await chrome.action.setBadgeBackgroundColor({ color: '#22c55e' }); }
 	});
+};
+// (a plain listener: a promise returned from here must not answer other messages, like the chat ones below)
+chrome.runtime.onMessage.addListener((msg) => { handleSiteMessage(msg); return false; });
+
+
+// ─── ChatRooms add-on ───
+// The add-on keeps its chat connections in a hidden page (chatbg.html), because Chrome only allows WebRTC on a page.
+// This worker creates that page while the add-on is switched on and ChatRooms is linked, and hands it the account.
+// ampere-chat-enabled is set by the add-on; ampere-chat-account is written by chatbridge.js when the user links ChatRooms.
+const CHAT_ON = 'ampere-chat-enabled', CHAT_ACC = 'ampere-chat-account', CHAT_ALARM = 'ampere-chat-check';
+let chatQueue = Promise.resolve();
+async function chatDoc() { try { return (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0; } catch { return false; } }
+async function chatSyncNow() {
+	if (!chrome.offscreen) return;
+	const s = await chrome.storage.local.get([CHAT_ON, CHAT_ACC]);
+	const acc = s[CHAT_ACC], on = !!s[CHAT_ON] && !!(acc && acc.refreshToken);
+	const has = await chatDoc();
+	if (on && !has) {
+		await chrome.offscreen.createDocument({ url: 'chatbg.html', reasons: ['WEB_RTC'], justification: 'Keeps the ChatRooms connections of the ChatRooms add-on alive' });
+		chrome.alarms.create(CHAT_ALARM, { periodInMinutes: 1 });
+	} else if (on && has) {
+		chrome.runtime.sendMessage({ target: 'offscreen', op: 'account', account: acc }).catch(() => {});
+	} else if (!on && has) {
+		await chrome.offscreen.closeDocument();
+		chrome.alarms.clear(CHAT_ALARM);
+	}
+	if (on) { if (!(await chrome.alarms.get(CHAT_ALARM))) chrome.alarms.create(CHAT_ALARM, { periodInMinutes: 1 }); }
+}
+const chatSync = () => { chatQueue = chatQueue.then(chatSyncNow, chatSyncNow).catch((e) => console.warn('[Ampere chat]', e)); return chatQueue; };
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === CHAT_ALARM) chatSync(); });
+chrome.runtime.onStartup.addListener(chatSync);
+chrome.runtime.onInstalled.addListener(chatSync);
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes[CHAT_ON] || changes[CHAT_ACC])) chatSync(); });
+chatSync();
+
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+	if (!msg || msg.target !== 'background') return false;
+	if (msg.op === 'chat-account') {
+		chrome.storage.local.get(CHAT_ACC).then((r) => respond({ account: r[CHAT_ACC] || null }));
+		return true;
+	}
+	if (msg.op === 'chat-ensure') { chatSync().then(() => respond({ ok: true })); return true; }
+	if (msg.op === 'chat-refresh-token' && typeof msg.refreshToken === 'string' && msg.refreshToken.length < 2000) {
+		chrome.storage.local.get(CHAT_ACC).then((r) => { const a = r[CHAT_ACC]; if (a) { a.refreshToken = msg.refreshToken; return chrome.storage.local.set({ [CHAT_ACC]: a }); } });
+	}
+	return false;
 });

@@ -1,0 +1,221 @@
+// ChatRooms in Ampere: the connection half of the ChatRooms add-on.
+// Runs in a hidden page (chatbg.html) so WebRTC stays alive while no new tab is open. It joins the user's rooms as one more
+// member (over the Cloudflare or the Firestore signaling the Chat app uses), keeps the latest messages, and talks to new tabs
+// through chrome.runtime messages. The add-on itself only shows what this page reports.
+import { ChatEngine, CloudflareWSEngine, CF_WS_URL } from './ChatEngine.js';
+import { makeFirestore, installFieldValue } from './fsrest.js';
+import { encryptPush, bytesToB64u } from './WebPushCrypto.js';
+
+const CH = 'ampere-chat';
+const MAX_ROOMS = 12, KEEP = 120, MAX_TEXT = 4000;
+const LOG_KEY = 'chatbg.log', LIVE = { connected: 'connected', connecting: 'connecting', offline: 'offline' };
+installFieldValue();
+
+let account = null;                // { uid, name, avatar, aid, refreshToken, apiKey, projectId, rooms:[...], authBase?, apiBase?, fsBase? }
+let idToken = null, idExp = 0;
+const rooms = new Map();           // room id -> { meta, engine, status, msgs, unread, enc, tries, timer }
+let viewing = false, viewTimer = 0;
+const myPeerId = 'ampere-' + Math.random().toString(36).slice(2, 10);
+
+// ── helpers ──────────────────────────────────────────────────────────────────────────────────
+const emit = (event, data = {}) => { try { chrome.runtime.sendMessage({ ch: CH, event, ...data }).catch(() => {}); } catch { /* no listeners */ } };
+const cleanId = (x) => (typeof x === 'string' && /^[\w-]{6,80}$/.test(x) ? x : null);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const text = (x, n) => String(x ?? '').slice(0, n);
+let saveTimer = 0;
+function loadLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '{}'); } catch { return {}; } }
+function saveLog() {
+	clearTimeout(saveTimer);
+	saveTimer = setTimeout(() => {
+		const out = {}; for (const [id, r] of rooms) out[id] = { msgs: r.msgs.slice(-KEEP), unread: r.unread };
+		try { localStorage.setItem(LOG_KEY, JSON.stringify(out)); } catch { /* full: the log is only a cache */ }
+	}, 500);
+}
+
+// ── sign-in: the Chat app hands over a refresh token; ID tokens are made from it with the public token endpoint ──
+async function getToken() {
+	if (idToken && Date.now() < idExp - 60000) return idToken;
+	if (!account?.refreshToken) throw new Error('Not signed in');
+	const base = account.authBase || 'https://securetoken.googleapis.com';
+	const res = await fetch(`${base}/v1/token?key=${encodeURIComponent(account.apiKey)}`, {
+		method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+		body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(account.refreshToken)
+	});
+	if (!res.ok) { emit('auth', { ok: false }); throw new Error('Sign-in expired. Link ChatRooms again.'); }
+	const j = await res.json();
+	idToken = j.id_token; idExp = Date.now() + (+j.expires_in || 3600) * 1000;
+	if (j.refresh_token && j.refresh_token !== account.refreshToken) { account.refreshToken = j.refresh_token; chrome.runtime.sendMessage({ target: 'background', op: 'chat-refresh-token', refreshToken: j.refresh_token }).catch(() => {}); }
+	return idToken;
+}
+
+// ── rooms ────────────────────────────────────────────────────────────────────────────────────
+function publicRoom(r) {
+	return { id: r.meta.id, name: r.meta.name, isGroup: !!r.meta.isGroup, status: r.status, unread: r.unread, enc: r.enc, last: r.msgs.at(-1) || null };
+}
+const roomList = () => [...rooms.values()].map(publicRoom).sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+
+function addMsg(r, m) {
+	if (r.msgs.some((x) => x.id === m.id)) return false;
+	r.msgs.push(m); if (r.msgs.length > KEEP) r.msgs.splice(0, r.msgs.length - KEEP);
+	saveLog();
+	return true;
+}
+
+function onData(r, data, peerId) {
+	if (typeof data === 'string') { try { data = JSON.parse(data); } catch { return; } }
+	if (!data || typeof data !== 'object') return;
+	switch (data.type) {
+		case 'chat': {
+			const id = cleanId(data.id); if (!id) return;
+			const from = text(data.displayName || 'Someone', 40);
+			const m = { id, from, at: Date.now(), mine: false, enc: !!data.encrypted, text: data.encrypted ? '' : text(data.text, MAX_TEXT), aid: text(data.aid, 80) };
+			if (m.enc) r.enc = true;
+			if (data.reply && typeof data.reply === 'object' && !m.enc) m.reply = { from: text(data.reply.sender, 40), text: text(data.reply.text, 200) };
+			if (!addMsg(r, m)) return;
+			if (!(viewing && openRoom === r.meta.id)) r.unread++;
+			emit('message', { room: r.meta.id, msg: m, unread: r.unread });
+			break;
+		}
+		case 'msg-edit': {
+			const m = r.msgs.find((x) => x.id === data.id && x.aid === text(data.aid, 80)); if (!m || data.encrypted) return;
+			m.text = text(data.text, MAX_TEXT); m.edited = true; saveLog(); emit('update', { room: r.meta.id, msg: m }); break;
+		}
+		case 'msg-delete': {
+			const m = r.msgs.find((x) => x.id === data.id && x.aid === text(data.aid, 80)); if (!m) return;
+			m.deleted = true; m.text = ''; saveLog(); emit('update', { room: r.meta.id, msg: m }); break;
+		}
+		case 'handshake': r.peers.set(peerId, text(data.displayName, 40) || 'Someone'); if (r.meta.isGroup && data.groupName && r.meta.name === r.meta.roomId) { r.meta.name = text(data.groupName, 60); } break;
+		case 'file-meta': case 'file-done': case 'gc-invite': case 'call-log':
+			// Files and calls are the ChatRooms app's job; tell the add-on so it can point there
+			if (data.type === 'gc-invite' || (data.type === 'file-meta' && !r.noted?.has(data.id))) {
+				(r.noted ||= new Set()).add(data.id || 'call');
+				emit('needs-app', { room: r.meta.id, what: data.type === 'gc-invite' ? 'call' : 'file', from: text(data.displayName || data.name, 40) });
+			}
+			break;
+		default: break;
+	}
+}
+
+function setStatus(r, status) {
+	if (r.status === status) return;
+	r.status = status; emit('status', { room: r.meta.id, status });
+}
+
+async function connect(r) {
+	clearTimeout(r.timer);
+	if (!account || r.engine) return;
+	setStatus(r, 'connecting');
+	try {
+		let eng;
+		if (r.meta.type === 'cfws') {
+			eng = new CloudflareWSEngine({ signalingUrl: r.meta.wsUrl || account.wsUrl || CF_WS_URL });
+		} else {
+			eng = new ChatEngine();
+			eng.init(makeFirestore({ projectId: account.projectId, getToken, base: account.fsBase || undefined }));
+		}
+		r.engine = eng; r.peers = new Map();
+		eng.onMessage((d, pid) => { if (r.engine === eng) onData(r, d, pid); });
+		eng.onPeerConnected(() => {
+			r.tries = 0; setStatus(r, 'connected');
+			eng.send({ type: 'handshake', displayName: account.name, avatarUrl: account.avatar || '', myPeerId, isGroup: !!r.meta.isGroup, groupName: r.meta.isGroup ? r.meta.name : '' });
+		});
+		eng.onPeerDisconnected(() => { if (r.engine === eng && !eng.hasOpenChannel()) { drop(r); retry(r); } });
+		eng.onError?.(() => { /* the retry below handles it */ });
+		eng.onSignaling?.((s) => { if (r.engine === eng && s === 'failed') { drop(r); retry(r); } });
+		await eng.joinRoom(r.meta.roomId, r.meta.type === 'cfws' ? getToken : undefined);
+		// Nobody answered (the host is offline): try again later
+		r.timer = setTimeout(() => { if (r.engine === eng && !eng.hasOpenChannel()) { drop(r); retry(r); } }, 25000);
+	} catch (e) { drop(r); retry(r); }
+}
+function drop(r) { const eng = r.engine; r.engine = null; clearTimeout(r.timer); try { eng?.disconnect(); } catch { /* already gone */ } setStatus(r, 'offline'); }
+function retry(r) {
+	clearTimeout(r.timer);
+	if (!rooms.has(r.meta.id) || !account) return;
+	r.tries = Math.min((r.tries || 0) + 1, 6);
+	r.timer = setTimeout(() => connect(r), Math.min(5000 * 2 ** (r.tries - 1), 120000));
+}
+
+function setAccount(next) {
+	const had = account; account = next && next.refreshToken ? next : null;
+	if (!account || (had && had.uid !== account.uid)) { idToken = null; for (const r of rooms.values()) drop(r); rooms.clear(); }
+	if (!account) { emit('rooms', { rooms: [], signedIn: false }); return; }
+	const log = loadLog();
+	const wanted = (account.rooms || []).filter((x) => x && cleanId(x.id) && typeof x.roomId === 'string' && /^(cfws|firebase)$/.test(x.type)).slice(0, MAX_ROOMS);
+	for (const id of [...rooms.keys()]) if (!wanted.some((x) => x.id === id)) { drop(rooms.get(id)); rooms.delete(id); }
+	for (const meta of wanted) {
+		let r = rooms.get(meta.id);
+		if (!r) { r = { meta, engine: null, status: 'offline', msgs: log[meta.id]?.msgs || [], unread: log[meta.id]?.unread || 0, enc: false, tries: 0, timer: 0, peers: new Map() }; rooms.set(meta.id, r); }
+		else r.meta = meta;
+		if (!r.engine) connect(r);
+	}
+	emit('rooms', { rooms: roomList(), signedIn: true });
+}
+
+// ── what the add-on may ask ──────────────────────────────────────────────────────────────────
+let openRoom = null;
+async function pushOthers(r, body) {
+	// Members who are not looking at a chat right now get a sealed push (the same flow the ChatRooms app uses)
+	const members = (r.meta.members || []).filter((u) => typeof u === 'string' && u !== account.uid).slice(0, 50);
+	if (!members.length) return;
+	const t = await getToken(); const api = account.apiBase || 'https://proelectriccoder.pages.dev';
+	const hdr = { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' };
+	const payload = JSON.stringify({ k: 'msg', room: r.meta.id, name: r.meta.name, from: account.name, text: text(body, 200) });
+	for (const uid of members) {
+		try {
+			const keys = (await (await fetch(`${api}/api/push/keys?uid=${encodeURIComponent(uid)}`, { headers: hdr })).json()).keys || [];
+			for (const k of keys) {
+				const sealed = bytesToB64u(await encryptPush(payload, k.p256dh, k.auth));
+				await fetch(`${api}/api/push/send`, { method: 'POST', headers: hdr, body: JSON.stringify({ to: uid, id: k.id, body: sealed, kind: 'msg' }) });
+			}
+		} catch { /* push is best effort */ }
+	}
+}
+
+async function presence(on) {
+	if (!account) return;
+	try {
+		const t = await getToken();
+		await fetch(`${account.apiBase || 'https://proelectriccoder.pages.dev'}/api/push/presence`, { method: 'POST', headers: { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ on }) });
+	} catch { /* best effort */ }
+}
+// The add-on renews "viewing" every few seconds; if it stops (the tab was closed) the flag ends by itself after 25 seconds
+let viewUntil = 0;
+function setViewing(on, room) {
+	openRoom = on ? room ?? null : null;
+	if (on) { viewUntil = Date.now() + 25000; const r = rooms.get(openRoom); if (r && r.unread) { r.unread = 0; saveLog(); } }
+	if (on === viewing) return;
+	viewing = on; clearInterval(viewTimer);
+	presence(on);
+	if (on) viewTimer = setInterval(() => { if (Date.now() > viewUntil) setViewing(false); else presence(true); }, 15000);
+}
+
+const handlers = {
+	state: () => ({ signedIn: !!account, name: account?.name || '', rooms: roomList() }),
+	history: ({ room }) => { const r = rooms.get(room); return r ? { msgs: r.msgs.slice(-KEEP), enc: r.enc, status: r.status } : { msgs: [] }; },
+	open: ({ room }) => { const r = rooms.get(room); if (r) { r.unread = 0; saveLog(); } openRoom = room; return { ok: true }; },
+	viewing: ({ on, room }) => { setViewing(!!on, room); return { ok: true }; },
+	reconnect: ({ room }) => { const r = rooms.get(room); if (r && !r.engine) { r.tries = 0; connect(r); } return { ok: true }; },
+	send: async ({ room, text: body }) => {
+		const r = rooms.get(room), t = text(body, MAX_TEXT).trim();
+		if (!r || !t) return { ok: false, error: 'Nothing to send' };
+		if (r.status !== 'connected' || !r.engine) return { ok: false, error: 'Not connected to this chat right now' };
+		if (r.enc) return { ok: false, error: 'This chat is encrypted. Write in the ChatRooms app.' };
+		const m = { id: newId(), from: account.name, at: Date.now(), mine: true, enc: false, text: t, aid: account.aid || myPeerId };
+		r.engine.send({ type: 'chat', id: m.id, aid: m.aid, text: t, encrypted: false, displayName: account.name, ttl: 0 });
+		addMsg(r, m); pushOthers(r, t);
+		return { ok: true, msg: m };
+	}
+};
+
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+	if (!msg || msg.target !== 'offscreen') return false;
+	if (msg.op === 'account') { setAccount(msg.account); respond({ ok: true }); return false; }
+	const h = handlers[msg.op];
+	if (!h) return false;
+	Promise.resolve(h(msg)).then(respond, (e) => respond({ ok: false, error: String(e.message || e) }));
+	return true;
+});
+
+// Ask the background worker for the account as soon as this page exists
+chrome.runtime.sendMessage({ target: 'background', op: 'chat-account' }).then((r) => { if (r && r.account) setAccount(r.account); }).catch(() => {});
+globalThis.__chatbg = { rooms, get account() { return account; }, handlers };   // for tests

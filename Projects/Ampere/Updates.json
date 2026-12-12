@@ -200,6 +200,10 @@
 		{
 			"version": "1.18.0",
 			"note": "New Firestorm background."
+		},
+		{
+			"version": "1.19.0",
+			"note": "New ChatRooms add-on: your chats in every new tab."
 		}
 	],
 	"notify": null
