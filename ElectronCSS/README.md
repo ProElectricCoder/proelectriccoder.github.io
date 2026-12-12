@@ -275,4 +275,4 @@ useEffect(() => {
 | `Docs/index.html` | The full documentation page, with demos. |
 | `LICENSE` | The MIT License. |
 
-Released under the [MIT License](LICENSE). Copyright (c) 2026 ProElectricCoder.
+Released under the [MIT License](LICENSE)..
