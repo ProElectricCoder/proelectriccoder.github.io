@@ -19,6 +19,7 @@ import { renderMsgItem, renderChatList, addBubble } from './chat-render.js';
 import { notifyMessage } from './notify.js';
 import { renderPinBanner } from './library.js';
 import { pushToGroup } from './push.js';
+import { MAX_TEXT } from './text-limits.js';
 
 export const REACTIONS = [['like', 'Like'], ['heart', 'Love'], ['smile', 'Haha'], ['bolt', 'Wow'], ['frown', 'Sad'], ['check', 'Agree']];
 const REACT_KEYS = new Set(REACTIONS.map(r => r[0]));
@@ -168,6 +169,7 @@ export function clearCompose() {
 // ── Sending text (normal, reply, edit) ──────────────────────────────────────────────────────────
 // Returns true when something was sent
 export async function sendComposed(sess, text) {
+	if (text.length > MAX_TEXT) { toast(`Messages can be up to ${MAX_TEXT.toLocaleString()} characters; this one has ${text.length.toLocaleString()}`); return false; }
 	const c = S.compose && S.compose.sessId === sess.id ? S.compose : null;
 	if (c?.mode === 'edit') { const ok = await submitEdit(sess, c.id, text); if (ok) clearCompose(); return ok; }
 	let payload = text, enc = false;

@@ -36,7 +36,7 @@ export async function initiateCall(type) {
 	if (!sess?.connected) { toast('Not connected'); return; }
 	if (sess.isGroup) { initiateGroupCall(type); return; }
 	if (sess.call.state !== 'idle') { toast('Already in a call'); return; }
-	if (S.callSessId !== null) { toast('End current call first'); return; }
+	if (S.callSessId !== null || S.gcSessId) { toast('End current call first'); return; }
 	sess.call.type = type; sess.call.state = 'calling'; S.callSessId = sess.id; sess.call.iceQueue = [];
 	sess.call.callId = uid(); sess.call.sigOpen = false; sess.call.outIce = []; sess.call.initiator = true;   // the caller yields nothing in a renegotiation clash
 	try {
@@ -185,7 +185,8 @@ export async function callToggleSource() {
 		else {
 			newStream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' } });
 			sess.call.sourceType = 'screen';
-			newStream.getVideoTracks()[0].addEventListener('ended', () => { sess.call.sourceType = 'camera'; callToggleSource().catch(() => {}); });
+			// "Stop sharing" in the browser: go back to the camera (flipping sourceType first would make the toggle start a new screen share)
+			newStream.getVideoTracks()[0].addEventListener('ended', () => { if (sess.call.sourceType === 'screen' && sess.call.mediaPc) callToggleSource().catch(() => {}); });
 		}
 		const newVid = newStream.getVideoTracks()[0]; if (!newVid) return;
 		const vidSender = pc.getSenders().find(s => s.track?.kind === 'video');
@@ -325,7 +326,7 @@ export async function handleCallLog(sess, data) {
 		// Everything in an offer comes from the peer: anything malformed is ignored, not answered
 		const callId = cleanCallId(data.callId), callType = cleanCallType(data.callType), sdp = cleanSdp(meta.sdp);
 		if (!callId || !callType || !sdp) return;
-		if (c.state !== 'idle' || (S.callSessId !== null && S.callSessId !== sess.id)) {
+		if (c.state !== 'idle' || S.gcSessId || (S.callSessId !== null && S.callSessId !== sess.id)) {
 			safeSend(sess, { type: 'call-log', op: 'reject', callId, meta: { reason: 'busy' } }); return;
 		}
 		const displayName = typeof data.displayName === 'string' ? data.displayName.slice(0, 40) : '';

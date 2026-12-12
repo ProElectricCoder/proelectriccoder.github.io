@@ -25,7 +25,7 @@ function findUrls(raw) {
 export function extractUrls(raw) { return findUrls(raw).map(f => f.url); }
 
 export function formatText(raw) {
-	raw = String(raw);
+	raw = String(raw).replace(/\u0000/g, '');   // \u0000 marks the link placeholders below, so text from a peer must not contain it
 	// Swap links for placeholders first so *bold* / _italic_ markers inside a URL can't break it
 	const found = findUrls(raw); let masked = '', last = 0;
 	found.forEach((f, i) => { masked += raw.slice(last, f.start) + '\u0000' + i + '\u0000'; last = f.end; });

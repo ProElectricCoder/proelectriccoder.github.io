@@ -26,9 +26,11 @@ export async function sendFile(file, sess, batchId, extra = {}) {
 		const b64 = bufB64(buf), nChunks = Math.ceil(b64.length / CHUNK_SIZE);
 		safeSend(sess, { type: 'file-meta', id: xferId, name: file.name, origSize: file.size, compressedSize: buf.byteLength, mime: file.type || 'application/octet-stream', chunks: nChunks, encrypted: isEnc, compressed: true, batchId: batchId || null, displayName: S.displayName, aid: getAid(), voice: meta.voice || null, ttl: sess.ttl || 0 });
 		for (let i = 0; i < nChunks; i++) {
+			if (!sess.connected) throw new Error('the connection dropped while sending');   // safeSend would silently drop the rest
 			safeSend(sess, { type: 'file-chunk', id: xferId, index: i, data: b64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) });
 			if (i % 4 === 0) { await sleep(0); updateXferProgress(msgId, (i + 1) / nChunks); }
 		}
+		if (!sess.connected) throw new Error('the connection dropped while sending');
 		safeSend(sess, { type: 'file-done', id: xferId });
 		finalizeFileBubble(msgId, meta, localUrl, isEnc, sess, batchId);
 	} catch (e) {

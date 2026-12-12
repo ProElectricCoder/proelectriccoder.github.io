@@ -1,5 +1,5 @@
 import { S }      from './state.js';
-import { THEMES } from './constants.js';
+import { THEMES, FIRE_PRESETS, FIRE_DEFAULT } from './constants.js';
 
 // ── CSS variable helpers ───────────────────────────────────────────────────
 export function rgba(hex, a) {
@@ -10,10 +10,74 @@ export function rgba(hex, a) {
 }
 
 // ── Gradient computation ───────────────────────────────────────────────────
+// A saved or restored value can be anything (a blank slider, an old backup): a bad one must not stop a chat from opening
 export function computeGrad(endColor, power = 2.5, steps = 20, direction = 'to bottom right', startColor = '#000000') {
-	if (!S.cubicGradFn)
-		return `linear-gradient(${direction},${startColor},${endColor})`;
-	return S.cubicGradFn({ direction, start: startColor, end: endColor, steps, power }).css;
+	const plain = `linear-gradient(${direction},${startColor},${endColor})`;
+	if (!S.cubicGradFn) return plain;
+	try { return S.cubicGradFn({ direction, start: startColor, end: endColor, steps, power }).css; }
+	catch (e) { console.warn('[theme] gradient fallback:', e.message); return plain; }
+}
+
+// ── FireStorm background ───────────────────────────────────────────────────
+// sess.bg = { type: 'firestorm', fire: { preset, seed?, intensity } } switches a chat from the gradient to FireStorm.
+export const isFire = bg => bg?.type === 'firestorm';
+
+// The saved settings with every value checked, so a damaged entry falls back to the defaults
+export function fireSettings(bg) {
+	const f = bg?.fire || {};
+	const preset = Object.hasOwn(FIRE_PRESETS, f.preset) ? f.preset : FIRE_DEFAULT.preset;
+	const intensity = Number.isFinite(f.intensity) ? Math.min(1, Math.max(0.2, f.intensity)) : FIRE_DEFAULT.intensity;
+	return { preset, intensity, seed: typeof f.seed === 'string' || Number.isFinite(f.seed) ? f.seed : '' };
+}
+
+// The options for fireStorm() for a chat
+export function fireOptions(bg, themeId, sessId) {
+	const { preset, seed } = fireSettings(bg);
+	const th = THEMES[themeId] || THEMES.void, p = FIRE_PRESETS[preset];
+	const colors = preset === 'theme' ? { from: th.gradEnd, to: th.primary } : { from: p.from, to: p.to };
+	return { direction: p.direction, steps: p.steps, chaos: p.chaos, smoothing: p.smoothing, ...colors, seed: String(seed || sessId || 'chatrooms') };
+}
+
+let fireOn = null, fireKey = '', fireTimer = 0;   // the running destroy function, what it was drawn from, and the pending hide
+
+function setFire(bg, themeId, sessId, animate) {
+	const layer = document.getElementById('fireBg'); if (!layer) return;
+	clearTimeout(fireTimer);
+	if (!isFire(bg) || !S.fireFn) {
+		layer.style.opacity = '0';
+		// remove the layer once it has faded out (a later call for another chat must not cancel this without redoing it)
+		if (fireOn) fireTimer = setTimeout(() => { fireOn?.(); fireOn = null; fireKey = ''; }, animate ? 480 : 0);
+		return;
+	}
+	const { intensity } = fireSettings(bg), opts = fireOptions(bg, themeId, sessId), key = JSON.stringify(opts);
+	if (key !== fireKey) {
+		try { fireOn?.(); fireOn = S.fireFn({ ...opts, target: layer }); fireKey = key; }
+		catch (e) { console.warn('[theme] FireStorm unavailable:', e.message); fireOn = null; fireKey = ''; layer.style.opacity = '0'; return; }
+	}
+	layer.style.opacity = String(intensity);
+}
+
+// ── Gradient layers ────────────────────────────────────────────────────────
+// Two layers cross-fade: the incoming one is raised above and fades in, then the old one is hidden.
+let gen = 0, fadeTimer = 0;
+function paintGradient(grad, animate) {
+	const l = { 1: document.getElementById('gradBg1'), 2: document.getElementById('gradBg2') };
+	if (!l[1] || !l[2]) return;
+	const curN = S.gradActive === 2 ? 2 : 1, nxtN = curN === 1 ? 2 : 1, cur = l[curN], nxt = l[nxtN];
+	clearTimeout(fadeTimer); const my = ++gen;
+	// a fade still in flight ends right now, so the layer that was fading in is the current one
+	cur.style.transition = 'none'; cur.style.opacity = '1';
+	if (!animate) {
+		cur.style.background = grad; cur.style.zIndex = '2';
+		nxt.style.transition = 'none'; nxt.style.opacity = '0'; nxt.style.zIndex = '1';
+		return;
+	}
+	cur.style.zIndex = '1';
+	nxt.style.transition = 'none'; nxt.style.opacity = '0'; nxt.style.zIndex = '2'; nxt.style.background = grad;
+	void nxt.offsetWidth;                       // commit opacity 0 before the fade starts
+	nxt.style.transition = ''; nxt.style.opacity = '1';
+	S.gradActive = nxtN;
+	fadeTimer = setTimeout(() => { if (gen !== my) return; cur.style.transition = 'none'; cur.style.opacity = '0'; }, 480);
 }
 
 // ── Theme application ──────────────────────────────────────────────────────
@@ -34,29 +98,9 @@ export function applyTheme(themeId, sess = null, animate = true) {
 	const bgP   = sess?.bg?.power      ?? 2.5;
 	const bgS   = sess?.bg?.steps      ?? 20;
 	const bgDir = sess?.bg?.direction  || 'to bottom right';
-	const grad  = computeGrad(bgE, bgP, bgS, bgDir, bgSt);
-
-	const bg1 = document.getElementById('gradBg1');
-	const bg2 = document.getElementById('gradBg2');
-	if (!bg1 || !bg2 || !animate) { if (bg1) bg1.style.background = grad; return; }
-
-	if (S.gradActive === 1) {
-		bg2.style.background = grad;
-		requestAnimationFrame(() => { bg2.style.opacity = '1'; });
-		setTimeout(() => {
-			bg1.style.transition = 'none'; bg1.style.opacity = '0';
-			setTimeout(() => { bg1.style.transition = ''; }, 50);
-			S.gradActive = 2;
-		}, 460);
-	} else {
-		bg1.style.background = grad;
-		requestAnimationFrame(() => { bg1.style.opacity = '1'; });
-		setTimeout(() => {
-			bg2.style.transition = 'none'; bg2.style.opacity = '0';
-			setTimeout(() => { bg2.style.transition = ''; }, 50);
-			S.gradActive = 1;
-		}, 460);
-	}
+	// The gradient always sits under FireStorm, so a chat still has a background if FireStorm cannot run
+	paintGradient(computeGrad(bgE, bgP, bgS, bgDir, bgSt), animate);
+	setFire(sess?.bg, themeId, sess?.id, animate);
 }
 
 // ── Direction picker grid ──────────────────────────────────────────────────

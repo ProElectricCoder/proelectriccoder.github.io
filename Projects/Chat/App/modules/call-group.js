@@ -11,6 +11,7 @@ import { MAX_GC_PEERS } from './call-guards.js';
 export async function initiateGroupCall(type) {
 	const sess = getActiveSess(); if (!sess?.connected || !sess.isGroup) return;
 	if (S.gcSessId) { toast('Already in a group call'); return; }
+	if (S.callSessId !== null) { toast('End current call first'); return; }
 	const callId = uid();
 	sess.gc = { state: 'calling', callId, type, localStream: null, pcs: new Map(), streams: new Map(), names: new Map() };
 	sess.gc.names.set(MY_PEER_ID, S.displayName);
@@ -74,12 +75,19 @@ export async function _gcCreatePeer(sess, remotePeerId, asOfferer) {
 		const name = sess.gc.names.get(remotePeerId) || 'Peer';
 		gcUpdateTile(remotePeerId, name, stream, sess.gc.type);
 	};
+	let dropTimer = null;
+	const drop = () => {
+		clearTimeout(dropTimer);
+		if (sess.gc.pcs.get(remotePeerId) !== pc) return;   // already replaced or removed
+		sess.gc.pcs.delete(remotePeerId); sess.gc.streams.delete(remotePeerId);
+		gcRemoveTile(remotePeerId);
+		try { pc.close(); } catch {}
+	};
 	pc.onconnectionstatechange = () => {
 		const s = pc.connectionState;
-		if (s === 'failed' || s === 'closed' || s === 'disconnected') {
-			sess.gc.pcs.delete(remotePeerId); sess.gc.streams.delete(remotePeerId);
-			gcRemoveTile(remotePeerId);
-		}
+		clearTimeout(dropTimer);
+		if (s === 'failed' || s === 'closed') drop();
+		else if (s === 'disconnected') dropTimer = setTimeout(() => { if (pc.connectionState === 'disconnected') drop(); }, 6000);   // a brief network blip often recovers by itself
 	};
 	if (asOfferer) {
 		const offer = await pc.createOffer(); await pc.setLocalDescription(offer);

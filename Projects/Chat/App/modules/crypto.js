@@ -21,7 +21,8 @@ export const Crypt = {
 		const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, new TextEncoder().encode(plain));
 		const out = new Uint8Array(12 + ct.byteLength);
 		out.set(iv); out.set(new Uint8Array(ct), 12);
-		return btoa(String.fromCharCode(...out));
+		let bin = ''; for (let i = 0; i < out.length; i += 8192) bin += String.fromCharCode(...out.subarray(i, i + 8192));   // in pieces: a long message must not overflow the call stack
+		return btoa(bin);
 	},
 
 	async decText(b64) {
