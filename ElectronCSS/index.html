@@ -38,6 +38,10 @@ section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;bac
 code,pre{font-family:var(--mono);font-size:.78rem}
 :not(pre)>code{background:rgba(0,255,255,.06);border-radius:5px;padding:1px 6px}
 .hero{border-radius:14px;border:1px solid var(--border);padding:56px 40px;overflow:hidden}
+.hero .eyebrow{color:#fff;text-shadow:0 1px 8px #0008}
+.hero .eyebrow::before{background:#fff;box-shadow:none}
+.hero .btn{background:rgba(0,8,20,.62);border-color:rgba(255,255,255,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hero .btn.primary{background:rgba(0,8,20,.82);border-color:rgba(0,255,255,.55)}
 .hero .lead{color:rgba(255,255,255,.88);text-shadow:0 1px 12px #000a}
 .hero h1{filter:drop-shadow(0 2px 14px rgba(0,0,0,.35))}
 @media (max-width:600px){.hero{padding:36px 22px}}
@@ -80,7 +84,7 @@ th{font-family:var(--mono);font-size:.66rem;letter-spacing:.15em;text-transform:
 td:first-child{white-space:nowrap}
 .swatch{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.25)}
 .bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
-#bgFire{filter:brightness(.4);will-change:opacity}
+#bgFire{filter:brightness(.45);will-change:opacity}
 footer{position:relative;z-index:1;text-align:center;padding:40px 24px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--faint);letter-spacing:.08em}
 footer a{color:var(--dim);text-decoration:none}
 footer a:hover{color:var(--cyan)}
@@ -223,7 +227,7 @@ const make = (tag, props = {}) => Object.assign(document.createElement(tag), pro
 
 /* ───────── Page background: FireStorm, fading to CubicGradient as its section arrives ───────── */
 $('bgCubic').style.background = cubicGradient({ direction: 'to bottom', start: '#000000', end: '#004a6a', power: 2 });
-fireStorm({ from: '#1c0630', to: '#ff5a1f', direction: 'to right', steps: 16, chaos: 1, smoothing: 24, seed: 'page', target: $('bgFire') });
+fireStorm({ from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 24, seed: 'page', target: $('bgFire') });
 
 function fadeBackground() {
 	const top = $('cubic').getBoundingClientRect().top;
@@ -287,7 +291,7 @@ fsForm.addEventListener('input', drawPlayground);
 fsForm.addEventListener('submit', (e) => e.preventDefault());
 
 drawGallery();
-fireStorm({ from: '#2b0a5e', to: '#ff5a1f', direction: 'to bottom right', steps: 14, chaos: 1, smoothing: 18, seed: 'hero', target: $('hero') });
+fireStorm({ from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 8, seed: 'hero', target: $('hero') });
 load(PRESETS[0][1], seed);
 
 /* ───────── CubicGradient ───────── */
