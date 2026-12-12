@@ -35,3 +35,31 @@ self.addEventListener('notificationclick', e => {
 		else await self.clients.openWindow(self.registration.scope);
 	})());
 });
+
+// Push: the sender's browser encrypted this for us, so the server never saw the text (RFC 8291).
+// Shape: { k: 'msg' | 'call', room, name, from, text }. Only this worker shows push notifications, so Ampere never doubles them.
+const ICON = 'icons/chatrooms-192.png', BADGE = 'icons/chatrooms-badge.png';
+self.addEventListener('push', e => e.waitUntil((async () => {
+	let d = {};
+	try { d = e.data ? e.data.json() : {}; } catch (err) { d = { k: 'msg', text: e.data ? e.data.text() : '' }; }
+	const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+	if (wins.some(w => w.visibilityState === 'visible' && w.focused)) return;   // already looking at the chat
+	const who = String(d.from || d.name || 'Someone').slice(0, 60);
+	const room = String(d.room || '');
+	if (d.k === 'call') {
+		await self.registration.showNotification('Incoming call from ' + who, {
+			body: 'Open ChatRooms to answer.', icon: ICON, badge: BADGE, tag: 'call-' + room, renotify: true,
+			requireInteraction: true, data: { sessId: room }
+		});
+		return;
+	}
+	const tag = 'msg-' + room;
+	const older = await self.registration.getNotifications({ tag });
+	let unread = 0;
+	for (const n of older) { unread += (n.data?.count || 1); n.close(); }
+	const text = String(d.text || 'New message').slice(0, 200);
+	const body = unread ? text + '\n' + (unread === 1 ? '1 more unread message' : unread + ' more unread messages') : text;
+	await self.registration.showNotification(String(d.name || who).slice(0, 60), {
+		body, icon: ICON, badge: BADGE, tag, renotify: true, data: { sessId: room, count: unread + 1 }
+	});
+})()));

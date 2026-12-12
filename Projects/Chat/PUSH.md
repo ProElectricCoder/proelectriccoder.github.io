@@ -1,0 +1,22 @@
+# ChatRooms push notifications
+
+Messages reach you while the app is closed. The service worker lives in the Chat app (`App/sw.js`), so it works without Ampere.
+
+## How it works
+1. Turning on notifications subscribes this browser and saves the delivery address on the server (`/api/push/subscribe`).
+2. When someone writes in a group, **their browser encrypts the message for you** (RFC 8291, `App/modules/webpush-crypto.js`) and the server only relays the sealed bytes (`/api/push/send`). The server never sees message text, only who sent a push to whom and when.
+3. Your service worker decrypts nothing itself: the browser does it. The worker shows "message" (plus "N more unread messages") or "Incoming call from NAME", and stays silent if a ChatRooms window is open and focused.
+4. Encrypted chats put "New encrypted message" in the push, never the text.
+
+## Setup (one time)
+1. `node tools/gen-vapid.js` prints a key pair.
+2. In Cloudflare Pages, add the secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_JWK`, `VAPID_SUBJECT` (for example `mailto:you@example.com`).
+3. Create a KV namespace and bind it to the Pages project as `PUSH_KV`.
+4. Redeploy. Until this is done `/api/push/*` answers 503 and the app simply skips push.
+
+## Limits
+- There is no roster of room members on the server, so any signed-in user can ask to push another user. Rate limits (60/min per sender, 240/min per receiver) bound abuse.
+- Only groups push for now. A 1:1 chat knows its peer only by a temporary id, not an account, so it needs the Chat ID exchange first.
+- Every group member is pushed; a window that is open and focused ignores it. Presence ("viewing") is not tracked on the server.
+- Pushes carry about 4 KB at most (messages are cut at 200 characters). They need the browser to be running; iOS needs the app installed to the home screen.
+- Tests: `node Projects/Chat/tests/push.mjs`.
