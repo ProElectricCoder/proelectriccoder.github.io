@@ -1,0 +1,41 @@
+name: Sync ElectronCSS to its npm repo
+# CubicGradient.js and FireStorm.js are edited here. This copies them into ProElectricCoder/electroncss,
+# where a workflow rebuilds the minified files. Needs the SYNC_TOKEN secret to have write access to that repo.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ElectronCSS/CubicGradient.js
+      - ElectronCSS/FireStorm.js
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sync-electroncss
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_TOKEN: ${{ secrets.SYNC_TOKEN != '' }}
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "::warning::SYNC_TOKEN secret is not set, so nothing was synced to electroncss."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          path: site
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ProElectricCoder/electroncss
+          token: ${{ secrets.SYNC_TOKEN }}
+          fetch-depth: 0
+          path: pkg
+      - if: env.HAS_TOKEN == 'true'
+        run: |
+          site/.github/scripts/sync-engine.sh site ElectronCSS/CubicGradient.js pkg CubicGradient.js
+          site/.github/scripts/sync-engine.sh site ElectronCSS/FireStorm.js pkg FireStorm.js
