@@ -1,0 +1,39 @@
+name: Sync shared files into Ampere
+
+# ElectronCSS/CubicGradient.js and ElectronCSS/FireStorm.js are the source of truth. Ampere keeps its own copies
+# (an extension can only run code stored in its own folder), so when either file changes on main this copies it over and commits.
+# Only the copies in Projects/Ampere/ change: no release or version bump is involved, and installed copies still update
+# through Ampere's normal updater, which downloads these two files from the site.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ElectronCSS/CubicGradient.js'
+      - 'ElectronCSS/FireStorm.js'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-ampere-shared
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - name: Copy the files and commit
+        run: |
+          for f in CubicGradient.js FireStorm.js; do cp "ElectronCSS/$f" "Projects/Ampere/$f"; done
+          if [ -z "$(git status --porcelain Projects/Ampere)" ]; then echo "Already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Projects/Ampere/CubicGradient.js Projects/Ampere/FireStorm.js
+          git commit -m "Sync CubicGradient.js and FireStorm.js into Ampere"
+          git pull --rebase origin main
+          git push

@@ -1,5 +1,5 @@
 /*
-ElectronCSS - FireStorm v7.0.0
+ElectronCSS - FireStorm v7.0.1
 Generates randomized trapezoidal color strips across a container to create a chaotic dynamic flame/energy backdrop.
  • One SVG of polygons with a single CSS blur (no per-strip DOM layers, no backdrop-filter).
  • Accepts any CSS color: hex, named, rgb(), hsl(), oklch(), var(--x), with alpha.
@@ -77,8 +77,12 @@ export function fireStorm({
 		if (!CSS.supports('color', color)) throw new Error(`FireStorm: invalid color "${color}"`);
 	}
 
-	const { container, owned } = resolveContainer(target);
-	instances.get(container)?.();
+	let { container, owned } = resolveContainer(target);
+	if (instances.has(container)) {
+		instances.get(container)();
+		// Removing the old background removed the body layer too, so make a fresh one
+		({ container, owned } = resolveContainer(target));
+	}
 
 	// Anchor the background to the container without losing its inline styles
 	const { position, isolation } = container.style;
@@ -117,16 +121,19 @@ export function fireStorm({
 		const mix = seeded ? (mid ? 1 - Math.abs(i - mid) / mid : 0) : random();
 		const a = tilt();
 		const b = tilt();
-		const pos = (reverse ? count - 1 - i : i) / count * 100;
+		const slot = reverse ? count - 1 - i : i;   // where the strip sits across the container
 		const width = 100 / count * (1 + random() * 0.3 * chaos); // overlap for blending
 
-		// Position of the strip's leading edge, extended past the box into the blur margin
-		const edge = (cross) => pos + a + (b - a) * cross / 100;
+		// Leading and trailing edges, tilted from top to bottom and extended past the box into the blur margin.
+		// The outermost strips reach well beyond the container so a tilt can never leave a gap at the border.
+		const tilted = (x, cross) => x + a + (b - a) * cross / 100;
+		const lead = slot === 0 ? -100 : slot / count * 100;
+		const trail = slot === count - 1 ? 200 : slot / count * 100 + width;
 		const corners = [
-			[edge(-50), -50],
-			[edge(-50) + width, -50],
-			[edge(150) + width, 150],
-			[edge(150), 150]
+			[tilted(lead, -50), -50],
+			[tilted(trail, -50), -50],
+			[tilted(trail, 150), 150],
+			[tilted(lead, 150), 150]
 		];
 
 		const strip = document.createElementNS(SVG_NS, 'polygon');
