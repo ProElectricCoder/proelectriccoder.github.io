@@ -1,5 +1,5 @@
 /*
-ElectronCSS - CubicGradient v6.1.0
+ElectronCSS - CubicGradient v6.1.1
 Generates an optimized, eased CSS linear-gradient string and exposes raw SVG/canvas data.
  • Colors: hex (3/4/6/8 digit), rgb()/rgba(), hsl()/hsla(), and in a browser any named CSS color. Anything else throws.
  • Logic: Single-pass generation that only commits stops when the curve deviates.
@@ -52,7 +52,8 @@ function parseColor(input, name) {
 	const known = parseKnownColor(input);
 	if (known) return known;
 	// In a browser, a canvas can resolve color names. Two different starting colors tell a valid name from a rejected one.
-	if (typeof document !== 'undefined') {
+	// currentcolor depends on where the result ends up, so it has no fixed value to blend
+	if (typeof document !== 'undefined' && !/^currentcolor$/i.test(String(input).trim())) {
 		const ctx = document.createElement('canvas').getContext('2d');
 		ctx.fillStyle = '#010203';
 		ctx.fillStyle = String(input);
