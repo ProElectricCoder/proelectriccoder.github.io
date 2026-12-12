@@ -198,8 +198,8 @@ const css = sky.css;              // use .css where a real string is required</p
 		<div class="table"><table>
 			<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
 			<tr><td><code>direction</code></td><td><code>to right</code></td><td>Passed straight into <code>linear-gradient()</code>.</td></tr>
-			<tr><td><code>start</code></td><td><code>#000044</code></td><td>Hex only: 3, 4, 6 or 8 digits.</td></tr>
-			<tr><td><code>end</code></td><td><code>#00000000</code></td><td>Hex only. The default is transparent black.</td></tr>
+			<tr><td><code>start</code></td><td><code>#000044</code></td><td>Hex (3, 4, 6 or 8 digits), <code>rgb()</code>, <code>hsl()</code>, or a color name in a browser. Anything else throws.</td></tr>
+			<tr><td><code>end</code></td><td><code>#00000000</code></td><td>Same formats. The default is transparent black.</td></tr>
 			<tr><td><code>steps</code></td><td><code>32</code></td><td>Minimum number of color stops. You get at least this many, sometimes one more.</td></tr>
 			<tr><td><code>power</code></td><td><code>3</code></td><td><code>1</code> is linear. Above 1 changes slowly at first, then quickly. Below 1 does the opposite.</td></tr>
 		</table></div>

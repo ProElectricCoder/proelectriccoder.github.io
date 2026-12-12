@@ -44,8 +44,8 @@ const css  = fade.css;             // an explicit string, when one is required
 | Option | Default | Description |
 | --- | --- | --- |
 | `direction` | `"to right"` | Anything `linear-gradient()` accepts as its first argument: `"to bottom"`, `"135deg"`, `"to top left"`. It is copied into the output without being checked. |
-| `start` | `"#000044"` | Color at 0%. **Hex only:** `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`. |
-| `end` | `"#00000000"` | Color at 100%. Same format. The default is fully transparent black. |
+| `start` | `"#000044"` | Color at 0%. Hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`), `rgb()` / `rgba()`, `hsl()` / `hsla()`, or in a browser a color name such as `"rebeccapurple"` or `"transparent"`. See [Colors](#colors). |
+| `end` | `"#00000000"` | Color at 100%. Same formats. The default is fully transparent black. |
 | `steps` | `32` | Minimum number of color stops in the result. See [How many stops you get](#how-many-stops-you-get). |
 | `power` | `3` | The easing exponent. `1` is linear, above `1` starts slowly and speeds up, below `1` starts quickly and slows down. |
 
@@ -74,10 +74,23 @@ for (const { t, r, g, b, a } of stops) {
 
 1. **Sample.** The curve `color(t) = start + (end - start) * t^power` is evaluated at evenly spaced values of `t`. The spacing is `round(1020 / steps)` thousandths, so `steps: 32` evaluates 33 points. Each of the four channels (red, green, blue, alpha) is eased the same way.
 2. **Prune.** A sampled point is dropped if every channel is within 0.5 of the straight line between its neighbours, because the browser's own linear interpolation would reproduce it anyway.
-3. **Refill.** If fewer than `steps` stops remain, the algorithm repeatedly inserts a stop at the midpoint of the segment where the curve strays furthest from a straight line, until `steps` is reached.
+3. **Refill.** If fewer than `steps` stops remain, the algorithm repeatedly inserts a stop at the midpoint of the segment where the curve strays furthest from a straight line, until `steps` is reached. When all segments are equally straight (a linear gradient, or two identical colors), the widest segment is split, so the stops come out evenly spaced.
 4. **Format.** Stops are rounded to integers and written as 8-digit hex colors with a percentage position, for example `#00003cdf 50.00%`.
 
 The browser then blends linearly between the stops, so more stops means a closer match to the true curve.
+
+### Colors
+
+`start` and `end` can be written as:
+
+| Format | Examples |
+| --- | --- |
+| Hex | `#f00`, `#f008`, `#ff0000`, `#ff000080` (the `#` is optional) |
+| `rgb()` / `rgba()` | `rgb(255, 0, 0)`, `rgb(255 0 0 / 50%)`, `rgba(255, 0, 0, 0.5)`, `rgb(100%, 0%, 0%)` |
+| `hsl()` / `hsla()` | `hsl(200, 90%, 50%)`, `hsl(200 90% 50% / .5)` |
+| Color names | `rebeccapurple`, `gold`, `transparent` (**browser only**) |
+
+Anything else, such as `oklch()`, `var(--x)` or a misspelled name, throws an error that names the option and the value, for example `CubicGradient: start "nope" is not a supported color`. A `power` that is not a number throws too. Color names are resolved with a canvas, so they work in a browser but not in Node; hex, `rgb()` and `hsl()` work everywhere.
 
 ### How many stops you get
 
@@ -94,9 +107,8 @@ Values above 1020 work and add stops by subdivision, but there is no visual bene
 
 ### Limits
 
-- **Hex colors only.** `start` and `end` are not validated. Anything else (`"red"`, `"rgb(...)"`, `"hsl(...)"`) produces invalid CSS containing `#NaN`. Convert other formats to hex first, or use [FireStorm](#firestorm), which accepts any CSS color.
 - **Linear gradients only.** The output is always `linear-gradient(...)`. For radial or conic use, take the values from `stops` and build the gradient yourself.
-- **`power: 1` is not worth using.** A linear gradient needs no easing; plain CSS is shorter. CubicGradient still fills the stop count by subdividing, so the output contains repeated stops at `0.00%`. The result looks correct but is longer than necessary.
+- **`power: 1` is linear.** A linear gradient needs no easing, so plain CSS is shorter. CubicGradient still returns at least `steps` stops, evenly spaced.
 - **`power: 0`** makes every point equal to `end` (since `t^0` is 1), so the result is a flat `end` color.
 - **Transparent endpoints darken the middle.** All four channels are eased independently, so fading `#1a2a6c` to `#00000000` also drives red, green and blue toward black. To fade a color out cleanly, use the same RGB for both ends and change only the alpha, as in the example above.
 - **The color is computed once.** There is nothing to update on resize. The browser handles scaling.
