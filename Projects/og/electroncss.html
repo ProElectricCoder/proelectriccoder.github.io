@@ -18,7 +18,7 @@ h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.045em; line-height: 
 .tag { margin-top: 10px; font-size: 31px; color: rgba(255,255,255,0.88); text-shadow: 0 2px 20px rgba(0,0,0,0.5); }
 .by { position: absolute; right: 72px; top: 76px; font-family: 'DejaVu Sans Mono', monospace; font-size: 16px; color: rgba(255,255,255,0.7); letter-spacing: 0.04em; }
 
-.cards { position: absolute; left: 72px; right: 72px; bottom: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.cards { position: absolute; left: 72px; right: 72px; bottom: 56px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
 .card { height: 190px; border-radius: 18px; padding: 18px 20px; background: rgba(3, 10, 18, 0.62); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 20px 60px rgba(0,0,0,0.4); position: relative; overflow: hidden; }
 .name { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
 .sub { font-family: 'DejaVu Sans Mono', monospace; font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 3px; }
@@ -30,11 +30,6 @@ h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.045em; line-height: 
 /* FireStorm card */
 .fire { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; }
 .fire i { position: absolute; bottom: 0; display: block; }
-
-/* ElectronThemes card */
-.sw { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 10px; }
-.sw b { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); display: block; }
-.sw .btn { margin-left: auto; padding: 9px 18px; border-radius: 9px; font-family: 'DejaVu Sans Mono', monospace; font-size: 14px; color: #00ffff; border: 1px solid rgba(0,255,255,0.4); background: rgba(0,255,255,0.1); }
 </style>
 </head>
 <body>
@@ -42,7 +37,7 @@ h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.045em; line-height: 
 	<div class="top">
 		<div class="eyebrow">CSS toolkit</div>
 		<h1>ElectronCSS</h1>
-		<div class="tag">Eased gradients, flame backdrops and a cyan theme.</div>
+		<div class="tag">Eased gradients and flame backdrops.</div>
 	</div>
 	<div class="by">ProElectricCoder / ElectronCSS</div>
 
@@ -57,15 +52,8 @@ h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.045em; line-height: 
 			<div class="cg-bar" id="cgbar"></div>
 		</div>
 		<div class="card">
-			<div class="name">FireStorm</div><div class="sub">animated flame strips</div>
+			<div class="name">FireStorm</div><div class="sub">flame strips</div>
 			<div class="fire" id="fire"></div>
-		</div>
-		<div class="card">
-			<div class="name">ElectronThemes</div><div class="sub">the cyan theme stylesheet</div>
-			<div class="sw">
-				<b style="background:#000"></b><b style="background:#004a6a"></b><b style="background:#00b4d8"></b><b style="background:#00ffff"></b>
-				<span class="btn">Button</span>
-			</div>
 		</div>
 	</div>
 
@@ -89,7 +77,7 @@ h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.045em; line-height: 
 
 		// flame strips: seeded so the picture is the same every run; colour meets in the middle
 		let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-		const fire = document.getElementById('fire'), W = 376 - 0, N = 22, w = W / N;
+		const fire = document.getElementById('fire'), W = 518, N = 30, w = W / N;
 		const mix = (t) => { const c1 = hex('#8a0f1c'), c2 = hex('#ff6a00'), c3 = hex('#ffd84a'); const u = t < .5 ? t * 2 : (t - .5) * 2, p = t < .5 ? [c1, c2] : [c2, c3];
 			return 'rgb(' + p[0].map((v, k) => Math.round(v + (p[1][k] - v) * u)).join(',') + ')'; };
 		for (let i = 0; i < N; i++) {
