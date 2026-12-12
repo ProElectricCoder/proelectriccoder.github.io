@@ -204,6 +204,10 @@
 		{
 			"version": "1.19.0",
 			"note": "New ChatRooms add-on: your chats in every new tab."
+		},
+		{
+			"version": "1.20.0",
+			"note": "ChatRooms add-on: the app's look, ticks, reactions, replies, edit and delete."
 		}
 	],
 	"notify": null

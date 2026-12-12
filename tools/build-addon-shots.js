@@ -106,7 +106,7 @@ function mocks(page) {
 			const open = await page.$('[id^="addonPanel_"]:not([hidden])');
 			if (open) { target = open; break; }
 		}
-		if (target && a.id === 'chatrooms') { await page.click('.cr-room'); await page.waitForTimeout(500); target = await page.$('[id^="addonPanel_"]:not([hidden])'); }
+		if (target && a.id === 'chatrooms') { await page.click('.cr-item'); await page.waitForTimeout(500); target = await page.$('[id^="addonPanel_"]:not([hidden])'); }
 		if (!target) {                                // no card of its own (for example a theme pack): show its place in Settings
 			await page.click('#settingsBtn');
 			await page.waitForTimeout(500);

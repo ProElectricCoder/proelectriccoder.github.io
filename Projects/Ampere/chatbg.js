@@ -20,7 +20,7 @@ const myPeerId = 'ampere-' + Math.random().toString(36).slice(2, 10);
 // ── helpers ──────────────────────────────────────────────────────────────────────────────────
 const emit = (event, data = {}) => { try { chrome.runtime.sendMessage({ ch: CH, event, ...data }).catch(() => {}); } catch { /* no listeners */ } };
 const cleanId = (x) => (typeof x === 'string' && /^[\w-]{6,80}$/.test(x) ? x : null);
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const newId = () => 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);   // the same shape the ChatRooms app uses
 const text = (x, n) => String(x ?? '').slice(0, n);
 let saveTimer = 0;
 function loadLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '{}'); } catch { return {}; } }
@@ -61,6 +61,35 @@ function addMsg(r, m) {
 	return true;
 }
 
+const REACT_KEYS = new Set(['like', 'heart', 'smile', 'bolt', 'frown', 'check']);
+const myAid = () => account.aid || myPeerId;
+const whoOf = (r, data) => (r.meta.isGroup ? (data.aid ? 'a:' + text(data.aid, 80) : null) : 'peer');
+const authorOk = (r, m, data) => !!m && !m.mine && (!r.meta.isGroup || (!!m.aid && m.aid === text(data.aid, 80)));
+const send = (r, o) => { try { r.engine?.send(o); } catch { /* connection closing */ } };
+let readReceipts = true;
+
+// Tell the senders which of their messages I have read (only while I look at that chat, and only if receipts are on)
+function sendRead(r) {
+	if (!readReceipts || !r.engine || !(viewing && openRoom === r.meta.id)) return;
+	const ids = r.msgs.filter((m) => !m.mine && !m.enc && !m.deleted && !m.readSent).map((m) => m.id);
+	if (!ids.length) return;
+	for (const m of r.msgs) if (ids.includes(m.id)) m.readSent = true;
+	send(r, { type: 'msg-read', msgIds: ids.slice(-100), aid: myAid(), name: account.name });
+}
+// 1 sent, 2 delivered to someone, 3 read by everyone in the chat
+function ticksOf(r, m) {
+	const d = Object.keys(m.delivered || {}).length, rd = Object.keys(m.readBy || {}).length;
+	const need = Math.max(1, r.meta.isGroup ? Math.max(1, (r.meta.members || []).length - 1) : 1);
+	return rd >= need ? 3 : d || rd ? 2 : 1;
+}
+function typingNames(r) { return [...(r.typing || new Map()).keys()]; }
+function setTyping(r, name, on) {
+	r.typing = r.typing || new Map();
+	clearTimeout(r.typing.get(name));
+	if (on) r.typing.set(name, setTimeout(() => setTyping(r, name, false), 3000)); else r.typing.delete(name);
+	emit('typing', { room: r.meta.id, names: typingNames(r) });
+}
+
 function onData(r, data, peerId) {
 	if (typeof data === 'string') { try { data = JSON.parse(data); } catch { return; } }
 	if (!data || typeof data !== 'object') return;
@@ -69,27 +98,52 @@ function onData(r, data, peerId) {
 			const id = cleanId(data.id); if (!id) return;
 			// a peer that floods the chat is ignored for a while (30 messages in 10 seconds is more than a person types)
 			const now = Date.now(); r.rate = (r.rate || []).filter((t) => now - t < 10000); if (r.rate.length >= 30) return; r.rate.push(now);
-			const from = text(data.displayName || 'Someone', 40);
-			const m = { id, from, at: Date.now(), mine: false, enc: !!data.encrypted, text: data.encrypted ? '' : text(data.text, MAX_TEXT), aid: text(data.aid, 80) };
+			const from = text(data.displayName || r.peers.get(peerId) || 'Someone', 40);
+			const m = { id, from, at: Date.now(), mine: false, enc: !!data.encrypted, text: data.encrypted ? '' : text(data.text, MAX_TEXT), aid: text(data.aid, 80), ticks: 0 };
 			if (m.enc) r.enc = true;
-			if (data.reply && typeof data.reply === 'object' && !m.enc) m.reply = { from: text(data.reply.sender, 40), text: text(data.reply.text, 200) };
+			if (data.reply && typeof data.reply === 'object' && cleanId(data.reply.id)) m.reply = { id: data.reply.id, from: text(data.reply.sender, 40), text: m.enc ? '' : text(data.reply.text, 140) };
 			if (!addMsg(r, m)) return;
-			if (!(viewing && openRoom === r.meta.id)) r.unread++;
+			setTyping(r, from, false);
+			send(r, { type: 'msg-delivered', msgId: id, aid: myAid(), name: account.name });
+			const seen = viewing && openRoom === r.meta.id;
+			if (!seen) r.unread++;
 			emit('message', { room: r.meta.id, msg: m, unread: r.unread });
+			if (seen) sendRead(r);
 			break;
 		}
+		case 'msg-delivered': case 'msg-read': {
+			const who = whoOf(r, data); if (!who) return;
+			const ids = data.type === 'msg-read' ? (Array.isArray(data.msgIds) ? data.msgIds.slice(0, 100) : []) : [data.msgId];
+			for (const id of ids) {
+				const m = r.msgs.find((x) => x.id === id && x.mine); if (!m) continue;
+				const key = data.type === 'msg-read' ? 'readBy' : 'delivered';
+				m[key] = m[key] || {}; m[key][who] = text(data.name, 40) || 'Someone';
+				const t = ticksOf(r, m); if (t > (m.ticks || 1)) { m.ticks = t; saveLog(); emit('update', { room: r.meta.id, msg: m }); }
+			}
+			break;
+		}
+		case 'msg-react': {
+			const m = r.msgs.find((x) => x.id === data.id), who = whoOf(r, data);
+			if (!m || !who || m.deleted || !REACT_KEYS.has(data.key) || (r.meta.isGroup && text(data.aid, 80) === myAid())) return;
+			m.reactions = m.reactions || {}; const set = m.reactions[data.key] = m.reactions[data.key] || {};
+			if (data.on) set[who] = text(data.name, 40) || 'Someone'; else delete set[who];
+			if (!Object.keys(set).length) delete m.reactions[data.key];
+			saveLog(); emit('update', { room: r.meta.id, msg: m }); break;
+		}
 		case 'msg-edit': {
-			const m = r.msgs.find((x) => x.id === data.id && x.aid === text(data.aid, 80)); if (!m || data.encrypted) return;
+			const m = r.msgs.find((x) => x.id === data.id); if (!authorOk(r, m, data) || data.encrypted || m.deleted) return;
 			m.text = text(data.text, MAX_TEXT); m.edited = true; saveLog(); emit('update', { room: r.meta.id, msg: m }); break;
 		}
 		case 'msg-delete': {
-			const m = r.msgs.find((x) => x.id === data.id && x.aid === text(data.aid, 80)); if (!m) return;
-			m.deleted = true; m.text = ''; saveLog(); emit('update', { room: r.meta.id, msg: m }); break;
+			const m = r.msgs.find((x) => x.id === data.id); if (!authorOk(r, m, data) || m.deleted) return;
+			m.deleted = true; m.text = ''; delete m.reactions; saveLog(); emit('update', { room: r.meta.id, msg: m }); break;
 		}
+		case 'typing': setTyping(r, text(data.displayName || r.peers.get(peerId) || 'Someone', 40), true); break;
+		case 'typing-stop': setTyping(r, text(data.displayName || r.peers.get(peerId) || 'Someone', 40), false); break;
 		case 'handshake': r.peers.set(peerId, text(data.displayName, 40) || 'Someone'); if (r.meta.isGroup && data.groupName && r.meta.name === r.meta.roomId) { r.meta.name = text(data.groupName, 60); } break;
-		case 'file-meta': case 'file-done': case 'gc-invite': case 'call-log':
+		case 'file-meta': case 'gc-invite':
 			// Files and calls are the ChatRooms app's job; tell the add-on so it can point there
-			if (data.type === 'gc-invite' || (data.type === 'file-meta' && !r.noted?.has(data.id))) {
+			if (data.type === 'gc-invite' || !r.noted?.has(data.id)) {
 				(r.noted ||= new Set()).add(data.id || 'call');
 				emit('needs-app', { room: r.meta.id, what: data.type === 'gc-invite' ? 'call' : 'file', from: text(data.displayName || data.name, 40) });
 			}
@@ -194,20 +248,48 @@ function setViewing(on, room) {
 	if (on) viewTimer = setInterval(() => { if (Date.now() > viewUntil) setViewing(false); else presence(true); }, 15000);
 }
 
+const own = (r, id) => r.msgs.find((m) => m.id === id && m.mine && !m.deleted);
 const handlers = {
 	state: () => ({ signedIn: !!account, name: account?.name || '', rooms: roomList() }),
-	history: ({ room }) => { const r = rooms.get(room); return r ? { msgs: r.msgs.slice(-KEEP), enc: r.enc, status: r.status } : { msgs: [] }; },
-	open: ({ room }) => { const r = rooms.get(room); if (r) { r.unread = 0; saveLog(); } openRoom = room; return { ok: true }; },
-	viewing: ({ on, room }) => { setViewing(!!on, room); return { ok: true }; },
+	history: ({ room }) => { const r = rooms.get(room); return r ? { msgs: r.msgs.slice(-KEEP), enc: r.enc, status: r.status, typing: typingNames(r) } : { msgs: [] }; },
+	open: ({ room }) => { const r = rooms.get(room); if (r) { r.unread = 0; saveLog(); } openRoom = room; if (r) sendRead(r); return { ok: true }; },
+	viewing: ({ on, room, receipts }) => { if (typeof receipts === 'boolean') readReceipts = receipts; setViewing(!!on, room); const r = rooms.get(openRoom); if (on && r) sendRead(r); return { ok: true }; },
 	reconnect: ({ room }) => { const r = rooms.get(room); if (r && !r.engine) { r.tries = 0; connect(r); } return { ok: true }; },
-	send: async ({ room, text: body }) => {
+	typing: ({ room, on }) => { const r = rooms.get(room); if (r && r.status === 'connected') send(r, { type: on ? 'typing' : 'typing-stop', displayName: account.name }); return { ok: true }; },
+	send: async ({ room, text: body, replyTo }) => {
 		const r = rooms.get(room), t = text(body, MAX_TEXT).trim();
 		if (!r || !t) return { ok: false, error: 'Nothing to send' };
 		if (r.status !== 'connected' || !r.engine) return { ok: false, error: 'Not connected to this chat right now' };
 		if (r.enc) return { ok: false, error: 'This chat is encrypted. Write in the ChatRooms app.' };
-		const m = { id: newId(), from: account.name, at: Date.now(), mine: true, enc: false, text: t, aid: account.aid || myPeerId };
-		try { r.engine.send({ type: 'chat', id: m.id, aid: m.aid, text: t, encrypted: false, displayName: account.name, ttl: 0 }); } catch { return { ok: false, error: 'The connection dropped. Try again.' }; }
+		const m = { id: newId(), from: account.name, at: Date.now(), mine: true, enc: false, text: t, aid: myAid(), ticks: 1 };
+		const wire = { type: 'chat', id: m.id, aid: m.aid, text: t, encrypted: false, displayName: account.name, ttl: 0 };
+		const q = typeof replyTo === 'string' ? r.msgs.find((x) => x.id === replyTo && !x.deleted) : null;
+		if (q) { m.reply = { id: q.id, from: q.from, text: q.enc ? '' : text(q.text, 140) }; wire.reply = { id: q.id, sender: q.from, text: m.reply.text }; }
+		try { r.engine.send(wire); } catch { return { ok: false, error: 'The connection dropped. Try again.' }; }
+		send(r, { type: 'typing-stop', displayName: account.name });
 		addMsg(r, m); pushOthers(r, t);
+		return { ok: true, msg: m };
+	},
+	react: ({ room, id, key }) => {
+		const r = rooms.get(room), m = r && r.msgs.find((x) => x.id === id && !x.deleted);
+		if (!m || !REACT_KEYS.has(key) || r.status !== 'connected') return { ok: false, error: 'Not connected to this chat right now' };
+		m.reactions = m.reactions || {}; const set = m.reactions[key] = m.reactions[key] || {};
+		const on = set.me === undefined; if (on) set.me = account.name; else delete set.me;
+		if (!Object.keys(set).length) delete m.reactions[key];
+		send(r, { type: 'msg-react', id, key, on, aid: myAid(), name: account.name }); saveLog();
+		return { ok: true, msg: m };
+	},
+	edit: ({ room, id, text: body }) => {
+		const r = rooms.get(room), m = r && own(r, id), t = text(body, MAX_TEXT).trim();
+		if (!m || !t || r.status !== 'connected') return { ok: false, error: 'Could not edit this message' };
+		if (r.enc) return { ok: false, error: 'This chat is encrypted. Edit in the ChatRooms app.' };
+		m.text = t; m.edited = true; send(r, { type: 'msg-edit', id, text: t, encrypted: false, aid: myAid() }); saveLog();
+		return { ok: true, msg: m };
+	},
+	delete: ({ room, id }) => {
+		const r = rooms.get(room), m = r && own(r, id);
+		if (!m || r.status !== 'connected') return { ok: false, error: 'Could not delete this message' };
+		m.deleted = true; m.text = ''; delete m.reactions; send(r, { type: 'msg-delete', id, aid: myAid() }); saveLog();
 		return { ok: true, msg: m };
 	}
 };
@@ -219,7 +301,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 	if (msg.op === 'account') { setAccount(msg.account); respond({ ok: true }); return false; }
 	const h = Object.hasOwn(handlers, msg.op) ? handlers[msg.op] : null;
 	if (!h) return false;
-	if (msg.room != null && typeof msg.room !== 'string') return false;
+	if ((msg.room != null && typeof msg.room !== 'string') || (msg.id != null && typeof msg.id !== 'string') || (msg.key != null && typeof msg.key !== 'string')) return false;
 	Promise.resolve(h(msg)).then(respond, (e) => respond({ ok: false, error: String(e.message || e) }));
 	return true;
 });

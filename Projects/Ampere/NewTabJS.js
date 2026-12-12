@@ -1901,10 +1901,18 @@ function makeChatApi() {
 		async state() { return (await ask('state')) || { signedIn: false, rooms: [], starting: true }; },
 		async history(room) { return (await ask('history', { room: String(room) })) || { msgs: [] }; },
 		async open(room) { return ask('open', { room: String(room) }); },
-		async send(room, text) { return (await ask('send', { room: String(room), text: String(text).slice(0, 4000) })) || { ok: false, error: 'ChatRooms is still starting. Try again in a moment.' }; },
+		// send(room, text, { replyTo: messageId }) -> { ok, msg } or { ok: false, error }
+		async send(room, text, opts) { return (await ask('send', { room: String(room), text: String(text).slice(0, 4000), replyTo: opts && opts.replyTo ? String(opts.replyTo) : undefined })) || { ok: false, error: 'ChatRooms is still starting. Try again in a moment.' }; },
+		// reactions are 'like', 'heart', 'smile', 'bolt', 'frown' or 'check'; calling again with the same key takes it back
+		async react(room, id, key) { return (await ask('react', { room: String(room), id: String(id), key: String(key) })) || { ok: false }; },
+		async edit(room, id, text) { return (await ask('edit', { room: String(room), id: String(id), text: String(text).slice(0, 4000) })) || { ok: false }; },
+		async remove(room, id) { return (await ask('delete', { room: String(room), id: String(id) })) || { ok: false }; },
+		// tell the others you are typing (call with false when you stop)
+		typing(room, on) { return ask('typing', { room: String(room), on: !!on }); },
 		async reconnect(room) { return ask('reconnect', { room: String(room) }); },
 		// Tell ChatRooms that a chat is on screen right now, so notifications for it are held back (call with false when it is not)
-		async setViewing(on, room) { return ask('viewing', { on: !!on, room: room ? String(room) : null }); },
+		// receipts: false = do not tell senders what you have read
+		async setViewing(on, room, receipts) { return ask('viewing', { on: !!on, room: room ? String(room) : null, receipts: typeof receipts === 'boolean' ? receipts : undefined }); },
 		// fn({ event: 'message' | 'update' | 'status' | 'rooms' | 'needs-app' | 'auth', ... }). Returns a function that stops listening.
 		onEvent(fn) { const h = (m) => { if (m && m.ch === 'ampere-chat') { try { fn(m); } catch (e) { console.warn('[addon]', e); } } }; chrome.runtime.onMessage.addListener(h); return () => chrome.runtime.onMessage.removeListener(h); },
 		// Files and calls are done in the ChatRooms app
