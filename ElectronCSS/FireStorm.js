@@ -6,7 +6,7 @@ Generates randomized trapezoidal color strips across a container to create a cha
  • Supports deterministic rendering with optional seeds.
  • Sits behind existing content, and the returned function removes every trace of it.
 */
-// “Created with Gemini 3.1 Pro” - ProElectricCoder
+// SPDX-License-Identifier: MIT
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const BODY_ID = 'electroncss-firestorm';

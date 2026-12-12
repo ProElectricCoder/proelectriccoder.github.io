@@ -273,5 +273,6 @@ useEffect(() => {
 | `FireStorm.js` | The FireStorm module. |
 | `index.html` | Live playgrounds and presets. |
 | `Docs/index.html` | The full documentation page, with demos. |
+| `LICENSE` | The MIT License. |
 
-Both modules were originally written with Gemini 3.1 Pro and rewritten and maintained by ProElectricCoder.
+Released under the [MIT License](LICENSE). Copyright (c) 2026 ProElectricCoder.
