@@ -20,9 +20,18 @@
 		"Icon128.png"
 	],
 	"sources": {
-		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js"
+		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js",
+		"FireStorm.js": "https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js"
 	},
 	"releases": [
+		{
+			"version": "1.18.0",
+			"date": "2026-12-12",
+			"summary": "New Firestorm background.",
+			"details": [
+				"Settings → Background → Firestorm draws strips of your Start and End colours, blurred together into a flame-like backdrop (the rewritten ElectronCSS FireStorm.js). Choose how many strips and how chaotic they are, shuffle them, or use today's shared layout so everyone sees the same flames."
+			]
+		},
 		{
 			"version": "1.17.1",
 			"date": "2026-12-11",

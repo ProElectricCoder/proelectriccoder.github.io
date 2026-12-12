@@ -810,7 +810,19 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 				<option value="gradient">Gradient</option>
 				<option value="picture">Picture</option>
 				<option value="live">Animated</option>
+				<option value="fire">Firestorm</option>
 			</select>
+		</div>
+
+		<div id="bgFireBox" class="setting-item" hidden>
+			<span class="setting-label">Firestorm (strips of your Start and End colours)</span>
+			<span class="setting-label" style="margin-top:6px">Strips: <b id="bgFireStepsValue">8</b></span>
+			<input type="range" id="bgFireSteps" min="3" max="24" step="1" value="8">
+			<span class="setting-label" style="margin-top:6px">Chaos: <b id="bgFireChaosValue">60</b>%</span>
+			<input type="range" id="bgFireChaos" min="0" max="100" step="5" value="60">
+			<label class="setting-label" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="bgFireDaily"> Same layout for everyone today</label>
+			<button class="btn-link" id="bgFireShuffle" type="button">Shuffle the strips</button>
+			<span class="setting-hint">A still picture, not an animation. Set the colours and direction above.</span>
 		</div>
 
 		<div id="bgLiveBox" class="setting-item" hidden>
