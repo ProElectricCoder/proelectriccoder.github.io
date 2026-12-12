@@ -5,7 +5,7 @@ Generates an optimized, eased CSS linear-gradient string and exposes raw SVG/can
  • Logic: Single-pass generation that only commits stops when the curve deviates.
  • Output: A "smart object" that automatically acts as a CSS string, but contains raw data properties.
 */
-// “Created with Gemini 3.1 Pro” - ProElectricCoder
+// SPDX-License-Identifier: MIT
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 // "50%" of `scale`, or a plain number
