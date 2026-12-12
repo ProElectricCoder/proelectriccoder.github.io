@@ -8,6 +8,7 @@ import { iconSvg } from './icons.js';
 import { selectSess, getActiveSess } from './sessions.js';
 import { renderChatList } from './chat-render.js';
 import { markActiveRead } from './receipts.js';
+import { enablePush, disablePush } from './push.js';
 
 let baseTitle = 'ChatRooms';
 const supported = () => typeof Notification !== 'undefined';
@@ -20,7 +21,8 @@ export async function setNotify(on) {
 		if (p !== 'granted') { toast('Notifications are blocked — allow them in your browser settings'); return false; }
 	}
 	S.notify = on; localStorage.setItem('pec_notify', String(on));
-	if (on) { registerSW(); unlockAudio(); }
+	if (on) { unlockAudio(); registerSW().then(() => activeReg()).then(r => enablePush(r)).catch(() => {}); }
+	else activeReg().then(r => disablePush(r)).catch(() => {});
 	return on;
 }
 
@@ -68,7 +70,7 @@ async function activeReg() {
 	return swReg.active ? swReg : null;
 }
 async function showSystem(title, opts, sessId) {
-	opts = { ...opts, tag: sessId, renotify: true, data: { sessId }, icon: new URL('/Projects/Chat/Favicon.svg', location.href).href };
+	opts = { ...opts, tag: sessId, renotify: true, data: { sessId }, icon: new URL('icons/chatrooms-192.png', location.href).href, badge: new URL('icons/chatrooms-badge.png', location.href).href };
 	const reg = await activeReg().catch(() => null);
 	if (reg) { try { await reg.showNotification(title, opts); return true; } catch {} }
 	try {

@@ -18,6 +18,7 @@ import { safeSend } from './sessions.js';
 import { renderMsgItem, renderChatList, addBubble } from './chat-render.js';
 import { notifyMessage } from './notify.js';
 import { renderPinBanner } from './library.js';
+import { pushToGroup } from './push.js';
 
 export const REACTIONS = [['like', 'Like'], ['heart', 'Love'], ['smile', 'Haha'], ['bolt', 'Wow'], ['frown', 'Sad'], ['check', 'Agree']];
 const REACT_KEYS = new Set(REACTIONS.map(r => r[0]));
@@ -179,6 +180,8 @@ export async function sendComposed(sess, text) {
 		wire.reply = { id: c.id, sender: c.sender, text: enc ? '' : c.text };   // encrypted chats don't leak the quoted text
 	}
 	safeSend(sess, wire);
+	// Offline members get a sealed push; the text stays out of it when the chat is end-to-end encrypted
+	pushToGroup(sess, { k: 'msg', from: S.displayName, text: enc ? 'New encrypted message' : text });
 	addBubble(sess, text, S.displayName, true, enc, { id, aid, reply, ttl: sess.ttl || 0 });
 	if (c) clearCompose();
 	return true;
