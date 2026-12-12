@@ -27,7 +27,7 @@ export const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'e
 export const APPLY_LAST = ['NewTab.html', 'NewTabJS.js', 'manifest.json'];   // replaced in this order, after every other file
 export const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json',
 	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
-export const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js' };
+export const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js', 'FireStorm.js': SOURCE_ORIGIN + 'ElectronCSS/FireStorm.js' };
 
 // Basic checks on an add-on file before it is saved into the extension folder
 export function validateAddonText(text, id) {

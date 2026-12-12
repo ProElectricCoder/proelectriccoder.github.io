@@ -16,6 +16,10 @@ catch (e) {
 	cubicGradient = ({ direction = 'to bottom right', start = '#000000', end = '#000066' } = {}) => `linear-gradient(${direction}, ${start}, ${end})`;
 }
 
+// FireStorm (shared ElectronCSS/FireStorm.js, copied in by the updater like CubicGradient.js). Optional: without it the Firestorm mode shows the plain gradient.
+let fireStorm = null;
+try { ({ fireStorm } = await import('./FireStorm.js')); } catch (e) { console.warn('[NewTab] FireStorm.js could not be loaded:', e && e.message); }
+
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
 const escSvg = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function badgeSvg(text, color) {
@@ -230,12 +234,13 @@ const currentTheme = () => {
 const bgDefaults = () => currentTheme() === 'light' ? { top: '#ffffff', bottom: '#bcd2ff' } : { top: '#000000', bottom: '#000066' };
 const bgIsCustom = () => localStorage.getItem('bgCustom') === '1' ||
 	((localStorage.getItem('bgTop') ?? '#000000') !== '#000000' || (localStorage.getItem('bgBottom') ?? '#000066') !== '#000066');
-const bgMode = () => { const m = localStorage.getItem('bgMode'); return m === 'picture' || m === 'live' ? m : 'gradient'; };
+const bgMode = () => { const m = localStorage.getItem('bgMode'); return m === 'picture' || m === 'live' || m === 'fire' ? m : 'gradient'; };
 
 // Paints either the gradient or the picture (with a dimming layer so text stays readable)
 function paintBackground() {
 	const layer = bgLayer();
 	paintLive(bgMode() === 'live');
+	paintFire(bgMode() === 'fire');
 	if (bgMode() === 'picture' && (bgImageSrc || bgPreset())) {
 		const dim = (parseInt(localStorage.getItem('bgDim') ?? '35', 10) || 0) / 100;
 		const tint = currentTheme() === 'light' ? '255,255,255' : '0,0,0';
@@ -258,6 +263,23 @@ function paintBackground() {
 		layer.root.hidden = true;
 		document.body.style.background = currentGradient;   // also the base under the animated background
 	}
+}
+
+// Firestorm background (ElectronCSS/FireStorm.js): strips of the gradient's Start and End colours over the gradient
+let fireOff = null;
+function fireSeed() {
+	if (localStorage.getItem('bgFireDaily') === '1') return 'day-' + new Date().toISOString().slice(0, 10);   // the same for everybody on the same (UTC) day
+	let s = localStorage.getItem('bgFireSeed'); if (!s) { s = String(Math.random()).slice(2, 10); localStorage.setItem('bgFireSeed', s); }
+	return s;
+}
+function paintFire(on) {
+	if (fireOff) { fireOff(); fireOff = null; }
+	if (!on || !fireStorm) return;
+	const start = document.getElementById('bgTopInput').value, end = document.getElementById('bgBottomInput').value;
+	try {
+		fireOff = fireStorm({ direction: document.getElementById('bgDirectionInput').value, from: start, to: end,
+			steps: parseInt(localStorage.getItem('bgFireSteps') || '8', 10), chaos: parseInt(localStorage.getItem('bgFireChaos') || '60', 10) / 100, seed: fireSeed(), target: 'body' });
+	} catch (e) { console.warn('[NewTab] Firestorm failed:', e.message); }
 }
 
 // Animated background (liveBg.js): one canvas over the gradient, behind the page
@@ -329,6 +351,7 @@ function syncBackgroundMode() {
 	document.getElementById('bgModeInput').value = mode;
 	document.getElementById('bgPictureBox').hidden = mode !== 'picture';
 	document.getElementById('bgLiveBox').hidden = mode !== 'live';
+	document.getElementById('bgFireBox').hidden = mode !== 'fire';
 	document.getElementById('bgGradientBox').hidden = mode === 'picture';   // the animation is drawn over the gradient colours
 	if (mode === 'picture') loadGallery();
 	const dim = localStorage.getItem('bgDim') ?? '35';
@@ -1728,7 +1751,7 @@ function syncWeatherSettings() {
 
 // ─── Backup: export / import ──────────────────────────────────────────────
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
-	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
+	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'bgFireSteps', 'bgFireChaos', 'bgFireDaily', 'bgFireSeed', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
 	'weatherEnabled', 'weatherCity', 'weatherUnit'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
@@ -2266,6 +2289,15 @@ document.getElementById('bgPresetGrid').replaceChildren(...BG_PRESETS.map((p) =>
 	};
 	return b;
 }));
+{
+	const steps = document.getElementById('bgFireSteps'), chaos = document.getElementById('bgFireChaos'), daily = document.getElementById('bgFireDaily');
+	steps.value = localStorage.getItem('bgFireSteps') || '8'; chaos.value = localStorage.getItem('bgFireChaos') || '60'; daily.checked = localStorage.getItem('bgFireDaily') === '1';
+	document.getElementById('bgFireStepsValue').textContent = steps.value; document.getElementById('bgFireChaosValue').textContent = chaos.value;
+	steps.oninput = () => { localStorage.setItem('bgFireSteps', steps.value); document.getElementById('bgFireStepsValue').textContent = steps.value; paintBackground(); };
+	chaos.oninput = () => { localStorage.setItem('bgFireChaos', chaos.value); document.getElementById('bgFireChaosValue').textContent = chaos.value; paintBackground(); };
+	daily.onchange = () => { localStorage.setItem('bgFireDaily', daily.checked ? '1' : '0'); paintBackground(); };
+	document.getElementById('bgFireShuffle').onclick = () => { localStorage.setItem('bgFireSeed', String(Math.random()).slice(2, 10)); daily.checked = false; localStorage.setItem('bgFireDaily', '0'); paintBackground(); };
+}
 const liveStyleSel = document.getElementById('bgLiveStyle');
 liveStyleSel.replaceChildren(...LIVE_STYLES.map(([v, t]) => { const o = el('option', null, t); o.value = v; return o; }));
 liveStyleSel.value = localStorage.getItem('bgLiveStyle') || 'dots';

@@ -196,6 +196,10 @@
 		{
 			"version": "1.17.1",
 			"note": "More reliable website updates and installs on older versions."
+		},
+		{
+			"version": "1.18.0",
+			"note": "New Firestorm background."
 		}
 	],
 	"notify": null
