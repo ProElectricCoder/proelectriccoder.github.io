@@ -106,7 +106,8 @@ footer a:hover{color:var(--cyan)}
 		<h1>ElectronCSS</h1>
 		<p class="lead">Flame backdrops and eased gradients for any page. No build step: import a file and call it.</p>
 		<nav class="row" aria-label="Sections">
-			<a class="btn primary" href="#firestorm">FireStorm</a>
+			<a class="btn primary" href="./Docs/">Documentation</a>
+			<a class="btn" href="#firestorm">FireStorm</a>
 			<a class="btn" href="#cubic">CubicGradient</a>
 			<a class="btn" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/ElectronCSS" target="_blank" rel="noopener">Source on GitHub</a>
 		</nav>
@@ -116,7 +117,7 @@ footer a:hover{color:var(--cyan)}
 	<section id="firestorm">
 		<div class="eyebrow">FireStorm.js</div>
 		<h2>FireStorm</h2>
-		<p class="dim">Trapezoid color strips behind any element. Pick a preset to load it into the playground.</p>
+		<p class="dim">Trapezoid color strips behind any element. Pick a preset to load it into the playground. <a href="./Docs/#firestorm">Full FireStorm docs</a>.</p>
 		<button type="button" id="shuffle" class="pill">Shuffle layouts</button>
 		<div class="grid" id="gallery"></div>
 
@@ -155,7 +156,7 @@ footer a:hover{color:var(--cyan)}
 	<section id="cubic">
 		<div class="eyebrow">CubicGradient.js</div>
 		<h2>CubicGradient</h2>
-		<p class="dim">Builds a <code>linear-gradient()</code> string that follows a power curve: color progress is <code>t ^ power</code>.</p>
+		<p class="dim">Builds a <code>linear-gradient()</code> string that follows a power curve: color progress is <code>t ^ power</code>. <a href="./Docs/#cubicgradient">Full CubicGradient docs</a>.</p>
 		<div class="row" id="cgPresets" role="group" aria-label="Presets"></div>
 		<div class="play" style="margin-top:20px">
 			<form class="panel" id="cgForm">
@@ -199,7 +200,7 @@ const css = sky.css;              // use .css where a real string is required</p
 			<tr><td><code>direction</code></td><td><code>to right</code></td><td>Passed straight into <code>linear-gradient()</code>.</td></tr>
 			<tr><td><code>start</code></td><td><code>#000044</code></td><td>Hex only: 3, 4, 6 or 8 digits.</td></tr>
 			<tr><td><code>end</code></td><td><code>#00000000</code></td><td>Hex only. The default is transparent black.</td></tr>
-			<tr><td><code>steps</code></td><td><code>32</code></td><td>Target number of color stops.</td></tr>
+			<tr><td><code>steps</code></td><td><code>32</code></td><td>Minimum number of color stops. You get at least this many, sometimes one more.</td></tr>
 			<tr><td><code>power</code></td><td><code>3</code></td><td><code>1</code> is linear. Above 1 changes slowly at first, then quickly. Below 1 does the opposite.</td></tr>
 		</table></div>
 
