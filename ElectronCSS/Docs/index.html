@@ -123,6 +123,7 @@ footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--cyan)}
 	<a href="#cg-options">Options</a>
 	<a href="#cg-return">Return value</a>
 	<a href="#cg-how">How it works</a>
+	<a href="#cg-colors">Colors</a>
 	<a href="#cg-steps">How many stops</a>
 	<a href="#cg-power">Choosing a power</a>
 	<a href="#cg-reuse">Using stops elsewhere</a>
@@ -206,7 +207,7 @@ const css  = fade.css;             // an explicit string, when one is required</
 	<div class="table"><table>
 		<tr><th>Option</th><th>Default</th><th>Description</th></tr>
 		<tr><td><code>direction</code></td><td><code>"to right"</code></td><td>Copied unchanged into <code>linear-gradient()</code> as its first argument: <code>"to bottom"</code>, <code>"135deg"</code>, <code>"to top left"</code>. It is not checked.</td></tr>
-		<tr><td><code>start</code></td><td><code>"#000044"</code></td><td>Color at 0%. <strong>Hex only</strong>: <code>#rgb</code>, <code>#rgba</code>, <code>#rrggbb</code> or <code>#rrggbbaa</code>. The leading <code>#</code> is optional.</td></tr>
+		<tr><td><code>start</code></td><td><code>"#000044"</code></td><td>Color at 0%. Hex, <code>rgb()</code>, <code>hsl()</code>, or in a browser a color name. See <a href="#cg-colors">Colors</a>.</td></tr>
 		<tr><td><code>end</code></td><td><code>"#00000000"</code></td><td>Color at 100%. Same formats. The default is fully transparent black.</td></tr>
 		<tr><td><code>steps</code></td><td><code>32</code></td><td>Minimum number of color stops. See <a href="#cg-steps">How many stops</a>.</td></tr>
 		<tr><td><code>power</code></td><td><code>3</code></td><td>Easing exponent. <code>1</code> is linear. Above 1 the gradient starts slowly and speeds up; below 1 it starts quickly and slows down.</td></tr>
@@ -230,7 +231,7 @@ const css  = fade.css;             // an explicit string, when one is required</
 	<ol>
 		<li><strong>Sample.</strong> The curve is evaluated at evenly spaced values of <code>t</code>. The spacing is <code>round(1020 / steps)</code> thousandths, so <code>steps: 32</code> evaluates 33 points.</li>
 		<li><strong>Prune.</strong> A sample is dropped if every channel is within 0.5 of the straight line between its neighbours. The browser's own linear blending would reproduce it anyway, so it would add nothing.</li>
-		<li><strong>Refill.</strong> If fewer than <code>steps</code> stops are left, the module inserts a stop at the midpoint of the segment where the true curve strays furthest from a straight line, and repeats until it has <code>steps</code>.</li>
+		<li><strong>Refill.</strong> If fewer than <code>steps</code> stops are left, the module inserts a stop at the midpoint of the segment where the true curve strays furthest from a straight line, and repeats until it has <code>steps</code>. When every segment is equally straight (a linear gradient, or two identical colours), the widest segment is split, so the stops end up evenly spaced.</li>
 		<li><strong>Format.</strong> Stops are rounded to integers and written as 8-digit hex colors with a percentage position, such as <code>#00003cdf 50.00%</code>.</li>
 	</ol>
 	<p>The curve below is drawn for the power you pick, with a dot at every stop the module chose. Stops bunch up where the curve bends and are sparse where it is nearly straight.</p>
@@ -241,6 +242,22 @@ const css  = fade.css;             // an explicit string, when one is required</
 	<svg class="curve" viewBox="0 0 220 160" id="hSvg" role="img" aria-label="Easing curve with stop positions"></svg>
 	<div class="tile checker" id="hStrip" style="height:70px;max-width:420px"></div>
 	<p id="hInfo" style="font-family:var(--mono);font-size:.72rem;margin-top:10px"></p>
+
+	<h3 id="cg-colors">Colors</h3>
+	<p><code>start</code> and <code>end</code> accept these formats. All of them may carry alpha.</p>
+	<div class="table"><table>
+		<tr><th>Format</th><th>Examples</th></tr>
+		<tr><td>Hex</td><td><code>#f00</code>, <code>#f008</code>, <code>#ff0000</code>, <code>#ff000080</code> (the <code>#</code> is optional)</td></tr>
+		<tr><td><code>rgb()</code>, <code>rgba()</code></td><td><code>rgb(255, 0, 0)</code>, <code>rgb(255 0 0 / 50%)</code>, <code>rgba(255, 0, 0, 0.5)</code>, <code>rgb(100%, 0%, 0%)</code></td></tr>
+		<tr><td><code>hsl()</code>, <code>hsla()</code></td><td><code>hsl(200, 90%, 50%)</code>, <code>hsl(200 90% 50% / .5)</code></td></tr>
+		<tr><td>Color names</td><td><code>rebeccapurple</code>, <code>gold</code>, <code>transparent</code>. <strong>Browser only.</strong></td></tr>
+	</table></div>
+	<div class="tiles">
+		<div class="tile" data-cg='{"start":"rebeccapurple","end":"gold","power":1.5}'><b>names</b>rebeccapurple &rarr; gold</div>
+		<div class="tile" data-cg='{"start":"hsl(200 90% 15%)","end":"hsl(170 90% 55%)","power":2}'><b>hsl()</b>hsl(200 90% 15%) &rarr; hsl(170 90% 55%)</div>
+		<div class="tile" data-cg='{"start":"rgb(255 90 31)","end":"rgb(255 90 31 / 0)","power":2}'><b>rgb() with alpha</b>fades out on the page</div>
+	</div>
+	<p>Anything else, such as <code>oklch()</code>, <code>var(--x)</code> or a misspelled name, throws an error that names the option and the value, for example <code>CubicGradient: start "nope" is not a supported color</code>. A <code>power</code> that is not a number throws as well, and <code>steps</code> is rounded to a whole number of at least 1. Color names are resolved with a canvas, so they work in a browser but not in Node; hex, <code>rgb()</code> and <code>hsl()</code> work everywhere.</p>
 
 	<h3 id="cg-steps">How many stops you get</h3>
 	<p><code>steps</code> is a <strong>minimum</strong>. The result always has at least <code>steps</code> stops, and never fewer than 2. When the sampling spacing divides 1020 evenly it can have one more.</p>
@@ -305,10 +322,9 @@ for (const s of stops) g.addColorStop(s.t, rgba(s));</code></pre></div>
 	<p>Swap <code>start</code> and <code>end</code> and flip <code>direction</code> (<code>to right</code> becomes <code>to left</code>), or choose a power below 1.</p>
 
 	<h3 id="cg-limits">Limits and gotchas</h3>
-	<div class="callout warn"><b class="t">Hex only</b><p><code>start</code> and <code>end</code> are not validated. A value such as <code>"red"</code>, <code>"rgb(...)"</code> or <code>"hsl(...)"</code> produces invalid CSS containing <code>#NaN</code>, and the browser ignores the whole declaration. Convert other formats to hex first, or use FireStorm, which accepts any CSS color.</p></div>
 	<ul>
 		<li><strong>Linear gradients only.</strong> The output is always <code>linear-gradient(...)</code>. For radial or conic gradients, build your own from <code>stops</code>.</li>
-		<li><strong>Linear power is wasteful.</strong> With <code>power: 1</code> the module still fills up to <code>steps</code> stops by subdividing, so the string contains repeated stops near <code>0.00%</code>. It renders correctly, but plain CSS is shorter.</li>
+		<li><strong>Linear power is just plain CSS.</strong> With <code>power: 1</code> the result is a straight gradient. CubicGradient still returns at least <code>steps</code> stops, evenly spaced, but <code>linear-gradient(a, b)</code> is shorter.</li>
 		<li><strong>Fading to transparent.</strong> CubicGradient eases all four channels independently, so fading <code>#1a2a6c</code> to <code>#00000000</code> also drives the red, green and blue values toward black and the middle looks darker. Use the same RGB for both ends and change only the alpha (<code>#1a2a6c</code> to <code>#1a2a6c00</code>).</li>
 		<li><strong>Computed once.</strong> The function returns a string. Nothing updates on resize; the browser scales the gradient for you.</li>
 		<li><strong>Colour space.</strong> The browser blends between stops in sRGB, the same as any CSS gradient.</li>
@@ -512,8 +528,8 @@ fireStorm({ ...presets.plasma, target: '#hero', seed: 'hero' });</code></pre></d
 	</ul>
 	<h3>The same seed looks different on a different element</h3>
 	<p>Strip <em>positions</em> are percentages, so they are the same on any size, but a taller or wider element stretches them. Chaos tilt is applied in percentages too, so an element with a very different aspect ratio shows a different apparent tilt.</p>
-	<h3>CubicGradient output contains <code>#NaN</code></h3>
-	<p><code>start</code> or <code>end</code> was not a hex colour. See the limits above.</p>
+	<h3>CubicGradient throws "is not a supported color"</h3>
+	<p>The value for <code>start</code> or <code>end</code> is not hex, <code>rgb()</code>, <code>hsl()</code> or (in a browser) a color name. Check the spelling, and convert <code>oklch()</code>, <code>var(--x)</code> or <code>currentcolor</code> to one of those first. In Node, color names are not available.</p>
 	<h3>CubicGradient shows banding</h3>
 	<p>Banding on large, subtle gradients usually comes from 8-bit colour in the browser rather than from too few stops, so adding stops will not remove it. A very faint noise overlay, as on this site, hides it.</p>
 	<h3>An import fails with a CORS or MIME error</h3>
