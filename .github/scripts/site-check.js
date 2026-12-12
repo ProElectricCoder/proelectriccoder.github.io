@@ -29,7 +29,7 @@ for (const f of files.filter(f => /\.(m?js)$/.test(f) && !f.endsWith('.min.js'))
 const KNOWN_UNFINISHED = new Set(['Library/index.html ./Images/', 'Library/index.html ./Videos/', 'Library/index.html ./Audios/', 'Library/index.html ./Text/']);
 
 // Static links in the main pages
-const PAGES = ['index.html', '404.html', 'Projects/index.html', 'Library/index.html', 'Fonts/index.html', 'Info/index.html'];
+const PAGES = ['ElectronCSS/index.html', 'ElectronCSS/Docs/index.html', 'index.html', '404.html', 'Projects/index.html', 'Library/index.html', 'Fonts/index.html', 'Info/index.html'];
 for (const page of PAGES.filter(p => fs.existsSync(p))) {
 	const html = fs.readFileSync(page, 'utf8');
 	for (const m of html.matchAll(/\b(?:href|src)="([^"#?]+)[^"]*"/g)) {

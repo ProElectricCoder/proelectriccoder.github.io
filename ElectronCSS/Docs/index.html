@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Documentation for ElectronCSS: how CubicGradient and FireStorm work, every option, live demos, recipes and known limits.">
+<title>ElectronCSS Docs - ProElectricCoder</title>
+<link rel="icon" href="/Favicon.svg">
+<meta property="og:title" content="ElectronCSS Docs — ProElectricCoder">
+<meta property="og:description" content="Every option, how the algorithms work, live demos and recipes for CubicGradient and FireStorm.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://proelectriccoder.pages.dev/ElectronCSS/Docs/">
+<meta property="og:image" content="https://proelectriccoder.pages.dev/ElectronCSS/Preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="canonical" href="https://proelectriccoder.pages.dev/ElectronCSS/Docs/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
+:root{--cyan:#00ffff;--border:rgba(0,255,255,.12);--card:rgba(0,255,255,.03);--card-hi:rgba(0,255,255,.06);--text:#e8edf8;--dim:rgba(232,237,248,.62);--faint:rgba(232,237,248,.3);--mono:'JetBrains Mono',monospace;--head:'Syne',sans-serif;color-scheme:dark}
+body{font-family:'DM Sans',sans-serif;color:var(--text);background:#000;min-height:100vh;overflow-x:hidden;line-height:1.7}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.03;pointer-events:none;z-index:0}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+a{color:var(--cyan)}
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:120px 48px 80px}
+@media (max-width:860px){.wrap{padding:100px 20px 60px}}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:'';width:28px;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+h1{font-family:var(--head);font-size:clamp(2.4rem,6vw,4rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:16px;background:linear-gradient(135deg,#fff 30%,var(--cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2{font-family:var(--head);font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin-bottom:14px}
+h3{font-family:var(--head);font-size:1.2rem;font-weight:700;margin:44px 0 10px;scroll-margin-top:80px}
+h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:26px 0 8px;font-weight:500}
+p{color:var(--dim);margin-bottom:14px;max-width:740px}
+p strong,li strong{color:var(--text);font-weight:500}
+ul,ol{color:var(--dim);margin:0 0 16px 22px;max-width:740px}
+li{margin-bottom:6px}
+code,pre{font-family:var(--mono);font-size:.78rem}
+:not(pre)>code{background:rgba(0,255,255,.07);border-radius:5px;padding:1px 6px;color:var(--text)}
+.lead{font-size:1.05rem;font-weight:300;max-width:620px}
+.hero{border-radius:14px;border:1px solid var(--border);padding:56px 40px;overflow:hidden;margin-bottom:56px}
+.hero .eyebrow{color:#fff;text-shadow:0 1px 8px #0008}
+.hero .eyebrow::before{background:#fff;box-shadow:none}
+.hero .lead{color:rgba(255,255,255,.9);text-shadow:0 1px 12px #000a}
+.hero h1{filter:drop-shadow(0 2px 14px rgba(0,0,0,.35))}
+@media (max-width:600px){.hero{padding:36px 22px}}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+nav.toc{position:sticky;top:84px;font-family:var(--mono);font-size:.72rem;max-height:calc(100vh - 110px);overflow:auto;padding-right:6px}
+nav.toc b{display:block;margin:18px 0 6px;color:var(--faint);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:.62rem}
+nav.toc b:first-child{margin-top:0}
+nav.toc a{display:block;padding:5px 10px;border-left:1px solid var(--border);color:var(--dim);text-decoration:none;transition:all .2s}
+nav.toc a:hover{color:var(--cyan)}
+nav.toc a.on{color:var(--cyan);border-left-color:var(--cyan);background:var(--card)}
+@media (max-width:980px){nav.toc{position:static;display:flex;flex-wrap:wrap;gap:6px;max-height:none}nav.toc b{display:none}nav.toc a{border:1px solid var(--border);border-radius:999px;padding:6px 12px}nav.toc a.on{border-color:rgba(0,255,255,.4)}}
+section{position:relative;padding-top:56px;margin-top:56px;scroll-margin-top:60px}
+section:first-of-type{margin-top:0;padding-top:0}
+section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--border),transparent)}
+section:first-of-type::before{display:none}
+.table{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card);margin:6px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.84rem}
+th,td{text-align:left;vertical-align:top;padding:11px 16px;border-bottom:1px solid var(--border);color:var(--dim);line-height:1.6}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--mono);font-size:.64rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:500}
+td:first-child{white-space:nowrap}
+.pre{position:relative;margin:10px 0 20px}
+pre{background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;padding:20px 22px;overflow:auto;line-height:1.75;color:var(--text);white-space:pre}
+.pre button{position:absolute;top:10px;right:10px;padding:5px 10px;font-size:.66rem;opacity:0;transition:opacity .2s}
+.pre:hover button,.pre button:focus-visible{opacity:1}
+button,.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--cyan);font-family:var(--mono);font-size:.78rem;font-weight:500;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:all .2s ease}
+button:hover,.btn:hover{background:var(--card-hi);border-color:rgba(0,255,255,.35);box-shadow:0 0 20px rgba(0,255,255,.1)}
+.btn.dark{background:rgba(0,8,20,.7);border-color:rgba(255,255,255,.25)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px;margin:12px 0 20px}
+.tiles.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.tile{height:130px;border-radius:14px;border:1px solid rgba(0,255,255,.15);padding:14px;display:flex;flex-direction:column;justify-content:flex-end;font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:#fff;text-shadow:0 1px 6px #000c;position:relative;overflow:hidden}
+.tile b{font-family:var(--head);font-size:.95rem;font-weight:700;letter-spacing:0}
+.tile.checker{background-color:#222;background-image:conic-gradient(#222 25%,#3a3a3a 0 50%,#222 0 75%,#3a3a3a 0);background-size:16px 16px}
+.callout{border:1px solid var(--border);border-left:3px solid var(--cyan);background:var(--card);border-radius:10px;padding:14px 18px;margin:16px 0 20px;max-width:740px}
+.callout p{margin:0;max-width:none}
+.callout.warn{border-left-color:#ffb020}
+.callout b.t{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px;font-weight:500}
+.callout.warn b.t{color:#ffb020}
+.curve{border:1px solid rgba(0,255,255,.15);border-radius:14px;background:rgba(0,0,0,.4);width:100%;max-width:420px;display:block;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0}
+.ctl label{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center}
+.ctl input[type=range]{accent-color:var(--cyan);width:160px}
+.ctl output{color:var(--cyan);min-width:2.4em}
+footer{position:relative;z-index:1;text-align:center;padding:40px 24px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--faint);letter-spacing:.08em}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--cyan)}
+.demo-stage{position:relative;border-radius:14px;border:1px solid rgba(0,255,255,.15);overflow:hidden;min-height:180px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:8px;margin:10px 0 20px}
+.demo-stage h5{font-family:var(--head);font-size:1.4rem;color:#fff;text-shadow:0 1px 10px #000a}
+.demo-stage span{color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000a;font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<script src="/header.js" defer></script>
+<div class="bg" id="bgCubic" aria-hidden="true"></div>
+<main class="wrap">
+<header class="hero" id="hero">
+	<div class="eyebrow">Documentation</div>
+	<h1>ElectronCSS Docs</h1>
+	<p class="lead">Every option, how the two algorithms work, live demos built with the real modules, recipes and known limits. Each demo on this page is a real call to <code>cubicGradient()</code> or <code>fireStorm()</code>.</p>
+	<div class="row" style="margin-top:20px">
+		<a class="btn dark" href="#cubicgradient">CubicGradient</a>
+		<a class="btn dark" href="#firestorm">FireStorm</a>
+		<a class="btn dark" href="../">Playgrounds</a>
+		<a class="btn dark" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/ElectronCSS" target="_blank" rel="noopener">README on GitHub</a>
+	</div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+	<b>Start</b>
+	<a href="#start">Getting started</a>
+	<b>CubicGradient</b>
+	<a href="#cubicgradient">Overview</a>
+	<a href="#cg-options">Options</a>
+	<a href="#cg-return">Return value</a>
+	<a href="#cg-how">How it works</a>
+	<a href="#cg-steps">How many stops</a>
+	<a href="#cg-power">Choosing a power</a>
+	<a href="#cg-reuse">Using stops elsewhere</a>
+	<a href="#cg-recipes">Recipes</a>
+	<a href="#cg-limits">Limits</a>
+	<b>FireStorm</b>
+	<a href="#firestorm">Overview</a>
+	<a href="#fs-options">Options</a>
+	<a href="#fs-direction">Direction</a>
+	<a href="#fs-seed">Seeds</a>
+	<a href="#fs-look">Chaos, steps, blur</a>
+	<a href="#fs-colors">Colors</a>
+	<a href="#fs-lifecycle">Placement and cleanup</a>
+	<a href="#fs-recipes">Recipes</a>
+	<a href="#fs-presets">Presets</a>
+	<a href="#fs-limits">Limits</a>
+	<b>Help</b>
+	<a href="#faq">Troubleshooting</a>
+</nav>
+
+<div>
+<!-- ───────── Getting started ───────── -->
+<section id="start">
+	<div class="eyebrow">Start</div>
+	<h2>Getting started</h2>
+	<p>ElectronCSS is two independent JavaScript files. Each is an ES module with a single named export, has no dependencies and needs no build step.</p>
+	<div class="table"><table>
+		<tr><th>File</th><th>Export</th><th>Use it for</th></tr>
+		<tr><td><code>CubicGradient.js</code></td><td><code>cubicGradient</code></td><td>Smooth, eased <code>linear-gradient()</code> strings, and the raw color stops behind them.</td></tr>
+		<tr><td><code>FireStorm.js</code></td><td><code>fireStorm</code></td><td>Blurred flame, plasma or aurora backdrops behind any element or the whole page.</td></tr>
+	</table></div>
+
+	<h4>Import from the site</h4>
+	<div class="pre"><pre><code>&lt;script type="module"&gt;
+  import { cubicGradient } from 'https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js';
+  import { fireStorm }     from 'https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js';
+
+  document.body.style.background = cubicGradient({ direction: 'to bottom', start: '#000', end: '#004a6a', power: 2 });
+  fireStorm({ target: '#hero', from: '#00e5ff', to: '#12004d', seed: 'hero' });
+&lt;/script&gt;</code></pre></div>
+	<p>Both files are served with <code>Access-Control-Allow-Origin: *</code>, so they import from any origin. A page that loads them must use <code>type="module"</code>.</p>
+
+	<h4>Or copy them into your project</h4>
+	<p>Download the two files and import them by relative path (<code>import { fireStorm } from './FireStorm.js'</code>). That removes any dependency on this site and lets you pin a version. The header comment in each file states its version.</p>
+
+	<h4>Requirements</h4>
+	<ul>
+		<li><strong>CubicGradient</strong> is plain arithmetic and string building. It runs in any modern browser, Node and Deno, and works during server-side rendering.</li>
+		<li><strong>FireStorm</strong> draws into the DOM, so it needs a browser. It also uses <code>CSS.supports()</code> and the CSS <code>color-mix()</code> function: Chrome and Edge 111+, Safari 16.2+, Firefox 113+. Call it after the page exists (<code>DOMContentLoaded</code>, <code>useEffect</code>, <code>onMounted</code>).</li>
+	</ul>
+</section>
+
+<!-- ───────── CubicGradient ───────── -->
+<section id="cubicgradient">
+	<div class="eyebrow">CubicGradient.js</div>
+	<h2>CubicGradient</h2>
+	<p class="lead">Eased gradients as a one-line function call.</p>
+	<p>A normal <code>linear-gradient(red, blue)</code> changes color at a constant rate, which often looks abrupt where it starts or stops. CubicGradient mixes the two colors by <code>t ^ power</code> instead, where <code>t</code> is how far along the gradient you are (0 at the start, 1 at the end). The result is written out as a list of color stops that the browser blends between.</p>
+
+	<div class="tiles" id="cgDemoEase">
+		<div class="tile" data-cg='{"start":"#001122","end":"#00eeff","power":1,"direction":"to right"}'><b>power 1</b>linear, same as plain CSS</div>
+		<div class="tile" data-cg='{"start":"#001122","end":"#00eeff","power":3,"direction":"to right"}'><b>power 3</b>slow start, fast finish</div>
+		<div class="tile" data-cg='{"start":"#001122","end":"#00eeff","power":0.5,"direction":"to right"}'><b>power 0.5</b>fast start, slow finish</div>
+	</div>
+
+	<div class="pre"><pre><code>import { cubicGradient } from 'https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js';
+
+const fade = cubicGradient({
+  direction: 'to bottom',
+  start: '#1a2a6c',
+  end: '#1a2a6c00',   // same color at zero alpha: a clean fade-out
+  steps: 16,
+  power: 3
+});
+
+element.style.background = fade;   // converts to a string by itself
+const rule = `background: ${fade};`;
+const css  = fade.css;             // an explicit string, when one is required</code></pre></div>
+
+	<h3 id="cg-options">Options</h3>
+	<div class="table"><table>
+		<tr><th>Option</th><th>Default</th><th>Description</th></tr>
+		<tr><td><code>direction</code></td><td><code>"to right"</code></td><td>Copied unchanged into <code>linear-gradient()</code> as its first argument: <code>"to bottom"</code>, <code>"135deg"</code>, <code>"to top left"</code>. It is not checked.</td></tr>
+		<tr><td><code>start</code></td><td><code>"#000044"</code></td><td>Color at 0%. <strong>Hex only</strong>: <code>#rgb</code>, <code>#rgba</code>, <code>#rrggbb</code> or <code>#rrggbbaa</code>. The leading <code>#</code> is optional.</td></tr>
+		<tr><td><code>end</code></td><td><code>"#00000000"</code></td><td>Color at 100%. Same formats. The default is fully transparent black.</td></tr>
+		<tr><td><code>steps</code></td><td><code>32</code></td><td>Minimum number of color stops. See <a href="#cg-steps">How many stops</a>.</td></tr>
+		<tr><td><code>power</code></td><td><code>3</code></td><td>Easing exponent. <code>1</code> is linear. Above 1 the gradient starts slowly and speeds up; below 1 it starts quickly and slows down.</td></tr>
+	</table></div>
+	<p>Every option is optional, and calling <code>cubicGradient()</code> with no arguments returns a transparent-black fade from deep blue.</p>
+
+	<h3 id="cg-return">Return value</h3>
+	<p>The function returns an object, not a string. It converts to the CSS string wherever JavaScript expects one: assigning to <code>element.style.background</code>, template literals, and string concatenation all work. <code>JSON.stringify()</code> and a <code>typeof</code> check see the object, so use <code>.css</code> when you need a real string.</p>
+	<div class="table"><table>
+		<tr><th>Property</th><th>Type</th><th>Description</th></tr>
+		<tr><td><code>css</code></td><td>string</td><td>The complete <code>linear-gradient(...)</code> string. <code>toString()</code> returns the same value.</td></tr>
+		<tr><td><code>stops</code></td><td>array</td><td>Objects <code>{ t, r, g, b, a }</code>. <code>t</code> is the position from 0 to 1 (4 decimals). <code>r</code>, <code>g</code>, <code>b</code> and <code>a</code> are integers from 0 to 255. <strong>Alpha is 0&ndash;255 here</strong>, not 0&ndash;1 as in CSS <code>rgba()</code>.</td></tr>
+		<tr><td><code>totalCandidates</code></td><td>number</td><td>How many evenly spaced points were evaluated before any were dropped.</td></tr>
+	</table></div>
+	<h4>Live output</h4>
+	<p>This is the actual return value for <code>cubicGradient({ start: '#000', end: '#fff', steps: 4, power: 2, direction: 'to bottom' })</code>:</p>
+	<div class="pre"><pre><code id="cgLive"></code></pre></div>
+
+	<h3 id="cg-how">How it works</h3>
+	<p>The curve is <code>color(t) = start + (end &minus; start) &times; t<sup>power</sup></code>, applied separately to red, green, blue and alpha. The module turns that curve into as few stops as it can without visibly changing it, in four steps.</p>
+	<ol>
+		<li><strong>Sample.</strong> The curve is evaluated at evenly spaced values of <code>t</code>. The spacing is <code>round(1020 / steps)</code> thousandths, so <code>steps: 32</code> evaluates 33 points.</li>
+		<li><strong>Prune.</strong> A sample is dropped if every channel is within 0.5 of the straight line between its neighbours. The browser's own linear blending would reproduce it anyway, so it would add nothing.</li>
+		<li><strong>Refill.</strong> If fewer than <code>steps</code> stops are left, the module inserts a stop at the midpoint of the segment where the true curve strays furthest from a straight line, and repeats until it has <code>steps</code>.</li>
+		<li><strong>Format.</strong> Stops are rounded to integers and written as 8-digit hex colors with a percentage position, such as <code>#00003cdf 50.00%</code>.</li>
+	</ol>
+	<p>The curve below is drawn for the power you pick, with a dot at every stop the module chose. Stops bunch up where the curve bends and are sparse where it is nearly straight.</p>
+	<div class="ctl">
+		<label>power <input type="range" id="hPower" min="0.5" max="10" step="0.5" value="3"><output id="hPowerV">3</output></label>
+		<label>steps <input type="range" id="hSteps" min="2" max="48" step="1" value="16"><output id="hStepsV">16</output></label>
+	</div>
+	<svg class="curve" viewBox="0 0 220 160" id="hSvg" role="img" aria-label="Easing curve with stop positions"></svg>
+	<div class="tile checker" id="hStrip" style="height:70px;max-width:420px"></div>
+	<p id="hInfo" style="font-family:var(--mono);font-size:.72rem;margin-top:10px"></p>
+
+	<h3 id="cg-steps">How many stops you get</h3>
+	<p><code>steps</code> is a <strong>minimum</strong>. The result always has at least <code>steps</code> stops, and never fewer than 2. When the sampling spacing divides 1020 evenly it can have one more.</p>
+	<div class="table"><table>
+		<tr><th>Call</th><th>Stops</th><th>Why</th></tr>
+		<tr><td><code>steps: 1</code></td><td>2</td><td>The start and end are always present.</td></tr>
+		<tr><td><code>steps: 2</code></td><td>3</td><td>1020 / 2 = 510 divides evenly, so points at 0, 0.5 and 1.</td></tr>
+		<tr><td><code>steps: 4</code></td><td>5</td><td>Spacing 255: five points.</td></tr>
+		<tr><td><code>steps: 32</code> (default)</td><td>32</td><td>Spacing 32 gives 33 points, and pruning removes one.</td></tr>
+		<tr><td><code>steps: 500</code></td><td>500</td><td>The refill step adds stops up to 500.</td></tr>
+	</table></div>
+	<p>More stops follow the curve more closely, but browsers render 8-bit colour, so beyond a few dozen stops you will not see the difference. 16 to 32 is a good range. Very high values (above 1020) still work but only make the string longer.</p>
+
+	<h3 id="cg-power">Choosing a power</h3>
+	<div class="tiles wide" id="cgPowers"></div>
+	<ul>
+		<li><strong>1</strong>: linear. Use plain CSS instead.</li>
+		<li><strong>1.5 to 3</strong>: gentle easing. Good for page backgrounds and card fades.</li>
+		<li><strong>4 to 10</strong>: the start color holds for most of the gradient, then the end color rushes in. Good for glows and horizon lines.</li>
+		<li><strong>Below 1</strong>: the opposite: the change happens early and settles. <code>0.5</code> suits subtle vignettes.</li>
+		<li><strong>0</strong>: every point equals the end color, so the result is flat (<code>t<sup>0</sup></code> is always 1).</li>
+	</ul>
+
+	<h3 id="cg-reuse">Using the stops elsewhere</h3>
+	<p>Because <code>stops</code> holds plain numbers, the same eased curve works in places CSS gradients do not reach. All three boxes below come from one result: a CSS gradient, an SVG <code>&lt;linearGradient&gt;</code> and a canvas gradient, the last two built from <code>stops</code>. A checkerboard sits behind each so you can see the transparency.</p>
+	<div class="tiles">
+		<div class="tile checker" id="reuseCss"><b>CSS</b>fade.css</div>
+		<div class="tile checker" style="padding:0"><svg id="reuseSvg" width="100%" height="100%" preserveAspectRatio="none" style="position:absolute;inset:0"></svg><span style="position:relative;padding:14px;display:block"><b>SVG</b></span></div>
+		<div class="tile checker" style="padding:0"><canvas id="reuseCanvas" width="400" height="260" style="position:absolute;inset:0;width:100%;height:100%"></canvas><span style="position:relative;padding:14px;display:block"><b>Canvas</b></span></div>
+	</div>
+	<div class="pre"><pre><code>const { stops } = cubicGradient({ start: '#00eeff', end: '#00eeff00', steps: 12, power: 2 });
+const rgba = ({ r, g, b, a }) =&gt; `rgba(${r}, ${g}, ${b}, ${a / 255})`;   // alpha: 0-255 to 0-1
+
+// SVG
+for (const s of stops) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+  el.setAttribute('offset', s.t);
+  el.setAttribute('stop-color', `rgb(${s.r} ${s.g} ${s.b})`);
+  el.setAttribute('stop-opacity', s.a / 255);
+  svgGradient.append(el);
+}
+
+// Canvas
+const g = ctx.createLinearGradient(0, 0, ctx.canvas.width, 0);
+for (const s of stops) g.addColorStop(s.t, rgba(s));</code></pre></div>
+
+	<h3 id="cg-recipes">Recipes</h3>
+	<h4>Text-safe fade over an image</h4>
+	<div class="demo-stage" id="cgScrim" style="background:linear-gradient(135deg,#7aa2ff,#ff7ad9 50%,#ffd27a);min-height:200px;justify-content:flex-end">
+		<h5>Readable caption</h5><span>The scrim uses power 2, so there is no visible edge where it ends.</span>
+	</div>
+	<div class="pre"><pre><code>caption.style.background = cubicGradient({
+  direction: 'to top',
+  start: '#000000cc',   // 80% black at the bottom
+  end:   '#00000000',   // same black, fully transparent
+  power: 2
+});</code></pre></div>
+	<h4>Page background</h4>
+	<p>This page's background is one call:</p>
+	<div class="pre"><pre><code>document.body.style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#004a6a', steps: 32, power: 2 });</code></pre></div>
+	<h4>Reverse an easing</h4>
+	<p>Swap <code>start</code> and <code>end</code> and flip <code>direction</code> (<code>to right</code> becomes <code>to left</code>), or choose a power below 1.</p>
+
+	<h3 id="cg-limits">Limits and gotchas</h3>
+	<div class="callout warn"><b class="t">Hex only</b><p><code>start</code> and <code>end</code> are not validated. A value such as <code>"red"</code>, <code>"rgb(...)"</code> or <code>"hsl(...)"</code> produces invalid CSS containing <code>#NaN</code>, and the browser ignores the whole declaration. Convert other formats to hex first, or use FireStorm, which accepts any CSS color.</p></div>
+	<ul>
+		<li><strong>Linear gradients only.</strong> The output is always <code>linear-gradient(...)</code>. For radial or conic gradients, build your own from <code>stops</code>.</li>
+		<li><strong>Linear power is wasteful.</strong> With <code>power: 1</code> the module still fills up to <code>steps</code> stops by subdividing, so the string contains repeated stops near <code>0.00%</code>. It renders correctly, but plain CSS is shorter.</li>
+		<li><strong>Fading to transparent.</strong> CubicGradient eases all four channels independently, so fading <code>#1a2a6c</code> to <code>#00000000</code> also drives the red, green and blue values toward black and the middle looks darker. Use the same RGB for both ends and change only the alpha (<code>#1a2a6c</code> to <code>#1a2a6c00</code>).</li>
+		<li><strong>Computed once.</strong> The function returns a string. Nothing updates on resize; the browser scales the gradient for you.</li>
+		<li><strong>Colour space.</strong> The browser blends between stops in sRGB, the same as any CSS gradient.</li>
+	</ul>
+</section>
+
+<!-- ───────── FireStorm ───────── -->
+<section id="firestorm">
+	<div class="eyebrow">FireStorm.js</div>
+	<h2>FireStorm</h2>
+	<p class="lead">Chaotic, blurred strips of colour behind any element.</p>
+	<p>FireStorm fills an element with randomised, tilted strips that run between two colours, blends them with <code>screen</code> and blurs the result. The look ranges from flames to plasma to aurora depending on the colours. It is drawn once into a single SVG and does not animate, so it costs nothing per frame.</p>
+	<div class="demo-stage" id="fsHero" style="min-height:220px"><h5>A FireStorm behind content</h5><span>Everything inside the element stays above the background.</span></div>
+	<div class="pre"><pre><code>import { fireStorm } from 'https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js';
+
+const remove = fireStorm({
+  target: '#hero',
+  from: '#00e5ff',
+  to: '#12004d',
+  direction: 'to bottom right',
+  steps: 16,
+  chaos: 0.7,
+  smoothing: 8,
+  seed: 'hero'
+});
+
+remove();   // later: takes the background away and restores the element</code></pre></div>
+	<p>Called with no arguments, <code>fireStorm()</code> covers the whole page with a fixed yellow-to-red background behind everything.</p>
+
+	<h3 id="fs-options">Options</h3>
+	<div class="table"><table>
+		<tr><th>Option</th><th>Default</th><th>Description</th></tr>
+		<tr><td><code>from</code></td><td><code>"#ff0"</code></td><td>First colour. Any CSS colour. <code>start</code> is an alias.</td></tr>
+		<tr><td><code>to</code></td><td><code>"#f00"</code></td><td>Second colour. <code>end</code> is an alias.</td></tr>
+		<tr><td><code>direction</code></td><td><code>"to right"</code></td><td>The direction colours progress across the element. See <a href="#fs-direction">Direction</a>.</td></tr>
+		<tr><td><code>steps</code></td><td><code>8</code></td><td>Number of strips. Rounded to a whole number, minimum 1.</td></tr>
+		<tr><td><code>chaos</code></td><td><code>0.6</code></td><td>How far strips tilt and overlap. <code>0</code> gives straight, evenly spaced strips. Tilt is up to &plusmn;10&deg; &times; <code>chaos</code>.</td></tr>
+		<tr><td><code>smoothing</code></td><td><code>12</code></td><td>Blur radius in pixels. <code>0</code> gives hard edges. Negative values count as 0.</td></tr>
+		<tr><td><code>seed</code></td><td>none</td><td>A string or number that makes the layout repeatable. See <a href="#fs-seed">Seeds</a>.</td></tr>
+		<tr><td><code>target</code></td><td><code>"body"</code></td><td>A selector string, a DOM element, or <code>"body"</code> / <code>document.body</code> for a full-page background.</td></tr>
+	</table></div>
+	<h4>Errors</h4>
+	<ul>
+		<li>An invalid <code>from</code> or <code>to</code> throws <code>FireStorm: invalid color "..."</code>.</li>
+		<li>A selector that matches nothing throws <code>FireStorm: target "..." not found</code>.</li>
+		<li>An empty-string colour is treated as not given and falls back to the alias or the default.</li>
+	</ul>
+	<h4>Return value</h4>
+	<p>A function. Calling it removes the background and restores the element's <code>position</code> and <code>isolation</code> styles. Calling it twice, or after a newer <code>fireStorm()</code> call has replaced it, does nothing.</p>
+
+	<h3 id="fs-direction">Direction</h3>
+	<p>Strips are placed across the direction you give, and the colours progress along it. Only four axes are used, so diagonal values choose the nearest one. The gradient drawn underneath the strips uses your exact direction, so a diagonal still shades diagonally.</p>
+	<div class="tiles" id="fsDirs">
+		<div class="tile" data-fs='{"direction":"to right","seed":"d","steps":6,"chaos":0.3,"from":"#041b2d","to":"#00ff9d"}'><b>to right</b>vertical strips</div>
+		<div class="tile" data-fs='{"direction":"to bottom","seed":"d","steps":6,"chaos":0.3,"from":"#041b2d","to":"#00ff9d"}'><b>to bottom</b>horizontal bands</div>
+		<div class="tile" data-fs='{"direction":"135deg","seed":"d","steps":6,"chaos":0.3,"from":"#041b2d","to":"#00ff9d"}'><b>135deg</b>vertical strips, diagonal shading</div>
+		<div class="tile" data-fs='{"direction":"45deg","seed":"d","steps":6,"chaos":0.3,"from":"#041b2d","to":"#00ff9d"}'><b>45deg</b>horizontal bands, diagonal shading</div>
+	</div>
+	<p>What the direction really decides is <strong>vertical strips or horizontal bands</strong>, and the angle of the shading underneath. Reversing it (<code>to left</code> instead of <code>to right</code>) gives a mirrored but equivalent look, because the colours run from <code>from</code> at both sides to <code>to</code> in the middle (see <a href="#fs-seed">Seeds</a>).</p>
+	<div class="table"><table>
+		<tr><th>You pass</th><th>Strips are placed</th></tr>
+		<tr><td><code>to right</code>, or <code>45deg &lt; angle &le; 135deg</code></td><td>Left to right (vertical strips)</td></tr>
+		<tr><td><code>to left</code>, or <code>225deg &lt; angle &le; 315deg</code></td><td>Right to left (vertical strips)</td></tr>
+		<tr><td><code>to bottom</code>, <code>to bottom right</code>, <code>to bottom left</code>, or <code>135deg &lt; angle &le; 225deg</code></td><td>Top to bottom (horizontal bands)</td></tr>
+		<tr><td><code>to top</code>, <code>to top right</code>, <code>to top left</code>, or angle above <code>315deg</code> or up to <code>45deg</code></td><td>Bottom to top (horizontal bands)</td></tr>
+	</table></div>
+	<p>Corner keywords containing <code>top</code> or <code>bottom</code> use the vertical axis.</p>
+
+	<h3 id="fs-seed">Seeds</h3>
+	<p>With a <code>seed</code> the layout is deterministic: the same seed, <code>steps</code> and <code>chaos</code> always give the same strip shapes. Strip colours then run from <code>from</code> at both sides to <code>to</code> in the middle. Use a seed when the look should be the same on every load, or when two elements should match.</p>
+	<div class="tiles">
+		<div class="tile" data-fs='{"seed":"alpha","from":"#2b0a5e","to":"#ff2bd6","steps":10}'><b>seed "alpha"</b>first element</div>
+		<div class="tile" data-fs='{"seed":"alpha","from":"#2b0a5e","to":"#ff2bd6","steps":10}'><b>seed "alpha"</b>identical to the first</div>
+		<div class="tile" data-fs='{"seed":"beta","from":"#2b0a5e","to":"#ff2bd6","steps":10}'><b>seed "beta"</b>different layout</div>
+		<div class="tile" data-fs='{"from":"#2b0a5e","to":"#ff2bd6","steps":10}'><b>no seed</b>random every load; reload to see</div>
+	</div>
+	<ul>
+		<li>Seeds can be strings or numbers. <code>0</code> counts as a seed; an empty string does not.</li>
+		<li>Without a seed, every call is random and each strip gets its own random colour between <code>from</code> and <code>to</code>.</li>
+		<li>The layout comes from a hash and random-number generator inside the file, so a given seed gives the same result on every visit. A future version that changes the algorithm would change what a given seed looks like, so copy the file into your project if you rely on exact output.</li>
+	</ul>
+
+	<h3 id="fs-look">Chaos, steps and blur</h3>
+	<h4>Chaos</h4>
+	<div class="tiles">
+		<div class="tile" data-fs='{"seed":"c","from":"#0b1020","to":"#7aa2ff","steps":10,"chaos":0,"smoothing":0}'><b>chaos 0</b>straight, even strips</div>
+		<div class="tile" data-fs='{"seed":"c","from":"#0b1020","to":"#7aa2ff","steps":10,"chaos":1,"smoothing":0}'><b>chaos 1</b>tilted, overlapping</div>
+		<div class="tile" data-fs='{"seed":"c","from":"#0b1020","to":"#7aa2ff","steps":10,"chaos":2,"smoothing":0}'><b>chaos 2</b>up to ±20° tilt</div>
+	</div>
+	<h4>Steps</h4>
+	<div class="tiles">
+		<div class="tile" data-fs='{"seed":"s","from":"#3a1c00","to":"#ffc94d","steps":3,"chaos":0.8,"smoothing":4}'><b>steps 3</b>broad bands</div>
+		<div class="tile" data-fs='{"seed":"s","from":"#3a1c00","to":"#ffc94d","steps":12,"chaos":0.8,"smoothing":4}'><b>steps 12</b></div>
+		<div class="tile" data-fs='{"seed":"s","from":"#3a1c00","to":"#ffc94d","steps":40,"chaos":0.8,"smoothing":4}'><b>steps 40</b>fine, busy texture</div>
+	</div>
+	<h4>Smoothing</h4>
+	<div class="tiles">
+		<div class="tile" data-fs='{"seed":"m","from":"#0a1f00","to":"#b6ff00","steps":9,"chaos":1.2,"smoothing":0}'><b>smoothing 0</b>hard edges, cheapest</div>
+		<div class="tile" data-fs='{"seed":"m","from":"#0a1f00","to":"#b6ff00","steps":9,"chaos":1.2,"smoothing":12}'><b>smoothing 12</b>default</div>
+		<div class="tile" data-fs='{"seed":"m","from":"#0a1f00","to":"#b6ff00","steps":9,"chaos":1.2,"smoothing":40}'><b>smoothing 40</b>soft glow</div>
+	</div>
+	<p>The blur is applied to a layer slightly larger than the element, so the visible edges stay solid instead of fading to transparent.</p>
+
+	<h3 id="fs-colors">Colours</h3>
+	<p><code>from</code> and <code>to</code> accept anything CSS accepts as a colour. They are checked with <code>CSS.supports('color', value)</code> when you call, then handed to the browser untouched.</p>
+	<div class="tiles">
+		<div class="tile" data-fs='{"seed":"k","from":"rebeccapurple","to":"gold","steps":8}'><b>named</b>rebeccapurple, gold</div>
+		<div class="tile" data-fs='{"seed":"k","from":"hsl(200 90% 15%)","to":"hsl(170 90% 55% / .8)","steps":8}'><b>hsl with alpha</b></div>
+		<div class="tile" data-fs='{"seed":"k","from":"oklch(25% .12 300)","to":"oklch(80% .2 80)","steps":8}'><b>oklch</b>perceptual lightness</div>
+		<div class="tile" data-fs='{"seed":"k","from":"var(--demo-a)","to":"var(--demo-b)","steps":8}' style="--demo-a:#0b3d2e;--demo-b:#6bff9a"><b>var(--x)</b>follows your theme</div>
+	</div>
+	<p>CSS variables are resolved when the browser paints, so the background updates if the variable changes (for example when you switch themes). The variable must be defined on the target or one of its ancestors.</p>
+
+	<h3 id="fs-lifecycle">Placement and cleanup</h3>
+	<ul>
+		<li><strong>Where it goes.</strong> A wrapper element is inserted as the <strong>first child</strong> of the target with <code>position: absolute</code>, <code>z-index: -1</code>, <code>pointer-events: none</code> and <code>aria-hidden="true"</code>. It never blocks clicks and screen readers skip it.</li>
+		<li><strong>Static targets.</strong> If the target is <code>position: static</code>, FireStorm sets it to <code>relative</code>. It also sets <code>isolation: isolate</code> so the background stays inside the element instead of falling behind the page. The returned function puts both back.</li>
+		<li><strong>Rounded corners.</strong> The wrapper inherits and clips to the target's <code>border-radius</code>.</li>
+		<li><strong>Resizing.</strong> Strips are percentages of the element, so the background resizes with it. There is no resize listener and no polling.</li>
+		<li><strong>Replacing.</strong> Calling <code>fireStorm()</code> again on the same target removes the earlier background first, so you never stack layers.</li>
+		<li><strong>The page.</strong> With <code>target: "body"</code> a single fixed, full-screen layer with <code>id="electroncss-firestorm"</code> is created and removed on cleanup.</li>
+	</ul>
+	<div class="ctl"><button id="lifeToggle" type="button">Remove background</button><button id="lifeReseed" type="button">New layout</button></div>
+	<div class="demo-stage" id="fsLife" style="min-height:150px;background:#0a0a14"><h5>Toggle me</h5><span id="lifeInfo"></span></div>
+
+	<h3 id="fs-recipes">Recipes</h3>
+	<h4>Fade the background in and out</h4>
+	<p>Give the background its own layer and animate that layer's opacity. This is how the page you are reading fades its background between sections.</p>
+	<div class="pre"><pre><code>&lt;div id="bg" style="position:fixed;inset:0;z-index:-1"&gt;&lt;/div&gt;
+&lt;script type="module"&gt;
+  import { fireStorm } from 'https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js';
+  fireStorm({ target: '#bg', from: '#00e5ff', to: '#12004d', seed: 'page' });
+  addEventListener('scroll', () =&gt; {
+    bg.style.opacity = Math.max(0, 1 - scrollY / 600);
+  }, { passive: true });
+&lt;/script&gt;</code></pre></div>
+	<h4>A background on every card</h4>
+	<div class="pre"><pre><code>const removers = [...document.querySelectorAll('.card')].map((card, i) =&gt;
+  fireStorm({ target: card, from: '#2b0a5e', to: '#ff2bd6', steps: 10, seed: 'card' + i })
+);
+// later: removers.forEach(remove =&gt; remove());</code></pre></div>
+	<h4>React</h4>
+	<div class="pre"><pre><code>function Hero({ children }) {
+  const ref = useRef(null);
+  useEffect(() =&gt; {
+    const remove = fireStorm({ target: ref.current, from: '#00e5ff', to: '#12004d', seed: 'hero' });
+    return remove;   // cleanup on unmount, or before the effect runs again
+  }, []);
+  return &lt;section ref={ref}&gt;{children}&lt;/section&gt;;
+}</code></pre></div>
+	<h4>Vue</h4>
+	<div class="pre"><pre><code>const root = ref(null);
+let remove;
+onMounted(() =&gt; { remove = fireStorm({ target: root.value, seed: 'hero' }); });
+onBeforeUnmount(() =&gt; remove?.());</code></pre></div>
+	<h4>Re-roll on a click</h4>
+	<div class="pre"><pre><code>button.addEventListener('click', () =&gt; {
+  fireStorm({ target: '#hero', from: '#ffd000', to: '#e00000', seed: Math.random() });   // replaces the old one
+});</code></pre></div>
+
+	<h3 id="fs-presets">Presets</h3>
+	<p>The presets from the <a href="../">playground</a>, as code you can copy:</p>
+	<div class="tiles wide" id="fsPresets"></div>
+	<div class="pre"><pre><code>const presets = {
+  inferno:     { from: '#ffd000', to: '#e00000', steps: 14, chaos: 1,   smoothing: 10 },
+  plasma:      { from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 8 },
+  aurora:      { from: '#041b2d', to: '#00ff9d', steps: 10, chaos: 0.9, smoothing: 22 },
+  synthwave:   { from: '#2b0a5e', to: '#ff2bd6', direction: 'to bottom', steps: 12, chaos: 0.5, smoothing: 6 },
+  shards:      { from: '#0b1020', to: '#7aa2ff', steps: 22, chaos: 1.8, smoothing: 0 },
+  moltenGold:  { from: '#3a1c00', to: '#ffc94d', direction: 'to top', steps: 18, chaos: 0.8, smoothing: 5 },
+  toxic:       { from: '#0a1f00', to: '#b6ff00', steps: 9,  chaos: 2,   smoothing: 3 },
+  ice:         { from: '#e8fbff', to: '#2a7fd4', direction: 'to bottom', steps: 20, chaos: 0.6, smoothing: 4 },
+  emberSmoke:  { from: '#14080a', to: '#ff5a1f', direction: 'to top', steps: 7, chaos: 1.2, smoothing: 30 }
+};
+
+fireStorm({ ...presets.plasma, target: '#hero', seed: 'hero' });</code></pre></div>
+
+	<h3 id="fs-limits">Limits and gotchas</h3>
+	<ul>
+		<li><strong>It is static.</strong> There is no animation. To animate, change the opacity of the layer, or call <code>fireStorm()</code> again with a new seed.</li>
+		<li><strong>Strips only lighten.</strong> Each strip is blended with <code>screen</code> against a gradient of your two colours that FireStorm draws underneath (not against the page), so the result is never darker than that gradient. Pick dark colours for a dark mood; a very dark <code>from</code> and a bright <code>to</code> give the most contrast.</li>
+		<li><strong>Cost grows with blur and area.</strong> One blur is applied to the whole layer. A large <code>smoothing</code> on a full-screen layer is the most expensive setting; <code>smoothing: 0</code> is the cheapest. For big surfaces prefer moderate values.</li>
+		<li><strong>Needs a browser.</strong> It touches <code>document</code>, so it cannot run in Node or during server-side rendering. Call it after mount.</li>
+		<li><strong>First-child side effect.</strong> The wrapper is inserted as the first child, so a rule like <code>.card &gt; :first-child</code> will match the wrapper instead of your content. Select by class instead.</li>
+		<li><strong>Content sits above it.</strong> Normal children paint over the background automatically. Elements you give a negative <code>z-index</code> yourself will go behind it or beside it.</li>
+		<li><strong>Contrast.</strong> Check text against the brightest strips. A light text colour with a soft text shadow is the usual fix.</li>
+	</ul>
+</section>
+
+<!-- ───────── Troubleshooting ───────── -->
+<section id="faq">
+	<div class="eyebrow">Help</div>
+	<h2>Troubleshooting</h2>
+
+	<h3>FireStorm shows nothing</h3>
+	<ul>
+		<li>Open the console. An invalid colour or missing target throws an error.</li>
+		<li>The target's own background is fine, because it paints underneath the wrapper. But an opaque background on a <em>child</em> of the target covers the wrapper. Make those children transparent.</li>
+		<li>If you use <code>target: "body"</code>, check that the page has no element with a solid background covering the viewport.</li>
+		<li>Your browser must support <code>color-mix()</code> (Chrome and Edge 111+, Safari 16.2+, Firefox 113+).</li>
+	</ul>
+	<h3>The same seed looks different on a different element</h3>
+	<p>Strip <em>positions</em> are percentages, so they are the same on any size, but a taller or wider element stretches them. Chaos tilt is applied in percentages too, so an element with a very different aspect ratio shows a different apparent tilt.</p>
+	<h3>CubicGradient output contains <code>#NaN</code></h3>
+	<p><code>start</code> or <code>end</code> was not a hex colour. See the limits above.</p>
+	<h3>CubicGradient shows banding</h3>
+	<p>Banding on large, subtle gradients usually comes from 8-bit colour in the browser rather than from too few stops, so adding stops will not remove it. A very faint noise overlay, as on this site, hides it.</p>
+	<h3>An import fails with a CORS or MIME error</h3>
+	<p>Use <code>&lt;script type="module"&gt;</code> and the full URL, including the <code>.js</code> extension. When opening an HTML file from disk (<code>file://</code>), browsers block module imports; serve the folder with any local web server instead.</p>
+</section>
+</div>
+</div>
+</main>
+
+<footer>ProElectricCoder · Built with ElectronCSS · <a href="/Info/">Info &amp; Legal</a></footer>
+
+<script type="module">
+import { cubicGradient } from '../CubicGradient.js';
+import { fireStorm } from '../FireStorm.js';
+
+const $ = (id) => document.getElementById(id);
+const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+
+$('bgCubic').style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#004a6a', steps: 32, power: 2 });
+fireStorm({ target: $('hero'), from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 8, seed: 'hero' });
+fireStorm({ target: $('fsHero'), from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 8, seed: 'docs-demo' });
+
+/* ── Live output ── */
+{
+	const r = cubicGradient({ start: '#000', end: '#fff', steps: 4, power: 2, direction: 'to bottom' });
+	$('cgLive').textContent = `{\n  css: '${r.css}',\n  totalCandidates: ${r.totalCandidates},\n  stops: [\n${r.stops.map((s) => `    { t: ${s.t}, r: ${s.r}, g: ${s.g}, b: ${s.b}, a: ${s.a} }`).join(',\n')}\n  ]\n}`;
+}
+
+/* ── Declarative demo tiles ── */
+for (const el of document.querySelectorAll('[data-cg]')) el.style.background = cubicGradient(JSON.parse(el.dataset.cg));
+for (const el of document.querySelectorAll('[data-fs]')) fireStorm({ ...JSON.parse(el.dataset.fs), target: el });
+
+/* ── Power gallery ── */
+for (const power of [0.5, 1, 2, 3, 5, 10]) {
+	const tile = make('div', { className: 'tile' });
+	tile.innerHTML = `<b>power ${power}</b>`;
+	tile.style.background = cubicGradient({ direction: 'to right', start: '#001122', end: '#00eeff', power });
+	$('cgPowers').append(tile);
+}
+
+/* ── How it works: curve and stops ── */
+const NS = 'http://www.w3.org/2000/svg';
+const X0 = 24, X1 = 210, Y0 = 140, Y1 = 12;   // plot box in SVG units
+function drawHow() {
+	const power = Number($('hPower').value), steps = Number($('hSteps').value);
+	$('hPowerV').value = power; $('hStepsV').value = steps;
+	const r = cubicGradient({ direction: 'to right', start: '#001122', end: '#00eeff', steps, power });
+	const px = (t) => X0 + t * (X1 - X0), py = (v) => Y0 - v * (Y0 - Y1);
+	const svg = $('hSvg');
+	svg.replaceChildren();
+	const add = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; svg.append(e); return e; };
+	add('path', { d: `M${X0},${Y1}V${Y0}H${X1}`, fill: 'none', stroke: 'rgba(232,237,248,.3)' });
+	add('line', { x1: X0, y1: Y0, x2: X1, y2: Y1, stroke: 'rgba(232,237,248,.25)', 'stroke-dasharray': '3 3' });
+	add('path', { d: 'M' + Array.from({ length: 101 }, (_, i) => `${px(i / 100)},${py((i / 100) ** power)}`).join('L'), fill: 'none', stroke: '#00ffff', 'stroke-width': 1.6 });
+	for (const { t } of r.stops) add('circle', { cx: px(t), cy: py(t ** power), r: 2.2, fill: '#000', stroke: '#fff', 'stroke-width': 1 });
+	add('text', { x: X1, y: 154, 'text-anchor': 'end', fill: 'rgba(232,237,248,.55)', 'font-size': 8, 'font-family': 'monospace' }, 't (position)');
+	add('text', { x: 4, y: 10, fill: 'rgba(232,237,248,.55)', 'font-size': 8, 'font-family': 'monospace' }, 'mix');
+	add('text', { x: 28, y: 20, fill: 'rgba(232,237,248,.4)', 'font-size': 7, 'font-family': 'monospace' }, 'dashed = linear');
+	$('hStrip').style.background = r;
+	$('hInfo').textContent = `${r.stops.length} stops from ${r.totalCandidates} evaluated points`;
+}
+$('hPower').addEventListener('input', drawHow);
+$('hSteps').addEventListener('input', drawHow);
+drawHow();
+
+/* ── Using stops elsewhere ── */
+{
+	const fade = cubicGradient({ direction: 'to right', start: '#00eeff', end: '#00eeff00', steps: 12, power: 2 });
+	$('reuseCss').style.backgroundImage = `${fade.css}, conic-gradient(#222 25%, #3a3a3a 0 50%, #222 0 75%, #3a3a3a 0)`;
+	$('reuseCss').style.backgroundSize = '100% 100%, 16px 16px';
+	const svg = $('reuseSvg');
+	const defs = document.createElementNS(NS, 'defs'), lg = document.createElementNS(NS, 'linearGradient');
+	lg.id = 'reuseG';
+	for (const s of fade.stops) {
+		const el = document.createElementNS(NS, 'stop');
+		el.setAttribute('offset', s.t);
+		el.setAttribute('stop-color', `rgb(${s.r} ${s.g} ${s.b})`);
+		el.setAttribute('stop-opacity', s.a / 255);
+		lg.append(el);
+	}
+	defs.append(lg);
+	const rect = document.createElementNS(NS, 'rect');
+	rect.setAttribute('width', '100%'); rect.setAttribute('height', '100%'); rect.setAttribute('fill', 'url(#reuseG)');
+	svg.append(defs, rect);
+	const canvas = $('reuseCanvas'), ctx = canvas.getContext('2d'), g = ctx.createLinearGradient(0, 0, canvas.width, 0);
+	for (const s of fade.stops) g.addColorStop(s.t, `rgba(${s.r}, ${s.g}, ${s.b}, ${s.a / 255})`);
+	ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+/* ── Scrim recipe ── */
+{
+	const stage = $('cgScrim');
+	for (const child of stage.children) child.style.position = 'relative';
+	const scrim = make('div');
+	scrim.style.cssText = 'position:absolute;inset:0';
+	scrim.style.background = cubicGradient({ direction: 'to top', start: '#000000cc', end: '#00000000', power: 2 });
+	stage.prepend(scrim);
+}
+
+/* ── Presets ── */
+const PRESETS = {
+	Inferno: { from: '#ffd000', to: '#e00000', steps: 14, chaos: 1, smoothing: 10 },
+	Plasma: { from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 8 },
+	Aurora: { from: '#041b2d', to: '#00ff9d', steps: 10, chaos: 0.9, smoothing: 22 },
+	Synthwave: { from: '#2b0a5e', to: '#ff2bd6', direction: 'to bottom', steps: 12, chaos: 0.5, smoothing: 6 },
+	Shards: { from: '#0b1020', to: '#7aa2ff', steps: 22, chaos: 1.8, smoothing: 0 },
+	'Molten gold': { from: '#3a1c00', to: '#ffc94d', direction: 'to top', steps: 18, chaos: 0.8, smoothing: 5 },
+	Toxic: { from: '#0a1f00', to: '#b6ff00', steps: 9, chaos: 2, smoothing: 3 },
+	Ice: { from: '#e8fbff', to: '#2a7fd4', direction: 'to bottom', steps: 20, chaos: 0.6, smoothing: 4 },
+	'Ember smoke': { from: '#14080a', to: '#ff5a1f', direction: 'to top', steps: 7, chaos: 1.2, smoothing: 30 }
+};
+for (const [name, o] of Object.entries(PRESETS)) {
+	const tile = make('div', { className: 'tile' });
+	tile.innerHTML = `<b>${name}</b>${o.from} → ${o.to}`;
+	$('fsPresets').append(tile);
+	fireStorm({ ...o, seed: name, target: tile });
+}
+
+/* ── Placement and cleanup demo ── */
+{
+	const stage = $('fsLife');
+	const opts = { from: '#2b0a5e', to: '#ff2bd6', steps: 10 };
+	let remove = null, seed = 'life';
+	const info = () => { $('lifeInfo').textContent = `style="${stage.getAttribute('style')}"`; };
+	const draw = () => { remove = fireStorm({ ...opts, seed, target: stage }); $('lifeToggle').textContent = 'Remove background'; info(); };
+	$('lifeToggle').addEventListener('click', () => {
+		if (remove) { remove(); remove = null; $('lifeToggle').textContent = 'Add background'; info(); } else draw();
+	});
+	$('lifeReseed').addEventListener('click', () => { seed = Math.random().toString(36).slice(2, 8); draw(); });
+	stage.style.position = 'static';   // start static so the restore is visible
+	draw();
+}
+
+/* ── Copy buttons on code blocks ── */
+for (const box of document.querySelectorAll('.pre')) {
+	const button = make('button', { type: 'button', textContent: 'Copy' });
+	button.addEventListener('click', async () => {
+		try { await navigator.clipboard.writeText(box.querySelector('pre').textContent); button.textContent = 'Copied'; }
+		catch { button.textContent = 'Select the text'; }
+		setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+	});
+	box.append(button);
+}
+
+/* ── Contents highlight ── */
+const links = [...document.querySelectorAll('nav.toc a')];
+const targets = links.map((a) => document.querySelector(a.getAttribute('href')));
+function markCurrent() {
+	let current = 0;
+	targets.forEach((el, i) => { if (el && el.getBoundingClientRect().top < 140) current = i; });
+	links.forEach((a, i) => a.classList.toggle('on', i === current));
+}
+addEventListener('scroll', markCurrent, { passive: true });
+markCurrent();
+</script>
+</body>
+</html>
