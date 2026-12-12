@@ -204,6 +204,8 @@ chatSync();
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 	if (!msg || msg.target !== 'background') return false;
+	// the sign-in is only handed to this extension's own pages, never to a content script on a website
+	if (sender.id !== chrome.runtime.id || typeof sender.url !== 'string' || !sender.url.startsWith(chrome.runtime.getURL(''))) return false;
 	if (msg.op === 'chat-account') {
 		chrome.storage.local.get(CHAT_ACC).then((r) => respond({ account: r[CHAT_ACC] || null }));
 		return true;

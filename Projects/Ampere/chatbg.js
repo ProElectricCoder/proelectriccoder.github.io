@@ -67,6 +67,8 @@ function onData(r, data, peerId) {
 	switch (data.type) {
 		case 'chat': {
 			const id = cleanId(data.id); if (!id) return;
+			// a peer that floods the chat is ignored for a while (30 messages in 10 seconds is more than a person types)
+			const now = Date.now(); r.rate = (r.rate || []).filter((t) => now - t < 10000); if (r.rate.length >= 30) return; r.rate.push(now);
 			const from = text(data.displayName || 'Someone', 40);
 			const m = { id, from, at: Date.now(), mine: false, enc: !!data.encrypted, text: data.encrypted ? '' : text(data.text, MAX_TEXT), aid: text(data.aid, 80) };
 			if (m.enc) r.enc = true;
@@ -116,15 +118,17 @@ async function connect(r) {
 		r.engine = eng; r.peers = new Map();
 		eng.onMessage((d, pid) => { if (r.engine === eng) onData(r, d, pid); });
 		eng.onPeerConnected(() => {
-			r.tries = 0; setStatus(r, 'connected');
+			if (r.engine !== eng) return;
+			clearTimeout(r.timer); r.tries = 0; setStatus(r, 'connected');
 			eng.send({ type: 'handshake', displayName: account.name, avatarUrl: account.avatar || '', myPeerId, isGroup: !!r.meta.isGroup, groupName: r.meta.isGroup ? r.meta.name : '' });
 		});
 		eng.onPeerDisconnected(() => { if (r.engine === eng && !eng.hasOpenChannel()) { drop(r); retry(r); } });
 		eng.onError?.(() => { /* the retry below handles it */ });
 		eng.onSignaling?.((s) => { if (r.engine === eng && s === 'failed') { drop(r); retry(r); } });
+		// Nobody answered (the host is offline): give up on this try and try again later
+		r.timer = setTimeout(() => { if (r.engine === eng && !eng.hasOpenChannel()) { drop(r); retry(r); } }, 30000);
+		if (!account) throw new Error('signed out');
 		await eng.joinRoom(r.meta.roomId, r.meta.type === 'cfws' ? getToken : undefined);
-		// Nobody answered (the host is offline): try again later
-		r.timer = setTimeout(() => { if (r.engine === eng && !eng.hasOpenChannel()) { drop(r); retry(r); } }, 25000);
 	} catch (e) { drop(r); retry(r); }
 }
 function drop(r) { const eng = r.engine; r.engine = null; clearTimeout(r.timer); try { eng?.disconnect(); } catch { /* already gone */ } setStatus(r, 'offline'); }
@@ -132,7 +136,8 @@ function retry(r) {
 	clearTimeout(r.timer);
 	if (!rooms.has(r.meta.id) || !account) return;
 	r.tries = Math.min((r.tries || 0) + 1, 6);
-	r.timer = setTimeout(() => connect(r), Math.min(5000 * 2 ** (r.tries - 1), 120000));
+	const base = r.meta.type === 'firebase' ? 20000 : 5000;
+	r.timer = setTimeout(() => connect(r), Math.min(base * 2 ** (r.tries - 1), 300000));
 }
 
 function setAccount(next) {
@@ -201,17 +206,20 @@ const handlers = {
 		if (r.status !== 'connected' || !r.engine) return { ok: false, error: 'Not connected to this chat right now' };
 		if (r.enc) return { ok: false, error: 'This chat is encrypted. Write in the ChatRooms app.' };
 		const m = { id: newId(), from: account.name, at: Date.now(), mine: true, enc: false, text: t, aid: account.aid || myPeerId };
-		r.engine.send({ type: 'chat', id: m.id, aid: m.aid, text: t, encrypted: false, displayName: account.name, ttl: 0 });
+		try { r.engine.send({ type: 'chat', id: m.id, aid: m.aid, text: t, encrypted: false, displayName: account.name, ttl: 0 }); } catch { return { ok: false, error: 'The connection dropped. Try again.' }; }
 		addMsg(r, m); pushOthers(r, t);
 		return { ok: true, msg: m };
 	}
 };
 
+// Only pages of this extension may talk to us (not a content script running on a website)
+const fromExtension = (sender) => sender && sender.id === chrome.runtime.id && typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-	if (!msg || msg.target !== 'offscreen') return false;
+	if (!msg || msg.target !== 'offscreen' || !fromExtension(sender)) return false;
 	if (msg.op === 'account') { setAccount(msg.account); respond({ ok: true }); return false; }
-	const h = handlers[msg.op];
+	const h = Object.hasOwn(handlers, msg.op) ? handlers[msg.op] : null;
 	if (!h) return false;
+	if (msg.room != null && typeof msg.room !== 'string') return false;
 	Promise.resolve(h(msg)).then(respond, (e) => respond({ ok: false, error: String(e.message || e) }));
 	return true;
 });
