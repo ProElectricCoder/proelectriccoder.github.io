@@ -257,7 +257,7 @@ const css  = fade.css;             // an explicit string, when one is required</
 		<div class="tile" data-cg='{"start":"hsl(200 90% 15%)","end":"hsl(170 90% 55%)","power":2}'><b>hsl()</b>hsl(200 90% 15%) &rarr; hsl(170 90% 55%)</div>
 		<div class="tile" data-cg='{"start":"rgb(255 90 31)","end":"rgb(255 90 31 / 0)","power":2}'><b>rgb() with alpha</b>fades out on the page</div>
 	</div>
-	<p>Anything else, such as <code>oklch()</code>, <code>var(--x)</code> or a misspelled name, throws an error that names the option and the value, for example <code>CubicGradient: start "nope" is not a supported color</code>. A <code>power</code> that is not a number throws as well, and <code>steps</code> is rounded to a whole number of at least 1. Color names are resolved with a canvas, so they work in a browser but not in Node; hex, <code>rgb()</code> and <code>hsl()</code> work everywhere.</p>
+	<p>Anything else, such as <code>oklch()</code>, <code>var(--x)</code>, <code>currentcolor</code> or a misspelled name, throws an error that names the option and the value, for example <code>CubicGradient: start "nope" is not a supported color</code>. A <code>power</code> that is not a number throws as well, and <code>steps</code> is rounded to a whole number of at least 1. Color names are resolved with a canvas, so they work in a browser but not in Node; hex, <code>rgb()</code> and <code>hsl()</code> work everywhere.</p>
 
 	<h3 id="cg-steps">How many stops you get</h3>
 	<p><code>steps</code> is a <strong>minimum</strong>. The result always has at least <code>steps</code> stops, and never fewer than 2. When the sampling spacing divides 1020 evenly it can have one more.</p>

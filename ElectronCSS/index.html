@@ -68,6 +68,7 @@ select option{background:#07131c}
 .panel input[type=range]{width:100%;display:block;margin-top:9px;accent-color:var(--cyan)}
 .panel input[type=color]{width:42px;height:36px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;flex:none;cursor:pointer}
 .pair{display:flex;gap:8px}
+.panel input.bad{border-color:#ff7b7b}
 .preview{height:320px;border-radius:14px;border:1px solid rgba(0,255,255,.15);position:relative;overflow:hidden}
 .checker{background:conic-gradient(#222 25%,#3a3a3a 0 50%,#222 0 75%,#3a3a3a 0) 0 0/18px 18px}
 .preview>div,.preview>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -161,8 +162,8 @@ footer a:hover{color:var(--cyan)}
 		<div class="play" style="margin-top:20px">
 			<form class="panel" id="cgForm">
 				<label>Direction <input type="text" name="direction" spellcheck="false"></label>
-				<label>Start (hex, alpha allowed) <span class="pair"><input type="color" data-for="start" aria-label="Pick start color"><input type="text" name="start" maxlength="9" spellcheck="false"></span></label>
-				<label>End (hex, alpha allowed) <span class="pair"><input type="color" data-for="end" aria-label="Pick end color"><input type="text" name="end" maxlength="9" spellcheck="false"></span></label>
+				<label>Start color <span class="pair"><input type="color" data-for="start" aria-label="Pick start color"><input type="text" name="start" spellcheck="false" autocomplete="off" placeholder="#001122, rgb(), hsl(), name"></span></label>
+				<label>End color <span class="pair"><input type="color" data-for="end" aria-label="Pick end color"><input type="text" name="end" spellcheck="false" autocomplete="off" placeholder="#00eeff, rgb(), hsl(), name"></span></label>
 				<label>Steps <span class="val"></span><input type="range" name="steps" min="4" max="64"></label>
 				<label>Power <span class="val"></span><input type="range" name="power" min="0.5" max="10" step="0.5"></label>
 				<label><input type="checkbox" id="hud" checked> Show curve and stops</label>
@@ -306,15 +307,17 @@ const CG_PRESETS = [
 ];
 
 const cgForm = $('cgForm');
-const isHex = (v) => /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v);
-// "#abc" or "#abcd" to the long form
-const longHex = (v) => v.length < 6 ? '#' + [...v.slice(1)].map((c) => c + c).join('') : v;
+// Any color CubicGradient accepts (hex, rgb(), hsl(), names) as { r, g, b, a }, or null while the text is not a color yet
+const colorOf = (text) => { try { return cubicGradient({ start: text, steps: 1, power: 1 }).stops[0]; } catch { return null; } };
+const toHex = ({ r, g, b }) => '#' + [r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('');
 
 function drawGradient() {
 	const f = cgForm.elements;
 	for (const name of ['steps', 'power']) f[name].parentElement.querySelector('.val').textContent = f[name].value;
-	if (!isHex(f.start.value) || !isHex(f.end.value)) return; // keep the last good result while typing
-	for (const picker of cgForm.querySelectorAll('[data-for]')) picker.value = longHex(f[picker.dataset.for].value).slice(0, 7);
+	const colors = { start: colorOf(f.start.value), end: colorOf(f.end.value) };
+	for (const name of ['start', 'end']) f[name].classList.toggle('bad', !colors[name]);
+	if (!colors.start || !colors.end) { $('cgCount').textContent = 'Type a hex, rgb(), hsl() or color name in both boxes. The last good result stays until then.'; return; }
+	for (const picker of cgForm.querySelectorAll('[data-for]')) picker.value = toHex(colors[picker.dataset.for]);
 
 	const power = Number(f.power.value);
 	const result = cubicGradient({ direction: f.direction.value, start: f.start.value, end: f.end.value, steps: Number(f.steps.value), power });
@@ -349,7 +352,8 @@ cgForm.addEventListener('input', (e) => {
 	const target = e.target.dataset.for;
 	if (target) {
 		const text = cgForm.elements[target];
-		const alpha = isHex(text.value) ? longHex(text.value).slice(7) : ''; // pickers have no alpha
+		const previous = colorOf(text.value);
+		const alpha = previous && previous.a !== 255 ? previous.a.toString(16).padStart(2, '0') : ''; // pickers have no alpha, so keep the one typed
 		text.value = e.target.value + alpha;
 	}
 	drawGradient();

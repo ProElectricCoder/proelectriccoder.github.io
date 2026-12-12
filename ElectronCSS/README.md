@@ -90,7 +90,7 @@ The browser then blends linearly between the stops, so more stops means a closer
 | `hsl()` / `hsla()` | `hsl(200, 90%, 50%)`, `hsl(200 90% 50% / .5)` |
 | Color names | `rebeccapurple`, `gold`, `transparent` (**browser only**) |
 
-Anything else, such as `oklch()`, `var(--x)` or a misspelled name, throws an error that names the option and the value, for example `CubicGradient: start "nope" is not a supported color`. A `power` that is not a number throws too. Color names are resolved with a canvas, so they work in a browser but not in Node; hex, `rgb()` and `hsl()` work everywhere.
+Anything else, such as `oklch()`, `var(--x)`, `currentcolor` or a misspelled name, throws an error that names the option and the value, for example `CubicGradient: start "nope" is not a supported color`. A `power` that is not a number throws too. Color names are resolved with a canvas, so they work in a browser but not in Node; hex, `rgb()` and `hsl()` work everywhere.
 
 ### How many stops you get
 
