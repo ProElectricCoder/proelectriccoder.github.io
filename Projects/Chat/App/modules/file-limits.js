@@ -11,7 +11,24 @@ export function acceptFileMeta(inFiles, data) {
 	if (!inFiles.has(data.id) && inFiles.size >= MAX_INCOMING) return null;
 	const chunks = data.chunks;
 	if (!Number.isInteger(chunks) || chunks < 0 || chunks > MAX_CHUNKS) return null;
-	return { meta: data, chunks: [], bytes: 0 };
+	return { meta: cleanFileMeta(data), chunks: [], bytes: 0 };
+}
+
+const MIME_RE = /^[a-z0-9][\w.+-]*\/[a-z0-9][\w.+-]*$/i;
+const num = (v, max) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.min(Number(v), max) : 0);
+
+// Every field of a transfer comes from the peer. The rest of the app can rely on these types and sizes.
+export function cleanFileMeta(d) {
+	const name = (typeof d.name === 'string' ? d.name : '').replace(/[\u0000-\u001f\u007f]/g, '').split(/[\\/]/).pop().trim().slice(0, 200) || 'file';
+	return {
+		id: d.id, name,
+		mime: typeof d.mime === 'string' && MIME_RE.test(d.mime) && d.mime.length <= 100 ? d.mime : 'application/octet-stream',
+		origSize: num(d.origSize, MAX_FILE_BYTES), compressedSize: num(d.compressedSize, MAX_FILE_BYTES * 2), chunks: d.chunks,
+		encrypted: d.encrypted === true, compressed: d.compressed === true,
+		batchId: typeof d.batchId === 'string' ? d.batchId.slice(0, 80) : null,
+		aid: typeof d.aid === 'string' ? d.aid.slice(0, 80) : '',
+		ttl: d.ttl, voice: d.voice && typeof d.voice === 'object' ? d.voice : null,
+	};
 }
 
 // Adds a chunk to an entry. Returns false (and the caller drops the transfer) if it is malformed or exceeds what the meta promised.

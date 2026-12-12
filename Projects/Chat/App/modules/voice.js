@@ -9,7 +9,7 @@ import { getActiveSess } from './sessions.js';
 import { sendFile } from './file-transfer.js';
 
 const MAX_MS = 5 * 60 * 1000, MIN_MS = 800, BARS = 40;
-let rec = null;
+let rec = null, starting = false;
 
 const pickMime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
 	.find(t => window.MediaRecorder?.isTypeSupported?.(t)) || '';
@@ -36,11 +36,14 @@ function drawBar() {
 
 export async function startVoice() {
 	const sess = getActiveSess(); if (!sess?.connected) { toast('Not connected'); return; }
-	if (rec) return;
+	if (rec || starting) return;
 	if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Voice recording is not supported in this browser'); return; }
 	let stream;
+	starting = true;   // the permission prompt can stay open for a while
 	try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-	catch (e) { toast(e.name === 'NotAllowedError' ? 'Microphone permission denied' : 'Microphone unavailable: ' + e.message); return; }
+	catch (e) { starting = false; toast(e.name === 'NotAllowedError' ? 'Microphone permission denied' : 'Microphone unavailable: ' + e.message); return; }
+	starting = false;
+	if (S.activeId !== sess.id || !sess.connected) { stream.getTracks().forEach(t => t.stop()); toast('Not connected'); return; }   // the chat changed while asking
 	const mime = pickMime();
 	let recorder;
 	try { recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }

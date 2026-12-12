@@ -12,6 +12,7 @@ import { NC } from './panels-ui.js';
 import { endCallInternal, handleCallLog, showIncomingDialog, closeIncomingDialog } from './call-1to1.js';
 import { acceptFileMeta, acceptFileChunk } from './file-limits.js';
 import { cleanCallId, cleanCallType, cleanPeerId, cleanSdp, cleanCandidate, cleanName, gcMayNegotiate, senderMatches, MAX_GC_PEERS } from './call-guards.js';
+import { cleanText, MAX_CIPHER } from './text-limits.js';
 import { _gcCreatePeer, gcRemoveTile, _gcCleanup } from './call-group.js';
 import { handleFeatureMsg, chatExtra } from './msg-features.js';
 import { onTtl } from './ttl.js';
@@ -84,28 +85,33 @@ export async function handleMsg(sess, data, peerId) {
 		if (!senderMatches(sess._senders, data.from, data._src, peerId)) return;
 	}
 	switch (data.type) {
-		case 'handshake':
-			sess.peers.set(peerId, { name: data.displayName || 'Peer', avatar: data.avatarUrl || '', myPeerId: data.myPeerId || peerId });
-			sess.peerName = data.displayName || 'Peer';
-			sess.peerAvatar = data.avatarUrl || '';
+		case 'handshake': {
+			// Every field is the peer's own: a name that is not a short string would break the chat list on every load
+			const hsName = cleanName(data.displayName), hsAvatar = typeof data.avatarUrl === 'string' && /^https?:\/\//i.test(data.avatarUrl) && data.avatarUrl.length <= 2000 ? data.avatarUrl : '';
+			sess.peers.set(peerId, { name: hsName, avatar: hsAvatar, myPeerId: cleanPeerId(data.myPeerId) || peerId });
+			sess.peerName = hsName;
+			sess.peerAvatar = hsAvatar;
 			// rename non-group rooms to peer's display name if still using roomId as name
-			if (!sess.isGroup && (sess.name === sess.roomId || isAlias(sess.name)) && data.displayName) {
-				sess.name = data.displayName;
+			if (!sess.isGroup && (sess.name === sess.roomId || isAlias(sess.name)) && typeof data.displayName === 'string' && data.displayName.trim()) {
+				sess.name = hsName;
 			}
 			DB.saveSession(sess);
-			addSysMsg(sess, `${data.displayName || 'Peer'} joined`);
+			addSysMsg(sess, `${hsName} joined`);
 			if (S.activeId === sess.id) renderTopbar(sess); renderChatList(); break;
+		}
 		case 'group-members':
-			for (const m of (data.members || [])) if (!sess.peers.has(m.pid)) sess.peers.set(m.pid, { name: m.name, avatar: '', myPeerId: '' });
+			for (const m of (Array.isArray(data.members) ? data.members.slice(0, 200) : [])) { const pid = cleanPeerId(m?.pid); if (pid && !sess.peers.has(pid)) sess.peers.set(pid, { name: cleanName(m.name), avatar: '', myPeerId: '' }); }
 			if (S.activeId === sess.id) renderTopbar(sess); break;
 		case 'chat': {
 			let txt = data.text, enc = !!data.encrypted;
+			if (typeof txt !== 'string' || txt.length > (enc ? MAX_CIPHER : 100000)) break;   // not text, or far too long to be a message
+			if (!enc) txt = cleanText(txt);
 			const extra = chatExtra(sess, data); if (!extra) break;   // already have this message
 			if (enc) {
-				if (!Crypt.key) { addBubble(sess, '[Encrypted — set the same password in Settings]', data.displayName || 'Peer', false, false, extra); return; }
-				try { txt = await Crypt.decText(txt); } catch { addBubble(sess, '[Decryption failed]', data.displayName || 'Peer', false, false, extra); return; }
+				if (!Crypt.key) { addBubble(sess, '[Encrypted — set the same password in Settings]', cleanName(data.displayName), false, false, extra); return; }
+				try { txt = cleanText(await Crypt.decText(txt)); } catch { addBubble(sess, '[Decryption failed]', cleanName(data.displayName), false, false, extra); return; }
 			}
-			const msgId = addBubble(sess, txt, data.displayName || peerName(sess, peerId), false, enc, extra);
+			const msgId = addBubble(sess, txt, typeof data.displayName === 'string' && data.displayName.trim() ? cleanName(data.displayName) : peerName(sess, peerId), false, enc, extra);
 			// Send delivered receipt
 			if (msgId && sess.connected) { sendDelivered(sess, msgId); markActiveRead(sess); }
 			break;
@@ -122,19 +128,20 @@ export async function handleMsg(sess, data, peerId) {
 		case 'msg-react': case 'msg-pin': case 'msg-edit': case 'msg-delete': case 'poll': case 'poll-vote': case 'poll-close':
 			await handleFeatureMsg(sess, data, peerId); break;
 		case 'typing': {
+			const who = typeof data.displayName === 'string' && data.displayName.trim() ? cleanName(data.displayName) : peerName(sess, peerId);
 			if (!sess.typingPeers) sess.typingPeers = new Set();
-			sess.typingPeers.add(data.displayName || peerName(sess, peerId));
+			sess.typingPeers.add(who);
 			if (S.activeId === sess.id) updateTypingIndicator(sess);
-			clearTimeout(sess._typingTimers?.[data.displayName]);
 			if (!sess._typingTimers) sess._typingTimers = {};
-			sess._typingTimers[data.displayName] = setTimeout(() => {
-				sess.typingPeers?.delete(data.displayName);
+			clearTimeout(sess._typingTimers[who]);
+			sess._typingTimers[who] = setTimeout(() => {
+				sess.typingPeers?.delete(who);
 				if (S.activeId === sess.id) updateTypingIndicator(sess);
 			}, 3000);
 			break;
 		}
 		case 'typing-stop': {
-			sess.typingPeers?.delete(data.displayName);
+			sess.typingPeers?.delete(typeof data.displayName === 'string' ? cleanName(data.displayName) : peerName(sess, peerId));
 			if (S.activeId === sess.id) updateTypingIndicator(sess);
 			break;
 		}
@@ -143,18 +150,18 @@ export async function handleMsg(sess, data, peerId) {
 		case 'file-done': await receiveFile(sess, data.id, peerId); break;
 		case 'call-log': await handleCallLog(sess, data); break;
 		case 'display-name': {
-			const old = sess.peers.get(peerId)?.name || 'Peer';
-			if (sess.peers.has(peerId)) sess.peers.get(peerId).name = data.displayName;
-			sess.peerName = data.displayName; DB.saveSession(sess);
+			const old = sess.peers.get(peerId)?.name || 'Peer', nu = cleanName(data.displayName);
+			if (sess.peers.has(peerId)) sess.peers.get(peerId).name = nu;
+			sess.peerName = nu; DB.saveSession(sess);
 			if (S.activeId === sess.id) renderTopbar(sess);
-			addSysMsg(sess, `${old} → ${data.displayName}`); break;
+			addSysMsg(sess, `${old} → ${nu}`); break;
 		}
 		// ── Group call signaling ──
 		case 'gc-invite': {
 			const callId = cleanCallId(data.callId), from = cleanPeerId(data.from), callType = cleanCallType(data.callType);
 			if (!sess.isGroup || !callId || !from || !callType || from === MY_PEER_ID) break;
-			if (S.gcSessId) break; // Already in a group call
-			sess.gc.callId = callId; sess.gc.type = callType;
+			if (S.gcSessId || S.callSessId !== null || sess.call.state !== 'idle') break;   // already in a call, or another invitation is ringing: a second one must not replace it
+			sess.gc.callId = callId; sess.gc.type = callType; sess.gc.inviter = from;
 			sess.gc.names.set(from, cleanName(data.displayName));
 			S.callSessId = sess.id;
 			showIncomingDialog(sess, { callType, displayName: typeof data.displayName === 'string' && data.displayName ? data.displayName.slice(0, 40) : 'Group' }, true, callId, from);
@@ -189,12 +196,7 @@ export async function handleMsg(sess, data, peerId) {
 			}
 			break;
 		case 'gc-decline':
-			if (data.callId === sess.gc.callId && sess.gc.state === 'idle') {
-				// Clean up our waiting state if needed
-				S.callSessId = null;
-				closeIncomingDialog();
-			}
-			break;
+			break;   // each member answers for themselves: someone else declining must not close this invitation
 		case 'gc-offer': {
 			// No peer connection (and so no ICE gathering) until the user has joined: an unanswered invitation only rings
 			const from = cleanPeerId(data.from), sdp = cleanSdp(data.sdp);
@@ -228,6 +230,10 @@ export async function handleMsg(sess, data, peerId) {
 		}
 		case 'gc-end':
 			if (!sess.gc.callId || sess.gc.callId !== data.callId) break;
+			if (sess.gc.state === 'idle') {   // the caller hung up before we answered
+				if (data.from === sess.gc.inviter && S.callSessId === sess.id) { closeIncomingDialog(); S.callSessId = null; sess.gc.callId = null; sess.gc.inviter = null; }
+				break;
+			}
 			{
 				const pc = sess.gc.pcs.get(data.from);
 				if (pc) { pc.close(); sess.gc.pcs.delete(data.from); sess.gc.streams.delete(data.from); }

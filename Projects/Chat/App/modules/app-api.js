@@ -1,11 +1,12 @@
 import { MC } from './constants.js';
 import { S, uid, makeSess } from './state.js';
 import { DB } from './db.js';
-import { escH, openSidebarUI, closeSidebarUI, el, toast, requestWakeLock, releaseWakeLock } from './utils.js';
+import { escH, openSidebarUI, closeSidebarUI, el, toast, requestWakeLock, releaseWakeLock, b64EncodeText } from './utils.js';
 import { Crypt } from './crypto.js';
 import { FQ } from './file-queue.js';
 import { sendFile } from './file-transfer.js';
-import { computeGrad, applyTheme } from './theme.js';
+import { computeGrad, applyTheme, fireSettings } from './theme.js';
+import { FIRE_PRESETS } from './constants.js';
 import { renderChatList, renderTopbar, setStatus, enableCallBtns, addBubble, addSysMsg } from './chat-render.js';
 import { getActiveSess, selectSess, setThemeForSess, findSessByRoomId, deleteSess, safeSend } from './sessions.js';
 import { updateCallCard } from './call-card.js';
@@ -277,7 +278,7 @@ export const App = {
 	},
 	livePreviewBg() {
 		const endC = el('ciBgColor')?.value || '#002233', stC = el('ciBgStart')?.value || '#000000';
-		const p = parseFloat(el('ciBgPower')?.value || 2.5), steps = parseInt(el('ciBgSteps')?.value || 20);
+		const p = parseFloat(el('ciBgPower')?.value) || 2.5, steps = parseInt(el('ciBgSteps')?.value, 10) || 20;
 		const sess = getActiveSess(), dir = sess?.bg?.direction || 'to bottom right';
 		const grad = computeGrad(endC, p, steps, dir, stC);
 		const prev = el('ciBgPreview'); if (prev) prev.style.background = grad;
@@ -292,8 +293,34 @@ export const App = {
 		const sess = getActiveSess(); if (!sess) return;
 		if (!sess.bg) sess.bg = {};
 		sess.bg.endColor = el('ciBgColor').value; sess.bg.startColor = el('ciBgStart')?.value || '#000000';
-		sess.bg.power = parseFloat(el('ciBgPower').value); sess.bg.steps = parseInt(el('ciBgSteps').value);
+		sess.bg.power = parseFloat(el('ciBgPower').value) || 2.5; sess.bg.steps = parseInt(el('ciBgSteps').value, 10) || 20;
 		DB.saveSession(sess); applyTheme(sess.theme, sess); this.livePreviewBg();
+	},
+	// ── FireStorm background ──
+	_fireSave(sess, patch) {
+		sess.bg = { ...(sess.bg || {}), type: 'firestorm', fire: { ...fireSettings(sess.bg), ...patch } };
+		DB.saveSession(sess); applyTheme(sess.theme, sess, false);
+	},
+	setBgType(type) {
+		const sess = getActiveSess(); if (!sess) return;
+		if (type === 'firestorm') { if (!S.fireFn) { toast('FireStorm could not be loaded'); return; } this._fireSave(sess, {}); }
+		else { sess.bg = { ...(sess.bg || {}), type: 'gradient' }; DB.saveSession(sess); applyTheme(sess.theme, sess); }
+		openChatInfo();
+	},
+	pickFirePreset(id) {
+		const sess = getActiveSess(); if (!sess || !Object.hasOwn(FIRE_PRESETS, id)) return;
+		this._fireSave(sess, { preset: id }); openChatInfo();
+	},
+	shuffleFire() {
+		const sess = getActiveSess(); if (!sess) return;
+		this._fireSave(sess, { seed: uid() }); openChatInfo();
+	},
+	setFireIntensity(v) {
+		const sess = getActiveSess(); if (!sess) return;
+		const i = Math.min(1, Math.max(0.2, (Number(v) || 75) / 100));
+		const lbl = el('ciFireVal'); if (lbl) lbl.textContent = Math.round(i * 100) + '%';
+		clearTimeout(this._fireTimer);
+		this._fireTimer = setTimeout(() => this._fireSave(sess, { intensity: i }), 120);   // a slider fires many events; the layer only needs the last
 	},
 	resetBg() { const sess = getActiveSess(); if (!sess) return; sess.bg = null; DB.saveSession(sess); applyTheme(sess.theme, sess); openChatInfo(); },
 	async saveGroupIcon() {
@@ -365,7 +392,7 @@ export const App = {
 			navigator.clipboard.writeText(text).then(() => toast('Room ID copied!')).catch(() => prompt('Share this with your peer:', text));
 			return;
 		}
-		const b64 = btoa(sess.roomId);
+		const b64 = b64EncodeText(sess.roomId);
 		const url = `${location.origin}${location.pathname}?invite=${encodeURIComponent(b64)}`;
 		navigator.clipboard.writeText(url).then(() => toast('Invite link copied!')).catch(() => prompt('Copy this link:', url));
 	},

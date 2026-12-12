@@ -178,6 +178,17 @@ mark.srch.cur{background:rgba(255,160,0,.75);color:#000}
 .bg-dir-btn:hover{background:rgba(255,255,255,.09);color:var(--text)}
 .bg-dir-btn.active{background:var(--tb);color:var(--tp);border-color:var(--tbh)}
 .bg-preview{width:100%;height:54px;border-radius:8px;border:1px solid rgba(255,255,255,.1);margin-bottom:10px;transition:background .25s}
+.bg-preview{position:relative;overflow:hidden}
+.bg-style{display:flex;gap:4px;padding:3px;margin-bottom:10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.bg-style-btn{flex:1;padding:6px 8px;border:none;border-radius:7px;background:transparent;color:var(--dim);font:inherit;font-size:.74rem;cursor:pointer;transition:background .2s,color .2s}
+.bg-style-btn:hover:not(:disabled){color:var(--text)}
+.bg-style-btn.active{background:var(--tb);color:var(--tp)}
+.bg-style-btn:disabled{opacity:.4;cursor:not-allowed}
+.fire-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.fire-chip{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--dim);font:inherit;font-size:.7rem;cursor:pointer;text-align:left;transition:background .2s,border-color .2s,color .2s}
+.fire-chip:hover{background:rgba(255,255,255,.09);color:var(--text)}
+.fire-chip.active{background:var(--tb);color:var(--tp);border-color:var(--tbh)}
+.fire-sw{width:22px;height:22px;border-radius:6px;flex-shrink:0;border:1px solid rgba(255,255,255,.14)}
 .bg-color-row{display:flex;align-items:center;gap:7px}
 .bg-color-swatch{width:22px;height:22px;border-radius:5px;border:1px solid rgba(255,255,255,.12);flex-shrink:0;pointer-events:none;transition:background .2s}
 /* Member list */

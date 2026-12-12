@@ -2,12 +2,14 @@ import { escH, fmtSz } from './utils.js';
 import { getFileIcon, iconSvg } from './icons.js';
 
 export function previewType(mime, name) {
-	mime = mime || '';
+	mime = typeof mime === 'string' ? mime : '';
+	name = typeof name === 'string' ? name : '';
 	const ext = ((name || '').split('.').pop() || '').toLowerCase();
 	if (mime.startsWith('image/') || /^(jpg|jpeg|png|gif|webp|svg|bmp|ico|avif)$/.test(ext)) return 'image';
 	if (mime.startsWith('video/') || /^(mp4|webm|ogg|mov|avi|mkv|m4v)$/.test(ext))         return 'video';
 	if (mime.startsWith('audio/') || /^(mp3|wav|ogg|aac|flac|m4a|opus)$/.test(ext))        return 'audio';
-	if (mime === 'application/pdf' || ext === 'pdf')                                       return 'pdf';
+	// Only a real PDF mime gets the PDF frame: a peer could name an HTML file "x.pdf", and that frame keeps the app's origin
+	if (mime.toLowerCase() === 'application/pdf')                                          return 'pdf';
 	if (mime === 'text/html' || /^(html|htm)$/.test(ext))                                  return 'html';
 	const CODE = /^(js|ts|jsx|tsx|py|java|c|cpp|h|cs|go|rs|rb|php|json|xml|yaml|yml|sh|bash|css|scss|less|vue|svelte|sql|md|graphql|toml|ini|dockerfile)$/;
 	if (CODE.test(ext)) return 'code';
@@ -36,6 +38,7 @@ function voiceCard(meta, url, sending, progress) {
 }
 
 export function buildFileCard(meta, url, sending = false, progress = 0, batchFiles = []) {
+	meta = { ...meta, name: String(meta.name ?? 'file'), mime: typeof meta.mime === 'string' ? meta.mime : '', size: Number(meta.size) || 0 };
 	if (meta.voice && (meta.mime || '').startsWith('audio/')) return voiceCard(meta, url, sending, progress);   // (a .webm name alone would read as video)
 	const pt = previewType(meta.mime, meta.name), fi = getFileIcon(meta.mime);
 	const batchAttr = escH(JSON.stringify(batchFiles));

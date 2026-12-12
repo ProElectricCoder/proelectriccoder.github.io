@@ -222,9 +222,9 @@ export const DriveSync = {
 						const msg = { ...m, sessionId: sid };
 						if (msg.file) { msg.file = { ...msg.file }; delete msg.file.blobUrl; }                                // blob: URLs never survive a reload
 						await DB.saveMessage(msg); added++;
-						if (sess.messages.length) sess.messages.push(msg);
+						if (sess._loaded) sess.messages.push(msg);
 					}
-					if (sess.messages.length) sess.messages.sort((a, b) => a.timestamp - b.timestamp);
+					if (sess._loaded) sess.messages.sort((a, b) => a.timestamp - b.timestamp);
 					messages += added;
 				}
 				page = r.nextPageToken || '';

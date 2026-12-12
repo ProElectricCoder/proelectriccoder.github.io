@@ -16,6 +16,7 @@ export const S = {
 	avatarUrl:     localStorage.getItem('pec_avatar')  || '',
 	encEnabled:    false,
 	cubicGradFn:   null,
+	fireFn:        null,   // ElectronCSS fireStorm(), loaded in init.js (null when it could not be loaded)
 	gradActive:    1,
 	callSessId:    null,
 	callTimer:     null,
@@ -60,6 +61,7 @@ export function makeSess(opts) {
 		peers:     new Map(),
 		routes:    new Map(),   // peerId -> 'direct' | 'relay' (TURN)
 		messages:  [],
+		_loaded:   false,   // true once the stored history has been merged into `messages` (see loadHistory)
 		unread:    0,
 		inFiles:   new Map(),
 		_metaUnsub: null,

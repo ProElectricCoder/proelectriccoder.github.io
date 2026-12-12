@@ -1,6 +1,6 @@
 import { S, uid, expAt } from './state.js';
 import { THEMES } from './constants.js';
-import { el, escH, relTime, fmtTime } from './utils.js';
+import { el, escH, relTime, fmtTime, initialsOf } from './utils.js';
 import { DB } from './db.js';
 import { ticksHtml, formatText } from './text-format.js';
 import { renderFileBubbleFromMsg } from './file-transfer.js';
@@ -22,7 +22,7 @@ export function renderChatList() {
 	}
 	container.innerHTML = items.map(s => {
 		const th = THEMES[s.theme] || THEMES.void;
-		const initials = s.name.slice(0, 2).toUpperCase();
+		const initials = initialsOf(s.name);
 		const isActive = s.id === S.activeId;
 		const inCall = (S.callSessId === s.id || S.gcSessId === s.id);
 		const dotClass = s.connected ? (inCall ? 'ci-dot call' : 'ci-dot on') : 'ci-dot';
@@ -59,7 +59,7 @@ export function renderTopbar(sess) {
 	} else if (!sess.isGroup && sess.peerAvatar) {
 		avEl.innerHTML = `<img src="${escH(sess.peerAvatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.style.display='none'">`; avEl.style.border = 'none';
 	} else {
-		avEl.innerHTML = sess.name.slice(0, 2).toUpperCase(); avEl.style.color = th.primary; avEl.style.border = '';
+		avEl.innerHTML = initialsOf(sess.name); avEl.style.color = th.primary; avEl.style.border = '';
 	}
 	const displayName = (!sess.isGroup && sess.peerName) ? sess.peerName : sess.name;
 	nameEl.textContent = displayName;
@@ -89,11 +89,23 @@ export function enableCallBtns(on) {
 export async function renderMessages(sess) {
 	const container = el('messages'); if (!container) return;
 	container.innerHTML = '';
-	if (!sess.messages.length) sess.messages = await DB.getMessages(sess.id);
+	await loadHistory(sess);
 	dropExpired(sess);
 	for (const m of sess.messages) renderMsgItem(container, m);
 	container.scrollTop = container.scrollHeight;
 	renderPinBanner(sess);
+}
+
+// A chat that connected before it was opened already holds a few live messages in memory, so "empty" cannot mean "not loaded yet":
+// merge what the database has with what arrived since (live copies win, they carry blob: URLs and receipts)
+export async function loadHistory(sess) {
+	if (sess._loaded) return;
+	const stored = await DB.getMessages(sess.id);
+	if (sess._loaded) return;   // another call finished while this one waited
+	const byId = new Map(stored.map(m => [m.id, m]));
+	for (const m of sess.messages) byId.set(m.id, m);
+	sess.messages = [...byId.values()].sort((a, b) => a.timestamp - b.timestamp);
+	sess._loaded = true;
 }
 
 export function renderMsgItem(container, m) {

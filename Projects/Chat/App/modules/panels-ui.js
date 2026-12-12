@@ -2,10 +2,10 @@ import { S } from './state.js';
 import { paintAmpere } from './ampere.js';
 import { iconSvg } from './icons.js';
 import { DriveSync } from './drive-sync.js';
-import { THEMES } from './constants.js';
+import { THEMES, FIRE_PRESETS } from './constants.js';
 import { el, escH } from './utils.js';
 import { getActiveSess } from './sessions.js';
-import { computeGrad, makeDirGrid } from './theme.js';
+import { computeGrad, makeDirGrid, isFire, fireSettings, fireOptions } from './theme.js';
 import { ttlSelectHtml } from './ttl.js';
 
 // Google Drive backup section of Settings
@@ -152,10 +152,16 @@ export function openChatInfo() {
 	const prevGrad = computeGrad(bgEnd, bgPow, bgSteps, bgDir, bgStart);
 	const bgConf = el('ciBgConf');
 	if (bgConf) {
+		const fire = isFire(sess.bg), fs = fireSettings(sess.bg);
+		const chips = Object.entries(FIRE_PRESETS).map(([id, p]) => {
+			const c = id === 'theme' ? { from: THEMES[sess.theme]?.gradEnd || '#002233', to: THEMES[sess.theme]?.primary || '#00ffff' } : p;
+			return `<button type="button" class="fire-chip${fs.preset === id ? ' active' : ''}" onclick="App.pickFirePreset('${id}')" title="${escH(p.name)}"><span class="fire-sw" style="background:linear-gradient(135deg,${c.from},${c.to})"></span><span>${escH(p.name)}</span></button>`;
+		}).join('');
 		bgConf.innerHTML = `
 		<div class="panel-section-lbl">Background</div>
-		<div class="bg-preview" id="ciBgPreview" style="background:${prevGrad}"></div>
-		<div class="col" style="gap:14px">
+		<div class="bg-style" role="group" aria-label="Background style"><button type="button" class="bg-style-btn${fire ? '' : ' active'}" onclick="App.setBgType('gradient')">Gradient</button><button type="button" class="bg-style-btn${fire ? ' active' : ''}" onclick="App.setBgType('firestorm')"${S.fireFn ? '' : ' disabled title="FireStorm could not be loaded (check your connection)"'}>FireStorm</button></div>
+		<div class="bg-preview" id="ciBgPreview" style="${fire ? '' : 'background:' + prevGrad}"></div>
+		<div class="col" style="gap:14px;${fire ? 'display:none' : ''}" id="ciGradCtl">
 			<div><div class="f-lbl" style="margin-bottom:6px">Direction</div><div class="bg-dir-grid">${makeDirGrid(bgDir)}</div></div>
 			<div class="row" style="gap:10px">
 				<div style="flex:1;min-width:0"><div class="f-lbl">Start</div><div class="bg-color-row" style="margin-top:5px"><div class="bg-color-swatch" id="ciBgStartSwatch" style="background:${bgStart}"></div><input type="color" id="ciBgStart" value="${bgStart}" oninput="document.getElementById('ciBgStartSwatch').style.background=this.value;App.livePreviewBg()" style="flex:1;height:28px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(0,0,0,.4);cursor:pointer;padding:0 3px"></div></div>
@@ -172,7 +178,17 @@ export function openChatInfo() {
 				<div style="display:flex;justify-content:space-between;font-size:.57rem;color:var(--faint);margin-top:3px"><span>2</span><span>32</span><span>64</span></div>
 			</div>
 			<div class="row" style="gap:7px"><button class="btn btn-p" style="flex:1" onclick="App.updateBg()">Apply</button><button class="btn btn-s" onclick="App.resetBg()">↺ Reset</button></div>
+		</div>
+		<div class="col" style="gap:14px;${fire ? '' : 'display:none'}" id="ciFireCtl">
+			<div><div class="f-lbl" style="margin-bottom:6px">Look</div><div class="fire-chips">${chips}</div></div>
+			<div>
+				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div class="f-lbl" style="margin:0">Intensity</div><code id="ciFireVal" style="font-size:.7rem;color:var(--tp);font-family:'JetBrains Mono',monospace">${Math.round(fs.intensity * 100)}%</code></div>
+				<input type="range" class="bg-slider" id="ciFireInt" min="20" max="100" step="5" value="${Math.round(fs.intensity * 100)}" oninput="App.setFireIntensity(this.value)">
+				<div style="display:flex;justify-content:space-between;font-size:.57rem;color:var(--faint);margin-top:3px"><span>Subtle</span><span>Vivid</span></div>
+			</div>
+			<div class="row" style="gap:7px"><button class="btn btn-p" style="flex:1" onclick="App.shuffleFire()">Shuffle layout</button><button class="btn btn-s" onclick="App.resetBg()">↺ Reset</button></div>
 		</div>`;
+		if (fire && S.fireFn) { try { S.fireFn({ ...fireOptions(sess.bg, sess.theme, sess.id), smoothing: 6, target: el('ciBgPreview') }); } catch {} }   // a small live sample
 	}
 	const cs = el('ciThemeSwatches');
 	if (cs) cs.innerHTML = Object.entries(THEMES).map(([id, th]) => `<div class="t-sw${sess.theme === id ? ' active' : ''}" title="${th.name}" style="background:${th.primary}" onclick="App.pickTheme('${id}');App.closeChatInfo()"></div>`).join('');

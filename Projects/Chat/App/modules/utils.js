@@ -13,6 +13,21 @@ export function escH(s) {
 		.replace(/"/g, '&quot;');
 }
 
+// First two characters of a name for an avatar: whole characters (never half an emoji), upper-cased, safe to put in HTML
+export function initialsOf(name) { return escH([...String(name ?? '')].slice(0, 2).join('').toUpperCase()); }
+
+// Base64 of UTF-8 text (btoa alone throws for anything outside Latin-1, such as Arabic or emoji room names)
+export function b64EncodeText(s) {
+	const u8 = new TextEncoder().encode(String(s));
+	let bin = ''; for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192));
+	return btoa(bin);
+}
+// Inverse of b64EncodeText; old invite links used plain btoa(Latin-1), so fall back to that
+export function b64DecodeText(b64) {
+	const bin = atob(b64), u8 = Uint8Array.from(bin, c => c.charCodeAt(0));
+	try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch { return bin; }
+}
+
 // ── Time / size ────────────────────────────────────────────────────────────
 export function fmtTime(ts) {
 	return new Date(ts).toLocaleTimeString('default', { hour: '2-digit', minute: '2-digit' });
