@@ -6,6 +6,9 @@
 <meta name="description" content="ElectronCSS by ProElectricCoder: FireStorm backdrops and CubicGradient eased gradients, with live playgrounds and docs.">
 <title>ElectronCSS - ProElectricCoder</title>
 <link rel="icon" href="/Favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
 <meta property="og:title" content="ElectronCSS — ProElectricCoder">
 <meta property="og:description" content="A small CSS toolkit: FireStorm flame backdrops and CubicGradient eased gradients.">
 <meta property="og:type" content="website">
@@ -14,53 +17,76 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <style>
-:root{--bg:#07070d;--fg:#eef0f8;--dim:#eef0f8a6;--line:#ffffff1f;--accent:#00e5ff;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:dark}
-*{box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif}
-.page{max-width:1040px;margin:0 auto;padding:84px 16px 80px}
-a{color:var(--accent)}
-h1{margin:0;font-size:clamp(34px,8vw,60px);line-height:1.1}
-h2{margin:0 0 4px;font-size:28px}
-h3{margin:28px 0 10px;font-size:17px}
-section{margin-top:64px;scroll-margin-top:72px}
-.dim{color:var(--dim);margin:0 0 16px}
-code,pre{font-family:var(--mono);font-size:12.5px}
-:not(pre)>code{background:#ffffff12;border-radius:5px;padding:1px 5px}
-.hero{border-radius:24px;padding:48px 28px;text-shadow:0 1px 12px #000c}
-.hero p{max-width:540px;margin:10px 0 20px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
+:root{--cyan:#00ffff;--border:rgba(0,255,255,.12);--card:rgba(0,255,255,.03);--card-hi:rgba(0,255,255,.06);--text:#e8edf8;--dim:rgba(232,237,248,.55);--faint:rgba(232,237,248,.25);--mono:'JetBrains Mono',monospace;--head:'Syne',sans-serif;color-scheme:dark}
+body{font-family:'DM Sans',sans-serif;color:var(--text);background:#000;min-height:100vh;overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.03;pointer-events:none;z-index:0}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:120px 48px 80px}
+@media (max-width:768px){.page{padding:100px 24px 60px}}
+a{color:var(--cyan)}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:'';width:28px;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+h1{font-family:var(--head);font-size:clamp(2.4rem,6vw,4rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:16px;background:linear-gradient(135deg,#fff 30%,var(--cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2{font-family:var(--head);font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin-bottom:14px}
+h3{font-family:var(--head);font-size:1.05rem;font-weight:700;margin:36px 0 12px}
+.lead{font-size:1rem;color:var(--dim);font-weight:300;line-height:1.7;max-width:560px;margin-bottom:32px}
+.dim{font-size:.9rem;color:var(--dim);line-height:1.7;max-width:640px;margin-bottom:24px}
+section{margin-top:72px;padding-top:56px;position:relative;scroll-margin-top:60px}
+section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--border),transparent)}
+code,pre{font-family:var(--mono);font-size:.78rem}
+:not(pre)>code{background:rgba(0,255,255,.06);border-radius:5px;padding:1px 6px}
+.hero{border-radius:14px;border:1px solid var(--border);padding:56px 40px;overflow:hidden}
+.hero .lead{color:rgba(255,255,255,.88);text-shadow:0 1px 12px #000a}
+.hero h1{filter:drop-shadow(0 2px 14px rgba(0,0,0,.35))}
+@media (max-width:600px){.hero{padding:36px 22px}}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-button,.btn,select,input[type=text]{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#ffffff12;padding:7px 14px}
-button,.btn{cursor:pointer;text-decoration:none}
-button:hover,.btn:hover{border-color:var(--accent)}
-select option{background:#15151f}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;margin-top:16px}
-.fire{height:180px;border:0;border-radius:20px;padding:16px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;text-shadow:0 1px 8px #000c}
-.fire b{font-size:21px}
-.play{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:760px){.play{grid-template-columns:minmax(0,1fr)}}
-.bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
-#bgFire{filter:brightness(.4);will-change:opacity}
-.panel{background:#07070db3;border:1px solid var(--line);border-radius:20px;padding:18px}
-.panel label{display:block;margin-bottom:12px;font-size:13px;color:var(--dim)}
-.panel select,.panel input[type=text]{width:100%;display:block}
-.panel input[type=range]{width:100%;display:block;accent-color:var(--accent)}
-.panel input[type=color]{width:42px;height:36px;padding:0;border:0;background:none;flex:none}
+button,.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--cyan);font-family:var(--mono);font-size:.78rem;font-weight:500;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:all .2s ease}
+button:hover,.btn:hover{background:var(--card-hi);border-color:rgba(0,255,255,.35);box-shadow:0 0 20px rgba(0,255,255,.1);transform:translateY(-2px)}
+.btn.primary{background:rgba(0,255,255,.1);border-color:rgba(0,255,255,.35)}
+.pill{border-radius:999px;padding:8px 16px;font-size:.74rem;color:var(--dim)}
+.pill:hover{color:var(--cyan)}
+select,input[type=text]{width:100%;font-family:var(--mono);font-size:.8rem;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 12px}
+select:focus,input[type=text]:focus{outline:none;border-color:rgba(0,255,255,.4)}
+select option{background:#07131c}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:20px}
+.fire{height:190px;padding:20px;border-radius:14px;text-align:left;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;text-shadow:0 1px 8px #000c;color:#fff;font-family:var(--head);font-size:1.05rem;font-weight:700;border-color:rgba(0,255,255,.15)}
+.fire small{font-family:var(--mono);font-size:.64rem;font-weight:400;letter-spacing:.06em;opacity:.8}
+.fire:hover{border-color:rgba(0,255,255,.4);box-shadow:0 12px 40px rgba(0,0,0,.4);transform:translateY(-4px)}
+.play{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.play{grid-template-columns:minmax(0,1fr)}}
+.panel{background:rgba(0,12,20,.72);border:1px solid var(--border);border-radius:14px;padding:24px}
+.panel label{display:block;margin-bottom:14px;font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.panel label>:is(select,input,span.pair){margin-top:7px;letter-spacing:normal;text-transform:none}
+.panel .val{float:right;color:var(--cyan)}
+.panel input[type=range]{width:100%;display:block;margin-top:9px;accent-color:var(--cyan)}
+.panel input[type=color]{width:42px;height:36px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;flex:none;cursor:pointer}
 .pair{display:flex;gap:8px}
-.preview{height:300px;border-radius:20px;border:1px solid var(--line);position:relative;overflow:hidden}
-.checker{background:conic-gradient(#333 25%,#555 0 50%,#333 0 75%,#555 0) 0 0/18px 18px}
+.preview{height:320px;border-radius:14px;border:1px solid rgba(0,255,255,.15);position:relative;overflow:hidden}
+.checker{background:conic-gradient(#222 25%,#3a3a3a 0 50%,#222 0 75%,#3a3a3a 0) 0 0/18px 18px}
 .preview>div,.preview>svg{position:absolute;inset:0;width:100%;height:100%}
 .dot{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 4px #000}
-pre{margin:12px 0 0;background:#00000073;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;white-space:pre}
-#fsCode,#cgCode{max-height:260px}
-[data-copy]{margin-top:10px}
+.stat{font-family:var(--mono);font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);margin:12px 0 0}
+pre{margin:12px 0 10px;background:rgba(0,0,0,.45);border:1px solid var(--border);border-radius:14px;padding:20px 22px;overflow:auto;white-space:pre;line-height:1.8}
 pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
-.table{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:480px;font-size:14px}
-th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-weight:600}
-.swatch{width:20px;height:20px;border-radius:50%;display:inline-block;vertical-align:-5px;margin-right:6px}
+#fsCode,#cgCode{max-height:260px}
+.table{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:.84rem}
+th,td{text-align:left;vertical-align:top;padding:12px 18px;border-bottom:1px solid var(--border);color:var(--dim);line-height:1.6}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--mono);font-size:.66rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:500}
+td:first-child{white-space:nowrap}
+.swatch{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.25)}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#bgFire{filter:brightness(.4);will-change:opacity}
+footer{position:relative;z-index:1;text-align:center;padding:40px 24px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--faint);letter-spacing:.08em}
+footer a{color:var(--dim);text-decoration:none}
+footer a:hover{color:var(--cyan)}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -71,21 +97,23 @@ th{color:var(--dim);font-weight:600}
 <div class="bg" id="bgFire" aria-hidden="true"></div>
 
 <main class="page">
-	<div class="hero" id="hero">
+	<header class="hero" id="hero">
+		<div class="eyebrow">CSS toolkit</div>
 		<h1>ElectronCSS</h1>
-		<p>A small CSS toolkit with no build step: flame backdrops and eased gradients.</p>
+		<p class="lead">Flame backdrops and eased gradients for any page. No build step: import a file and call it.</p>
 		<nav class="row" aria-label="Sections">
-			<a class="btn" href="#firestorm">FireStorm</a>
+			<a class="btn primary" href="#firestorm">FireStorm</a>
 			<a class="btn" href="#cubic">CubicGradient</a>
 			<a class="btn" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/ElectronCSS" target="_blank" rel="noopener">Source on GitHub</a>
 		</nav>
-	</div>
+	</header>
 
 	<!-- ───────── FireStorm ───────── -->
 	<section id="firestorm">
+		<div class="eyebrow">FireStorm.js</div>
 		<h2>FireStorm</h2>
 		<p class="dim">Trapezoid color strips behind any element. Pick a preset to load it into the playground.</p>
-		<button type="button" id="shuffle">Shuffle layouts</button>
+		<button type="button" id="shuffle" class="pill">Shuffle layouts</button>
 		<div class="grid" id="gallery"></div>
 
 		<h3>Playground</h3>
@@ -121,10 +149,11 @@ th{color:var(--dim);font-weight:600}
 
 	<!-- ───────── CubicGradient ───────── -->
 	<section id="cubic">
+		<div class="eyebrow">CubicGradient.js</div>
 		<h2>CubicGradient</h2>
 		<p class="dim">Builds a <code>linear-gradient()</code> string that follows a power curve: color progress is <code>t ^ power</code>.</p>
-		<div class="row" id="cgPresets"></div>
-		<div class="play" style="margin-top:16px">
+		<div class="row" id="cgPresets" role="group" aria-label="Presets"></div>
+		<div class="play" style="margin-top:20px">
 			<form class="panel" id="cgForm">
 				<label>Direction <input type="text" name="direction" spellcheck="false"></label>
 				<label>Start (hex, alpha allowed) <span class="pair"><input type="color" data-for="start" aria-label="Pick start color"><input type="text" name="start" maxlength="9" spellcheck="false"></span></label>
@@ -139,7 +168,7 @@ th{color:var(--dim);font-weight:600}
 					<svg class="hud" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="curve" fill="none" stroke="#00ffe0" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
 					<div class="hud" id="dots"></div>
 				</div>
-				<p class="dim" id="cgCount" style="margin:10px 0 0"></p>
+				<p class="stat" id="cgCount"></p>
 				<pre class="wrap" id="cgCode"></pre>
 				<button type="button" data-copy="cgCode">Copy CSS</button>
 			</div>
@@ -183,6 +212,8 @@ const css = sky.css;              // use .css where a real string is required</p
 	</section>
 </main>
 
+<footer>ProElectricCoder · Built with ElectronCSS · <a href="/Info/">Info &amp; Legal</a></footer>
+
 <script type="module">
 import { fireStorm } from './FireStorm.js';
 import { cubicGradient } from './CubicGradient.js';
@@ -191,7 +222,7 @@ const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
 /* ───────── Page background: FireStorm, fading to CubicGradient as its section arrives ───────── */
-$('bgCubic').style.background = cubicGradient({ direction: 'to bottom', start: '#07070d', end: '#005066', power: 2 });
+$('bgCubic').style.background = cubicGradient({ direction: 'to bottom', start: '#000000', end: '#004a6a', power: 2 });
 fireStorm({ from: '#1c0630', to: '#ff5a1f', direction: 'to right', steps: 16, chaos: 1, smoothing: 24, seed: 'page', target: $('bgFire') });
 
 function fadeBackground() {
@@ -239,8 +270,8 @@ function load(options, newSeed) {
 }
 
 const cards = PRESETS.map(([name, options]) => {
-	const card = make('button', { type: 'button', className: 'fire' });
-	card.append(make('b', { textContent: name }));
+	const card = make('button', { type: 'button', className: 'fire', title: 'Load into the playground' });
+	card.append(name, make('small', { textContent: `${options.steps} steps · chaos ${options.chaos} · blur ${options.smoothing}` }));
 	card.addEventListener('click', () => {
 		load(options, name + round);
 		$('fsPreview').scrollIntoView({ block: 'center' });
@@ -301,7 +332,7 @@ function loadGradient(options) {
 }
 
 for (const [name, options] of CG_PRESETS) {
-	const button = make('button', { type: 'button' });
+	const button = make('button', { type: 'button', className: 'pill' });
 	const swatch = make('span', { className: 'swatch' });
 	swatch.style.background = cubicGradient(options);
 	button.append(swatch, name);
@@ -325,6 +356,12 @@ $('hud').addEventListener('change', (e) => {
 loadGradient(CG_PRESETS[0][1]);
 
 fadeBackground(); // after the page is filled, so section positions are final
+
+/* ───────── Fade sections in, like the other pages ───────── */
+const reveal = new IntersectionObserver((entries) => {
+	for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('visible'); reveal.unobserve(entry.target); }
+}, { threshold: 0.05 });
+for (const el of document.querySelectorAll('section')) { el.classList.add('reveal'); reveal.observe(el); }
 
 /* ───────── Copy buttons ───────── */
 for (const button of document.querySelectorAll('[data-copy]')) {
