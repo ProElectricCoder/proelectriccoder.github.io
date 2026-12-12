@@ -1431,8 +1431,18 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 			<div class="feat"><h3>Calls</h3><p>1:1 voice, video and screen sharing, plus group calls. Call signaling travels over the chat’s own channel.</p></div>
 			<div class="feat"><h3>Awareness</h3><p>Delivered and read ticks, “Seen by” in groups, typing indicators, browser notifications, per-chat mute.</p></div>
 			<div class="feat"><h3>Privacy</h3><p>Optional password-based AES-GCM encryption of message content, and disappearing messages: 5 minutes to 7 days, removed on every device.</p></div>
+			<div class="feat"><h3>Ampere</h3><p>Optional new-tab add-on: your chats in every new tab, kept connected in the background. <a href="#ampere">How it works</a>.</p></div>
+			<div class="feat"><h3>Push</h3><p>Notifications while the app is closed. The sender’s browser encrypts each push, so the server never sees message text.</p></div>
 			<div class="feat"><h3>Backup</h3><p>Optional Google Drive backup and restore of chats, with expired messages never included.</p></div>
 		</div>
+
+		<h3 class="sub" id="ampere">Use it in Ampere</h3>
+		<p class="sec-body">
+			<a href="/Projects/Ampere/add-ons/#chatrooms">Ampere</a> is a Chrome new-tab extension. Its ChatRooms add-on keeps your chats connected in the background
+			and shows them in every new tab, so you can read and answer without opening the app. It is text only: files and calls open the ChatRooms app.
+			In the app, open Settings, press <strong>Connect to Ampere</strong>, then turn the add-on on in a new tab.
+			Notifications still come from ChatRooms itself (the service worker in the app), so they work without Ampere, and they are held back while you are reading a chat in either place.
+		</p>
 
 		<h3 class="sub">Message protocol</h3>
 		<p class="sec-body">

@@ -129,8 +129,8 @@ function checkAddonFile(a, file) {
 	const declared = new Set(Array.isArray(a.permissions) ? a.permissions : []);
 	const hosts = new Set(Array.isArray(a.hosts) ? a.hosts : []);
 	if (a.permissions === undefined || a.hosts === undefined) err(`${rel}: addons.json needs "permissions" (a list, maybe empty) and "hosts" (a list of websites, maybe empty) for "${a.id}"`);
-	for (const p of declared) if (!['notifications', 'background'].includes(p)) err(`${rel}: unknown permission "${p}" (use notifications or background)`);
-	const uses = { notifications: /\bapi\.(notice|browserNotify|requestBrowserNotifications|browserNotificationsSupported|browserNotificationsPermission)\b/.test(src), background: /\bapi\.(scheduleReminders|backgroundReminders)\b/.test(src) };
+	for (const p of declared) if (!['notifications', 'background', 'chat'].includes(p)) err(`${rel}: unknown permission "${p}" (use notifications, background or chat)`);
+	const uses = { notifications: /\bapi\.(notice|browserNotify|requestBrowserNotifications|browserNotificationsSupported|browserNotificationsPermission)\b/.test(src), background: /\bapi\.(scheduleReminders|backgroundReminders)\b/.test(src), chat: /\bapi\.chat\b/.test(src) };
 	for (const [p, used] of Object.entries(uses)) {
 		if (used && !declared.has(p)) err(`${rel}: uses the "${p}" helpers but addons.json does not list "${p}" under permissions`);
 		if (!used && declared.has(p)) err(`${rel}: addons.json lists "${p}" but the add-on never uses it`);

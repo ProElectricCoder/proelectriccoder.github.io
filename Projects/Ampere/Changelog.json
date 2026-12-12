@@ -13,6 +13,10 @@
 		"bridge.js",
 		"engines.js",
 		"Changelog.json",
+		"chatbg.html",
+		"chatbg.js",
+		"fsrest.js",
+		"chatbridge.js",
 		"ProElectricCoder-logo-website-1.svg",
 		"ProElectricCoder-logo-website-2.svg",
 		"Icon16.png",
@@ -21,9 +25,20 @@
 	],
 	"sources": {
 		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js",
-		"FireStorm.js": "https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js"
+		"FireStorm.js": "https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js",
+		"ChatEngine.js": "https://proelectriccoder.pages.dev/Projects/Chat/engine.js",
+		"WebPushCrypto.js": "https://proelectriccoder.pages.dev/Projects/Chat/App/modules/webpush-crypto.js"
 	},
 	"releases": [
+		{
+			"version": "1.19.0",
+			"date": "2026-12-12",
+			"summary": "New ChatRooms add-on.",
+			"details": [
+				"The ChatRooms add-on puts your ChatRooms chats in every new tab and keeps them connected in the background, so messages arrive even when no new tab is open. It is text only: files and calls open the ChatRooms app. Connect it once from ChatRooms (Settings, Connect to Ampere), then turn it on in a new tab.",
+				"Ampere now asks Chrome for one more permission, to run a hidden page that holds the chat connections. Notifications still come from ChatRooms itself, and are held back while you are reading a chat."
+			]
+		},
 		{
 			"version": "1.18.0",
 			"date": "2026-12-12",

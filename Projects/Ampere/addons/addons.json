@@ -110,6 +110,18 @@
 				"unsplash.com",
 				"www.artic.edu"
 			]
+		},
+		{
+			"id": "chatrooms",
+			"name": "ChatRooms",
+			"version": "1.0",
+			"description": "Your ChatRooms chats in every new tab, kept connected in the background. Text only: files and calls open the ChatRooms app.",
+			"file": "ChatRooms.js",
+			"requires": "1.19.0",
+			"permissions": [
+				"chat"
+			],
+			"hosts": []
 		}
 	]
 }

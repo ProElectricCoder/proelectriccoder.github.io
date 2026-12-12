@@ -63,6 +63,14 @@ const r1 = await call('send', 'POST', 'alice', { to: 'bob-uid-22', id: keys.data
 assert.equal(r1.status, 202); assert.equal(sent[0].url, bobSub.endpoint); assert.equal(sent[0].init.headers.Urgency, 'high'); assert.equal(sent[0].init.headers.TTL, '45'); assert.equal(sent[0].init.headers['Content-Encoding'], 'aes128gcm'); assert.ok(sent[0].init.headers.Authorization.startsWith('vapid t='));
 assert.equal((await call('send', 'POST', 'alice', { to: 'bob-uid-22', id: 'ffffffffffffffff', body: cipher })).status, 404);
 assert.equal((await call('send', 'POST', 'alice', { to: 'bob-uid-22', id: keys.data.keys[0].id, body: 'a'.repeat(6000) })).status, 400);
+// someone who is looking at a chat right now gets no message push, but still gets calls
+const before = sent.length;
+assert.equal((await call('presence', 'POST', 'bob', { on: true })).status, 200);
+const skipped = await call('send', 'POST', 'alice', { to: 'bob-uid-22', id: keys.data.keys[0].id, body: cipher }); assert.equal(skipped.data.skipped, 'viewing'); assert.equal(sent.length, before);
+assert.equal((await call('send', 'POST', 'alice', { to: 'bob-uid-22', id: keys.data.keys[0].id, body: cipher, kind: 'call' })).status, 202);
+await call('presence', 'POST', 'bob', { on: false });
+assert.equal((await call('send', 'POST', 'alice', { to: 'bob-uid-22', id: keys.data.keys[0].id, body: cipher })).status, 202);
+assert.equal((await call('presence', 'POST', null, { on: true })).status, 401);
 // a dead subscription is removed
 await call('subscribe', 'POST', 'bob', { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/gone', keys: bobSub.keys } });
 const ids = (await call('keys', 'GET', 'alice', null, '?uid=bob-uid-22')).data.keys.map((k) => k.id); assert.equal(ids.length, 2);

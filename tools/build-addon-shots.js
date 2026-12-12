@@ -33,6 +33,27 @@ const SEED = {
 	] }
 };
 
+// The ChatRooms add-on only works inside the installed extension, so its picture is taken with a stand-in for the part of Chrome it talks to
+const CHAT_DEMO = () => {
+	const t = Date.parse('2026-12-08T09:20:00Z');
+	const rooms = [
+		{ id: 'demo-room-aaa111', name: 'Study group', isGroup: true, status: 'connected', unread: 2, last: { from: 'Maya', text: 'Can we move it to 6?', at: t } },
+		{ id: 'demo-room-bbb222', name: 'Weekend plans', isGroup: true, status: 'connected', unread: 0, last: { from: 'Sam', text: 'Booked the table for four', at: t - 3600e3 } },
+		{ id: 'demo-room-ccc333', name: 'Jordan', isGroup: false, status: 'offline', unread: 0, last: { from: 'Jordan', text: 'Thanks, talk tomorrow!', at: t - 86400e3 } }
+	];
+	const msgs = [
+		{ id: 'm1000001', from: 'Maya', text: 'Did anyone finish the problem set?', mine: false, at: t - 600e3 },
+		{ id: 'm1000002', from: 'Alex', text: 'Almost, stuck on question 4', mine: true, at: t - 540e3 },
+		{ id: 'm1000003', from: 'Sam', text: 'I can share my notes after class', mine: false, at: t - 400e3 },
+		{ id: 'm1000004', from: 'Maya', text: 'Can we move it to 6?', mine: false, at: t }
+	];
+	const store = { 'ampere-chat-account': { refreshToken: 'demo', name: 'Alex' }, 'ampere-chat-enabled': true };
+	window.chrome = {
+		runtime: { id: 'demo', sendMessage: async (m) => (m.op === 'state' ? { signedIn: true, rooms } : m.op === 'history' ? { msgs, status: 'connected', enc: false } : { ok: true }), onMessage: { addListener() {}, removeListener() {} }, getManifest: () => ({ version: '1.19.0' }), getURL: (p) => '/' + p },
+		storage: { local: { get: async (k) => (typeof k === 'string' ? { [k]: store[k] } : Object.fromEntries([].concat(k).map((x) => [x, store[x]]))), set: async () => {}, remove: async () => {} }, onChanged: { addListener() {} } }
+	};
+};
+
 function mocks(page) {
 	const calendar = (url) => {
 		const m = /calendar\/(\d+)\/(\d+)/.exec(url);
@@ -72,6 +93,7 @@ function mocks(page) {
 			for (const [k, v] of Object.entries(seed)) localStorage.setItem(`addon.${a.id}.${k}`, JSON.stringify(v));
 			localStorage.setItem('addon.' + a.id + '.notifyPage', 'false');
 		}, { a, seed });
+		if (a.id === 'chatrooms') await page.addInitScript(CHAT_DEMO);
 		await page.clock.install({ time: new Date('2026-12-08T09:30:00Z') });
 		await page.goto(base);
 		await page.waitForTimeout(1200);
@@ -84,6 +106,7 @@ function mocks(page) {
 			const open = await page.$('[id^="addonPanel_"]:not([hidden])');
 			if (open) { target = open; break; }
 		}
+		if (target && a.id === 'chatrooms') { await page.click('.cr-room'); await page.waitForTimeout(500); target = await page.$('[id^="addonPanel_"]:not([hidden])'); }
 		if (!target) {                                // no card of its own (for example a theme pack): show its place in Settings
 			await page.click('#settingsBtn');
 			await page.waitForTimeout(500);

@@ -10,6 +10,7 @@ import { refreshDriveUI } from './panels-ui.js';
 import { initMsgUI } from './msg-ui.js';
 import { initSearch } from './msg-search.js';
 import { initNotify } from './notify.js';
+import { initAmpere } from './ampere.js';
 import { initVoice } from './voice.js';
 import { initTtl } from './ttl.js';
 
@@ -24,7 +25,7 @@ export async function init() {
 	}
 
 	injectPanels();
-	initMsgUI(); initSearch(); initNotify(); initVoice(); initTtl();
+	initMsgUI(); initSearch(); initNotify(); initAmpere(); initVoice(); initTtl();
 	try {
 		const mod = await import('https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js');
 		S.cubicGradFn = mod.cubicGradient;

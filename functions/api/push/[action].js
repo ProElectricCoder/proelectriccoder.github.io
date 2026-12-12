@@ -2,6 +2,7 @@
 //   GET  config     the public VAPID key a browser needs to subscribe
 //   POST subscribe  save this browser's push subscription for the signed-in user (DELETE removes it)
 //   GET  keys?uid=  the receiver's PUBLIC encryption keys (never the delivery address), so the sender's browser can encrypt
+//   POST presence  { on } tell the server this person is looking at a chat right now (pushes to them are skipped for a minute)
 //   POST send       relay an already-encrypted push to one of the receiver's subscriptions
 // The message is encrypted by the SENDER's browser (RFC 8291), so this server and the push service only see ciphertext.
 // Needs a KV namespace bound as PUSH_KV and the secrets VAPID_PUBLIC_KEY, VAPID_PRIVATE_JWK, VAPID_SUBJECT (see Projects/Chat/PUSH.md).
@@ -77,10 +78,18 @@ export function makeHandler(deps = {}) {
 			for (const x of (await kv.list({ prefix: `sub:${to}:` })).keys) { const v = JSON.parse(await kv.get(x.name) || 'null'); if (v) out.push({ id: x.name.split(':')[2], p256dh: v.p256dh, auth: v.auth }); }
 			return json({ keys: out });
 		}
+		// "Actively viewing": the Chat app or the Ampere add-on says it is on screen right now. A push to that person is skipped,
+		// so you never get a notification for something you are reading. The flag expires on its own after a minute.
+		if (action === 'presence' && request.method === 'POST') {
+			if (await limited(kv, 'pres:' + uid, 6)) return json({ error: 'Too many requests' }, 429);
+			if (body.on) await kv.put('presence:' + uid, '1', { expirationTtl: 60 }); else await kv.delete('presence:' + uid);
+			return json({ ok: true });
+		}
 		if (action === 'send' && request.method === 'POST') {
 			const to = String(body.to || ''), id = String(body.id || ''), kind = body.kind === 'call' ? 'call' : 'msg';
 			if (!UID.test(to) || !HEX.test(id) || !B64U.test(body.body || '') || body.body.length > 5600) return json({ error: 'Bad request' }, 400);
 			if (await limited(kv, 'send:' + uid, 60) || await limited(kv, 'to:' + to, 240)) return json({ error: 'Too many requests' }, 429);
+			if (kind === 'msg' && await kv.get('presence:' + to)) return json({ ok: true, skipped: 'viewing' }, 200);
 			const sub = JSON.parse(await kv.get(`sub:${to}:${id}`) || 'null');
 			if (!sub) return json({ error: 'Not subscribed' }, 404);
 			const bin = Uint8Array.from(atob(body.body.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - body.body.length % 4) % 4)), (c) => c.charCodeAt(0));
