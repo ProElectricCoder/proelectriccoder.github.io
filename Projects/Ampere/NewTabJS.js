@@ -1898,6 +1898,30 @@ function makeChatApi() {
 		async status() { const s = await chrome.storage.local.get([KEY, ON]); return { linked: !!s[KEY]?.refreshToken, name: s[KEY]?.name || '', enabled: !!s[ON] }; },
 		async enable(on) { await chrome.storage.local.set({ [ON]: !!on }); try { await chrome.runtime.sendMessage({ target: 'background', op: 'chat-ensure' }); } catch { /* worker asleep */ } },
 		async unlink() { await chrome.storage.local.remove(KEY); },
+		// Join a relay room by its ID (letters, numbers, - and _), like "Join room" in ChatRooms. Returns { ok, id } or { ok: false, error }.
+		async addRoom(roomId) {
+			const rid = String(roomId || '').trim();
+			if (!/^[\w-]{3,60}$/.test(rid)) return { ok: false, error: 'A room ID has 3 to 60 letters, numbers, - or _.' };
+			const s = await chrome.storage.local.get([KEY, 'ampere-chat-extra']);
+			if (!s[KEY]?.refreshToken) return { ok: false, error: 'Connect ChatRooms first.' };
+			const have = (s[KEY].rooms || []).find((r) => r.roomId === rid && r.type === 'cfws');
+			if (have) return { ok: true, id: have.id, existing: true };
+			const extra = Array.isArray(s['ampere-chat-extra']) ? s['ampere-chat-extra'] : [];
+			if (extra.some((x) => x.roomId === rid)) return { ok: true, id: 'add-' + rid, existing: true };
+			if ((s[KEY].rooms || []).length + extra.length >= 12) return { ok: false, error: 'The add-on can hold 12 chats. Remove one first.' };
+			await chrome.storage.local.set({ 'ampere-chat-extra': [...extra, { roomId: rid }] });
+			try { await chrome.runtime.sendMessage({ target: 'background', op: 'chat-ensure' }); } catch { /* worker asleep */ }
+			return { ok: true, id: 'add-' + rid };
+		},
+		// Only rooms added with addRoom can be removed here (the others come from ChatRooms)
+		async removeRoom(id) {
+			const s = await chrome.storage.local.get('ampere-chat-extra'); const extra = Array.isArray(s['ampere-chat-extra']) ? s['ampere-chat-extra'] : [];
+			const next = extra.filter((x) => 'add-' + x.roomId !== String(id));
+			if (next.length === extra.length) return { ok: false };
+			await chrome.storage.local.set({ 'ampere-chat-extra': next });
+			try { await chrome.runtime.sendMessage({ target: 'background', op: 'chat-ensure' }); } catch { /* worker asleep */ }
+			return { ok: true };
+		},
 		async state() { return (await ask('state')) || { signedIn: false, rooms: [], starting: true }; },
 		async history(room) { return (await ask('history', { room: String(room) })) || { msgs: [] }; },
 		async open(room) { return ask('open', { room: String(room) }); },

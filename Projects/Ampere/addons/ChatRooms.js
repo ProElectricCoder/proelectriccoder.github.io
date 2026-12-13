@@ -76,6 +76,8 @@ const CSS = `
 .cr-ta { flex: 1; min-width: 0; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 10px; color: var(--text); font: inherit; font-size: .87rem; padding: 9px 12px; outline: none; resize: none; min-height: 38px; max-height: 120px; line-height: 1.45; margin: 0; }
 .cr-ta:focus { border-color: var(--tp); } .cr-ta::placeholder { color: var(--faint); } .cr-ta:disabled { opacity: .5; }
 .cr-note { padding: 0 14px 8px; font-size: .72rem; color: var(--dim); min-height: 0; } .cr-note:empty { display: none; }
+.cr-add { display: flex; gap: 8px; padding: 10px 12px 0; } .cr-add input { flex: 1; min-width: 0; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 8px; color: var(--text); font: inherit; font-size: .83rem; padding: 7px 10px; outline: none; margin: 0; } .cr-add input:focus { border-color: var(--tp); }
+.cr-add + .cr-note { padding-top: 6px; } .cr-note.err { color: #ff8a95; }
 .cr-pad { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .cr-pad p { margin: 0; font-size: .83rem; color: var(--dim); line-height: 1.65; }
 .cr-btn { padding: 9px 14px; border: 1px solid rgba(0,255,255,.3); border-radius: 10px; background: rgba(0,255,255,.12); color: var(--tp); font: inherit; font-weight: 500; cursor: pointer; }
@@ -180,6 +182,7 @@ export default {
 		// only redraw the message list, so what you are typing is never touched.
 		let rooms = [], openId = null, msgs = [], detail = { enc: false, status: 'offline' }, typing = [];
 		let status = { linked: false, enabled: false, name: '' }, note = '', starting = false, loading = false, search = '';
+		let rmArmed = null, adding = false, addDraft = '', addNote = '', addBusy = false;      // the "+" form on the chat list
 		let reply = null, editing = null, armed = null;        // the message being answered / edited, and the delete asking to be confirmed
 		const drafts = new Map();                              // text typed but not sent, per chat
 		let renderGen = 0, roomGen = 0, sending = false, rv = null, retry = 0, stopEvents = null, timer = 0, disposed = false, typingOn = false, typingTimer = 0;
@@ -224,7 +227,28 @@ export default {
 		function padded(...kids) { const d = el('div', 'cr-pad'); d.append(...kids); return d; }
 
 		function paintList(frag) {
-			frag.appendChild(topbar([drawLogo(26), el('div', 'cr-name', 'ChatRooms')]));
+			const plus = el('button', 'cr-ib'); plus.type = 'button'; plus.title = 'Add room'; plus.setAttribute('aria-label', 'Add room'); plus.setAttribute('aria-expanded', String(adding)); plus.appendChild(svg('plus'));
+			plus.onclick = () => { adding = !adding; addNote = ''; paint(); };
+			frag.appendChild(topbar([drawLogo(26), el('div', 'cr-name', 'ChatRooms')], [plus]));
+			if (adding) {
+				const f = el('form', 'cr-add');
+				const inp = el('input'); inp.type = 'text'; inp.placeholder = 'Room ID'; inp.maxLength = 60; inp.value = addDraft; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Room ID'); inp.disabled = addBusy;
+				const ok = el('button', 'cr-btn', addBusy ? 'Joining…' : 'Join'); ok.type = 'button'; ok.disabled = addBusy;
+				const go = async () => {
+					if (addBusy) return; addBusy = true; addNote = ''; paint();
+					let r = null; try { r = await chat.addRoom(addDraft); } catch { r = null; }
+					addBusy = false;
+					if (disposed) return;
+					if (r && r.ok) { adding = false; addDraft = ''; addNote = ''; await refreshState().catch(() => {}); const wanted = r.id; paint(); if (roomOf(wanted)) openRoom(wanted); else { note = 'Joining the room. It will show up in a moment.'; paint(); startRetry(); } }
+					else { addNote = (r && r.error) || 'Could not add the room. Try again.'; paint(); }
+				};
+				inp.oninput = () => { addDraft = inp.value; };
+				inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') { adding = false; addNote = ''; paint(); } };
+				ok.onclick = go; f.onsubmit = (e) => { e.preventDefault(); go(); };
+				f.append(inp, ok);
+				frag.append(f, el('div', 'cr-note' + (addNote ? ' err' : ''), addNote || 'Enter the room ID, as in "Join room" in ChatRooms.'));
+				setTimeout(() => { if (!addBusy && document.activeElement !== inp && card.contains(inp)) inp.focus(); }, 0);
+			}
 			const sw = el('div', 'cr-search'); const si = el('input'); si.type = 'search'; si.placeholder = 'Search chats'; si.value = search; si.setAttribute('aria-label', 'Search chats'); si.autocomplete = 'off';
 			sw.appendChild(si); frag.append(sw, el('div', 'cr-lbl', 'Chats'));
 			const list = el('div', 'cr-list');
@@ -256,7 +280,19 @@ export default {
 			const stat = el('div', 'cr-status'); const sd = el('span', 'cr-sdot ' + detail.status); const st = el('span', '', stateText(detail.status)); stat.append(sd, st);
 			const names = el('div'); names.style.minWidth = '0'; names.append(el('div', 'cr-name', room.name), stat);
 			const call = el('button', 'cr-ib'); call.type = 'button'; call.title = 'Call in the ChatRooms app'; call.setAttribute('aria-label', 'Call in the ChatRooms app'); call.appendChild(svg('phone'));
-			frag.appendChild(topbar([back, avatar(room.name, false), names], [call]));
+			const tools = [call];
+			if (String(room.id).startsWith('add-')) {
+				const rm = el('button', 'cr-ib'); rm.type = 'button'; rm.title = 'Remove this room from the add-on'; rm.setAttribute('aria-label', 'Remove this room from the add-on'); rm.appendChild(svg('x'));
+				const arm = () => { if (rm.isConnected || true) { rm.style.color = rmArmed === room.id ? '#ff8a95' : ''; rm.title = rmArmed === room.id ? 'Click again to remove' : 'Remove this room from the add-on'; } };
+				arm();
+				rm.onclick = async () => {
+					if (rmArmed !== room.id) { rmArmed = room.id; arm(); setTimeout(() => { if (rmArmed === room.id) { rmArmed = null; arm(); } }, 3000); return; }
+					rmArmed = null; const id = openId; let r = null; try { r = await chat.removeRoom(id); } catch { r = null; }
+					if (r && r.ok) { rooms = rooms.filter((x) => x.id !== id); leaveRoom(); }
+				};
+				tools.unshift(rm);
+			}
+			frag.appendChild(topbar([back, avatar(room.name, false), names], tools));
 			const box = el('div', 'cr-msgs'); box.setAttribute('role', 'log'); box.setAttribute('aria-live', 'polite');
 			const typingEl = el('div', 'cr-typing');
 			const barSlot = el('div');

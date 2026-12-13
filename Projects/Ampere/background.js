@@ -177,12 +177,23 @@ chrome.runtime.onMessage.addListener((msg) => { handleSiteMessage(msg); return f
 // This worker creates that page while the add-on is switched on and ChatRooms is linked, and hands it the account.
 // ampere-chat-enabled is set by the add-on; ampere-chat-account is written by chatbridge.js when the user links ChatRooms.
 const CHAT_ON = 'ampere-chat-enabled', CHAT_ACC = 'ampere-chat-account', CHAT_ALARM = 'ampere-chat-check';
+// Rooms the user added in the add-on itself (the "+" button): [{ id, roomId }]. They are added to the rooms ChatRooms handed over.
+const CHAT_EXTRA = 'ampere-chat-extra';
+function withExtraRooms(acc, extra) {
+	if (!acc || !acc.refreshToken) return acc || null;
+	const rooms = Array.isArray(acc.rooms) ? acc.rooms.slice() : [];
+	for (const x of Array.isArray(extra) ? extra : []) {
+		if (!x || typeof x.roomId !== 'string' || !/^[\w-]{3,60}$/.test(x.roomId) || rooms.some((r) => r.roomId === x.roomId && r.type === 'cfws')) continue;
+		rooms.push({ id: 'add-' + x.roomId, roomId: x.roomId, type: 'cfws', name: x.roomId, isGroup: false, wsUrl: '', members: [] });
+	}
+	return { ...acc, rooms };
+}
 let chatQueue = Promise.resolve();
 async function chatDoc() { try { return (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0; } catch { return false; } }
 async function chatSyncNow() {
 	if (!chrome.offscreen) return;
-	const s = await chrome.storage.local.get([CHAT_ON, CHAT_ACC]);
-	const acc = s[CHAT_ACC], on = !!s[CHAT_ON] && !!(acc && acc.refreshToken);
+	const s = await chrome.storage.local.get([CHAT_ON, CHAT_ACC, CHAT_EXTRA]);
+	const acc = withExtraRooms(s[CHAT_ACC], s[CHAT_EXTRA]), on = !!s[CHAT_ON] && !!(acc && acc.refreshToken);
 	const has = await chatDoc();
 	if (on && !has) {
 		await chrome.offscreen.createDocument({ url: 'chatbg.html', reasons: ['WEB_RTC'], justification: 'Keeps the ChatRooms connections of the ChatRooms add-on alive' });
@@ -199,7 +210,7 @@ const chatSync = () => { chatQueue = chatQueue.then(chatSyncNow, chatSyncNow).ca
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === CHAT_ALARM) chatSync(); });
 chrome.runtime.onStartup.addListener(chatSync);
 chrome.runtime.onInstalled.addListener(chatSync);
-chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes[CHAT_ON] || changes[CHAT_ACC])) chatSync(); });
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes[CHAT_ON] || changes[CHAT_ACC] || changes[CHAT_EXTRA])) chatSync(); });
 chatSync();
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
@@ -207,7 +218,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 	// the sign-in is only handed to this extension's own pages, never to a content script on a website
 	if (sender.id !== chrome.runtime.id || typeof sender.url !== 'string' || !sender.url.startsWith(chrome.runtime.getURL(''))) return false;
 	if (msg.op === 'chat-account') {
-		chrome.storage.local.get(CHAT_ACC).then((r) => respond({ account: r[CHAT_ACC] || null }));
+		chrome.storage.local.get([CHAT_ACC, CHAT_EXTRA]).then((r) => respond({ account: withExtraRooms(r[CHAT_ACC], r[CHAT_EXTRA]) }));
 		return true;
 	}
 	if (msg.op === 'chat-ensure') { chatSync().then(() => respond({ ok: true })); return true; }
