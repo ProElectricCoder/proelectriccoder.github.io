@@ -21,6 +21,9 @@ Reading the emails (only you)
 
     curl -H "Authorization: Bearer $KEY" "https://proelectriccoder.pages.dev/api/reviews?product=ampere&admin=1"
 
+If it answers with an error, the message says why: "not set on this deployment" (add the secret to the Pages project, Production, and redeploy),
+"No key was sent" (the header was empty, often an unset `$KEY` in the shell), or "that key does not match" (a different or mistyped value).
+
 Remove a review:
 
     curl -X DELETE -H "Authorization: Bearer $KEY" "https://proelectriccoder.pages.dev/api/reviews?id=12"

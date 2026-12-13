@@ -17,14 +17,22 @@ async function sha256(text) {
 	const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
 	return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-function isAdmin(request, env) {
-	const key = env.REVIEWS_ADMIN_KEY;
-	if (!key) return false;
-	const given = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-	if (given.length !== key.length) return false;
+// 'ok', 'unset' (no REVIEWS_ADMIN_KEY on this deployment), 'missing' (no key sent) or 'wrong'. Only says whether a key exists, never what it is.
+function adminCheck(request, env) {
+	const key = String(env.REVIEWS_ADMIN_KEY || '').trim();
+	if (!key) return 'unset';
+	const given = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+	if (!given) return 'missing';
+	if (given.length !== key.length) return 'wrong';
 	let diff = 0; for (let i = 0; i < key.length; i++) diff |= given.charCodeAt(i) ^ key.charCodeAt(i);   // same time for any wrong key
-	return diff === 0;
+	return diff === 0 ? 'ok' : 'wrong';
 }
+const ADMIN_MSG = {
+	unset: ['REVIEWS_ADMIN_KEY is not set on this deployment. Add it as a secret in the Pages project (Production), then redeploy.', 503],
+	missing: ['No key was sent. Use the header: Authorization: Bearer YOURKEY', 401],
+	wrong: ['Forbidden: that key does not match REVIEWS_ADMIN_KEY.', 403]
+};
+const denied = (why) => reply({ error: ADMIN_MSG[why][0] }, ADMIN_MSG[why][1], { 'Cache-Control': 'no-store' });
 
 export async function onRequest({ request, env }) {
 	if (request.method === 'OPTIONS') return reply(null, 204);
@@ -35,7 +43,7 @@ export async function onRequest({ request, env }) {
 	if (request.method === 'GET') {
 		const product = url.searchParams.get('product') || '';
 		if (url.searchParams.get('admin')) {
-			if (!isAdmin(request, env)) return reply({ error: 'Forbidden' }, 403);
+			const who = adminCheck(request, env); if (who !== 'ok') return denied(who);
 			const r = await stub.fetch('https://do/admin?product=' + encodeURIComponent(product));
 			return reply(await r.text(), r.status, { 'Cache-Control': 'no-store' });
 		}
@@ -44,7 +52,7 @@ export async function onRequest({ request, env }) {
 	}
 
 	if (request.method === 'DELETE') {
-		if (!isAdmin(request, env)) return reply({ error: 'Forbidden' }, 403);
+		const who = adminCheck(request, env); if (who !== 'ok') return denied(who);
 		const r = await stub.fetch('https://do/admin?id=' + encodeURIComponent(url.searchParams.get('id') || ''), { method: 'DELETE' });
 		return reply(await r.text(), r.status);
 	}
