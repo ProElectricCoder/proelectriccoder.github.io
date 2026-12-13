@@ -15,7 +15,7 @@ h1 { font-size: 1.5rem; margin: 0 0 4px; } .sub { color: var(--dim); font-size: 
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 input[type=password], input[type=text], select { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px; min-width: 0; }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-#key { flex: 1 1 260px; } #product { width: 140px; }
+#product { width: 160px; }
 button, .btn { font: inherit; cursor: pointer; color: var(--text); background: rgba(255,255,255,.07); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 button:hover { background: rgba(255,255,255,.13); } button:disabled { opacity: .5; cursor: default; }
 button.go { background: rgba(0,255,255,.14); border-color: rgba(0,255,255,.4); color: var(--accent); }
@@ -40,13 +40,13 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 <body>
 <main>
 	<h1>Reviewer</h1>
-	<p class="sub">Read, hide and delete reviews. Only works with your <code>REVIEWS_ADMIN_KEY</code>.</p>
+	<p class="sub">Read, hide and delete reviews. You are signed in with your ChatRooms account.</p>
 
-	<form class="card row" id="form" autocomplete="off">
-		<input type="password" id="key" placeholder="Admin key" aria-label="Admin key" autocomplete="off" spellcheck="false">
+	<form class="card row" id="form">
+		<label class="chk" for="product">Product</label>
 		<input type="text" id="product" value="ampere" aria-label="Product" spellcheck="false" maxlength="40">
-		<button class="go" type="submit" id="open">Open</button>
-		<label class="chk"><input type="checkbox" id="remember"> Remember the key on this device</label>
+		<button class="go" type="submit" id="open">Reload</button>
+		<button type="button" id="out">Sign out</button>
 	</form>
 	<div id="msg" role="status"></div>
 	<div id="stats"></div>
@@ -72,26 +72,22 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 	}
 	const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 	const say = (t, kind) => { $('msg').textContent = t || ''; $('msg').className = kind || ''; };
-	const read = (k) => { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch { return ''; } };
-
+	
 	let data = null, filter = 'all', busy = false, armed = null;
-	const keyNow = () => $('key').value.trim();
 	const productNow = () => $('product').value.trim().toLowerCase();
 
 	async function call(method, query) {
-		const r = await fetch('/api/reviews?' + query, { method, headers: { Authorization: 'Bearer ' + keyNow() }, cache: 'no-store' });
+		const r = await fetch('/api/reviews?' + query, { method, headers: { 'X-Reviewer': '1' }, cache: 'no-store', credentials: 'same-origin' });
 		const out = await r.json().catch(() => ({}));
+		if (r.status === 401 || r.status === 403) { say('Your sign-in ended. Reloading…', 'err'); setTimeout(() => location.reload(), 1200); throw new Error('Signed out'); }
 		if (!r.ok || out.error) throw new Error(out.error || 'The request failed (' + r.status + ')');
 		return out;
 	}
 	async function load() {
-		if (busy) return; if (!keyNow()) { say('Paste your admin key first.', 'err'); return; }
+		if (busy) return;
 		busy = true; $('open').disabled = true; say('Loading…');
-		try {
-			data = await call('GET', 'product=' + encodeURIComponent(productNow()) + '&admin=1');
-			try { const store = $('remember').checked ? localStorage : sessionStorage; (store === localStorage ? sessionStorage : localStorage).removeItem('rv-key'); store.setItem('rv-key', keyNow()); } catch { /* storage blocked */ }
-			say('', ''); paint();
-		} catch (e) { data = null; paint(); say(e.message, 'err'); }
+		try { data = await call('GET', 'product=' + encodeURIComponent(productNow()) + '&admin=1'); say('', ''); paint(); }
+		catch (e) { data = null; paint(); say(e.message, 'err'); }
 		busy = false; $('open').disabled = false;
 	}
 	function stars(n) { const w = el('span', 'stars'); w.setAttribute('role', 'img'); w.setAttribute('aria-label', n + ' out of 5'); for (let k = 1; k <= 5; k++) { const s = icon('star', true); if (k > n) s.setAttribute('class', 'off'); w.appendChild(s); } return w; }
@@ -131,7 +127,8 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 		try { await fn(); busy = false; await load(); } catch (e) { busy = false; say(e.message, 'err'); }
 	}
 	$('form').addEventListener('submit', (e) => { e.preventDefault(); load(); });
-	const saved = read('rv-key'); if (saved) { $('key').value = saved; $('remember').checked = (() => { try { return !!localStorage.getItem('rv-key'); } catch { return false; } })(); load(); }
+	$('out').onclick = async () => { try { await fetch('/api/reviews?login=1', { method: 'DELETE' }); } catch { /* offline */ } try { sessionStorage.setItem('rvTry', String(Date.now() + 600000)); } catch { /* blocked */ } location.reload(); };   // no auto sign-in for 10 minutes
+	load();
 })();
 </script>
 </body>

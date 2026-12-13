@@ -19,24 +19,22 @@ One-time setup
 
 Reading and moderating reviews (only you)
 
-Open **/Projects/Reviewer/** on the site (there is a "Reviewer" link in the homepage footer), paste your `REVIEWS_ADMIN_KEY` and press Open.
-You see every review with the email address, and can hide one from the public (it also stops counting in the stars), show it again, or delete it.
-A reviewer can tick "Keep my words private": their stars still count but their words are not shown publicly (you still see them).
+1. In the Pages project (Settings, Variables and Secrets) add a plain variable `REVIEWS_ADMIN_EMAIL` with the email of your ChatRooms
+   account (several can be separated by commas). Or `REVIEWS_ADMIN_UID` with your Firebase user id. These are not secrets. Redeploy.
+2. Sign in to ChatRooms with that account in your browser, then open **/Projects/Reviewer/** (also linked in the homepage footer).
+   The page checks your ChatRooms sign-in by itself and opens. Anyone else, signed in or not, gets a plain `503 Service Unavailable`.
+3. You see every review with its email, and can hide one from the public (it also stops counting in the stars), show it again, or delete it.
+   A reviewer can tick "Keep my words private": their stars still count but their words are not shown publicly (you still see them).
+
+How it is protected: the server checks your Firebase sign-in token on every request (signature, project, expiry) and that the verified
+email or id is the admin's. The session cookie is HttpOnly and SameSite=Strict, and the admin API also needs a custom header, so other sites cannot use it.
+
 After changing `workers/reviews/index.js`, run `npx wrangler deploy` again in this folder.
 
-The same thing from a terminal
+Optional, from a terminal: a `REVIEWS_ADMIN_KEY` secret still works as `Authorization: Bearer <key>`, or a Firebase ID token the same way.
 
     curl -H "Authorization: Bearer $KEY" "https://proelectriccoder.pages.dev/api/reviews?product=ampere&admin=1"
-
-If it answers with an error, the message says why: "not set on this deployment" (add the secret to the Pages project, Production, and redeploy),
-"No key was sent" (the header was empty, often an unset `$KEY` in the shell), or "that key does not match" (a different or mistyped value).
 
 Remove a review:
 
     curl -X DELETE -H "Authorization: Bearer $KEY" "https://proelectriccoder.pages.dev/api/reviews?id=12"
-
-Notes
-
-- Emails are not verified (that would need sending mail). The limits that keep this tidy: one review per email and product
-  (sending again replaces it), at most 5 per connection per day, a hidden field that bots fill in, and a size cap.
-- Add another product by using another id (lowercase letters, digits, dashes) in the form; nothing else changes.

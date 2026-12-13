@@ -2,9 +2,14 @@
 // Public address for reviews. Checks the request, then hands it to the ReviewsDO Durable Object (see workers/reviews).
 //   GET    /api/reviews?product=ampere              stars summary and the latest written reviews (no emails)
 //   POST   /api/reviews                             { product, stars, email, text, website }   website must stay empty
-//   GET    /api/reviews?product=ampere&admin=1      everything including emails   (Authorization: Bearer REVIEWS_ADMIN_KEY)
+//   GET    /api/reviews?product=ampere&admin=1      everything including emails   (admin only: see below)
+//   POST   /api/reviews?login=1                     { idToken }  signed-in admin's Firebase token -> sets the session cookie (DELETE ends it)
+// Admin means: the cookie from signing in with the Firebase account named in REVIEWS_ADMIN_EMAIL / REVIEWS_ADMIN_UID (the Reviewer page
+// does this), or a Firebase ID token as Authorization: Bearer, or, optionally, the old REVIEWS_ADMIN_KEY secret as Authorization: Bearer.
 //   PATCH  /api/reviews?id=12&hidden=1              hide (1) or show (0) one review in public   (same key)
 //   DELETE /api/reviews?id=12                       remove one review             (same key)
+
+import { COOKIE, adminConfigured, hooks, isAdmin, cookieToken } from '../_lib/admin.js';
 
 const CORS = {
 	'Access-Control-Allow-Origin': '*',
@@ -18,20 +23,25 @@ async function sha256(text) {
 	const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
 	return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-// 'ok', 'unset' (no REVIEWS_ADMIN_KEY on this deployment), 'missing' (no key sent) or 'wrong'. Only says whether a key exists, never what it is.
-function adminCheck(request, env) {
+// 'ok', 'unset' (nobody is set up as admin), 'missing' (no sign-in or key sent) or 'wrong'. Never says what a key is.
+function keyCheck(request, env, given) {
 	const key = String(env.REVIEWS_ADMIN_KEY || '').trim();
-	if (!key) return 'unset';
-	const given = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
-	if (!given) return 'missing';
-	if (given.length !== key.length) return 'wrong';
+	if (!key || given.length !== key.length) return 'wrong';
 	let diff = 0; for (let i = 0; i < key.length; i++) diff |= given.charCodeAt(i) ^ key.charCodeAt(i);   // same time for any wrong key
 	return diff === 0 ? 'ok' : 'wrong';
 }
+async function adminCheck(request, env) {
+	const bearer = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+	if (bearer) return bearer.split('.').length === 3 ? (isAdmin(await hooks.verify(bearer), env) ? 'ok' : 'wrong') : keyCheck(request, env, bearer);
+	// the cookie from signing in; the custom header keeps other sites from using it
+	const t = cookieToken(request);
+	if (t && request.headers.get('X-Reviewer') === '1') return isAdmin(await hooks.verify(t), env) ? 'ok' : 'wrong';
+	return adminConfigured(env) || String(env.REVIEWS_ADMIN_KEY || '').trim() ? 'missing' : 'unset';
+}
 const ADMIN_MSG = {
-	unset: ['REVIEWS_ADMIN_KEY is not set on this deployment. Add it as a secret in the Pages project (Production), then redeploy.', 503],
-	missing: ['No key was sent. Use the header: Authorization: Bearer YOURKEY', 401],
-	wrong: ['Forbidden: that key does not match REVIEWS_ADMIN_KEY.', 403]
+	unset: ['No admin is set up. Add REVIEWS_ADMIN_EMAIL (the email of your ChatRooms account) as a variable in the Pages project, then redeploy.', 503],
+	missing: ['Not signed in. Sign in to ChatRooms with the admin account, then open /Projects/Reviewer/.', 401],
+	wrong: ['Forbidden: this account or key is not the admin.', 403]
 };
 const denied = (why) => reply({ error: ADMIN_MSG[why][0] }, ADMIN_MSG[why][1], { 'Cache-Control': 'no-store' });
 
@@ -41,10 +51,21 @@ export async function onRequest({ request, env }) {
 	const stub = env.REVIEWS_DO.get(env.REVIEWS_DO.idFromName('reviews'));
 	const url = new URL(request.url);
 
+	if (url.searchParams.get('login')) {   // start or end the admin session
+		if (request.method === 'DELETE') return reply({ ok: true }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`, 'Cache-Control': 'no-store' });
+		if (request.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
+		let b; try { b = await request.json(); } catch { b = null; }
+		const token = b && typeof b.idToken === 'string' ? b.idToken.trim() : '';
+		const p = token.split('.').length === 3 && token.length < 4096 ? await hooks.verify(token) : null;
+		if (!isAdmin(p, env)) return reply({ error: 'Not the admin' }, 403, { 'Cache-Control': 'no-store' });
+		const age = Math.max(60, Math.min(3600, Number(p.exp) - Math.floor(Date.now() / 1000)));
+		return reply({ ok: true, email: p.email || '' }, 200, { 'Set-Cookie': `${COOKIE}=${token}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`, 'Cache-Control': 'no-store' });
+	}
+
 	if (request.method === 'GET') {
 		const product = url.searchParams.get('product') || '';
 		if (url.searchParams.get('admin')) {
-			const who = adminCheck(request, env); if (who !== 'ok') return denied(who);
+			const who = await adminCheck(request, env); if (who !== 'ok') return denied(who);
 			const r = await stub.fetch('https://do/admin?product=' + encodeURIComponent(product));
 			return reply(await r.text(), r.status, { 'Cache-Control': 'no-store' });
 		}
@@ -53,13 +74,13 @@ export async function onRequest({ request, env }) {
 	}
 
 	if (request.method === 'PATCH') {
-		const who = adminCheck(request, env); if (who !== 'ok') return denied(who);
+		const who = await adminCheck(request, env); if (who !== 'ok') return denied(who);
 		const r = await stub.fetch('https://do/admin?id=' + encodeURIComponent(url.searchParams.get('id') || '') + '&hidden=' + (url.searchParams.get('hidden') === '1' ? '1' : '0'), { method: 'PATCH' });
 		return reply(await r.text(), r.status, { 'Cache-Control': 'no-store' });
 	}
 
 	if (request.method === 'DELETE') {
-		const who = adminCheck(request, env); if (who !== 'ok') return denied(who);
+		const who = await adminCheck(request, env); if (who !== 'ok') return denied(who);
 		const r = await stub.fetch('https://do/admin?id=' + encodeURIComponent(url.searchParams.get('id') || ''), { method: 'DELETE' });
 		return reply(await r.text(), r.status);
 	}
