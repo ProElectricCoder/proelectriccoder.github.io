@@ -32,6 +32,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.22.0",
+			"date": "2026-12-13",
+			"summary": "ChatRooms and Ampere now share one connection per room.",
+			"details": [
+				"Before, the ChatRooms page and this add-on each joined your rooms as a separate member of the same person. Now whichever is connected (or connecting) first keeps the room's one connection, and the other sends and receives text through it, so a chat shows the same messages in both places.",
+				"If ChatRooms holds the connection, the add-on reads and answers through it. If the add-on holds it, ChatRooms shows the chat as 'via Ampere' and has a 'Connect here instead' button in Chat Info for files and calls.",
+				"Closing the ChatRooms tab, signing out or a dropped connection hands the room back automatically. You need ChatRooms open in a tab of the same browser for the sharing to apply; otherwise nothing changes."
+			]
+		},
+		{
 			"version": "1.21.4",
 			"date": "2026-12-13",
 			"summary": "Apps button is always on; feedback email on its own line.",

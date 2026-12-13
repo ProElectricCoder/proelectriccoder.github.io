@@ -240,6 +240,10 @@
 		{
 			"version": "1.21.4",
 			"note": "Apps button always on; feedback email on its own line."
+		},
+		{
+			"version": "1.22.0",
+			"note": "ChatRooms and Ampere share one connection per room."
 		}
 	],
 	"notify": null
