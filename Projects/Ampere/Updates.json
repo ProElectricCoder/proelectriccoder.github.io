@@ -236,6 +236,10 @@
 		{
 			"version": "1.21.3",
 			"note": "Add-on file check moved to its own file."
+		},
+		{
+			"version": "1.21.4",
+			"note": "Apps button always on; feedback email on its own line."
 		}
 	],
 	"notify": null

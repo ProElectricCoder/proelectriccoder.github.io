@@ -32,6 +32,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.21.4",
+			"date": "2026-12-13",
+			"summary": "Apps button is always on; feedback email on its own line.",
+			"details": [
+				"Removed the Apps section from Settings (the apps button now always shows) and put the feedback email address on its own line so it is not split."
+			]
+		},
+		{
 			"version": "1.21.3",
 			"date": "2026-12-13",
 			"summary": "Add-on file check moved out of updater.js.",

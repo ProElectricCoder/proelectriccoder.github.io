@@ -1754,7 +1754,7 @@ function syncWeatherSettings() {
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
 	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'bgFireSteps', 'bgFireChaos', 'bgFireDaily', 'bgFireSeed', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
-	'weatherEnabled', 'appsEnabled', 'weatherCity', 'weatherUnit'];
+	'weatherEnabled', 'weatherCity', 'weatherUnit'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
 const BACKUP_MAX_VALUE = 500000;
 const ADDON_KEY = /^addon\.[a-z][a-z0-9-]{0,30}\.[\w.-]{1,40}$/;   // data saved by add-ons (notes, to-dos, settings …)
@@ -2513,7 +2513,6 @@ const APPS = [
 		['Edge', 'Edge', 'https://www.microsoft.com/edge'], ['Windows', 'Windows', 'https://www.microsoft.com/windows'], ['Clipchamp', 'Clipchamp', 'https://app.clipchamp.com/']
 	]]
 ];
-const appsEnabled = () => localStorage.getItem('appsEnabled') !== '0';   // on unless switched off
 function buildAppsMenu() {
 	const menu = document.getElementById('appsMenu');
 	const parts = [];
@@ -2536,18 +2535,11 @@ function setAppsOpen(open) {
 	if (open) { document.getElementById('weatherCard').hidden = true; if (typeof closeAddonPanels === 'function') closeAddonPanels(); }
 	menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
 }
-function syncAppsSetting() {
-	const on = appsEnabled();
-	document.getElementById('appsBtn').hidden = !on; document.getElementById('appsToggle').checked = on;
-	if (!on) setAppsOpen(false);
-}
 document.getElementById('appsBtn').onclick = (e) => { e.stopPropagation(); setAppsOpen(document.getElementById('appsMenu').hidden); };
 document.getElementById('appsMenu').onclick = (e) => e.stopPropagation();
 document.addEventListener('click', () => setAppsOpen(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setAppsOpen(false); });
-document.getElementById('appsToggle').onchange = (e) => { localStorage.setItem('appsEnabled', e.target.checked ? '1' : '0'); syncAppsSetting(); };
 document.getElementById('weatherBtn').addEventListener('click', () => setAppsOpen(false));
-syncAppsSetting();
 
 // Weather and backup controls
 document.getElementById('weatherToggle').onchange = (e) => setWeatherEnabled(e.target.checked);
