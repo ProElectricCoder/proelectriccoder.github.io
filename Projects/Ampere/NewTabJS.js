@@ -2495,7 +2495,7 @@ document.getElementById('engineAddBtn').onclick = addCustomEngine;
 const APPS_ICONS = SOURCE_ORIGIN + 'Projects/icons/';
 const APPS = [
 	['Google', [
-		['Search', 'Google', 'https://www.google.com/'], ['Gmail', 'Gmail', 'https://mail.google.com/'], ['Drive', 'Drive', 'https://drive.google.com/'],
+		['Account', 'Account', 'https://myaccount.google.com/'], ['Search', 'Google', 'https://www.google.com/'], ['Gmail', 'Gmail', 'https://mail.google.com/'], ['Drive', 'Drive', 'https://drive.google.com/'],
 		['Docs', 'Docs', 'https://docs.google.com/document/'], ['Sheets', 'Sheets', 'https://docs.google.com/spreadsheets/'], ['Slides', 'Slides', 'https://docs.google.com/presentation/'],
 		['Forms', 'Forms', 'https://docs.google.com/forms/'], ['Calendar', 'Calendar', 'https://calendar.google.com/'], ['Meet', 'Meet', 'https://meet.google.com/'],
 		['Chat', 'Chat', 'https://chat.google.com/'], ['Keep', 'Keep', 'https://keep.google.com/'], ['Tasks', 'Tasks', 'https://tasks.google.com/'],

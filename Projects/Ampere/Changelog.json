@@ -31,6 +31,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.21.1",
+			"date": "2026-12-13",
+			"summary": "Google Account in the apps menu.",
+			"details": [
+				"The apps menu now starts with Google Account."
+			]
+		},
+		{
 			"version": "1.21.0",
 			"date": "2026-12-13",
 			"summary": "Apps button with Google and Microsoft shortcuts.",

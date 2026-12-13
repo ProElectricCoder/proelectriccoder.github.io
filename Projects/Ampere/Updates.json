@@ -224,6 +224,10 @@
 		{
 			"version": "1.21.0",
 			"note": "New apps button with Google and Microsoft shortcuts."
+		},
+		{
+			"version": "1.21.1",
+			"note": "Google Account added first in the apps menu."
 		}
 	],
 	"notify": null
