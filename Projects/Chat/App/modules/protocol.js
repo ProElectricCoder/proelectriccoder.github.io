@@ -55,6 +55,7 @@ export function bindEngine(sess, engine) {
 		const pname = sess.peers.get(peerId)?.name || 'Peer';
 		sess.peers.delete(peerId); sess.routes.delete(peerId);
 		if (sess.peers.size === 0) {
+			sess.inFiles.clear();   // half-received files can never finish now
 			sess.connected = false;
 			if (S.activeId === sess.id) { setStatus('disconnected', 'Disconnected'); enableCallBtns(false); }
 			if (S.callSessId === sess.id) endCallInternal(sess, false);

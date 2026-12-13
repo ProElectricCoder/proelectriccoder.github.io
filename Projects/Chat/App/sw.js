@@ -1,6 +1,14 @@
 // Service worker for message notifications. Mobile browsers only allow notifications through a
 // service worker, and clicking one should bring the chat tab back and open that chat.
 const CACHE = 'deepblue-chat-v1';
+const MAX_CACHED = 80;
+// Only windows of this app: the scope also matches other pages of the site when includeUncontrolled is set
+const appWindows = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(w => w.url.startsWith(self.registration.scope));
+// Keep the offline cache bounded: the oldest entries (insertion order) go first
+async function trimCache() {
+	const c = await caches.open(CACHE), keys = await c.keys();
+	for (const k of keys.slice(0, Math.max(0, keys.length - MAX_CACHED))) await c.delete(k);
+}
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
 	for (const k of await caches.keys()) if (k.startsWith('deepblue-chat-') && k !== CACHE) await caches.delete(k);
@@ -16,7 +24,7 @@ self.addEventListener('fetch', e => {
 	e.respondWith((async () => {
 		try {
 			const res = await fetch(req);
-			if (res.ok && res.type === 'basic') { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {})); }
+			if (res.ok && res.type === 'basic') { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).then(trimCache).catch(() => {})); }
 			return res;
 		} catch (err) {
 			const hit = await caches.match(req, { ignoreSearch: req.mode === 'navigate' });
@@ -29,8 +37,8 @@ self.addEventListener('notificationclick', e => {
 	e.notification.close();
 	const sessId = e.notification.data?.sessId;
 	e.waitUntil((async () => {
-		const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-		const c = all[0];
+		const all = await appWindows();
+		const c = all.find(w => w.focused) || all.find(w => w.visibilityState === 'visible') || all[0];
 		if (c) { await c.focus().catch(() => {}); c.postMessage({ type: 'open-chat', sessId }); }
 		else await self.clients.openWindow(self.registration.scope);
 	})());
@@ -42,7 +50,7 @@ const ICON = 'icons/chatrooms-192.png', BADGE = 'icons/chatrooms-badge.png';
 self.addEventListener('push', e => e.waitUntil((async () => {
 	let d = {};
 	try { d = e.data ? e.data.json() : {}; } catch (err) { d = { k: 'msg', text: e.data ? e.data.text() : '' }; }
-	const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+	const wins = await appWindows();
 	if (wins.some(w => w.visibilityState === 'visible' && w.focused)) return;   // already looking at the chat
 	const who = String(d.from || d.name || 'Someone').slice(0, 60);
 	const room = String(d.room || '');
