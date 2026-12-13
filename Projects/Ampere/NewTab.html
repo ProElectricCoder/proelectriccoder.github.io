@@ -568,6 +568,31 @@ html[data-theme="light"] .addon-desc { color: rgba(0,0,0,0.55); }
 html[data-theme="light"] .addon-settings, html[data-theme="light"] .pt-list { border-top-color: rgba(0,0,0,0.12); }
 html[data-theme="light"] .pt-current { background: rgba(0,90,255,0.14); }
 
+/* ─── Apps button (top right) and its menu: Google and Microsoft shortcuts ─── */
+.apps-btn { position: absolute; top: 20px; right: 64px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.6); transition: color 0.2s; cursor: pointer; z-index: 200; border: 0; background: none; padding: 0; }
+.apps-btn[hidden] { display: none; }
+.apps-btn:hover, .apps-btn[aria-expanded="true"] { color: white; }
+.apps-btn svg { width: 24px; height: 24px; }
+.apps-menu {
+	position: fixed; top: 66px; right: 20px; width: 340px; max-height: calc(100vh - 90px); overflow-y: auto; box-sizing: border-box;
+	padding: 14px 12px 12px; border-radius: 14px; z-index: 250; text-align: left;
+	background: rgba(8,12,24,0.94); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(14px); box-shadow: 0 10px 34px rgba(0,0,0,0.55);
+}
+.apps-menu[hidden] { display: none; }
+.apps-group { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.45); padding: 4px 8px 6px; }
+.apps-group:not(:first-child) { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
+.apps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.apps-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 10px; color: rgba(255,255,255,0.88); text-decoration: none; font-size: 0.78rem; text-align: center; outline: none; }
+.apps-item:hover, .apps-item:focus-visible { background: rgba(255,255,255,0.1); }
+.apps-item img, .apps-item .apps-fallback { width: 36px; height: 36px; object-fit: contain; }
+.apps-item .apps-fallback { display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(255,255,255,0.12); font-weight: 700; }
+.apps-menu::-webkit-scrollbar { width: 10px; } .apps-menu::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+html[data-theme="light"] .apps-btn { color: rgba(0,0,0,0.55); } html[data-theme="light"] .apps-btn:hover, html[data-theme="light"] .apps-btn[aria-expanded="true"] { color: #000; }
+html[data-theme="light"] .apps-menu { background: rgba(255,255,255,0.96); border-color: rgba(0,0,0,0.15); box-shadow: 0 10px 34px rgba(0,0,0,0.2); color: #111; }
+html[data-theme="light"] .apps-group { color: rgba(0,0,0,0.5); border-top-color: rgba(0,0,0,0.12); }
+html[data-theme="light"] .apps-item { color: #111; } html[data-theme="light"] .apps-item:hover, html[data-theme="light"] .apps-item:focus-visible { background: rgba(0,0,0,0.07); }
+html[data-theme="light"] .apps-item .apps-fallback { background: rgba(0,0,0,0.1); }
+
 /* ─── Weather card ────────────────────────────────────────────────────── */
 .weather-card {
 	position: fixed; top: 70px; left: 20px; width: 330px; max-height: calc(100vh - 100px); overflow-y: auto; box-sizing: border-box;
@@ -723,6 +748,15 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 			<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>
 		</svg>
 	</div>
+
+	<button id="appsBtn" class="apps-btn" type="button" title="Google and Microsoft apps" aria-label="Apps" aria-haspopup="true" aria-expanded="false">
+		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+			<circle cx="5" cy="5" r="1.9"/><circle cx="12" cy="5" r="1.9"/><circle cx="19" cy="5" r="1.9"/>
+			<circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/>
+			<circle cx="5" cy="19" r="1.9"/><circle cx="12" cy="19" r="1.9"/><circle cx="19" cy="19" r="1.9"/>
+		</svg>
+	</button>
+	<div id="appsMenu" class="apps-menu" role="menu" aria-label="Apps" hidden></div>
 
 	<div class="top-left-btns">
 	<div id="newsBtn" class="news-btn" title="News" role="button" aria-label="News" hidden>
@@ -916,6 +950,20 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 			<input type="color" id="logoFillInput" value="#ffffff" disabled>
 		</div>
 		<button class="reset-btn" id="logoResetBtn" disabled>Original Logo Colours</button>
+
+		<span class="settings-section-title" style="margin-top:15px">Apps</span>
+
+		<div class="setting-item">
+			<div class="setting-row">
+				<span class="setting-label">Show apps button</span>
+				<label class="toggle">
+					<input type="checkbox" id="appsToggle">
+					<div class="toggle-track"></div>
+					<div class="toggle-thumb"></div>
+				</label>
+			</div>
+			<span class="setting-hint">A button in the top right with Google and Microsoft shortcuts (Gmail, Drive, Outlook, Word and more). The icons load from proelectriccoder.pages.dev.</span>
+		</div>
 
 		<span class="settings-section-title" style="margin-top:15px">Weather</span>
 

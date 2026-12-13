@@ -31,6 +31,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.21.0",
+			"date": "2026-12-13",
+			"summary": "Apps button with Google and Microsoft shortcuts.",
+			"details": [
+				"A new button in the top right, next to Settings, opens a menu of Google (Gmail, Drive, Docs, Calendar, Maps, YouTube and more) and Microsoft (Outlook, Word, Excel, Teams, OneDrive and more) shortcuts. Turn it off in Settings → Apps. The icons load from proelectriccoder.pages.dev."
+			]
+		},
+		{
 			"version": "1.20.3",
 			"date": "2026-12-13",
 			"summary": "Connecting ChatRooms turns the add-on on.",

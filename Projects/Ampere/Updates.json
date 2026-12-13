@@ -220,6 +220,10 @@
 		{
 			"version": "1.20.3",
 			"note": "Connecting ChatRooms turns the add-on on, with a steps window."
+		},
+		{
+			"version": "1.21.0",
+			"note": "New apps button with Google and Microsoft shortcuts."
 		}
 	],
 	"notify": null

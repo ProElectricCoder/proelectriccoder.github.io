@@ -1753,7 +1753,7 @@ function syncWeatherSettings() {
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
 	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'bgFireSteps', 'bgFireChaos', 'bgFireDaily', 'bgFireSeed', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
-	'weatherEnabled', 'weatherCity', 'weatherUnit'];
+	'weatherEnabled', 'appsEnabled', 'weatherCity', 'weatherUnit'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
 const BACKUP_MAX_VALUE = 500000;
 const ADDON_KEY = /^addon\.[a-z][a-z0-9-]{0,30}\.[\w.-]{1,40}$/;   // data saved by add-ons (notes, to-dos, settings …)
@@ -2490,6 +2490,63 @@ document.querySelector('.engine-switcher').onclick = (e) => {
 };
 document.getElementById('userQuery').addEventListener('input', previewEngineIcon);
 document.getElementById('engineAddBtn').onclick = addCustomEngine;
+
+// ─── Apps button: Google and Microsoft shortcuts ───
+const APPS_ICONS = SOURCE_ORIGIN + 'Projects/icons/';
+const APPS = [
+	['Google', [
+		['Search', 'Google', 'https://www.google.com/'], ['Gmail', 'Gmail', 'https://mail.google.com/'], ['Drive', 'Drive', 'https://drive.google.com/'],
+		['Docs', 'Docs', 'https://docs.google.com/document/'], ['Sheets', 'Sheets', 'https://docs.google.com/spreadsheets/'], ['Slides', 'Slides', 'https://docs.google.com/presentation/'],
+		['Forms', 'Forms', 'https://docs.google.com/forms/'], ['Calendar', 'Calendar', 'https://calendar.google.com/'], ['Meet', 'Meet', 'https://meet.google.com/'],
+		['Chat', 'Chat', 'https://chat.google.com/'], ['Keep', 'Keep', 'https://keep.google.com/'], ['Tasks', 'Tasks', 'https://tasks.google.com/'],
+		['Photos', 'Photos', 'https://photos.google.com/'], ['Maps', 'Maps', 'https://maps.google.com/'], ['YouTube', 'YouTube', 'https://www.youtube.com/'],
+		['Translate', 'Translate', 'https://translate.google.com/'], ['News', 'News', 'https://news.google.com/'], ['Play', 'Play', 'https://play.google.com/'],
+		['Gemini', 'Gemini', 'https://gemini.google.com/']
+	]],
+	['Microsoft', [
+		['Microsoft', 'Microsoft', 'https://www.microsoft.com/'], ['365', 'Office', 'https://www.microsoft365.com/'], ['Outlook', 'Outlook', 'https://outlook.live.com/mail/'],
+		['Word', 'Word', 'https://www.microsoft365.com/launch/word'], ['Excel', 'Excel', 'https://www.microsoft365.com/launch/excel'], ['PowerPoint', 'PowerPoint', 'https://www.microsoft365.com/launch/powerpoint'],
+		['OneNote', 'OneNote', 'https://www.microsoft365.com/launch/onenote'], ['OneDrive', 'OneDrive', 'https://onedrive.live.com/'], ['Teams', 'Teams', 'https://teams.microsoft.com/'],
+		['SharePoint', 'SharePoint', 'https://www.microsoft365.com/launch/sharepoint'], ['To Do', 'ToDo', 'https://to-do.live.com/'], ['Planner', 'Planner', 'https://tasks.office.com/'],
+		['Loop', 'Loop', 'https://loop.microsoft.com/'], ['Copilot', 'Copilot', 'https://copilot.microsoft.com/'], ['Bing', 'Bing', 'https://www.bing.com/'],
+		['Edge', 'Edge', 'https://www.microsoft.com/edge']
+	]]
+];
+const appsEnabled = () => localStorage.getItem('appsEnabled') !== '0';   // on unless switched off
+function buildAppsMenu() {
+	const menu = document.getElementById('appsMenu');
+	const parts = [];
+	for (const [group, items] of APPS) {
+		parts.push(el('div', 'apps-group', group));
+		const grid = el('div', 'apps-grid');
+		for (const [label, icon, url] of items) {
+			const a = el('a', 'apps-item'); a.href = url; a.setAttribute('role', 'menuitem'); a.rel = 'noopener noreferrer';
+			const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.loading = 'lazy'; img.src = APPS_ICONS + (group === 'Google' ? 'Google_' : 'MS_') + icon + '.svg';
+			img.onerror = () => { const f = el('span', 'apps-fallback', label.slice(0, 1)); img.replaceWith(f); };   // offline: a letter instead
+			a.append(img, el('span', '', label)); grid.appendChild(a);
+		}
+		parts.push(grid);
+	}
+	menu.replaceChildren(...parts);
+}
+function setAppsOpen(open) {
+	const menu = document.getElementById('appsMenu'), btn = document.getElementById('appsBtn');
+	if (open && !menu.childElementCount) buildAppsMenu();
+	if (open) { document.getElementById('weatherCard').hidden = true; if (typeof closeAddonPanels === 'function') closeAddonPanels(); }
+	menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+}
+function syncAppsSetting() {
+	const on = appsEnabled();
+	document.getElementById('appsBtn').hidden = !on; document.getElementById('appsToggle').checked = on;
+	if (!on) setAppsOpen(false);
+}
+document.getElementById('appsBtn').onclick = (e) => { e.stopPropagation(); setAppsOpen(document.getElementById('appsMenu').hidden); };
+document.getElementById('appsMenu').onclick = (e) => e.stopPropagation();
+document.addEventListener('click', () => setAppsOpen(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setAppsOpen(false); });
+document.getElementById('appsToggle').onchange = (e) => { localStorage.setItem('appsEnabled', e.target.checked ? '1' : '0'); syncAppsSetting(); };
+document.getElementById('weatherBtn').addEventListener('click', () => setAppsOpen(false));
+syncAppsSetting();
 
 // Weather and backup controls
 document.getElementById('weatherToggle').onchange = (e) => setWeatherEnabled(e.target.checked);
