@@ -48,6 +48,26 @@ function touchLast(sess, m) {
 }
 
 // ── Rendering ───────────────────────────────────────────────────────────────────────────────────
+// A message action that Ampere (the extension) did on this person's behalf through this page's connection: keep it as "mine"
+export function applyOwnFrame(sess, d) {
+	if (!d || typeof d !== 'object') return;
+	if (d.type === 'chat') {
+		const id = str(d.id, 80); if (!id || d.encrypted || findMsg(sess, id)) return;
+		const r = d.reply && typeof d.reply === 'object' && d.reply.id ? { id: str(d.reply.id, 80), sender: str(d.reply.sender, 40), text: str(d.reply.text, 140) } : undefined;
+		addBubble(sess, str(d.text, MAX_TEXT), S.displayName, true, false, { id, aid: getAid(), reply: r, ttl: sess.ttl || 0 });
+		return;
+	}
+	const m = findMsg(sess, d.id); if (!m || !m.mine) return;
+	if (d.type === 'msg-edit') {
+		if (d.encrypted || m.deleted || m.type !== 'text') return;
+		m.content = str(d.text, MAX_TEXT); m.edited = Date.now(); persist(m); rerender(sess, m); touchLast(sess, m);
+	} else if (d.type === 'msg-delete') { if (!m.deleted) tombstone(sess, m); }
+	else if (d.type === 'msg-react' && REACT_KEYS.has(d.key) && !m.deleted) {
+		setReaction(m, d.key, 'me', S.displayName, !!d.on); persist(m);
+		const node = document.querySelector(sel(m.id)); if (node) decorate(node, m);
+	}
+}
+
 function quoteHtml(r, sess) {
 	const orig = findMsg(sess, r.id);
 	const sender = orig ? orig.sender : r.sender;

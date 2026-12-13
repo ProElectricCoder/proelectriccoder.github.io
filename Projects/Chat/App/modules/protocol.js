@@ -16,6 +16,7 @@ import { cleanText, MAX_CIPHER } from './text-limits.js';
 import { _gcCreatePeer, gcRemoveTile, _gcCleanup } from './call-group.js';
 import { handleFeatureMsg, chatExtra } from './msg-features.js';
 import { onTtl } from './ttl.js';
+import { attachAmpereLink } from './ampere-link.js';
 
 // A chat started from the New Chat dialog (manual offer/answer) is done once the peer is connected:
 // close the dialog and open the chat, for the caller and for the one answering
@@ -30,6 +31,7 @@ function finishPendingNewChat(sess) {
 // ── Engine binding ───────────────────────────────────────────────────────
 export function bindEngine(sess, engine) {
 	sess.engine = engine;
+	attachAmpereLink(sess, engine);   // shares the room's connection with the Ampere extension when it has one
 	engine.onPeerConnected(peerId => {
 		sess.connected = true; sess.peers.set(peerId, { name: 'Peer', avatar: '', myPeerId: '' });
 		if (S.activeId === sess.id) { setStatus('connected', connText(sess)); enableCallBtns(true); }

@@ -73,6 +73,7 @@ export function renderTopbar(sess) {
 export function connText(sess) {
 	const n = sess.peers.size, base = `${n} peer${n !== 1 ? 's' : ''} connected`;
 	const routes = [...sess.routes.values()];
+	if (sess.link === 'via') return base + ' · via Ampere';
 	if (routes.includes('relay')) return base + ' · TURN relay';
 	return routes.length ? base + ' · direct P2P' : base;
 }

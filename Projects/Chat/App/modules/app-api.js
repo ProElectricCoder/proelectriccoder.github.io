@@ -18,6 +18,7 @@ import { setNotify, toggleMute, testNotify, setSound } from './notify.js';
 import { startVoice, finishVoice } from './voice.js';
 import { openLibrary, pinBannerClick } from './library.js';
 import { setTtl } from './ttl.js';
+import { connectHere } from './ampere-link.js';
 import { subscribeGroupMeta, writeGroupMeta } from './group-meta.js';
 import {
 	openNewChat, ncSwitchTab, ncDirectSub, NC,
@@ -248,6 +249,7 @@ export const App = {
 	},
 	openPoll() { openPollDialog(); },
 	setTtl(v) { setTtl(getActiveSess(), Number(v)); },
+	async connectHere() { const s = getActiveSess(); if (s) { await connectHere(s); openChatInfo(); } },
 	openLibrary(tab) { this.closeChatInfo?.(); openLibrary(tab); },
 	pinBannerClick() { pinBannerClick(); },
 	startVoice() { startVoice(); },

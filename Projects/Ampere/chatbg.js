@@ -17,6 +17,27 @@ const rooms = new Map();           // room id -> { meta, engine, status, msgs, u
 let viewing = false, viewTimer = 0;
 const myPeerId = 'ampere-' + Math.random().toString(36).slice(2, 10);
 
+// ── one connection per room, shared with the ChatRooms page ─────────────────────────────────────────
+// The page and this add-on used to join a room as two separate members of the same person. Now whoever is connected (or
+// connecting) first owns the room's one real connection, and the other side talks through it:
+//   r.engine is a real engine  -> this page owns it, and a ChatRooms tab that asked to join is linked in r.via
+//   r.engine is a ProxyEngine  -> that ChatRooms tab (r.port) owns it, and this page only relays text through it
+const LINK_PAGE = 'https://proelectriccoder.pages.dev/Projects/Chat/App/';
+const leases = new Map();          // room id -> port of the ChatRooms tab that holds it (also before this page knows the room)
+const PAGE_FRAMES = new Set(['handshake', 'chat', 'typing', 'typing-stop', 'msg-delivered', 'msg-read', 'msg-react', 'msg-edit', 'msg-delete', 'msg-pin', 'msg-unpin', 'chat-ttl', 'group-members', 'poll', 'poll-vote', 'poll-close']);
+const OWN_FRAMES = new Set(['chat', 'msg-edit', 'msg-delete', 'msg-react']);   // what the other side must also record as "mine"
+const post = (port, m) => { try { port?.postMessage(m); } catch { /* the tab is gone: its disconnect handler cleans up */ } };
+
+// The engine this page uses for a room that a ChatRooms tab owns: every frame goes out through that tab
+class ProxyEngine {
+	constructor(port, room) { this.port = port; this.room = room; this.ids = new Set(); }
+	send(d) { post(this.port, { op: 'out', room: this.room, d }); }
+	sendTo(to, d) { post(this.port, { op: 'out', room: this.room, d, to }); }
+	hasOpenChannel() { return this.ids.size > 0; }
+	openPeerIds() { return [...this.ids]; }
+	disconnect() { /* the tab owns the connection */ }
+}
+
 // ── helpers ──────────────────────────────────────────────────────────────────────────────────
 const emit = (event, data = {}) => { try { chrome.runtime.sendMessage({ ch: CH, event, ...data }).catch(() => {}); } catch { /* no listeners */ } };
 const cleanId = (x) => (typeof x === 'string' && /^[\w-]{6,80}$/.test(x) ? x : null);
@@ -65,7 +86,7 @@ const REACT_KEYS = new Set(['like', 'heart', 'smile', 'bolt', 'frown', 'check'])
 const myAid = () => account.aid || myPeerId;
 const whoOf = (r, data) => (r.meta.isGroup ? (data.aid ? 'a:' + text(data.aid, 80) : null) : 'peer');
 const authorOk = (r, m, data) => !!m && !m.mine && (!r.meta.isGroup || (!!m.aid && m.aid === text(data.aid, 80)));
-const send = (r, o) => { try { r.engine?.send(o); } catch { /* connection closing */ } };
+const send = (r, o) => { try { r.engine?.send(o); tellPage(r, o); } catch { /* connection closing */ } };
 let readReceipts = true;
 
 // Tell the senders which of their messages I have read (only while I look at that chat, and only if receipts are on)
@@ -146,11 +167,36 @@ function onData(r, data, peerId) {
 			if (data.type === 'gc-invite' || !r.noted?.has(data.id)) {
 				(r.noted ||= new Set()).add(data.id || 'call');
 				emit('needs-app', { room: r.meta.id, what: data.type === 'gc-invite' ? 'call' : 'file', from: text(data.displayName || data.name, 40) });
+				post(r.via, { op: 'needs', room: r.meta.id, what: data.type === 'gc-invite' ? 'call' : 'file', from: text(data.displayName || data.name, 40) });
 			}
 			break;
 		default: break;
 	}
 }
+
+// A frame that I (or the ChatRooms tab) sent through the shared connection, which this page must also keep as "mine"
+function recordOwn(r, d) {
+	if (!d || typeof d !== 'object' || !OWN_FRAMES.has(d.type)) return;
+	if (d.type === 'chat') {
+		const id = cleanId(d.id); if (!id) return;
+		const m = { id, from: account.name, at: Date.now(), mine: true, enc: !!d.encrypted, text: d.encrypted ? '' : text(d.text, MAX_TEXT), aid: myAid(), ticks: 1 };
+		if (m.enc) r.enc = true;
+		if (d.reply && typeof d.reply === 'object' && cleanId(d.reply.id)) m.reply = { id: d.reply.id, from: text(d.reply.sender, 40), text: m.enc ? '' : text(d.reply.text, 140) };
+		addMsg(r, m); emit('update', { room: r.meta.id, msg: m });
+		return;
+	}
+	const m = r.msgs.find((x) => x.id === d.id && x.mine); if (!m) return;
+	if (d.type === 'msg-edit' && !d.encrypted && !m.deleted) { m.text = text(d.text, MAX_TEXT); m.edited = true; }
+	else if (d.type === 'msg-delete') { m.deleted = true; m.text = ''; delete m.reactions; }
+	else if (d.type === 'msg-react' && REACT_KEYS.has(d.key)) {
+		m.reactions = m.reactions || {}; const set = m.reactions[d.key] = m.reactions[d.key] || {};
+		if (d.on) set.me = account.name; else delete set.me;
+		if (!Object.keys(set).length) delete m.reactions[d.key];
+	} else return;
+	saveLog(); emit('update', { room: r.meta.id, msg: m });
+}
+// Tell a linked ChatRooms tab about what I just sent through the connection I own, so its history matches mine
+function tellPage(r, d) { if (r.via && d && OWN_FRAMES.has(d.type)) post(r.via, { op: 'own', room: r.meta.id, d }); }
 
 function setStatus(r, status) {
 	if (r.status === status) return;
@@ -159,7 +205,7 @@ function setStatus(r, status) {
 
 async function connect(r) {
 	clearTimeout(r.timer);
-	if (!account || r.engine) return;
+	if (!account || r.engine || r.port) return;
 	setStatus(r, 'connecting');
 	try {
 		let eng;
@@ -169,14 +215,24 @@ async function connect(r) {
 			eng = new ChatEngine();
 			eng.init(makeFirestore({ projectId: account.projectId, getToken, base: account.fsBase || undefined }));
 		}
-		r.engine = eng; r.peers = new Map();
-		eng.onMessage((d, pid) => { if (r.engine === eng) onData(r, d, pid); });
-		eng.onPeerConnected(() => {
+		r.engine = eng; r.peers = new Map(); r.ids = new Set();
+		eng.onMessage((d, pid) => {
+			if (r.engine !== eng) return;
+			onData(r, d, pid);
+			if (d && typeof d === 'object' && d.type === 'handshake' && typeof pid === 'string') (r.hs ||= new Map()).set(pid, d);
+			if (r.via) { let o = d; if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } } if (o && PAGE_FRAMES.has(o.type)) post(r.via, { op: 'frame', room: r.meta.id, d: o, pid }); }
+		});
+		eng.onPeerConnected((pid) => {
 			if (r.engine !== eng) return;
 			clearTimeout(r.timer); r.tries = 0; setStatus(r, 'connected');
+			if (typeof pid === 'string') { r.ids.add(pid); post(r.via, { op: 'peer', room: r.meta.id, on: true, pid }); }
 			eng.send({ type: 'handshake', displayName: account.name, avatarUrl: account.avatar || '', myPeerId, isGroup: !!r.meta.isGroup, groupName: r.meta.isGroup ? r.meta.name : '' });
 		});
-		eng.onPeerDisconnected(() => { if (r.engine === eng && !eng.hasOpenChannel()) { drop(r); retry(r); } });
+		eng.onPeerDisconnected((pid) => {
+			if (r.engine !== eng) return;
+			if (typeof pid === 'string' && r.ids.delete(pid)) post(r.via, { op: 'peer', room: r.meta.id, on: false, pid });
+			if (!eng.hasOpenChannel()) { drop(r); retry(r); }
+		});
 		eng.onError?.(() => { /* the retry below handles it */ });
 		eng.onSignaling?.((s) => { if (r.engine === eng && s === 'failed') { drop(r); retry(r); } });
 		// Nobody answered (the host is offline): give up on this try and try again later
@@ -185,7 +241,14 @@ async function connect(r) {
 		await eng.joinRoom(r.meta.roomId, r.meta.type === 'cfws' ? getToken : undefined);
 	} catch (e) { drop(r); retry(r); }
 }
-function drop(r) { const eng = r.engine; r.engine = null; clearTimeout(r.timer); try { eng?.disconnect(); } catch { /* already gone */ } setStatus(r, 'offline'); }
+function drop(r) {
+	const eng = r.engine; r.engine = null; clearTimeout(r.timer);
+	if (r.via && r.ids) for (const pid of r.ids) post(r.via, { op: 'peer', room: r.meta.id, on: false, pid });   // a linked tab sees the people leave
+	r.ids = new Set(); r.hs = null;
+	// A linked ChatRooms tab does not wait for my retry timer (up to minutes): it connects the room itself
+	if (r.via) { post(r.via, { op: 'lost', room: r.meta.id }); r.via = null; }
+	try { eng?.disconnect(); } catch { /* already gone */ } setStatus(r, 'offline');
+}
 function retry(r) {
 	clearTimeout(r.timer);
 	if (!rooms.has(r.meta.id) || !account) return;
@@ -196,19 +259,99 @@ function retry(r) {
 
 function setAccount(next) {
 	const had = account; account = next && next.refreshToken ? next : null;
-	if (!account || (had && had.uid !== account.uid)) { idToken = null; for (const r of rooms.values()) drop(r); rooms.clear(); }
+	if (!account || (had && had.uid !== account.uid)) {
+		idToken = null;
+		for (const r of rooms.values()) { if (r.via) post(r.via, { op: 'lost', room: r.meta.id }); if (r.port) post(r.port, { op: 'lost', room: r.meta.id }); r.via = r.port = null; drop(r); }
+		rooms.clear(); leases.clear();
+	}
 	if (!account) { emit('rooms', { rooms: [], signedIn: false }); return; }
 	const log = loadLog();
 	const wanted = (account.rooms || []).filter((x) => x && cleanId(x.id) && typeof x.roomId === 'string' && /^(cfws|firebase)$/.test(x.type)).slice(0, MAX_ROOMS);
-	for (const id of [...rooms.keys()]) if (!wanted.some((x) => x.id === id)) { drop(rooms.get(id)); rooms.delete(id); }
+	for (const id of [...rooms.keys()]) if (!wanted.some((x) => x.id === id)) { const gone = rooms.get(id); if (gone.via) post(gone.via, { op: 'lost', room: id }); gone.via = gone.port = null; drop(gone); rooms.delete(id); }
 	for (const meta of wanted) {
 		let r = rooms.get(meta.id);
-		if (!r) { r = { meta, engine: null, status: 'offline', msgs: log[meta.id]?.msgs || [], unread: log[meta.id]?.unread || 0, enc: false, tries: 0, timer: 0, peers: new Map() }; rooms.set(meta.id, r); }
+		if (!r) { r = { meta, engine: null, status: 'offline', msgs: log[meta.id]?.msgs || [], unread: log[meta.id]?.unread || 0, enc: false, tries: 0, timer: 0, peers: new Map(), ids: new Set(), port: null, via: null }; rooms.set(meta.id, r); }
 		else r.meta = meta;
-		if (!r.engine) connect(r);
+		if (!r.engine) { const held = leases.get(meta.id); if (held) adopt(r, held); else connect(r); }
 	}
 	emit('rooms', { rooms: roomList(), signedIn: true });
 }
+
+// A ChatRooms tab owns this room's connection: this page stops connecting and relays through the tab
+function adopt(r, port) {
+	if (r.engine && !(r.engine instanceof ProxyEngine)) { if (r.via) post(r.via, { op: 'lost', room: r.meta.id }); r.via = null; drop(r); }
+	clearTimeout(r.timer); r.port = port; r.tries = 0;
+	r.engine = new ProxyEngine(port, r.meta.id); r.peers = new Map(); r.ids = r.engine.ids;
+	setStatus(r, 'connecting');
+}
+// The tab stopped owning the room (it closed, left, or signed out): this page connects by itself again
+function unadopt(r) {
+	if (!r.port) return;
+	r.port = null; r.engine = null; r.ids = new Set(); setStatus(r, 'offline');
+	r.tries = 0; connect(r);
+}
+const peerIdOk = (x) => typeof x === 'string' && x.length <= 120;
+
+// Who connects a room the ChatRooms tab wants: the first one that is connected or connecting. A tab that creates the room
+// (host) or asks to take over always wins, since it is the one that can do files and calls.
+function claim(port, room, host, force) {
+	if (!account) return { owner: 'solo' };
+	const held = leases.get(room);
+	if (held && held !== port) return { owner: 'solo' };           // a second ChatRooms tab: it connects on its own, as before
+	const r = rooms.get(room);
+	if (r && r.port === port) return { owner: 'page' };
+	if (r && r.engine && !(r.engine instanceof ProxyEngine) && !host && !force) {
+		if (r.via && r.via !== port) return { owner: 'solo' };
+		r.via = port;
+		return { owner: 'ampere', peers: [...(r.ids || [])], hs: [...(r.hs || [])].filter(([pid]) => r.ids.has(pid)).slice(0, 50).map(([pid, d]) => ({ pid, d })) };
+	}
+	leases.set(room, port);
+	if (r) adopt(r, port);
+	return { owner: 'page' };
+}
+function releaseRoom(port, room) {
+	if (leases.get(room) === port) leases.delete(room);
+	const r = rooms.get(room); if (!r) return;
+	if (r.via === port) r.via = null;
+	if (r.port === port) unadopt(r);
+}
+function pageGone(port) {
+	for (const [room, p] of [...leases]) if (p === port) releaseRoom(port, room);
+	for (const r of rooms.values()) if (r.via === port) r.via = null;
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+	if (port.name !== 'chat-page' || port.sender?.id !== chrome.runtime.id || typeof port.sender?.url !== 'string' || !port.sender.url.startsWith(LINK_PAGE)) return;
+	port.onDisconnect.addListener(() => pageGone(port));
+	port.onMessage.addListener((m) => {
+		if (!m || typeof m !== 'object' || typeof m.room !== 'string' || m.room.length > 120) return;
+		const r = rooms.get(m.room);
+		switch (m.op) {
+			case 'claim': {
+				const res = !m.uid || (account && m.uid !== account.uid) ? { owner: 'solo' } : claim(port, m.room, !!m.host, !!m.force);
+				post(port, { op: 'claimed', room: m.room, ...res }); break;
+			}
+			case 'release': releaseRoom(port, m.room); break;
+			case 'frame': {       // the tab owns the connection and got a frame from the other side
+				if (!r || r.port !== port || !m.d || typeof m.d !== 'object' || !peerIdOk(m.pid)) return;
+				onData(r, m.d, m.pid); break;
+			}
+			case 'peer': {
+				if (!r || r.port !== port || !peerIdOk(m.pid)) return;
+				if (m.on) { r.engine.ids.add(m.pid); r.tries = 0; setStatus(r, 'connected'); }
+				else { r.engine.ids.delete(m.pid); r.peers.delete(m.pid); if (!r.engine.ids.size) setStatus(r, 'connecting'); }
+				break;
+			}
+			case 'mirror': if (r && r.port === port) recordOwn(r, m.d); break;     // the tab sent something: keep it as mine here too
+			case 'out': {         // the tab is linked to my connection and sends a frame through it
+				if (!r || r.via !== port || !r.engine || r.engine instanceof ProxyEngine || !m.d || typeof m.d !== 'object' || m.d.type === 'handshake') return;
+				try { if (peerIdOk(m.to)) r.engine.sendTo(m.to, m.d); else r.engine.send(m.d); } catch { return; }
+				recordOwn(r, m.d); break;
+			}
+		}
+	});
+	post(port, { op: 'up' });
+});
 
 // ── what the add-on may ask ──────────────────────────────────────────────────────────────────
 let openRoom = null;
@@ -265,7 +408,7 @@ const handlers = {
 		const wire = { type: 'chat', id: m.id, aid: m.aid, text: t, encrypted: false, displayName: account.name, ttl: 0 };
 		const q = typeof replyTo === 'string' ? r.msgs.find((x) => x.id === replyTo && !x.deleted) : null;
 		if (q) { m.reply = { id: q.id, from: q.from, text: q.enc ? '' : text(q.text, 140) }; wire.reply = { id: q.id, sender: q.from, text: m.reply.text }; }
-		try { r.engine.send(wire); } catch { return { ok: false, error: 'The connection dropped. Try again.' }; }
+		try { r.engine.send(wire); tellPage(r, wire); } catch { return { ok: false, error: 'The connection dropped. Try again.' }; }
 		send(r, { type: 'typing-stop', displayName: account.name });
 		addMsg(r, m); pushOthers(r, t);
 		return { ok: true, msg: m };

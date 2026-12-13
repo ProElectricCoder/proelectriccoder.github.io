@@ -22,6 +22,34 @@
 		return { uid: a.uid, name: str(a.name, 40) || 'Me', avatar: /^https:\/\//.test(a.avatar || '') ? a.avatar.slice(0, 500) : '', aid: str(a.aid, 80), refreshToken: a.refreshToken, apiKey: a.apiKey, projectId: a.projectId, rooms };
 	}
 
+	// ── Live link: the ChatRooms page and the add-on share one connection per room ──
+	// The page's frames travel page -> here -> the add-on's chat page (over a port), and back. Nothing is stored here.
+	const LIN = 'chatrooms-ampere-link', LOUT = 'chatrooms-ampere-link-ext';
+	const OPS_IN = new Set(['claim', 'release', 'frame', 'peer', 'mirror', 'out']);
+	let port = null, retry = 0, wait = 5000;
+	const toPage = (m) => window.postMessage({ ch: LOUT, m }, location.origin);
+	function open() {
+		if (port) return;
+		let p;
+		try { p = chrome.runtime.connect({ name: 'chat-page' }); } catch { return; }   // the extension was reloaded
+		port = p;
+		p.onMessage.addListener((m) => { if (m && typeof m === 'object') { if (m.op === 'up') wait = 5000; toPage(m); } });
+		p.onDisconnect.addListener(() => {
+			void chrome.runtime.lastError;
+			if (port === p) { port = null; toPage({ op: 'down' }); }
+			clearTimeout(retry); retry = setTimeout(open, wait); wait = Math.min(wait * 2, 60000);   // the add-on's chat page may start later: ask again, less and less often
+		});
+	}
+	window.addEventListener('message', (e) => {
+		if (e.source !== window || e.origin !== location.origin || !e.data || e.data.ch !== LIN) return;
+		const m = e.data.m;
+		if (!m || typeof m !== 'object') return;
+		if (m.op === 'open') { open(); if (port) toPage({ op: 'up' }); else setTimeout(() => toPage({ op: port ? 'up' : 'down' }), 250); return; }
+		if (!OPS_IN.has(m.op) || typeof m.room !== 'string' || m.room.length > 120) return;
+		if (!port) { open(); if (!port) return; }
+		try { port.postMessage(m); } catch { /* disconnected: the handler above reports it */ }
+	});
+
 	window.addEventListener('message', async (e) => {
 		if (e.source !== window || e.origin !== location.origin || !e.data || e.data.ch !== IN) return;
 		try {

@@ -14,6 +14,7 @@ import { initAmpere } from './ampere.js';
 import { initVoice } from './voice.js';
 import { initTtl } from './ttl.js';
 import { readInvite, scheduleInviteBanner } from './invite.js';
+import { initAmpereLink } from './ampere-link.js';
 
 export async function init() {
 	// Check URL invite param before anything else
@@ -26,7 +27,7 @@ export async function init() {
 	readInvite(inviteRoom);   // also restores an invite kept across a reload
 
 	injectPanels();
-	initMsgUI(); initSearch(); initNotify(); initAmpere(); initVoice(); initTtl();
+	initMsgUI(); initSearch(); initNotify(); initAmpere(); initAmpereLink(); initVoice(); initTtl();
 	// Both are optional: without them the background falls back to a plain two-color gradient
 	const [cg, fs] = await Promise.allSettled([
 		import('https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js'),

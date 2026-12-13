@@ -1,3 +1,4 @@
+import { needsOwnConnection } from './ampere-link.js';
 import { S, uid } from './state.js';
 import { getActiveSess, safeSend } from './sessions.js';
 import { toast, el, escH } from './utils.js';
@@ -34,6 +35,7 @@ function openSignaling(sess) {
 export async function initiateCall(type) {
 	const sess = getActiveSess();
 	if (!sess?.connected) { toast('Not connected'); return; }
+	if (needsOwnConnection(sess, 'calls')) return;
 	if (sess.isGroup) { initiateGroupCall(type); return; }
 	if (sess.call.state !== 'idle') { toast('Already in a call'); return; }
 	if (S.callSessId !== null || S.gcSessId) { toast('End current call first'); return; }

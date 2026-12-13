@@ -1,3 +1,4 @@
+import { needsOwnConnection } from './ampere-link.js';
 import { CHUNK_SIZE } from './constants.js';
 import { S, uid, getAid, cleanId, expAt, TTL_VALID } from './state.js';
 import { DB } from './db.js';
@@ -14,6 +15,7 @@ import { MAX_FILE_BYTES, inflateLimit } from './file-limits.js';
 export async function sendFile(file, sess, batchId, extra = {}) {
 	if (!sess) sess = getActiveSess();
 	if (!sess?.connected) { toast('Not connected'); return; }
+	if (needsOwnConnection(sess, 'files')) return;
 	if (file.size > MAX_FILE_BYTES) { toast('Max 500 MB per file'); return; }
 	const xferId = 'ft_' + Date.now() + '_' + uid(), isEnc = S.encEnabled && !!Crypt.key;
 	const localUrl = URL.createObjectURL(file);

@@ -7,6 +7,7 @@ import { el, escH } from './utils.js';
 import { getActiveSess } from './sessions.js';
 import { computeGrad, makeDirGrid, isFire, fireSettings, fireOptions } from './theme.js';
 import { ttlSelectHtml } from './ttl.js';
+import { viaNoteHtml } from './ampere-link.js';
 
 // Google Drive backup section of Settings
 export function refreshDriveUI() {
@@ -117,7 +118,7 @@ export function openThemePicker() {
 
 export function openChatInfo() {
 	const sess = getActiveSess(); if (!sess) return;
-	const tt = el('ciTtl'); if (tt) tt.innerHTML = ttlSelectHtml(sess);
+	const tt = el('ciTtl'); if (tt) tt.innerHTML = ttlSelectHtml(sess) + viaNoteHtml(sess);
 	const canEdit = sess.myRole === 'owner' || sess.myRole === 'manager';
 	const roleLabel = sess.myRole === 'owner' ? 'Owner' : sess.myRole === 'manager' ? 'Manager' : 'Member';
 	const d = el('ciDetails');

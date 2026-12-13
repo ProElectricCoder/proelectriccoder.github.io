@@ -1,3 +1,4 @@
+import { needsOwnConnection } from './ampere-link.js';
 import { S, uid } from './state.js';
 import { MY_PEER_ID } from './constants.js';
 import { getActiveSess, safeSend } from './sessions.js';
@@ -10,6 +11,7 @@ import { MAX_GC_PEERS } from './call-guards.js';
 
 export async function initiateGroupCall(type) {
 	const sess = getActiveSess(); if (!sess?.connected || !sess.isGroup) return;
+	if (needsOwnConnection(sess, 'calls')) return;
 	if (S.gcSessId) { toast('Already in a group call'); return; }
 	if (S.callSessId !== null) { toast('End current call first'); return; }
 	const callId = uid();
