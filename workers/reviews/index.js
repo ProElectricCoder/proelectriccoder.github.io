@@ -23,6 +23,10 @@ export class ReviewsDO extends DurableObject {
 			updated INTEGER NOT NULL,
 			UNIQUE (product, email)
 		)`);
+		// columns added later: hidden (set by the admin) and is_private (set by the reviewer)
+		const cols = this.sql.exec('PRAGMA table_info(reviews)').toArray().map((c) => c.name);
+		if (!cols.includes('hidden')) this.sql.exec('ALTER TABLE reviews ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+		if (!cols.includes('is_private')) this.sql.exec('ALTER TABLE reviews ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS voters (voter TEXT NOT NULL, at INTEGER NOT NULL)');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS voters_idx ON voters (voter, at)');
 	}
@@ -34,6 +38,7 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'GET' && url.pathname === '/list') return json(this.list(url.searchParams.get('product') || '', false));
 			if (request.method === 'GET' && url.pathname === '/admin') return json(this.list(url.searchParams.get('product') || '', true));
 			if (request.method === 'DELETE' && url.pathname === '/admin') return json(this.remove(Number(url.searchParams.get('id'))));
+			if (request.method === 'PATCH' && url.pathname === '/admin') return json(this.setHidden(Number(url.searchParams.get('id')), url.searchParams.get('hidden') === '1'));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
 		return json({ error: 'Not found' }, 404);
 	}
@@ -43,6 +48,7 @@ export class ReviewsDO extends DurableObject {
 		const stars = Math.round(Number(b.stars));
 		const email = String(b.email || '').trim().toLowerCase();
 		const text = String(b.text || '').trim().replace(/\r\n/g, '\n');
+		const priv = b.private === true || b.private === 1 ? 1 : 0;
 		if (!PRODUCT.test(product)) return { error: 'Unknown product' };
 		if (!(stars >= 1 && stars <= 5)) return { error: 'Choose 1 to 5 stars' };
 		if (!EMAIL.test(email)) return { error: 'Enter a valid email address' };
@@ -55,21 +61,29 @@ export class ReviewsDO extends DurableObject {
 		if (voter) this.sql.exec('INSERT INTO voters (voter, at) VALUES (?, ?)', voter, now);
 		// one review per email and product: sending again replaces the earlier one
 		const had = this.sql.exec('SELECT id FROM reviews WHERE product = ? AND email = ?', product, email).toArray().length > 0;
-		this.sql.exec(`INSERT INTO reviews (product, stars, email, text, created, updated) VALUES (?, ?, ?, ?, ?, ?)
-			ON CONFLICT (product, email) DO UPDATE SET stars = excluded.stars, text = excluded.text, updated = excluded.updated`, product, stars, email, text, now, now);
+		// sending again keeps a review the admin hid hidden
+		this.sql.exec(`INSERT INTO reviews (product, stars, email, text, created, updated, is_private) VALUES (?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (product, email) DO UPDATE SET stars = excluded.stars, text = excluded.text, updated = excluded.updated, is_private = excluded.is_private`, product, stars, email, text, now, now, priv);
 		return { ok: true, replaced: had };
 	}
 
 	list(product, admin) {
 		if (!PRODUCT.test(product)) return { error: 'Unknown product' };
-		const stats = this.sql.exec('SELECT COUNT(*) AS n, AVG(stars) AS avg FROM reviews WHERE product = ?', product).one();
+		// hidden reviews count for nothing in public; private ones keep their stars but never show their words
+		const stats = this.sql.exec('SELECT COUNT(*) AS n, AVG(stars) AS avg FROM reviews WHERE product = ? AND hidden = 0', product).one();
 		const counts = [0, 0, 0, 0, 0];
-		for (const r of this.sql.exec('SELECT stars, COUNT(*) AS n FROM reviews WHERE product = ? GROUP BY stars', product)) counts[r.stars - 1] = r.n;
+		for (const r of this.sql.exec('SELECT stars, COUNT(*) AS n FROM reviews WHERE product = ? AND hidden = 0 GROUP BY stars', product)) counts[r.stars - 1] = r.n;
 		// the public list shows only reviews that have words, newest first; emails are never included
 		const rows = this.sql.exec(admin
-			? 'SELECT id, stars, email, text, created, updated FROM reviews WHERE product = ? ORDER BY updated DESC LIMIT 500'
-			: "SELECT stars, text, updated FROM reviews WHERE product = ? AND text <> '' ORDER BY updated DESC LIMIT 50", product).toArray();
+			? 'SELECT id, stars, email, text, created, updated, hidden, is_private AS private FROM reviews WHERE product = ? ORDER BY updated DESC LIMIT 500'
+			: "SELECT stars, text, updated FROM reviews WHERE product = ? AND hidden = 0 AND is_private = 0 AND text <> '' ORDER BY updated DESC LIMIT 50", product).toArray();
 		return { count: stats.n, average: stats.n ? Math.round(stats.avg * 10) / 10 : 0, counts, reviews: rows };
+	}
+
+	setHidden(id, hidden) {
+		if (!Number.isInteger(id)) return { error: 'Bad id' };
+		this.sql.exec('UPDATE reviews SET hidden = ? WHERE id = ?', hidden ? 1 : 0, id);
+		return { ok: true, hidden };
 	}
 
 	remove(id) {

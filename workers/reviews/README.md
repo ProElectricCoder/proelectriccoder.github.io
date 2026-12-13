@@ -17,7 +17,14 @@ One-time setup
    - (optional, to read emails) a secret `REVIEWS_ADMIN_KEY` with any long random value
 3. Redeploy the site (push to `main`).
 
-Reading the emails (only you)
+Reading and moderating reviews (only you)
+
+Open **/Projects/Reviewer/** on the site (there is a "Reviewer" link in the homepage footer), paste your `REVIEWS_ADMIN_KEY` and press Open.
+You see every review with the email address, and can hide one from the public (it also stops counting in the stars), show it again, or delete it.
+A reviewer can tick "Keep my words private": their stars still count but their words are not shown publicly (you still see them).
+After changing `workers/reviews/index.js`, run `npx wrangler deploy` again in this folder.
+
+The same thing from a terminal
 
     curl -H "Authorization: Bearer $KEY" "https://proelectriccoder.pages.dev/api/reviews?product=ampere&admin=1"
 

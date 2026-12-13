@@ -171,6 +171,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 .rv-pick { display: inline-flex; gap: 4px; }
 .rv-pick button { background: none; border: 0; padding: 2px; cursor: pointer; color: rgba(255,255,255,0.22); }
 .rv-pick button.on { color: var(--yellow); } .rv-pick svg { width: 28px; height: 28px; display: block; }
+.rv-form label.rv-check { display: flex; gap: 8px; align-items: flex-start; } .rv-check input { margin-top: 3px; accent-color: var(--yellow); }
 .rv-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rv-note { font-size: 0.75rem; color: var(--text-faint); }
 .rv-msg { font-size: 0.85rem; min-height: 1.2em; } .rv-msg.ok { color: var(--green); } .rv-msg.err { color: var(--red); }
@@ -344,6 +345,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 			<div><div style="font-size:0.8rem;color:var(--text-dim);margin-bottom:6px">Your rating</div><div class="rv-pick" id="rvPick" role="radiogroup" aria-label="Rating"></div></div>
 			<label>Email<input type="email" id="rvEmail" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>
 			<label>Your review (optional)<textarea id="rvText" maxlength="1000" placeholder="What do you like, and what could be better?"></textarea></label>
+			<label class="rv-check"><input type="checkbox" id="rvPrivate"><span>Keep my words private. Only my stars are shown; I can still be contacted.</span></label>
 			<input class="rv-hp" type="text" id="rvWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
 			<button class="btn btn-primary" type="submit" id="rvSend">Send review</button>
 			<div class="rv-msg" id="rvMsg" role="status"></div>
@@ -1182,7 +1184,7 @@ checkForUpdates();
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('rvEmail').value.trim())) { msg.textContent = 'Enter a valid email address.'; msg.classList.add('err'); return; }
 		btn.disabled = true; msg.textContent = 'Sending…';
 		try {
-			const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: PRODUCT, stars: chosen, email: $('rvEmail').value.trim(), text: $('rvText').value.trim(), website: $('rvWebsite').value }) });
+			const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: PRODUCT, stars: chosen, email: $('rvEmail').value.trim(), text: $('rvText').value.trim(), private: $('rvPrivate').checked, website: $('rvWebsite').value }) });
 			const out = await r.json().catch(() => ({}));
 			if (!r.ok || out.error) throw new Error(out.error || 'Could not send the review');
 			msg.textContent = out.replaced ? 'Thanks! Your earlier review was replaced.' : 'Thanks for your review!'; msg.classList.add('ok');

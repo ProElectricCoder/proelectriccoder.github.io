@@ -3,12 +3,13 @@
 //   GET    /api/reviews?product=ampere              stars summary and the latest written reviews (no emails)
 //   POST   /api/reviews                             { product, stars, email, text, website }   website must stay empty
 //   GET    /api/reviews?product=ampere&admin=1      everything including emails   (Authorization: Bearer REVIEWS_ADMIN_KEY)
+//   PATCH  /api/reviews?id=12&hidden=1              hide (1) or show (0) one review in public   (same key)
 //   DELETE /api/reviews?id=12                       remove one review             (same key)
 
 const CORS = {
 	'Access-Control-Allow-Origin': '*',
-	'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-	'Access-Control-Allow-Headers': 'Content-Type',
+	'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+	'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 	'Access-Control-Max-Age': '86400'
 };
 const reply = (body, status = 200, extra = {}) => new Response(typeof body === 'string' || body === null ? body : JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', ...extra } });
@@ -51,6 +52,12 @@ export async function onRequest({ request, env }) {
 		return reply(await r.text(), r.status, { 'Cache-Control': 'public, max-age=60' });
 	}
 
+	if (request.method === 'PATCH') {
+		const who = adminCheck(request, env); if (who !== 'ok') return denied(who);
+		const r = await stub.fetch('https://do/admin?id=' + encodeURIComponent(url.searchParams.get('id') || '') + '&hidden=' + (url.searchParams.get('hidden') === '1' ? '1' : '0'), { method: 'PATCH' });
+		return reply(await r.text(), r.status, { 'Cache-Control': 'no-store' });
+	}
+
 	if (request.method === 'DELETE') {
 		const who = adminCheck(request, env); if (who !== 'ok') return denied(who);
 		const r = await stub.fetch('https://do/admin?id=' + encodeURIComponent(url.searchParams.get('id') || ''), { method: 'DELETE' });
@@ -64,7 +71,7 @@ export async function onRequest({ request, env }) {
 		if (!body || typeof body !== 'object') return reply({ error: 'Send JSON' }, 400);
 		if (body.website) return reply({ ok: true });   // the hidden field: only bots fill it in, so pretend it worked
 		const voter = await sha256('reviews|' + (request.headers.get('CF-Connecting-IP') || 'unknown'));
-		const r = await stub.fetch('https://do/submit', { method: 'POST', headers: { 'x-voter': voter, 'content-type': 'application/json' }, body: JSON.stringify({ product: body.product, stars: body.stars, email: body.email, text: body.text }) });
+		const r = await stub.fetch('https://do/submit', { method: 'POST', headers: { 'x-voter': voter, 'content-type': 'application/json' }, body: JSON.stringify({ product: body.product, stars: body.stars, email: body.email, text: body.text, private: body.private === true }) });
 		const out = await r.json();
 		return reply(out, out.error ? 400 : 200);
 	}
