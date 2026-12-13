@@ -2,7 +2,8 @@
 // It shows the time, date, search bar and shortcuts, or (Settings → "Show") one add-on's own interface.
 // Styles are copied from NewTab.html, so the popup always looks like the new tab page.
 import { BUILTIN_ENGINES } from './engines.js';
-import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle, packRelease, unpackRelease, readBytesFrom, writeFileTo, sha256Hex, validateAddonText } from './updater.js';
+import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle, packRelease, unpackRelease, readBytesFrom, writeFileTo, sha256Hex } from './updater.js';
+import { validateAddonText } from './addonCheck.js';
 import { applyFonts } from './fonts.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 // The same gradient engine as the new tab page (a plain two-colour gradient if the file is missing)

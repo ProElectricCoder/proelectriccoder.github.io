@@ -2,7 +2,8 @@ import { BUILTIN_ENGINES } from './engines.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
 import { FONT_CHOICES, applyFonts, cleanFontName, installedFonts } from './fonts.js';
-import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, validateAddonText, writeFileTo } from './updater.js';
+import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
+import { validateAddonText } from './addonCheck.js';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
 // (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
 // refreshes it from the shared file. If the file is ever missing, the background uses a plain two-colour gradient

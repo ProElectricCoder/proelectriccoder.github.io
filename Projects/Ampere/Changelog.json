@@ -17,6 +17,7 @@
 		"chatbg.js",
 		"fsrest.js",
 		"chatbridge.js",
+		"addonCheck.js",
 		"ProElectricCoder-logo-website-1.svg",
 		"ProElectricCoder-logo-website-2.svg",
 		"Icon16.png",
@@ -30,6 +31,14 @@
 		"WebPushCrypto.js": "https://proelectriccoder.pages.dev/Projects/Chat/App/modules/webpush-crypto.js"
 	},
 	"releases": [
+		{
+			"version": "1.21.3",
+			"date": "2026-12-13",
+			"summary": "Add-on file check moved out of updater.js.",
+			"details": [
+				"The small check that runs on an add-on file before it is saved now lives in its own file, addonCheck.js, so updater.js only contains the update code."
+			]
+		},
 		{
 			"version": "1.21.2",
 			"date": "2026-12-13",

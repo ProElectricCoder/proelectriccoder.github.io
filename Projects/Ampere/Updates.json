@@ -232,6 +232,10 @@
 		{
 			"version": "1.21.2",
 			"note": "Apps menu: Earth, Windows, Clipchamp added; blue Bing icon."
+		},
+		{
+			"version": "1.21.3",
+			"note": "Add-on file check moved to its own file."
 		}
 	],
 	"notify": null
