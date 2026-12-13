@@ -21,7 +21,7 @@ Reading and moderating reviews (only you)
 
 1. In the Pages project (Settings, Variables and Secrets) add a plain variable `REVIEWS_ADMIN_EMAIL` with the email of your ChatRooms
    account (several can be separated by commas). Or `REVIEWS_ADMIN_UID` with your Firebase user id. These are not secrets. Redeploy.
-2. Sign in to ChatRooms with that account in your browser, then open **/Projects/Reviewer/** (also linked in the homepage footer).
+2. Sign in to ChatRooms with that account in your browser, then open **/Projects/Reviewer/**.
    The page checks your ChatRooms sign-in by itself and opens. Anyone else, signed in or not, gets a plain `503 Service Unavailable`.
 3. You see every review with its email, and can hide one from the public (it also stops counting in the stars), show it again, or delete it.
    A reviewer can tick "Keep my words private": their stars still count but their words are not shown publicly (you still see them).
