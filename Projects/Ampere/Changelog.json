@@ -31,6 +31,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.21.2",
+			"date": "2026-12-13",
+			"summary": "Apps menu: more shortcuts, blue Bing icon.",
+			"details": [
+				"Added Google Earth, Windows and Clipchamp to the apps menu so every row is full, and switched Bing to its blue icon."
+			]
+		},
+		{
 			"version": "1.21.1",
 			"date": "2026-12-13",
 			"summary": "Google Account in the apps menu.",

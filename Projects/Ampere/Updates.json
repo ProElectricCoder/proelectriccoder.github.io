@@ -228,6 +228,10 @@
 		{
 			"version": "1.21.1",
 			"note": "Google Account added first in the apps menu."
+		},
+		{
+			"version": "1.21.2",
+			"note": "Apps menu: Earth, Windows, Clipchamp added; blue Bing icon."
 		}
 	],
 	"notify": null

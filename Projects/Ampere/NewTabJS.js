@@ -2501,7 +2501,7 @@ const APPS = [
 		['Chat', 'Chat', 'https://chat.google.com/'], ['Keep', 'Keep', 'https://keep.google.com/'], ['Tasks', 'Tasks', 'https://tasks.google.com/'],
 		['Photos', 'Photos', 'https://photos.google.com/'], ['Maps', 'Maps', 'https://maps.google.com/'], ['YouTube', 'YouTube', 'https://www.youtube.com/'],
 		['Translate', 'Translate', 'https://translate.google.com/'], ['News', 'News', 'https://news.google.com/'], ['Play', 'Play', 'https://play.google.com/'],
-		['Gemini', 'Gemini', 'https://gemini.google.com/']
+		['Gemini', 'Gemini', 'https://gemini.google.com/'], ['Earth', 'Earth', 'https://earth.google.com/web/']
 	]],
 	['Microsoft', [
 		['Microsoft', 'Microsoft', 'https://www.microsoft.com/'], ['365', 'Office', 'https://www.microsoft365.com/'], ['Outlook', 'Outlook', 'https://outlook.live.com/mail/'],
@@ -2509,7 +2509,7 @@ const APPS = [
 		['OneNote', 'OneNote', 'https://www.microsoft365.com/launch/onenote'], ['OneDrive', 'OneDrive', 'https://onedrive.live.com/'], ['Teams', 'Teams', 'https://teams.microsoft.com/'],
 		['SharePoint', 'SharePoint', 'https://www.microsoft365.com/launch/sharepoint'], ['To Do', 'ToDo', 'https://to-do.live.com/'], ['Planner', 'Planner', 'https://tasks.office.com/'],
 		['Loop', 'Loop', 'https://loop.microsoft.com/'], ['Copilot', 'Copilot', 'https://copilot.microsoft.com/'], ['Bing', 'Bing', 'https://www.bing.com/'],
-		['Edge', 'Edge', 'https://www.microsoft.com/edge']
+		['Edge', 'Edge', 'https://www.microsoft.com/edge'], ['Windows', 'Windows', 'https://www.microsoft.com/windows'], ['Clipchamp', 'Clipchamp', 'https://app.clipchamp.com/']
 	]]
 ];
 const appsEnabled = () => localStorage.getItem('appsEnabled') !== '0';   // on unless switched off
