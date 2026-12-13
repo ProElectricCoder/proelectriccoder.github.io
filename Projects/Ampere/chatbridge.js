@@ -29,7 +29,7 @@
 			else if (e.data.op === 'link') {
 				const acc = clean(e.data.account);
 				if (!acc) { await reply({ error: 'Invalid account' }); return; }
-				await chrome.storage.local.set({ [KEY]: acc });
+				await chrome.storage.local.set(e.data.enable === true ? { [KEY]: acc, [ON]: true } : { [KEY]: acc });   // enable: the person pressed Connect, so the add-on goes on
 				await reply({ justLinked: true });
 			} else if (e.data.op === 'unlink') {
 				await chrome.storage.local.remove(KEY);

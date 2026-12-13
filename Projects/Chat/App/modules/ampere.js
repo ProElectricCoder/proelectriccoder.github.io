@@ -23,11 +23,13 @@ function buildAccount() {
 	return { uid: u.uid, name: S.displayName, avatar: S.avatarUrl || '', aid: S.chatId || '', refreshToken: u.refreshToken, apiKey: FB_CFG.apiKey, projectId: FB_CFG.projectId, rooms };
 }
 
-export function connectAmpere(quiet) {
+// quiet: no message. enable: also switch the ChatRooms add-on on (only when the person asked to connect, never for the background refresh)
+export function connectAmpere(quiet, enable) {
 	const account = buildAccount();
 	if (!account) { if (!quiet) toast('Sign in first'); return false; }
 	lastSent = JSON.stringify(account.rooms);
-	post('link', { account });
+	post('link', { account, enable: !!enable });
+	if (enable) setTimeout(() => { if (amp.linked || linkBox) connectAmpere(true); }, 6000);   // the chat list may still be loading: send it again once it is
 	return true;
 }
 export function disconnectAmpere() { post('unlink'); lastSent = ''; }
@@ -42,11 +44,57 @@ export function paintAmpere() {
 		const a = document.createElement('a'); a.className = 'btn btn-s btn-full'; a.href = AMPERE_PAGE; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Get Ampere'; box.appendChild(a);
 	} else if (!amp.linked) {
 		hint.textContent = 'Ampere is installed. Connect to read and answer your chats from the new tab (text only; files and calls stay here).';
-		box.appendChild(btn('Connect to Ampere', () => { if (connectAmpere()) toast('Connecting…'); }));
+		box.appendChild(btn('Connect to Ampere', () => { if (connectAmpere(false, true)) toast('Connecting…'); }));
 	} else {
-		hint.textContent = 'Connected. Turn on the ChatRooms add-on in Ampere and press its button in a new tab.';
+		hint.textContent = amp.enabled ? 'Connected. The ChatRooms add-on is on: press its button in a new tab.' : 'Connected. Turn on the ChatRooms add-on from its button in a new tab.';
 		box.append(btn('Update chat list', () => { connectAmpere(); toast('Updated'); }, 'btn-s'), btn('Disconnect', disconnectAmpere, 'btn-d'));
 	}
+}
+
+// ── The window the add-on opens (ChatRooms with ?link=ampere): steps to connect, or just the button when signed in ──
+let linkBox = null, linkTimer = 0, linkDone = false, wantLink = false;
+const NS = 'http' + '://www.w3.org/2000/svg';
+const checkSvg = () => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', 14); s.setAttribute('height', 14); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.4'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'm5 13 4 4L19 7'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); s.appendChild(p); return s; };
+function closeLink() { clearInterval(linkTimer); linkTimer = 0; if (linkBox) { linkBox.remove(); linkBox = null; } try { history.replaceState(null, '', location.pathname); } catch { /* ok */ } }
+function paintLink() {
+	if (!linkBox) return;
+	const body = linkBox.querySelector('.modal-body'); body.replaceChildren();
+	const signed = !!S.user;
+	const stepsOf = !amp.present ? [['Install Ampere', 'cur'], ['Sign in to ChatRooms', ''], ['Press Connect', '']]
+		: [['Sign in to ChatRooms', signed ? 'done' : 'cur'], ['Press Connect', linkDone ? 'done' : signed ? 'cur' : ''], ['The add-on turns on by itself', linkDone ? 'done' : '']];
+	const list = document.createElement('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin-bottom:18px';
+	stepsOf.forEach(([text, st], i) => {
+		const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:10px;font-size:.84rem;color:' + (st === 'cur' ? 'var(--text)' : st === 'done' ? 'var(--dim)' : 'var(--faint)');
+		const n = document.createElement('span'); n.style.cssText = 'width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-family:JetBrains Mono,monospace;font-size:.65rem;border:1px solid ' + (st === 'cur' ? 'var(--tp,#0ff)' : st === 'done' ? 'var(--ta,#0f9)' : 'rgba(255,255,255,.15)') + ';color:' + (st === 'done' ? 'var(--ta,#0f9)' : 'inherit');
+		if (st === 'done') n.appendChild(checkSvg()); else n.textContent = String(i + 1);
+		row.append(n, document.createTextNode(text)); list.appendChild(row);
+	});
+	body.appendChild(list);
+	const big = (label, fn, cls = 'btn-p') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls + ' btn-full'; b.textContent = label; b.onclick = fn; b.style.marginTop = '8px'; return b; };
+	const msg = (t) => { const d = document.createElement('div'); d.style.cssText = 'font-size:.74rem;color:var(--dim);line-height:1.5;margin-bottom:6px'; d.textContent = t; return d; };
+	if (!amp.present) {
+		body.appendChild(msg('ChatRooms can not see the Ampere extension in this browser. Install it and open this page again from its ChatRooms add-on.'));
+		const a = document.createElement('a'); a.className = 'btn btn-p btn-full'; a.href = AMPERE_PAGE; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Get Ampere'; body.appendChild(a);
+	} else if (linkDone) {
+		body.appendChild(msg('Connected. The ChatRooms add-on is on. Open a new tab and press its button to see your chats.'));
+		body.appendChild(big('Done', closeLink));
+	} else if (!signed) {
+		body.appendChild(msg('Sign in first, then this window offers the Connect button.'));
+		for (const [label, fn] of [['Sign in with Google', 'signInGoogle'], ['Sign in with GitHub', 'signInGitHub']]) body.appendChild(big(label, () => { try { window.App[fn](); } catch { toast('Sign in from the menu, then come back here'); } }, 'btn-s'));
+	} else {
+		body.appendChild(msg('Signed in as ' + (S.displayName || 'you') + '. This shares your chat list with Ampere on this computer and turns the ChatRooms add-on on.'));
+		body.appendChild(big('Connect to Ampere', () => { if (connectAmpere(false, true)) { const b = body.querySelector('.btn-p'); if (b) { b.disabled = true; b.textContent = 'Connecting…'; } } }));
+		body.appendChild(big('Not now', closeLink, 'btn-s'));
+	}
+}
+function showLinkModal() {
+	if (linkBox) return; linkDone = false;
+	const o = document.createElement('div'); o.className = 'modal-overlay open'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Connect to Ampere');
+	o.innerHTML = '<div class="modal-box"><div class="modal-head"><span class="modal-title">Connect to Ampere</span><button class="panel-close" type="button" data-x aria-label="Close">&times;</button></div><div class="modal-body"></div></div>';
+	o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-x]')) closeLink(); });
+	document.body.appendChild(o); linkBox = o; paintLink();
+	let was = !!S.user;
+	linkTimer = setInterval(() => { if (!!S.user !== was) { was = !!S.user; paintLink(); } }, 500);   // sign-in finished: show the Connect button
 }
 
 // ── "Have ChatRooms right in your new tab" ───────────────────────────────────────────────────────
@@ -96,10 +144,13 @@ export function initAmpere() {
 		if (e.source !== window || e.origin !== location.origin || !e.data || e.data.ch !== OUT || e.data.op !== 'hello') return;
 		amp.present = true; amp.linked = !!e.data.linked; amp.enabled = !!e.data.enabled; amp.version = String(e.data.version || '');
 		paintAmpere();
-		if (e.data.justLinked) toast('Connected to Ampere. Turn on the ChatRooms add-on in a new tab.');
-		if (new URLSearchParams(location.search).get('link') === 'ampere' && !amp.linked && S.user) { history.replaceState(null, '', location.pathname); connectAmpere(true); }
+		if (e.data.justLinked) { if (linkBox) { linkDone = true; paintLink(); } else toast('Connected to Ampere. The ChatRooms add-on is on.'); }
+		else if (wantLink && !linkBox) { wantLink = false; showLinkModal(); }
 	});
+	// opened by the add-on (?link=ampere): show the steps once the extension has answered
+	wantLink = new URLSearchParams(location.search).get('link') === 'ampere';
 	post('hello');
+	if (wantLink) setTimeout(() => { if (wantLink && !amp.present && !linkBox) { wantLink = false; showLinkModal(); } }, 1500);   // no extension answered
 	// keep the add-on's chat list fresh while connected
 	setInterval(() => { if (amp.linked && S.user) { const a = buildAccount(); if (a && JSON.stringify(a.rooms) !== lastSent) connectAmpere(true); } }, 60000);
 	setInterval(promoTick, 15000);

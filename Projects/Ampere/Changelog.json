@@ -31,6 +31,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.20.3",
+			"date": "2026-12-13",
+			"summary": "Connecting ChatRooms turns the add-on on.",
+			"details": [
+				"Pressing Connect in ChatRooms now also switches the ChatRooms add-on on. When the add-on opens ChatRooms to connect, a window shows the steps, or just the Connect button if you are already signed in."
+			]
+		},
+		{
 			"version": "1.20.2",
 			"date": "2026-12-13",
 			"summary": "ChatRooms add-on: Add room button.",

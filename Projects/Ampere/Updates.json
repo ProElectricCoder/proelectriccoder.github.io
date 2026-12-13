@@ -216,6 +216,10 @@
 		{
 			"version": "1.20.2",
 			"note": "ChatRooms add-on: + button to join a room by its ID."
+		},
+		{
+			"version": "1.20.3",
+			"note": "Connecting ChatRooms turns the add-on on, with a steps window."
 		}
 	],
 	"notify": null

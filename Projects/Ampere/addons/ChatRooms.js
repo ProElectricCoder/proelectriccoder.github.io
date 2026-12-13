@@ -211,7 +211,7 @@ export default {
 				frag.append(topbar([drawLogo(26), el('div', 'cr-name', 'ChatRooms')]), padded(el('p', '', 'Open a new tab to use ChatRooms. It is not available in this window.')));
 			} else if (!status.linked) {
 				const b = el('button', 'cr-btn', 'Connect ChatRooms'); b.type = 'button'; b.onclick = () => chat.openApp({ link: true });
-				frag.append(topbar([drawLogo(26), el('div', 'cr-name', 'ChatRooms')]), padded(el('p', '', 'Read and answer your ChatRooms chats right here. Sign in to ChatRooms and press "Connect to Ampere" in its settings.'), b, el('p', '', 'Text messages only. Files and calls open in the ChatRooms app.')));
+				frag.append(topbar([drawLogo(26), el('div', 'cr-name', 'ChatRooms')]), padded(el('p', '', 'Read and answer your ChatRooms chats right here. ChatRooms opens with the steps, and the add-on turns on by itself.'), b, el('p', '', 'Text messages only. Files and calls open in the ChatRooms app.')));
 			} else if (!status.enabled) {
 				const b = el('button', 'cr-btn', 'Turn on ChatRooms'); b.type = 'button';
 				b.onclick = async () => { b.disabled = true; try { await chat.enable(true); } catch { /* storage unavailable */ } note = ''; await render(); startRetry(); };
