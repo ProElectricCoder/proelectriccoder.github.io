@@ -2,6 +2,7 @@ import { S } from './state.js';
 import { DB } from './db.js';
 import { toast } from './utils.js';
 import { addSysMsg, renderChatList, renderTopbar } from './chat-render.js';
+import { applyGroupTtl } from './ttl.js';
 
 export function subscribeGroupMeta(sess) {
 	if (!sess.roomId || sess.type !== 'firebase') return;
@@ -19,6 +20,7 @@ export function subscribeGroupMeta(sess) {
 			if (meta.owner === S.user?.uid) sess.myRole = 'owner';
 			else if ((meta.managers || []).includes(S.user?.uid)) sess.myRole = 'manager';
 			else sess.myRole = 'member';
+			applyGroupTtl(sess, meta);
 			DB.saveSession(sess); renderChatList();
 			if (S.activeId === sess.id) renderTopbar(sess);
 		}, err => console.warn('[GroupMeta]', err));

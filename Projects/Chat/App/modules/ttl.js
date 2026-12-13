@@ -12,6 +12,7 @@ import { safeSend, getActiveSess } from './sessions.js';
 import { addSysMsg, renderChatList } from './chat-render.js';
 import { renderPinBanner } from './library.js';
 import { clearCompose } from './msg-features.js';
+import { writeGroupMeta } from './group-meta.js';
 
 export const TTL_OPTIONS = [[0, 'Off'], [300, '5 minutes'], [3600, '1 hour'], [86400, '24 hours'], [604800, '7 days']];
 const SHORT = { 300: '5m', 3600: '1h', 86400: '24h', 604800: '7d' };
@@ -40,18 +41,34 @@ export function setTtl(sess, ttl) {
 	if (!sess.connected) { toast('Connect first so everyone gets the new timer'); return back(); }
 	if (ttl === (sess.ttl || 0)) return;
 	sess.ttl = ttl; DB.saveSession(sess); updateTtlBadge(sess);
+	// In a group the timer lives in the group's shared settings, next to the owner and manager lists, so a member can't forge a change
+	if (sess.isGroup && S.user) writeGroupMeta(sess, { ttl, ttlBy: S.user.uid, ttlByName: String(S.displayName || '').slice(0, 40) });
 	safeSend(sess, { type: 'chat-ttl', ttl, aid: getAid(), name: S.displayName });
 	addSysMsg(sess, ttl ? `You set messages to disappear after ${label(ttl)}` : 'You turned off disappearing messages');
 }
 
-// Remote change
+// Remote change in a 1:1 chat. Groups ignore this message: their timer arrives through the group settings (applyGroupTtl).
 export function onTtl(sess, data, peerId) {
-	if (sess.isGroup && data.aid && data.aid === getAid()) return;
+	if (sess.isGroup) return;
 	const ttl = Number(data.ttl); if (!TTL_VALID.has(ttl) || ttl === (sess.ttl || 0)) return;
 	const name = String(data.name || sess.peers.get(peerId)?.name || 'Peer').slice(0, 40);
 	sess.ttl = ttl; DB.saveSession(sess);
 	if (S.activeId === sess.id) { updateTtlBadge(sess); const s = el('ciTtlSel'); if (s) s.value = String(ttl); }
 	addSysMsg(sess, ttl ? `${name} set messages to disappear after ${label(ttl)}` : `${name} turned off disappearing messages`);
+}
+
+// Group timer from the shared group settings. Only a change made by the group's owner or a manager counts.
+export function applyGroupTtl(sess, meta) {
+	if (!sess?.isGroup || !meta || meta.ttl === undefined) return;
+	const ttl = Number(meta.ttl);
+	if (!TTL_VALID.has(ttl) || ttl === (sess.ttl || 0)) return;
+	const by = meta.ttlBy;
+	if (!by || (by !== meta.owner && !(Array.isArray(meta.managers) && meta.managers.includes(by)))) return;
+	const name = String(meta.ttlByName || 'An admin').slice(0, 40);
+	const mine = S.user && by === S.user.uid;
+	sess.ttl = ttl; DB.saveSession(sess);
+	if (S.activeId === sess.id) { updateTtlBadge(sess); const s = el('ciTtlSel'); if (s) s.value = String(ttl); }
+	if (!mine) addSysMsg(sess, ttl ? `${name} set messages to disappear after ${label(ttl)}` : `${name} turned off disappearing messages`);
 }
 
 // ── Expiry ──────────────────────────────────────────────────────────────────────────────────────

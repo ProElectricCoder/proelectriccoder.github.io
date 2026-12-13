@@ -57,4 +57,31 @@ const { Crypt } = await mod('crypto.js');
 await Crypt.derive('pw'); const long = 'é'.repeat(60000);
 ok(await Crypt.decText(await Crypt.encText(long)) === long, 'a 60,000 character message encrypts and decrypts (no stack overflow)');
 
+// ── group timer: only the owner or a manager, through the group settings, can change it
+{
+	globalThis.document = globalThis.document || { getElementById: () => null, querySelector: () => null, addEventListener() {}, querySelectorAll: () => [], createElement: () => ({ style: {}, classList: { add() {}, remove() {} } }), body: { appendChild() {} } };
+	const { applyGroupTtl, onTtl } = await mod('ttl.js');
+	const { S } = await mod('state.js');
+	const grp = () => ({ id: 'g', isGroup: true, ttl: 0, messages: [], peers: new Map(), type: 'firebase' });
+	const meta = { owner: 'own', managers: ['mgr'] };
+	let s = grp(); applyGroupTtl(s, { ...meta, ttl: 300, ttlBy: 'own' });
+	ok(s.ttl === 300, 'the owner can set the group timer');
+	s = grp(); applyGroupTtl(s, { ...meta, ttl: 3600, ttlBy: 'mgr' });
+	ok(s.ttl === 3600, 'a manager can set the group timer');
+	s = grp(); applyGroupTtl(s, { ...meta, ttl: 300, ttlBy: 'someone' });
+	ok(s.ttl === 0, 'a plain member cannot set the group timer');
+	s = grp(); applyGroupTtl(s, { ...meta, ttl: 300 });
+	ok(s.ttl === 0, 'a timer with no author is ignored');
+	s = grp(); s.ttl = 300; applyGroupTtl(s, { ...meta, ttl: 0, ttlBy: 'own' });
+	ok(s.ttl === 0, 'the owner can turn the timer off');
+	s = grp(); applyGroupTtl(s, { ...meta, ttl: 12345, ttlBy: 'own' });
+	ok(s.ttl === 0, 'a timer value that is not on the list is ignored');
+	s = grp(); applyGroupTtl(s, meta);
+	ok(s.ttl === 0, 'group settings without a timer leave it alone');
+	s = grp(); onTtl(s, { ttl: 300, aid: 'x', name: 'Eve' }, 'p1');
+	ok(s.ttl === 0, 'a timer message from a peer is ignored in a group');
+	s = { ...grp(), isGroup: false }; onTtl(s, { ttl: 300, name: 'Bob' }, 'p1');
+	ok(s.ttl === 300, 'a timer message still works in a 1:1 chat');
+}
+
 console.log(bad ? bad + ' failed' : 'All passed'); process.exit(bad ? 1 : 0);
