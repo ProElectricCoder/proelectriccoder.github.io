@@ -2042,21 +2042,38 @@ function makeAddonApi(id, settingsEl) {
 
 const validateAddon = validateAddonText;
 
+// Read a download chunk by chunk so the card can show how far it got (falls back to reading it whole)
+async function readWithProgress(res, onProgress) {
+	const total = Number(res.headers.get('content-length')) || 0;
+	if (!res.body || !res.body.getReader) { const all = new Uint8Array(await res.arrayBuffer()); onProgress(all.length, all.length); return all; }
+	const reader = res.body.getReader(), parts = []; let loaded = 0;
+	for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); loaded += value.length; onProgress(loaded, total); }
+	const out = new Uint8Array(loaded); let at = 0;
+	for (const c of parts) { out.set(c, at); at += c.length; }
+	return out;
+}
+
 // Same idea as the main updater: download → save as one file → read back and check → only then save the add-on file
 async function installAddon(entry) {
 	if (addonBusy || addonNeedsNewerAmpere(entry)) return;
 	if (!extDirHandle) { addonsStatus('Link your extension folder first (see Auto-Updates below).', entry.id); return; }
 	addonBusy = true; renderAddons();
-	let dir = null;
+	let dir = null, progress = null;
 	try {
 		if (await extDirHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('The folder needs to be reconnected (see Auto-Updates below).');
+		// The same "Updating…" card the extension uses, with one bar for the add-on file
+		progress = createUpdateProgress();
+		progress.handle({ type: 'start', names: [entry.file] });
 		addonsStatus(`Downloading ${entry.name}…`, entry.id);
 		const res = await fetch(ADDONS_URL + entry.file + '?_=' + Date.now(), { cache: 'no-cache' });
 		if (!res.ok) throw new Error(`download failed (${res.status})`);
-		const bytes = new Uint8Array(await res.arrayBuffer());
+		const bytes = await readWithProgress(res, (loaded, total) => progress.handle({ type: 'file', name: entry.file, loaded, total }));
+		progress.handle({ type: 'done', name: entry.file });
 		dir = await extDirHandle.getDirectoryHandle('addons', { create: true });
+		progress.stage('Saving…');
 		addonsStatus('Saving…', entry.id);
 		await writeFileTo(dir, ADDON_STAGE, JSON.stringify(await packRelease({ [entry.file]: bytes }, entry.version)));
+		progress.stage('Checking…');
 		addonsStatus('Checking…', entry.id);
 		const { files, problems } = await unpackRelease(JSON.parse(new TextDecoder().decode(await readBytesFrom(dir, ADDON_STAGE))));
 		if (!files[entry.file]) problems.push('the file is missing');
@@ -2067,9 +2084,11 @@ async function installAddon(entry) {
 		try { await dir.removeEntry(ADDON_STAGE); } catch { /* already gone */ }
 		lsSet('addonsInstalled', { ...addonsInstalled(), [entry.id]: { name: entry.name, version: entry.version, file: entry.file, permissions: entry.permissions, hosts: entry.hosts } });
 		await saveAddonsToFolder();
+		progress.stage('Done. Reloading…'); progress.close(1500);
 		addonsStatus(`${entry.name} installed. Reloading…`, entry.id);
 		setTimeout(reloadExtension, 600);
 	} catch (e) {
+		if (progress) progress.fail('Update failed. Nothing was changed.');
 		if (dir) { try { await dir.removeEntry(ADDON_STAGE); } catch { /* nothing staged */ } }
 		const nodes = [document.createTextNode(`Could not install ${entry.name}: ${e.message}`)];
 		if (e && (e.name === 'SecurityError' || /security|abort/i.test(String(e.message)))) {

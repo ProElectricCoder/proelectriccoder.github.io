@@ -31,6 +31,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.20.1",
+			"date": "2026-12-13",
+			"summary": "Add-on updates show the Updating card.",
+			"details": [
+				"Installing or updating an add-on now shows the same Updating… card as an Ampere update, with a progress bar and the steps Saving…, Checking… and Done. Reloading…, or a clear message if it fails."
+			]
+		},
+		{
 			"version": "1.20.0",
 			"date": "2026-12-12",
 			"summary": "ChatRooms add-on looks and works like the ChatRooms app.",
