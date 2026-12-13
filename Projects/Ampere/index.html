@@ -166,7 +166,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 .rv-form, .rv-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
 .rv-form { display: grid; gap: 12px; }
 .rv-form label { font-size: 0.8rem; color: var(--text-dim); display: grid; gap: 6px; }
-.rv-form input[type=email], .rv-form textarea { font: inherit; color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--border-hi); border-radius: 9px; padding: 10px 12px; width: 100%; }
+.rv-form input[type=email], .rv-form input[type=text], .rv-form textarea { font: inherit; color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--border-hi); border-radius: 9px; padding: 10px 12px; width: 100%; }
 .rv-form textarea { min-height: 96px; resize: vertical; }
 .rv-pick { display: inline-flex; gap: 4px; }
 .rv-pick button { background: none; border: 0; padding: 2px; cursor: pointer; color: rgba(255,255,255,0.22); }
@@ -177,6 +177,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 .rv-msg { font-size: 0.85rem; min-height: 1.2em; } .rv-msg.ok { color: var(--green); } .rv-msg.err { color: var(--red); }
 .rv-list { display: grid; gap: 12px; }
 .rv-item p { margin-top: 8px; color: var(--text-dim); font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-name { margin-left: 10px; font-size: 0.9rem; }
 .rv-item time { font-size: 0.72rem; color: var(--text-faint); margin-left: 10px; }
 </style>
 </head>
@@ -343,6 +344,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<div class="rv-cols">
 		<form class="rv-form reveal" id="rvForm" novalidate>
 			<div><div style="font-size:0.8rem;color:var(--text-dim);margin-bottom:6px">Your rating</div><div class="rv-pick" id="rvPick" role="radiogroup" aria-label="Rating"></div></div>
+			<label>Name (optional)<input type="text" id="rvName" maxlength="40" autocomplete="nickname" placeholder="Shown with your review"></label>
 			<label>Email<input type="email" id="rvEmail" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>
 			<label>Your review (optional)<textarea id="rvText" maxlength="1000" placeholder="What do you like, and what could be better?"></textarea></label>
 			<label class="rv-check"><input type="checkbox" id="rvPrivate"><span>Keep my words private. Only my stars are shown; I can still be contacted.</span></label>
@@ -1168,7 +1170,7 @@ checkForUpdates();
 		for (const r of d.reviews) {
 			const item = document.createElement('div'); item.className = 'rv-item';
 			const t = document.createElement('time'); t.textContent = new Date(r.updated).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-			const head = document.createElement('div'); head.append(starsRow(r.stars), t);
+			const head = document.createElement('div'); head.append(starsRow(r.stars)); if (r.name) head.appendChild(Object.assign(document.createElement('strong'), { className: 'rv-name', textContent: r.name })); head.appendChild(t);
 			item.append(head, Object.assign(document.createElement('p'), { textContent: r.text }));
 			list.appendChild(item);
 		}
@@ -1184,7 +1186,7 @@ checkForUpdates();
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('rvEmail').value.trim())) { msg.textContent = 'Enter a valid email address.'; msg.classList.add('err'); return; }
 		btn.disabled = true; msg.textContent = 'Sending…';
 		try {
-			const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: PRODUCT, stars: chosen, email: $('rvEmail').value.trim(), text: $('rvText').value.trim(), private: $('rvPrivate').checked, website: $('rvWebsite').value }) });
+			const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: PRODUCT, stars: chosen, email: $('rvEmail').value.trim(), text: $('rvText').value.trim(), name: $('rvName').value.trim(), private: $('rvPrivate').checked, website: $('rvWebsite').value }) });
 			const out = await r.json().catch(() => ({}));
 			if (!r.ok || out.error) throw new Error(out.error || 'Could not send the review');
 			msg.textContent = out.replaced ? 'Thanks! Your earlier review was replaced.' : 'Thanks for your review!'; msg.classList.add('ok');

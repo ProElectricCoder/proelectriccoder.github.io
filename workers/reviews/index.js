@@ -26,6 +26,7 @@ export class ReviewsDO extends DurableObject {
 		// columns added later: hidden (set by the admin) and is_private (set by the reviewer)
 		const cols = this.sql.exec('PRAGMA table_info(reviews)').toArray().map((c) => c.name);
 		if (!cols.includes('hidden')) this.sql.exec('ALTER TABLE reviews ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+		if (!cols.includes('name')) this.sql.exec("ALTER TABLE reviews ADD COLUMN name TEXT NOT NULL DEFAULT ''");
 		if (!cols.includes('is_private')) this.sql.exec('ALTER TABLE reviews ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS voters (voter TEXT NOT NULL, at INTEGER NOT NULL)');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS voters_idx ON voters (voter, at)');
@@ -48,6 +49,7 @@ export class ReviewsDO extends DurableObject {
 		const stars = Math.round(Number(b.stars));
 		const email = String(b.email || '').trim().toLowerCase();
 		const text = String(b.text || '').trim().replace(/\r\n/g, '\n');
+		const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);   // optional, shown with the review
 		const priv = b.private === true || b.private === 1 ? 1 : 0;
 		if (!PRODUCT.test(product)) return { error: 'Unknown product' };
 		if (!(stars >= 1 && stars <= 5)) return { error: 'Choose 1 to 5 stars' };
@@ -62,8 +64,8 @@ export class ReviewsDO extends DurableObject {
 		// one review per email and product: sending again replaces the earlier one
 		const had = this.sql.exec('SELECT id FROM reviews WHERE product = ? AND email = ?', product, email).toArray().length > 0;
 		// sending again keeps a review the admin hid hidden
-		this.sql.exec(`INSERT INTO reviews (product, stars, email, text, created, updated, is_private) VALUES (?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (product, email) DO UPDATE SET stars = excluded.stars, text = excluded.text, updated = excluded.updated, is_private = excluded.is_private`, product, stars, email, text, now, now, priv);
+		this.sql.exec(`INSERT INTO reviews (product, stars, email, text, created, updated, is_private, name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (product, email) DO UPDATE SET stars = excluded.stars, text = excluded.text, updated = excluded.updated, is_private = excluded.is_private, name = excluded.name`, product, stars, email, text, now, now, priv, name);
 		return { ok: true, replaced: had };
 	}
 
@@ -75,8 +77,8 @@ export class ReviewsDO extends DurableObject {
 		for (const r of this.sql.exec('SELECT stars, COUNT(*) AS n FROM reviews WHERE product = ? AND hidden = 0 GROUP BY stars', product)) counts[r.stars - 1] = r.n;
 		// the public list shows only reviews that have words, newest first; emails are never included
 		const rows = this.sql.exec(admin
-			? 'SELECT id, stars, email, text, created, updated, hidden, is_private AS private FROM reviews WHERE product = ? ORDER BY updated DESC LIMIT 500'
-			: "SELECT stars, text, updated FROM reviews WHERE product = ? AND hidden = 0 AND is_private = 0 AND text <> '' ORDER BY updated DESC LIMIT 50", product).toArray();
+			? 'SELECT id, stars, name, email, text, created, updated, hidden, is_private AS private FROM reviews WHERE product = ? ORDER BY updated DESC LIMIT 500'
+			: "SELECT stars, name, text, updated FROM reviews WHERE product = ? AND hidden = 0 AND is_private = 0 AND text <> '' ORDER BY updated DESC LIMIT 50", product).toArray();
 		return { count: stats.n, average: stats.n ? Math.round(stats.avg * 10) / 10 : 0, counts, reviews: rows };
 	}
 

@@ -109,7 +109,7 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 			const card = el('div', 'card review' + (r.hidden ? ' hid' : ''));
 			const head = el('div', 'head'); const mail = el('a', 'mail', r.email); mail.href = 'mailto:' + encodeURIComponent(r.email).replace(/%40/g, '@');
 			const when = el('time', '', new Date(r.updated).toLocaleString()); when.dateTime = new Date(r.updated).toISOString();
-			head.append(stars(r.stars), mail, when);
+			head.append(stars(r.stars)); if (r.name) head.appendChild(el('strong', '', r.name)); head.append(mail, when);
 			if (r.hidden) head.appendChild(tag('hid', 'eyeOff', 'Hidden'));
 			if (r.private) head.appendChild(tag('priv', 'lock', 'Private'));
 			card.appendChild(head);

@@ -1,7 +1,7 @@
 // functions/api/reviews.js
 // Public address for reviews. Checks the request, then hands it to the ReviewsDO Durable Object (see workers/reviews).
 //   GET    /api/reviews?product=ampere              stars summary and the latest written reviews (no emails)
-//   POST   /api/reviews                             { product, stars, email, text, website }   website must stay empty
+//   POST   /api/reviews                             { product, stars, email, text, name (optional), private, website }   website must stay empty
 //   GET    /api/reviews?product=ampere&admin=1      everything including emails   (admin only: see below)
 //   POST   /api/reviews?login=1                     { idToken }  signed-in admin's Firebase token -> sets the session cookie (DELETE ends it)
 // Admin means: the cookie from signing in with the Firebase account named in REVIEWS_ADMIN_EMAIL / REVIEWS_ADMIN_UID (the Reviewer page
@@ -92,7 +92,7 @@ export async function onRequest({ request, env }) {
 		if (!body || typeof body !== 'object') return reply({ error: 'Send JSON' }, 400);
 		if (body.website) return reply({ ok: true });   // the hidden field: only bots fill it in, so pretend it worked
 		const voter = await sha256('reviews|' + (request.headers.get('CF-Connecting-IP') || 'unknown'));
-		const r = await stub.fetch('https://do/submit', { method: 'POST', headers: { 'x-voter': voter, 'content-type': 'application/json' }, body: JSON.stringify({ product: body.product, stars: body.stars, email: body.email, text: body.text, private: body.private === true }) });
+		const r = await stub.fetch('https://do/submit', { method: 'POST', headers: { 'x-voter': voter, 'content-type': 'application/json' }, body: JSON.stringify({ product: body.product, stars: body.stars, email: body.email, text: body.text, name: typeof body.name === 'string' ? body.name : '', private: body.private === true }) });
 		const out = await r.json();
 		return reply(out, out.error ? 400 : 200);
 	}
