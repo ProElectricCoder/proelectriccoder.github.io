@@ -13,16 +13,17 @@ import { initNotify } from './notify.js';
 import { initAmpere } from './ampere.js';
 import { initVoice } from './voice.js';
 import { initTtl } from './ttl.js';
+import { readInvite, scheduleInviteBanner } from './invite.js';
 
 export async function init() {
 	// Check URL invite param before anything else
 	const inviteParam = new URLSearchParams(location.search).get('invite');
+	let inviteRoom = inviteParam || '';
 	if (inviteParam) {
-		let rid = inviteParam;
-		try { rid = b64DecodeText(inviteParam); } catch {}
-		S._pendingInvite = rid.trim();
+		try { inviteRoom = b64DecodeText(inviteParam); } catch {}
 		history.replaceState({}, '', location.pathname);
 	}
+	readInvite(inviteRoom);   // also restores an invite kept across a reload
 
 	injectPanels();
 	initMsgUI(); initSearch(); initNotify(); initAmpere(); initVoice(); initTtl();
@@ -35,6 +36,7 @@ export async function init() {
 	if (fs.status === 'fulfilled') S.fireFn = fs.value.fireStorm;
 	applyTheme('void', null, false);
 	initFirebase();
+	if (S._pendingInvite) scheduleInviteBanner();
 	if (S.wakeLockEnabled) requestWakeLock();
 	DriveSync.onRestored = renderChatList; DriveSync.onStatus = refreshDriveUI;
 	// Firebase usually reports the account first (firebase-auth.js loads that account's chats); this covers no Firebase / no answer

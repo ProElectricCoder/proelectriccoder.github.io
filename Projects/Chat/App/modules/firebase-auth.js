@@ -9,6 +9,7 @@ import { findSessByRoomId, selectSess } from './sessions.js';
 import { bindEngine } from './protocol.js';
 import { switchOwner, ownerOf } from './account-scope.js';
 import { computeChatId, claimChatId } from './chat-id.js';
+import { showInviteBanner, clearInvite } from './invite.js';
 
 export function initFirebase() {
 	firebase.auth().onAuthStateChanged(user => handleUser(user));
@@ -40,7 +41,7 @@ export async function handleUser(user) {
 		Inbox.start();
 		// Handle pending invite
 		if (S._pendingInvite) {
-			const rid = S._pendingInvite; S._pendingInvite = null;
+			const rid = S._pendingInvite; clearInvite();
 			setTimeout(() => _autoJoinRoom(rid), 600);
 		}
 		// Re-subscribe firebase sessions to group meta
@@ -49,6 +50,7 @@ export async function handleUser(user) {
 		});
 	} else {
 		Inbox.stop();
+		showInviteBanner();   // an invite is waiting and nobody is signed in (or the email is not verified yet)
 	}
 	_refreshAuthUI();
 	if (user) _registerChatId(user);
@@ -68,7 +70,7 @@ async function _registerChatId(user) {
 }
 
 async function _autoJoinRoom(rid) {
-	if (!S.user) { toast('Sign in to join via invite link'); return; }
+	if (!S.user) { S._pendingInvite = rid; showInviteBanner(); return; }
 	const existing = findSessByRoomId(rid, false);
 	if (existing) { await selectSess(existing.id); toast('Opened existing room'); return; }
 	const sess = makeSess({ name: rid, type: 'firebase', roomId: rid });
