@@ -110,6 +110,7 @@ footer a:hover{color:var(--cyan)}
 			<a class="btn primary" href="./Docs/">Documentation</a>
 			<a class="btn" href="#firestorm">FireStorm</a>
 			<a class="btn" href="#cubic">CubicGradient</a>
+			<a class="btn" href="#reviews">Reviews</a>
 			<a class="btn" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/ElectronCSS" target="_blank" rel="noopener">Source on GitHub</a>
 		</nav>
 	</header>
@@ -216,8 +217,15 @@ const css = sky.css;              // use .css where a real string is required</p
 		<h3>How stops are chosen</h3>
 		<p class="dim">It samples the curve at even intervals, drops any point within 0.5 of a channel unit of a straight line between its neighbors, then adds stops where the curve bends most until it reaches <code>steps</code>. Flat stretches therefore give up their stops to the curved ones.</p>
 	</section>
+
+	<!-- ───────── Reviews ───────── -->
+	<section id="reviews">
+		<div class="eyebrow">What people think</div>
+		<div data-pec-reviews="electroncss" data-name="ElectronCSS"></div>
+	</section>
 </main>
 
+<script src="/Reviews/reviews.js" defer></script>
 <footer>ProElectricCoder · Built with ElectronCSS · <a href="/Info/">Info &amp; Legal</a></footer>
 
 <script type="module">

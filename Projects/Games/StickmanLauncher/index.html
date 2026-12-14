@@ -687,6 +687,7 @@
         <button id="menu-levels" class="menu-btn primary">Levels<span class="menu-sub" id="menu-levels-sub"></span></button>
         <button id="menu-restart" class="menu-btn">Restart level<span class="menu-sub">Start this level over</span></button>
         <button id="menu-endless" class="menu-btn">Endless<span class="menu-sub" id="menu-endless-sub"></span></button>
+        <button id="menu-review" class="menu-btn">Review the game<span class="menu-sub">Rate Stickman Launcher</span></button>
       </div>
       <div id="pause-stats" class="pause-stats"></div>
     </div>
@@ -5347,6 +5348,13 @@ function openModeMenu() { refreshModeMenu(); openMenu(modeMenuEl); }
 document.getElementById('menu-resume').addEventListener('click', closeMenus);
 document.getElementById('menu-levels').addEventListener('click', openLevelSelect);
 document.getElementById('menu-endless').addEventListener('click', startEndless);
+// Inside another site's frame (a games portal) there is no review button: that build must not collect anything of its own
+if (window.top !== window) document.getElementById('menu-review').style.display = 'none';
+document.getElementById('menu-review').addEventListener('click', () => {
+  if (window.PECReviews) { PECReviews.open('stickman-launcher', 'Stickman Launcher'); return; }
+  const s = document.createElement('script'); s.src = '/Reviews/reviews.js';
+  s.onload = () => PECReviews.open('stickman-launcher', 'Stickman Launcher'); document.head.appendChild(s);
+});
 document.getElementById('menu-restart').addEventListener('click', () => startLevel(levelIdx));
 document.getElementById('levels-back').addEventListener('click', openModeMenu);   // runs after the generic .overlay-close handler
 document.getElementById('lr-next').addEventListener('click', () => { CrazySDK.requestMidgameAd(); startLevel(levelIdx + 1); });

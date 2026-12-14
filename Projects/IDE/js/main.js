@@ -508,3 +508,10 @@ function _exposeGlobals() {
   });
   initActions();
 }
+
+// Settings > Feedback > Review DeepBlue IDE: the shared reviews popup, loaded the first time it is needed
+document.getElementById('reviewBtn')?.addEventListener('click', () => {
+	const show = () => window.PECReviews.open('deepblue-ide', 'DeepBlue IDE');
+	if (window.PECReviews) return show();
+	const s = document.createElement('script'); s.src = '/Reviews/reviews.js'; s.onload = show; document.head.appendChild(s);
+});
