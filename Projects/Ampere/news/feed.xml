@@ -5,7 +5,45 @@
 	<subtitle>News from Ampere and the ProElectricCoder projects</subtitle>
 	<link rel="self" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/feed.xml"/>
 	<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/"/>
-	<updated>2026-12-06T00:00:00Z</updated>
+	<updated>2026-12-14T00:00:00Z</updated>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/proaccount/</id>
+		<title>ProAccount: one sign-in for ChatRooms, DeepBlue IDE and Getaway</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/proaccount/"/>
+		<published>2026-12-14T00:00:00Z</published>
+		<updated>2026-12-14T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ProAccount"/>
+		<category term="accounts"/>
+		<category term="sign in"/>
+		<category term="release"/>
+		<summary>Sign in once on the new ProAccount page with Google, GitHub or email, and ChatRooms, DeepBlue IDE and Getaway all know it&#39;s you. Each app sends you there and brings you straight back.</summary>
+		<content type="text">ProAccount is a new page that holds your sign-in for ChatRooms, DeepBlue IDE and Getaway. Sign in with Google, GitHub or email once, and all three use the same account.
+
+When an app needs you to sign in, it sends you to ProAccount and brings you straight back to where you were. A chat invite link still joins you after you return.
+
+In DeepBlue IDE, connecting GitHub for repositories now happens on ProAccount too, and collaboration uses the account you are signed in with. Signing out of GitHub in the IDE only removes the GitHub access, so ChatRooms and Getaway stay signed in.
+
+Joining a Getaway game as a guest still needs no account.</content>
+	</entry>
+	<entry>
+		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/electroncss-firestorm/</id>
+		<title>FireStorm: a new smooth gradient background in ElectronCSS and Ampere</title>
+		<link rel="alternate" href="https://proelectriccoder.pages.dev/Projects/Ampere/news/electroncss-firestorm/"/>
+		<published>2026-12-14T00:00:00Z</published>
+		<updated>2026-12-14T00:00:00Z</updated>
+		<author><name>ProElectricCoder</name><uri>https://github.com/ProElectricCoder</uri></author>
+		<category term="ElectronCSS"/>
+		<category term="ElectronCSS"/>
+		<category term="backgrounds"/>
+		<category term="docs"/>
+		<summary>FireStorm paints a soft, layered gradient from slanted strips with one blur. Ampere 1.23.0 lets you use it or CubicGradient as your new tab background. ElectronCSS has a new page with live playgrounds and full docs.</summary>
+		<content type="text">FireStorm is the second ElectronCSS tool, next to CubicGradient. It draws a soft gradient from slanted strips of colour with one blur, and works with any CSS colour. It has presets such as Plasma, a seed so you get the same look every time, and a cleanup function that removes it again.
+
+Ampere 1.23.0 lets you choose CubicGradient or FireStorm as your new tab background.
+
+The ElectronCSS page has been rebuilt with live playgrounds, and there is now a full docs page and a README for both CubicGradient and FireStorm. Both are free to use under the MIT licence.</content>
+	</entry>
 	<entry>
 		<id>https://proelectriccoder.pages.dev/Projects/Ampere/news/rtcengine-open-source/</id>
 		<title>RTCEngine: the ChatRooms engine is now open source and on npm</title>

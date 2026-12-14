@@ -1,6 +1,46 @@
 {
-	"updated": "2026-12-06",
+	"updated": "2026-12-14",
 	"posts": [
+		{
+			"id": "proaccount",
+			"date": "2026-12-14",
+			"project": "ProAccount",
+			"title": "ProAccount: one sign-in for ChatRooms, DeepBlue IDE and Getaway",
+			"summary": "Sign in once on the new ProAccount page with Google, GitHub or email, and ChatRooms, DeepBlue IDE and Getaway all know it's you. Each app sends you there and brings you straight back.",
+			"tags": [
+				"accounts",
+				"sign in",
+				"release"
+			],
+			"body": [
+				"ProAccount is a new page that holds your sign-in for ChatRooms, DeepBlue IDE and Getaway. Sign in with Google, GitHub or email once, and all three use the same account.",
+				"When an app needs you to sign in, it sends you to ProAccount and brings you straight back to where you were. A chat invite link still joins you after you return.",
+				"In DeepBlue IDE, connecting GitHub for repositories now happens on ProAccount too, and collaboration uses the account you are signed in with. Signing out of GitHub in the IDE only removes the GitHub access, so ChatRooms and Getaway stay signed in.",
+				"Joining a Getaway game as a guest still needs no account."
+			],
+			"url": "https://proelectriccoder.pages.dev/ProAccount/",
+			"author": "ProElectricCoder"
+		},
+		{
+			"id": "electroncss-firestorm",
+			"date": "2026-12-14",
+			"project": "ElectronCSS",
+			"title": "FireStorm: a new smooth gradient background in ElectronCSS and Ampere",
+			"summary": "FireStorm paints a soft, layered gradient from slanted strips with one blur. Ampere 1.23.0 lets you use it or CubicGradient as your new tab background. ElectronCSS has a new page with live playgrounds and full docs.",
+			"tags": [
+				"ElectronCSS",
+				"backgrounds",
+				"docs"
+			],
+			"body": [
+				"FireStorm is the second ElectronCSS tool, next to CubicGradient. It draws a soft gradient from slanted strips of colour with one blur, and works with any CSS colour. It has presets such as Plasma, a seed so you get the same look every time, and a cleanup function that removes it again.",
+				"Ampere 1.23.0 lets you choose CubicGradient or FireStorm as your new tab background.",
+				"The ElectronCSS page has been rebuilt with live playgrounds, and there is now a full docs page and a README for both CubicGradient and FireStorm. Both are free to use under the MIT licence."
+			],
+			"url": "https://proelectriccoder.pages.dev/ElectronCSS/",
+			"image": "https://proelectriccoder.pages.dev/ElectronCSS/Preview.jpg",
+			"author": "ProElectricCoder"
+		},
 		{
 			"id": "rtcengine-open-source",
 			"date": "2026-12-06",
