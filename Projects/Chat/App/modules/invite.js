@@ -43,9 +43,7 @@ export function showInviteBanner() {
 	const app = () => window.App || {};
 	if (verify) row.append(btn('Open settings', 'btn-p', () => app().openSettings?.()));
 	else row.append(
-		btn('Sign in with Google', 'btn-p', () => app().signInGoogle?.()),
-		btn('Sign in with GitHub', 'btn-s', () => app().signInGitHub?.()),
-		btn('Email', 'btn-s', () => app().openSettings?.()));
+		btn('Sign in with ProAccount', 'btn-p', () => app().goProAccount?.()));
 	row.append(btn('Not now', 'btn-s', clearInvite));
 	box.append(t, room, d, row);
 	document.body.appendChild(box);

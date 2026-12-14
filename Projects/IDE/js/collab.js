@@ -44,8 +44,7 @@
  */
 
 import { S } from './state.js';
-import { customAlert, customConfirm, customPrompt, showCustomDialog } from './dialogs.js';
-import { isGdriveConnected } from './gdrive.js';
+import { customAlert, customConfirm, customPrompt } from './dialogs.js';
 import { initFirebase } from './github.js';
 import { refreshActiveFileForCollab } from './editor.js';
 
@@ -279,56 +278,9 @@ class CollabSession {
   }
 }
 
-// ─── Identity resolution (Firebase Auth account-selection logic) ─────────────
-//   1. GitHub connected (S.githubToken)            -> GitHub
-//   2. else Google Drive connected (isGdriveConnected()) -> Google
-//   3. (GitHub wins whenever both are available, per spec)
-//   4. neither -> ask the person to pick one
-async function resolveCollabIdentity() {
-  await initFirebase();
-
-  const githubConnected = !!S.githubToken;
-  const driveConnected  = isGdriveConnected();
-
-  let providerChoice = null;
-  if (githubConnected)      providerChoice = 'github';
-  else if (driveConnected)  providerChoice = 'google';
-
-  if (!providerChoice) {
-    providerChoice = await _promptProviderChoice();
-    if (!providerChoice) return null; // cancelled
-  }
-
-  try {
-    const fbUser  = await _signInForCollab(providerChoice);
-    const idToken = await fbUser.getIdToken();
-    const cached  = _loadCachedIdentity();
-    const color   = (cached && cached.uid === fbUser.uid && cached.color) || _colorForUid(fbUser.uid);
-    const identity = {
-      uid: fbUser.uid,
-      name: fbUser.displayName || (cached && cached.uid === fbUser.uid && cached.name) || (providerChoice === 'github' ? 'GitHub User' : 'Google User'),
-      photo: fbUser.photoURL || null,
-      provider: providerChoice,
-      color,
-      idToken,
-    };
-    _persistIdentity(identity);
-    return identity;
-  } catch (e) {
-    await customAlert('Sign-in failed: ' + e.message, 'Collaborate');
-    return null;
-  }
-}
-
-function _promptProviderChoice() {
-  return showCustomDialog(
-    'confirm',
-    'Sign in to Collaborate',
-    'Choose an account for this collaboration session. Your name and a cursor colour derived from your account will be visible to everyone else in the session.',
-    { okText: 'Continue with GitHub', cancelText: 'Cancel', extraText: 'Continue with Google' }
-  ).then(res => (res === true ? 'github' : res === 'extra' ? 'google' : null));
-}
-
+// ─── Identity resolution ─────────────────────────────────────────────────────
+// Collaboration uses the signed-in ProAccount (Google, GitHub or email), shared with ChatRooms and Getaway. Nobody signed in is
+// sent to the ProAccount page and comes straight back to the editor.
 function _waitForAuthReady() {
   return new Promise(resolve => {
     if (!S.firebaseAuth) { resolve(null); return; }
@@ -344,18 +296,40 @@ function _waitForAuthReady() {
   });
 }
 
-async function _signInForCollab(providerChoice) {
-  const { GoogleAuthProvider, GithubAuthProvider, signInWithPopup } = await import('./vendor/firebase-libs.js');
+async function resolveCollabIdentity() {
+  await initFirebase();
 
-  const current = await _waitForAuthReady();
-  const wantsProviderId = providerChoice === 'github' ? 'github.com' : 'google.com';
-  if (current && current.providerData.some(p => p.providerId === wantsProviderId)) {
-    return current; // already signed in with the right provider — no popup needed
+  const fbUser = await _waitForAuthReady();
+  const needsVerify = fbUser && fbUser.providerData.length > 0 && fbUser.providerData.every(p => p.providerId === 'password') && !fbUser.emailVerified;
+  if (!fbUser || needsVerify) {
+    const ok = await customConfirm('Collaboration needs a ProAccount so everyone in the session knows who you are. You will sign in on the ProAccount page and come straight back here.', 'Sign in to Collaborate');
+    if (!ok) return null;
+    const here = new URLSearchParams(location.search); here.delete('action');
+    const back = location.pathname + (here.toString() ? '?' + here : '') + location.hash;
+    location.href = '/ProAccount/?return=' + encodeURIComponent(back);
+    return null;
   }
 
-  const provider = providerChoice === 'github' ? new GithubAuthProvider() : new GoogleAuthProvider();
-  const result = await signInWithPopup(S.firebaseAuth, provider);
-  return result.user;
+  try {
+    const ids      = fbUser.providerData.map(p => p.providerId);
+    const provider = ids.includes('github.com') ? 'github' : ids.includes('google.com') ? 'google' : 'email';
+    const idToken  = await fbUser.getIdToken();
+    const cached   = _loadCachedIdentity();
+    const color    = (cached && cached.uid === fbUser.uid && cached.color) || _colorForUid(fbUser.uid);
+    const identity = {
+      uid: fbUser.uid,
+      name: fbUser.displayName || (cached && cached.uid === fbUser.uid && cached.name) || (fbUser.email ? fbUser.email.split('@')[0] : 'Collaborator'),
+      photo: fbUser.photoURL || null,
+      provider,
+      color,
+      idToken,
+    };
+    _persistIdentity(identity);
+    return identity;
+  } catch (e) {
+    await customAlert('Sign-in failed: ' + e.message, 'Collaborate');
+    return null;
+  }
 }
 
 function _colorForUid(uid) {

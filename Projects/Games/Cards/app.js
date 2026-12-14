@@ -42,40 +42,10 @@ window.CardsApp = {
 	onlineSub(sub) { UI.onlineSub(sub); },
 
 	// ── Auth ─────────────────────────────────────────────────────────
-	async signInGoogle() { try { await Auth.signInGoogle(); } catch (e) { alert(Auth.friendlyAuthError(e)); } },
-	async signInGitHub() { try { await Auth.signInGitHub(); } catch (e) { alert(Auth.friendlyAuthError(e)); } },
+	// Signing in happens on the ProAccount page (one sign-in for ChatRooms, DeepBlue IDE and Getaway); it sends you back here.
+	signIn() { location.href = '/ProAccount/?return=' + encodeURIComponent(location.pathname + location.search + location.hash); },
 	async signOut() { await Auth.signOutUser(); },
 
-	emailAuthTab(mode) {
-		document.getElementById('emailTabSignin')?.classList.toggle('active', mode === 'signin');
-		document.getElementById('emailTabSignup')?.classList.toggle('active', mode === 'signup');
-		const btn = document.getElementById('emailAuthSubmitBtn');
-		if (btn) btn.textContent = mode === 'signup' ? 'Create Account →' : 'Sign In →';
-		const msg = document.getElementById('emailAuthMsg');
-		if (msg) { msg.textContent = ''; msg.className = 'email-auth-msg'; }
-	},
-	async emailAuthSubmit() {
-		const email = (document.getElementById('emailAuthEmail')?.value || '').trim();
-		const password = document.getElementById('emailAuthPassword')?.value || '';
-		const msgEl = document.getElementById('emailAuthMsg');
-		const isSignup = document.getElementById('emailTabSignup')?.classList.contains('active');
-		const setMsg = (text, ok) => { if (msgEl) { msgEl.textContent = text; msgEl.className = 'email-auth-msg' + (ok ? ' success' : ' error'); } };
-		if (!email || !password) { setMsg('Enter an email and password.', false); return; }
-		const btn = document.getElementById('emailAuthSubmitBtn');
-		if (btn) btn.disabled = true;
-		try {
-			if (isSignup) {
-				await Auth.signUpWithEmail(email, password);
-				setMsg('Account created — check your inbox for a verification link.', true);
-			} else {
-				await Auth.signInWithEmail(email, password);
-			}
-		} catch (e) {
-			setMsg(Auth.friendlyAuthError(e), false);
-		} finally {
-			if (btn) btn.disabled = false;
-		}
-	},
 	async emailAuthResend() {
 		try { await Auth.resendVerification(); alert('Verification email sent — check your inbox.'); }
 		catch (e) { alert(Auth.friendlyAuthError(e)); }

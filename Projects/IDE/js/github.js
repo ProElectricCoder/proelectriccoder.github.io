@@ -23,34 +23,25 @@ export async function initFirebase() {
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 export async function confirmGithubAuth() {
   if (S.githubToken) { await customAlert('You are already connected to GitHub.', 'GitHub'); return; }
-  const ok = await customConfirm('Connect your GitHub account to import and commit to repositories.', 'Connect GitHub');
-  if (ok) openGithubAuth();
+  openGithubAuth();
 }
 
+// Signing in happens on the ProAccount page, which asks GitHub for repo access, keeps the token where this editor looks for it,
+// and sends you back here. Unsaved changes still get the browser's "leave this page?" prompt.
 export async function openGithubAuth() {
-  try {
-    await initFirebase();
-    const { signInWithPopup, GithubAuthProvider } = await import('./vendor/firebase-libs.js');
-    const provider = new GithubAuthProvider();
-    provider.addScope('repo');
-    const result     = await signInWithPopup(S.firebaseAuth, provider);
-    const credential = GithubAuthProvider.credentialFromResult(result);
-    if (credential?.accessToken) {
-      S.githubToken = credential.accessToken;
-      setSecret('deepBlue_gh_token', S.githubToken);
-      await customAlert(`Logged in as ${result.user.displayName || result.user.email}`, 'Success');
-    }
-  } catch (e) {
-    await customAlert('Login Failed: ' + e.message, 'Auth Error');
-  }
+  const ok = await customConfirm('Connect your GitHub account to import and commit to repositories. You will sign in on the ProAccount page and come straight back here.', 'Connect GitHub');
+  if (!ok) return;
+  const here = new URLSearchParams(location.search); here.delete('action');
+  const back = location.pathname + (here.toString() ? '?' + here : '') + location.hash;
+  location.href = '/ProAccount/?connect=github&return=' + encodeURIComponent(back);
 }
 
 /** Clears the local GitHub session. Imported repos/folders stay in the project. */
 export async function signOutGithub() {
   S.githubToken = '';
   removeSecret('deepBlue_gh_token');
-  try { await S.firebaseAuth?.signOut(); } catch {}
-  await customAlert('Signed out of GitHub.', 'GitHub');
+  // The account itself stays signed in: it is shared with ChatRooms and Getaway and is managed on the ProAccount page.
+  await customAlert('Signed out of GitHub. Your ProAccount stays signed in for ChatRooms and Getaway; sign out of it on the ProAccount page.', 'GitHub');
 }
 
 // ─── GitHub REST API helper ───────────────────────────────────────────────────

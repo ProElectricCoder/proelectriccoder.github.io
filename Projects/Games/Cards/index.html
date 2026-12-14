@@ -264,17 +264,8 @@
 					<div id="onlineAuthArea">
 						<div id="authSignedOut">
 							<div id="authFormFields">
-								<button class="sign-in-btn" onclick="CardsApp.signInGoogle()">Sign in with Google</button>
-								<button class="sign-in-btn" onclick="CardsApp.signInGitHub()">Sign in with GitHub</button>
-								<div class="or-divider">or use email</div>
-								<div class="online-subtabs">
-									<button class="mode-tab active" id="emailTabSignin" onclick="CardsApp.emailAuthTab('signin')">Sign In</button>
-									<button class="mode-tab" id="emailTabSignup" onclick="CardsApp.emailAuthTab('signup')">Sign Up</button>
-								</div>
-								<input id="emailAuthEmail" class="f-in" type="email" placeholder="Email" autocomplete="email">
-								<input id="emailAuthPassword" class="f-in" type="password" placeholder="Password" autocomplete="current-password">
-								<button id="emailAuthSubmitBtn" class="btn-start btn-secondary" onclick="CardsApp.emailAuthSubmit()">Sign In →</button>
-								<div id="emailAuthMsg" class="email-auth-msg"></div>
+								<button class="sign-in-btn" onclick="CardsApp.signIn()">Sign in with ProAccount</button>
+								<div class="setup-sub" style="margin-top:8px">Google, GitHub or email. You come straight back here.</div>
 							</div>
 							<div id="authVerifyPanel" class="hidden">
 								<p class="setup-sub">Verify <strong id="authVerifyEmail"></strong> to finish creating your account — check your inbox for the link.</p>

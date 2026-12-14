@@ -32,7 +32,7 @@ import {
 import { acceptGroupCall, declineGroupCall, _gcCleanup } from './call-group.js';
 import { Inbox } from './inbox.js';
 import { DriveSync } from './drive-sync.js';
-import { isAlias, lookupChatId, rememberProvider } from './chat-id.js';
+import { isAlias, lookupChatId } from './chat-id.js';
 import { handleUser } from './firebase-auth.js';
 import { ChatEngine, DirectEngine, CloudflareWSEngine, CF_WS_URL } from '../../engine.js';
 
@@ -467,38 +467,11 @@ export const App = {
 		try { await Crypt.derive(pw); S.encEnabled = true; el('spEncStatus').textContent = '🔒 Key active'; el('spEncStatus').style.color = 'var(--ta)'; toast('Encryption key applied'); }
 		catch (e) { toast('Key error: ' + e.message); }
 	},
-	async signInGoogle() { try { rememberProvider('google.com'); await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); } catch (e) { toast(authErr(e)); } },
-	async signInGitHub() {
-		try {
-			rememberProvider('github.com');
-			const provider = new firebase.auth.GithubAuthProvider();
-			provider.addScope('user:email');   // without it GitHub only shares a public email, and many accounts have none
-			await firebase.auth().signInWithPopup(provider);   // the Chat ID is registered by onAuthStateChanged
-		} catch (e) { toast(authErr(e)); }
-	},
-	// ── Email + password (the account must verify its address before it can be used) ──
-	toggleEmailForm(btn) { const box = btn.parentElement.querySelector('.email-box'); if (box) box.style.display = box.style.display === 'none' ? 'flex' : 'none'; },
-	_emailFields(btn) {
-		const box = btn.closest('.email-box'), f = k => box?.querySelector(`[data-f="${k}"]`)?.value || '';
-		return { name: f('name').trim(), email: f('email').trim(), pw: f('pw') };
-	},
-	async emailSignIn(btn) {
-		const { email, pw } = this._emailFields(btn); if (!email || !pw) { toast('Enter your email and password'); return; }
-		try { rememberProvider('password'); await firebase.auth().signInWithEmailAndPassword(email, pw); } catch (e) { toast(authErr(e)); }
-	},
-	async emailSignUp(btn) {
-		const { name, email, pw } = this._emailFields(btn);
-		if (!email || !pw) { toast('Enter an email and a password'); return; }
-		if (pw.length < 8) { toast('Use a password with at least 8 characters'); return; }
-		try {
-			rememberProvider('password');
-			const cred = await firebase.auth().createUserWithEmailAndPassword(email, pw);
-			if (name) await cred.user.updateProfile({ displayName: name });
-			await cred.user.sendEmailVerification();
-			await handleUser(firebase.auth().currentUser);
-			toast('Verification email sent to ' + email);
-		} catch (e) { toast(authErr(e)); }
-	},
+	// Signing in happens on the ProAccount page (one sign-in for ChatRooms, DeepBlue IDE and Getaway); it sends you back here.
+	goProAccount() { location.href = '/ProAccount/?return=' + encodeURIComponent(location.pathname + location.search + location.hash); },
+	signInGoogle() { this.goProAccount(); },
+	signInGitHub() { this.goProAccount(); },
+	// ── Email + password: made on ProAccount. Here only the "verify your email" step is left for an account that is waiting for it ──
 	async emailResend() {
 		const u = firebase.auth().currentUser; if (!u) return;
 		try { await u.sendEmailVerification(); toast('Verification email sent again'); } catch (e) { toast(authErr(e)); }

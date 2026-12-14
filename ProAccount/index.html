@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="dark">
+	<meta name="robots" content="noindex, nofollow">
+	<meta name="description" content="One sign-in for ChatRooms, DeepBlue IDE and Getaway.">
+	<title>ProAccount - ProElectricCoder</title>
+	<link rel="icon" href="/Favicon.svg">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+	<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+	<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+	<style>
+		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+		:root { --cyan: #00ffff; --text: #e8edf8; --dim: rgba(232, 237, 248, .62); --faint: rgba(232, 237, 248, .35); --border: rgba(0, 255, 255, .18); --red: #ff6b7a; --green: #00ff99; }
+		html { background: #0d1117; }
+		body { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; overflow-x: hidden; }
+		#bg { position: fixed; inset: 0; z-index: -1; background: linear-gradient(135deg, #0d1117, #12004d); }
+		.panel { width: min(440px, 100%); padding: 32px 26px 26px; border: 1px solid var(--border); border-radius: 22px; background: rgba(6, 10, 24, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+		@keyframes glow { 0%, 100% { box-shadow: 0 0 10px rgba(0, 255, 255, .7); } 50% { box-shadow: 0 0 24px rgba(0, 255, 255, .9); } }
+		.top { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+		#logo { width: 52px; height: 52px; border-radius: 50%; padding: 1.5px; animation: glow 5s ease-in-out infinite; flex: none; }
+		.eyebrow { font: 500 .7rem 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); }
+		h1 { font: 800 1.7rem/1.1 Syne, sans-serif; background: linear-gradient(135deg, #fff 30%, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+		.lead { color: var(--dim); line-height: 1.55; font-size: .93rem; margin-bottom: 18px; }
+		.lead b { color: var(--text); font-weight: 500; }
+		.col { display: flex; flex-direction: column; gap: 10px; }
+		button, .btn { font: 500 .88rem 'DM Sans', sans-serif; color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--border); border-radius: 11px; padding: 11px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; transition: background .2s, box-shadow .2s; width: 100%; }
+		button:hover, .btn:hover, button:focus-visible, .btn:focus-visible { background: rgba(0, 255, 255, .13); box-shadow: 0 0 14px rgba(0, 255, 255, .2); outline: none; }
+		button:disabled { opacity: .5; cursor: default; box-shadow: none; }
+		button.main, .btn.main { background: rgba(0, 255, 255, .17); color: var(--cyan); }
+		button.quiet { background: none; border-color: transparent; color: var(--dim); font-size: .82rem; }
+		svg { width: 18px; height: 18px; flex: none; }
+		.or { display: flex; align-items: center; gap: 10px; color: var(--faint); font: 400 .7rem 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .1em; margin: 4px 0; }
+		.or::before, .or::after { content: ''; height: 1px; flex: 1; background: rgba(255, 255, 255, .1); }
+		label { display: block; font: 500 .68rem 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-bottom: 5px; }
+		input { font: inherit; width: 100%; color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+		input:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
+		.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
+		.tabs button { padding: 8px; font-size: .82rem; }
+		.tabs button[aria-selected="true"] { background: rgba(0, 255, 255, .17); color: var(--cyan); border-color: rgba(0, 255, 255, .4); }
+		#msg { min-height: 1.3em; margin-top: 14px; font-size: .86rem; line-height: 1.4; }
+		#msg.err { color: var(--red); } #msg.ok { color: var(--green); }
+		.who { display: flex; align-items: center; gap: 13px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: rgba(0, 255, 255, .04); margin-bottom: 16px; }
+		.av { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid var(--border); background: rgba(0, 255, 255, .08); display: grid; place-items: center; font: 800 1.2rem Syne, sans-serif; color: var(--cyan); }
+		.who b { display: block; overflow-wrap: anywhere; } .who span { display: block; color: var(--dim); font-size: .82rem; overflow-wrap: anywhere; }
+		.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+		.chip { font: 500 .62rem 'JetBrains Mono', monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--cyan); border: 1px solid var(--border); border-radius: 20px; padding: 2px 9px; }
+		.apps { display: grid; gap: 8px; margin-top: 16px; }
+		.apps .btn { justify-content: space-between; }
+		.foot { margin-top: 18px; font-size: .74rem; color: var(--faint); line-height: 1.5; text-align: center; }
+		.foot a { color: var(--dim); }
+		[hidden] { display: none !important; }
+		@media (prefers-reduced-motion: reduce) { #logo { animation: none; } }
+	</style>
+</head>
+<body>
+	<div id="bg"></div>
+	<main class="panel">
+		<div class="top">
+			<img src="/Favicon.svg" id="logo" alt="" width="52" height="52">
+			<div><div class="eyebrow">ProElectricCoder</div><h1>ProAccount</h1></div>
+		</div>
+
+		<section id="vLoad"><p class="lead">Checking your sign-in…</p></section>
+
+		<section id="vOut" hidden>
+			<p class="lead" id="outLead">One account for <b>ChatRooms</b>, <b>DeepBlue IDE</b> and <b>Getaway</b>. Sign in once and they all know it's you.</p>
+			<div class="col">
+				<button id="bGoogle" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#F44336" d="M15.5 8.15c0-.5-.04-1.01-.13-1.5H8v2.84h4.21a3.6 3.6 0 0 1-1.56 2.37v1.97h2.53C14.7 12.35 15.5 10.4 15.5 8.15z"/><path fill="#4CAF50" d="M8 16c2.16 0 3.97-.72 5.29-1.94l-2.53-1.97c-.7.47-1.6.75-2.76.75a4.8 4.8 0 0 1-4.5-3.3H.9v2.03A8 8 0 0 0 8 16z"/><path fill="#FFC107" d="M3.5 9.54a4.8 4.8 0 0 1 0-3.08V4.43H.9a8 8 0 0 0 0 7.14z"/><path fill="#2196F3" d="M8 3.18c1.18 0 2.24.41 3.07 1.2l2.3-2.3A8 8 0 0 0 .9 4.43L3.5 6.46A4.8 4.8 0 0 1 8 3.18z"/></svg>Continue with Google</button>
+				<button id="bGitHub" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.54-3.88-1.54-.53-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Continue with GitHub</button>
+			</div>
+			<div class="or">or email</div>
+			<form id="fEmail" class="col" novalidate>
+				<div class="tabs" role="tablist"><button type="button" role="tab" id="tIn" aria-selected="true">Sign in</button><button type="button" role="tab" id="tUp" aria-selected="false">Create account</button></div>
+				<div id="rName" hidden><label for="iName">Display name</label><input id="iName" autocomplete="nickname" maxlength="40"></div>
+				<div><label for="iMail">Email</label><input id="iMail" type="email" autocomplete="email" required></div>
+				<div><label for="iPw">Password</label><input id="iPw" type="password" autocomplete="current-password" minlength="8" required></div>
+				<button class="main" type="submit" id="bEmail">Sign in</button>
+				<button class="quiet" type="button" id="bReset">Forgot your password?</button>
+			</form>
+		</section>
+
+		<section id="vVerify" hidden>
+			<p class="lead">Verify <b id="vMail"></b> to finish creating your account. Open the link we emailed you (check spam), then press the button below.</p>
+			<div class="col">
+				<button class="main" type="button" id="bChecked">I've verified my email</button>
+				<button type="button" id="bResend">Send the email again</button>
+				<button class="quiet" type="button" id="bCancel">Use a different account</button>
+			</div>
+		</section>
+
+		<section id="vIn" hidden>
+			<div class="who"><div id="avWrap"></div><div><b id="uName"></b><span id="uMail"></span><div class="chips" id="uChips"></div></div></div>
+			<div class="col">
+				<a class="btn main" id="aBack" hidden></a>
+				<button type="button" id="bConnect" hidden>Connect GitHub for repo access</button>
+				<button type="button" id="bPwReset" hidden>Email me a password reset link</button>
+				<button type="button" id="bOut">Sign out</button>
+			</div>
+			<div class="apps" id="apps">
+				<a class="btn" href="/Projects/Chat/App/">ChatRooms <span aria-hidden="true">→</span></a>
+				<a class="btn" href="/Projects/IDE/">DeepBlue IDE <span aria-hidden="true">→</span></a>
+				<a class="btn" href="/Projects/Games/Cards/">Getaway <span aria-hidden="true">→</span></a>
+			</div>
+		</section>
+
+		<div id="msg" role="status" aria-live="polite"></div>
+		<p class="foot">Signing in here signs you in to all three. <a href="/">Back to home</a></p>
+	</main>
+
+	<script type="module">
+		import { fireStorm } from '/ElectronCSS/FireStorm.js';
+		try { fireStorm({ from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 24, seed: 'proaccount', target: document.getElementById('bg') }); } catch (e) { /* the gradient stays */ }
+	</script>
+	<script>
+	(function () {
+		'use strict';
+		// The same Firebase project and web key ChatRooms, DeepBlue IDE and Getaway use. On one site that makes one shared sign-in.
+		firebase.initializeApp({ apiKey: 'AIzaSyC_v49m7e5xt-FCWs0DSq7aGU7gD1aiTh4', authDomain: 'proelectriccoder.firebaseapp.com', projectId: 'proelectriccoder', storageBucket: 'proelectriccoder.firebasestorage.app', messagingSenderId: '629115974151', appId: '1:629115974151:web:636737d123e4e8685c70a2' });
+		const auth = firebase.auth();
+		const $ = (id) => document.getElementById(id);
+		const q = new URLSearchParams(location.search);
+
+		// Only an address on this site, as a path, is a valid place to go back to.
+		function safeReturn(v) {
+			if (!v || v[0] !== '/' || v[1] === '/' || v[1] === '\\') return '';
+			try { const u = new URL(v, location.origin); if (u.origin !== location.origin || u.pathname.indexOf('/ProAccount') === 0) return ''; return u.pathname + u.search + u.hash; } catch (e) { return ''; }
+		}
+		const back = safeReturn(q.get('return'));
+		const NAMES = [['/Projects/Chat', 'ChatRooms'], ['/Projects/IDE', 'DeepBlue IDE'], ['/Projects/Games/Cards', 'Getaway']];
+		const backName = (NAMES.find((n) => back.indexOf(n[0]) === 0) || [0, 'where you were'])[1];
+		const wantGitHub = q.get('connect') === 'github' && back.indexOf('/Projects/IDE') === 0;   // the IDE needs a GitHub token, not only an account
+
+		let fresh = false;   // true once this page has just signed someone in: then it sends them back
+		let mode = 'in';     // the email form: 'in' or 'up'
+
+		function say(t, kind) { $('msg').textContent = t || ''; $('msg').className = kind || ''; }
+		function show(id) { for (const v of ['vLoad', 'vOut', 'vVerify', 'vIn']) $(v).hidden = v !== id; }
+		const ERR = {
+			'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
+			'auth/invalid-email': 'That email address is not valid.',
+			'auth/weak-password': 'Use a password with at least 8 characters.',
+			'auth/wrong-password': 'Wrong email or password.', 'auth/invalid-credential': 'Wrong email or password.', 'auth/user-not-found': 'Wrong email or password.',
+			'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
+			'auth/popup-closed-by-user': 'The sign-in window was closed.', 'auth/cancelled-popup-request': 'The sign-in window was closed.',
+			'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
+			'auth/account-exists-with-different-credential': 'This email already has an account with another sign-in method. Use that one.',
+			'auth/operation-not-allowed': 'This sign-in method is not enabled yet.',
+			'auth/network-request-failed': 'Network error. Check your connection.'
+		};
+		const err = (e) => say(ERR[e && e.code] || (e && e.message) || 'Something went wrong.', 'err');
+		const needsVerify = (u) => u.providerData.length > 0 && u.providerData.every((p) => p.providerId === 'password') && !u.emailVerified;   // same rule ChatRooms uses
+		const remember = (p) => { try { localStorage.setItem('pec_provider', p); } catch (e) { /* blocked */ } };   // ChatRooms builds your Chat ID from this
+
+		function go() { say('Signed in. Taking you back to ' + backName + '…', 'ok'); setTimeout(() => location.replace(back), 500); }
+
+		function paint(user) {
+			if (user && needsVerify(user)) { $('vMail').textContent = user.email || ''; show('vVerify'); return; }
+			if (!user) { show('vOut'); if (back) { const l = $('outLead'); l.replaceChildren('Sign in to continue to '); const bb = document.createElement('b'); bb.textContent = backName; l.append(bb, '. One account works for ChatRooms, DeepBlue IDE and Getaway.'); } return; }
+			if (fresh && back && !wantGitHub) { go(); return; }
+			$('uName').textContent = user.displayName || (user.email ? user.email.split('@')[0] : 'Signed in');
+			$('uMail').textContent = user.email || '';
+			const av = $('avWrap'); av.replaceChildren();
+			if (user.photoURL) { const i = document.createElement('img'); i.className = 'av'; i.alt = ''; i.src = user.photoURL; i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.remove(); letter(av, user); }; av.appendChild(i); } else letter(av, user);
+			const chips = $('uChips'); chips.replaceChildren();
+			for (const p of user.providerData) { const c = document.createElement('span'); c.className = 'chip'; c.textContent = ({ 'google.com': 'Google', 'github.com': 'GitHub', password: 'Email' })[p.providerId] || p.providerId; chips.appendChild(c); }
+			$('aBack').hidden = !back; if (back) { $('aBack').href = back; $('aBack').textContent = 'Continue to ' + backName; }
+			$('bConnect').hidden = !wantGitHub;
+			$('bPwReset').hidden = !user.providerData.some((p) => p.providerId === 'password');
+			$('apps').hidden = !!back;
+			show('vIn');
+		}
+		function letter(wrap, user) { const d = document.createElement('div'); d.className = 'av'; d.textContent = ((user.displayName || user.email || '?')[0] || '?').toUpperCase(); wrap.appendChild(d); }
+
+		async function popup(provider, id) {
+			say('');
+			try { remember(id); fresh = true; await auth.signInWithPopup(provider); }
+			catch (e) { fresh = false; err(e); }
+		}
+		$('bGoogle').onclick = () => popup(new firebase.auth.GoogleAuthProvider(), 'google.com');
+		$('bGitHub').onclick = () => { const p = new firebase.auth.GithubAuthProvider(); p.addScope('user:email'); popup(p, 'github.com'); };
+
+		// DeepBlue IDE reads its GitHub token from its own secret store (session storage, or local storage when "remember" is on)
+		$('bConnect').onclick = async () => {
+			say('');
+			try {
+				const p = new firebase.auth.GithubAuthProvider(); p.addScope('repo'); p.addScope('user:email');
+				remember('github.com');
+				const r = await auth.signInWithPopup(p);
+				const token = r.credential && r.credential.accessToken;
+				if (!token) { say('GitHub did not return an access token. Try again.', 'err'); return; }
+				let remembering = false; try { remembering = localStorage.getItem('deepBlue_remember_secrets') === '1'; } catch (e) { /* blocked */ }
+				try { (remembering ? localStorage : sessionStorage).setItem('deepBlue_gh_token', token); (remembering ? sessionStorage : localStorage).removeItem('deepBlue_gh_token'); }
+				catch (e) { say('Your browser blocked saving the GitHub sign-in.', 'err'); return; }
+				go();
+			} catch (e) { err(e); }
+		};
+
+		function setMode(m) {
+			mode = m; $('tIn').setAttribute('aria-selected', m === 'in'); $('tUp').setAttribute('aria-selected', m === 'up');
+			$('rName').hidden = m === 'in'; $('bEmail').textContent = m === 'in' ? 'Sign in' : 'Create account';
+			$('iPw').autocomplete = m === 'in' ? 'current-password' : 'new-password'; say('');
+		}
+		$('tIn').onclick = () => setMode('in'); $('tUp').onclick = () => setMode('up');
+		$('fEmail').addEventListener('submit', async (e) => {
+			e.preventDefault(); say('');
+			const email = $('iMail').value.trim(), pw = $('iPw').value, name = $('iName').value.trim();
+			if (!email || !pw) { say('Enter your email and password.', 'err'); return; }
+			if (mode === 'up' && pw.length < 8) { say('Use a password with at least 8 characters.', 'err'); return; }
+			$('bEmail').disabled = true;
+			try {
+				remember('password');
+				if (mode === 'in') { fresh = true; await auth.signInWithEmailAndPassword(email, pw); }
+				else {
+					const c = await auth.createUserWithEmailAndPassword(email, pw);
+					if (name) await c.user.updateProfile({ displayName: name });
+					await c.user.sendEmailVerification();
+					fresh = true; paint(auth.currentUser); say('Verification email sent to ' + email + '.', 'ok');
+				}
+			} catch (x) { fresh = false; err(x); }
+			$('bEmail').disabled = false;
+		});
+		$('bReset').onclick = async () => {
+			const email = $('iMail').value.trim(); if (!email) { say('Enter your email first.', 'err'); return; }
+			try { await auth.sendPasswordResetEmail(email); say('If that address has an account, a reset link is on its way.', 'ok'); } catch (x) { err(x); }
+		};
+		$('bPwReset').onclick = async () => { const u = auth.currentUser; if (!u || !u.email) return; try { await auth.sendPasswordResetEmail(u.email); say('A reset link is on its way to ' + u.email + '.', 'ok'); } catch (x) { err(x); } };
+		$('bResend').onclick = async () => { const u = auth.currentUser; if (!u) return; try { await u.sendEmailVerification(); say('Verification email sent again.', 'ok'); } catch (x) { err(x); } };
+		$('bChecked').onclick = async () => {
+			const u = auth.currentUser; if (!u) return;
+			try {
+				await u.reload();
+				if (!u.emailVerified) { say('Not verified yet. Open the link in the email first.', 'err'); return; }
+				await u.getIdToken(true);   // so the new token says the email is verified
+				fresh = true; say(''); paint(auth.currentUser);
+			} catch (x) { err(x); }
+		};
+		$('bCancel').onclick = $('bOut').onclick = async () => { fresh = false; try { await auth.signOut(); say('Signed out.', 'ok'); } catch (x) { err(x); } };
+
+		auth.onAuthStateChanged((u) => { const m = $('msg').className; paint(u); if (!u && m !== 'ok' && m !== 'err') say(''); });
+	})();
+	</script>
+</body>
+</html>
