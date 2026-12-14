@@ -3,83 +3,51 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="robots" content="noindex">
-	<title>404 Page Not Found - ProElectricCoder</title>
-    <link rel="icon" href="/Favicon.svg" />
+	<meta name="robots" content="noindex, nofollow">
+	<meta name="color-scheme" content="dark">
+	<title>404 Page not found - ProElectricCoder</title>
+	<link rel="icon" href="/Favicon.svg">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 	<style>
-		body {
-			margin: 0;
-			display: flex;
-			justify-content: center;
-			align-items: center;
-			min-height: 100vh;
-		}
-		.content-layout {
-			display: flex;
-			align-items: center;
-			gap: 40px;
-		}
-		.error-code {
-			font-family: fantasy;
-			font-size: 7em;
-			margin: 0;
-			color: #ffffff;
-			letter-spacing: 2px;
-			line-height: 1;
-			text-shadow: 0 0 15px rgba(88, 166, 255, 0.15);
-		}
-		h2 {
-			font-family: monospace;
-			color: cyan;
-			font-size: 1.8em;
-			margin-top: 10px;
-			margin-bottom: 0;
-		}
-		@keyframes logoGlow {
-			0% { box-shadow: 0 0 10px cyan; }
-			50% { box-shadow: 0 0 25px cyan; }
-			100% { box-shadow: 0 0 10px cyan; }
-		}
-		#logo {
-			animation: logoGlow 5s ease-in-out infinite;
-			border-radius: 50%;
-			width: 150px;
-			padding: 1.5px;
-		}
-		.back-link {
-			position: absolute;
-			top: 25px;
-			left: 30px;
-			color: cyan;
-			text-decoration: none;
-			font-family: monospace;
-			font-size: 1.2em;
-			transition: all 0.3s ease;
-		}
-		.back-link:hover {
-			color: #ffffff;
-			text-shadow: 0 0 10px cyan;
-		}
+		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+		:root { --cyan: #00ffff; --text: #e8edf8; --dim: rgba(232, 237, 248, .62); --border: rgba(0, 255, 255, .18); }
+		html { background: #0d1117; }
+		body { min-height: 100vh; display: grid; place-items: center; padding: 24px; color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; overflow-x: hidden; }
+		#bg { position: fixed; inset: 0; z-index: -1; background: linear-gradient(135deg, #0d1117, #12004d); }
+		.panel { width: min(560px, 100%); text-align: center; padding: 40px 28px 34px; border: 1px solid var(--border); border-radius: 22px; background: rgba(6, 10, 24, .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+		@keyframes glow { 0%, 100% { box-shadow: 0 0 10px rgba(0, 255, 255, .7); } 50% { box-shadow: 0 0 26px rgba(0, 255, 255, .9); } }
+		#logo { width: 84px; height: 84px; border-radius: 50%; padding: 1.5px; animation: glow 5s ease-in-out infinite; }
+		.label { margin-top: 22px; font: 500 .78rem 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); }
+		.code { font: 800 clamp(5rem, 22vw, 8rem)/1 Syne, sans-serif; letter-spacing: -.02em; margin: 6px 0 4px; background: linear-gradient(135deg, #fff 30%, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+		h1 { font: 700 1.5rem Syne, sans-serif; }
+		p { margin: 12px auto 0; max-width: 40ch; color: var(--dim); line-height: 1.6; }
+		.acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
+		.btn { font: 500 .85rem 'JetBrains Mono', monospace; text-decoration: none; color: var(--cyan); padding: 10px 18px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0, 255, 255, .06); transition: background .2s, box-shadow .2s; }
+		.btn:hover, .btn:focus-visible { background: rgba(0, 255, 255, .16); box-shadow: 0 0 16px rgba(0, 255, 255, .25); outline: none; }
+		.btn.main { background: rgba(0, 255, 255, .16); }
+		@media (prefers-reduced-motion: reduce) { #logo { animation: none; } }
 	</style>
 </head>
 <body>
-	<a href="/" class="back-link">← Back</a>
-	<div class="content-layout">
-		<img src="/Favicon.svg" id="logo">
-		<main>
-			<div class="error-code">404</div>
-			<h2>Page Not Found</h2>
-		</main>
-	</div>
+	<div id="bg"></div>
+	<main class="panel">
+		<img src="/Favicon.svg" id="logo" alt="" width="84" height="84">
+		<div class="label">Not found</div>
+		<div class="code">404</div>
+		<h1>Page not found</h1>
+		<p>That page does not exist, or it has moved. Check the address, or head back to the home page.</p>
+		<div class="acts">
+			<a class="btn main" href="/">Back to home</a>
+			<a class="btn" href="/Projects/">Projects</a>
+			<a class="btn" href="javascript:history.back()">Go back</a>
+		</div>
+	</main>
 	<script type="module">
-		import { cubicGradient } from '/ElectronCSS/CubicGradient.js';
-		document.body.style.background = cubicGradient({
-			direction: 'to bottom right',
-			start: '#0d1117',
-			end: '#003333',
-			steps: 30,
-			power: 3
-		});
+		// A calm Plasma FireStorm behind the panel. If it cannot load, the gradient above stays.
+		import { fireStorm } from '/ElectronCSS/FireStorm.js';
+		try { fireStorm({ from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 24, seed: '404', target: document.getElementById('bg') }); } catch (e) { /* keep the gradient */ }
 	</script>
 </body>
 </html>

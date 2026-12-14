@@ -22,7 +22,7 @@ Reading and moderating reviews (only you)
 1. In the Pages project (Settings, Variables and Secrets) add a plain variable `REVIEWS_ADMIN_EMAIL` with the email of your ChatRooms
    account (several can be separated by commas). Or `REVIEWS_ADMIN_UID` with your Firebase user id. These are not secrets. Redeploy.
 2. Sign in to ChatRooms with that account in your browser, then open **/Projects/Reviewer/**.
-   The page checks your ChatRooms sign-in by itself and opens. Anyone else, signed in or not, gets a plain `503 Service Unavailable`.
+   The page checks your ChatRooms sign-in by itself and opens. Anyone else gets the `/401.html` page (not signed in) or the `/403.html` page (signed in as someone else), with that real status.
 3. You see every review with its email, and can hide one from the public (it also stops counting in the stars), show it again, or delete it.
    You can also mark a review **Bug** or **Fixed**; the label shows next to it in public (press the same button again to clear it). Changing a label needs the
    store redeployed once (`cd workers/reviews && npx wrangler deploy`); until then the buttons answer with an error and nothing else changes.
