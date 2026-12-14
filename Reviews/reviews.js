@@ -38,6 +38,9 @@
 		'.pecrv-list{display:grid;gap:12px}',
 		'.pecrv-item p{margin:8px 0 0;color:var(--rv-dim);font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere}',
 		'.pecrv-name{margin-left:10px;font-size:.9rem}',
+		'.pecrv-label{margin-left:10px;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:1px solid;border-radius:20px;padding:2px 9px;vertical-align:middle}',
+		'.pecrv-label.bug{color:#ff6b7a;border-color:rgba(255,107,122,.55);background:rgba(255,107,122,.1)}',
+		'.pecrv-label.fixed{color:#00ff99;border-color:rgba(0,255,153,.5);background:rgba(0,255,153,.1)}',
 		'.pecrv-item time{font-size:.72rem;color:var(--rv-faint);margin-left:10px}',
 		'.pecrv-h{font-family:"Syne",system-ui,sans-serif;font-weight:800;font-size:1.6rem;margin:0 0 6px}',
 		'.pecrv-sub{color:var(--rv-dim);margin:0 0 20px;font-size:.92rem;max-width:640px}',
@@ -90,6 +93,7 @@
 			(d.reviews || []).forEach(function (r) {
 				var item = el('div', 'pecrv-item'), head = el('div'), t = el('time', '', new Date(r.updated).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }));
 				head.appendChild(starsRow(r.stars)); if (r.name) head.appendChild(el('strong', 'pecrv-name', r.name)); head.appendChild(t);
+				if (r.label === 'bug' || r.label === 'fixed') head.appendChild(el('span', 'pecrv-label ' + r.label, r.label === 'bug' ? 'Bug' : 'Fixed'));
 				item.append(head, el('p', '', r.text)); list.appendChild(item);
 			});
 		}

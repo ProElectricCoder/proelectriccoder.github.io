@@ -7,6 +7,7 @@
 // Admin means: the cookie from signing in with the Firebase account named in REVIEWS_ADMIN_EMAIL / REVIEWS_ADMIN_UID (the Reviewer page
 // does this), or a Firebase ID token as Authorization: Bearer, or, optionally, the old REVIEWS_ADMIN_KEY secret as Authorization: Bearer.
 //   PATCH  /api/reviews?id=12&hidden=1              hide (1) or show (0) one review in public   (same key)
+//   PATCH  /api/reviews?id=12&label=bug|fixed|none  mark a review "Bug" or "Fixed" (shown in public), or clear it   (same key)
 //   DELETE /api/reviews?id=12                       remove one review             (same key)
 
 import { COOKIE, adminConfigured, hooks, isAdmin, cookieToken } from '../_lib/admin.js';
@@ -75,6 +76,12 @@ export async function onRequest({ request, env }) {
 
 	if (request.method === 'PATCH') {
 		const who = await adminCheck(request, env); if (who !== 'ok') return denied(who);
+		if (url.searchParams.has('label')) {   // its own route in the store, so a store that has not been redeployed yet cannot mistake it for hide/show
+			const label = url.searchParams.get('label');
+			if (!['bug', 'fixed', 'none'].includes(label)) return reply({ error: 'Unknown label' }, 400, { 'Cache-Control': 'no-store' });
+			const r = await stub.fetch('https://do/label?id=' + encodeURIComponent(url.searchParams.get('id') || '') + '&label=' + (label === 'none' ? '' : label), { method: 'PATCH' });
+			return reply(await r.text(), r.status, { 'Cache-Control': 'no-store' });
+		}
 		const r = await stub.fetch('https://do/admin?id=' + encodeURIComponent(url.searchParams.get('id') || '') + '&hidden=' + (url.searchParams.get('hidden') === '1' ? '1' : '0'), { method: 'PATCH' });
 		return reply(await r.text(), r.status, { 'Cache-Control': 'no-store' });
 	}
