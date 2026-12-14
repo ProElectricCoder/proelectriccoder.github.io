@@ -257,6 +257,10 @@
 			"version": "1.23.0",
 			"note": "Background: CubicGradient or FireStorm with the animation on top. Apps button: Google and Microsoft tabs."
 		}
+		,{
+			"version": "1.24.0",
+			"note": "Picture gallery with previews and a cloud source; update staging without base64."
+		}
 	],
 	"notify": null
 }

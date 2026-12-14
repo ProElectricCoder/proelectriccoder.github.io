@@ -32,6 +32,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.24.0",
+			"date": "2026-12-14",
+			"summary": "Big picture gallery: previews, Show more, and a private cloud source. Update files are staged without base64.",
+			"details": [
+				"Settings, Background, Picture: the gallery now loads small previews, shows 24 at a time with a Show more button, and can list pictures kept in a private cloud bucket as well as the ones in the repository.",
+				"Saving a downloaded update before installing it no longer uses base64 (some antivirus programs dislike it in updater.js); files are staged as plain text or hex."
+			]
+		},
+		{
 			"version": "1.23.0",
 			"date": "2026-12-14",
 			"summary": "Background: CubicGradient or FireStorm, with the animation on top. Apps button has Google and Microsoft tabs.",

@@ -2369,32 +2369,50 @@ document.getElementById('bgLiveColor').oninput = (e) => { localStorage.setItem('
 
 // Gallery: pictures kept in the Ampere folder on the site (Projects/Ampere/Backgrounds). Hidden when there are none.
 let galleryLoaded = false;
+// The gallery has two sources: pictures kept in this repository (Backgrounds/index.json) and pictures in the private R2 bucket,
+// served by /api/bg/ (see functions/api/bg and tools/backgrounds-cloud.js). Either may be empty or unreachable.
+const GALLERY_PAGE = 24;
+const GALLERY_FILE = /^[\w. -]{1,120}\.(jpe?g|png|webp|avif)$/i;
+async function galleryList(base, withThumb) {
+	try {
+		const res = await fetch(base + 'index.json', { cache: 'no-cache' });
+		if (!res.ok) return [];
+		return ((await res.json()).images || []).filter((i) => i && typeof i.file === 'string' && GALLERY_FILE.test(i.file)).slice(0, 1000).map((i) => ({
+			url: base + (withThumb ? 'f/' : '') + encodeURIComponent(i.file), thumb: base + (withThumb ? 't/' : '') + encodeURIComponent(i.file),
+			name: clip(i.name || i.file, 80), author: cleanCreator(i.author), license: clip(i.license, 60), source: safeHttpsUrl(i.source)
+		}));
+	} catch { return []; }
+}
 async function loadGallery() {
 	if (galleryLoaded) return;
 	galleryLoaded = true;
 	const box = document.getElementById('bgGallery'), grid = document.getElementById('bgGalleryGrid');
-	try {
-		const base = SOURCE_ORIGIN + 'Projects/Ampere/Backgrounds/';
-		const res = await fetch(base + 'index.json', { cache: 'no-cache' });
-		if (!res.ok) throw new Error(res.status);
-		const list = ((await res.json()).images || []).filter((i) => i && /^[\w. -]{1,120}\.(jpe?g|png|webp|avif)$/i.test(i.file)).slice(0, 60).map((i) => ({ ...i, author: cleanCreator(i.author) }));
-		if (!list.length) return;
-		grid.replaceChildren(...list.map((item) => {
-			const url = base + encodeURIComponent(item.file);
-			const b = el('button', 'preset-swatch'); b.title = (item.name || item.file) + (item.author ? ' · by ' + item.author.name : ''); b.setAttribute('aria-label', (item.name || item.file) + ' background');
-			const img = document.createElement('img'); img.src = url; img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+	const lists = await Promise.all([galleryList(SOURCE_ORIGIN + 'Projects/Ampere/Backgrounds/', false), galleryList(SOURCE_ORIGIN + 'api/bg/', true)]);
+	const list = lists.flat();
+	if (!list.length) { galleryLoaded = false; box.hidden = true; return; }   // offline or no gallery yet: nothing shown, try again next time
+	let shown = 0;
+	const more = el('button', 'btn-link', 'Show more'); more.type = 'button'; more.style.marginTop = '8px';
+	const addPage = () => {
+		const next = list.slice(shown, shown + GALLERY_PAGE); shown += next.length;
+		more.before(...next.map((item) => {
+			const b = el('button', 'preset-swatch'); b.type = 'button';
+			b.title = item.name + (item.author ? ' · by ' + item.author.name : '') + (item.license ? ' · ' + item.license : ''); b.setAttribute('aria-label', item.name + ' background');
+			const img = document.createElement('img'); img.src = item.thumb; img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.referrerPolicy = 'no-referrer';
 			img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit';
-			b.style.position = 'relative'; b.append(img, el('span', null, item.name || item.file));
+			b.style.position = 'relative'; b.append(img, el('span', null, item.name));
 			if (item.author?.avatar) { const pic = el('img', 'news-dev-pic'); pic.alt = ''; pic.referrerPolicy = 'no-referrer'; pic.src = item.author.avatar; pic.title = 'By ' + item.author.name; pic.onerror = () => pic.remove(); pic.style.cssText = 'position:absolute;top:4px;right:4px;border:1px solid rgba(255,255,255,0.6)'; b.appendChild(pic); }
 			b.onclick = async () => {
-				localStorage.setItem('bgImageUrl', url); localStorage.removeItem('bgPreset'); localStorage.setItem('bgMode', 'picture');
+				localStorage.setItem('bgImageUrl', item.url); localStorage.removeItem('bgPreset'); localStorage.setItem('bgMode', 'picture');
 				try { await bgDbSet(null); } catch { /* nothing stored */ }
 				syncBackgroundMode(); await loadPictureSource();
 			};
 			return b;
 		}));
-		box.hidden = false;
-	} catch { galleryLoaded = false; box.hidden = true; }   // offline or no gallery yet: nothing shown, try again next time
+		more.hidden = shown >= list.length;
+	};
+	grid.replaceChildren(more); addPage();
+	more.onclick = addPage;
+	box.hidden = false;
 }
 
 document.getElementById('bgDimInput').oninput = (e) => {

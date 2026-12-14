@@ -36,14 +36,11 @@ export async function sha256Hex(bytes) {
 	const d = await crypto.subtle.digest('SHA-256', bytes);
 	return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
-export function bytesToBase64(bytes) {
-	let s = '';
-	for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-	return btoa(s);
-}
-export function base64ToBytes(b64) {
-	const s = atob(b64), out = new Uint8Array(s.length);
-	for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+export function bytesToHex(bytes) { return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''); }
+export function hexToBytes(hex) {
+	if (!/^(?:[0-9a-f]{2})*$/i.test(hex)) throw new Error('not hex');
+	const out = new Uint8Array(hex.length / 2);
+	for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
 	return out;
 }
 export const isTextFile = (n) => /\.(json|js|html|svg|css|txt|md)$/i.test(n);
@@ -104,13 +101,13 @@ export async function packRelease(files, version) {
 	const pack = { format: 1, version, created: new Date().toISOString(), files: {} };
 	for (const [name, bytes] of Object.entries(files)) {
 		const entry = { size: bytes.length, sha256: await sha256Hex(bytes) };
-		if (isTextFile(name)) {   // readable text where it round-trips exactly, base64 otherwise
+		if (isTextFile(name)) {   // readable text where it round-trips exactly, hex otherwise
 			try {
 				const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 				if (new TextEncoder().encode(text).length === bytes.length) entry.text = text;
 			} catch { /* binary or not UTF-8 */ }
 		}
-		if (entry.text === undefined) entry.base64 = bytesToBase64(bytes);
+		if (entry.text === undefined) entry.hex = bytesToHex(bytes);
 		pack.files[name] = entry;
 	}
 	return pack;
@@ -121,7 +118,7 @@ export async function unpackRelease(pack) {
 	for (const [name, entry] of Object.entries(pack.files || {})) {
 		if (!isSafeFileName(name) || !entry || typeof entry !== 'object') { problems.push(`unexpected entry "${name}"`); continue; }
 		let bytes;
-		try { bytes = typeof entry.text === 'string' ? new TextEncoder().encode(entry.text) : base64ToBytes(String(entry.base64)); }
+		try { bytes = typeof entry.text === 'string' ? new TextEncoder().encode(entry.text) : hexToBytes(String(entry.hex)); }
 		catch { problems.push(`${name} cannot be decoded`); continue; }
 		if (bytes.length !== entry.size) problems.push(`${name} has the wrong size`);
 		else if (await sha256Hex(bytes) !== entry.sha256) problems.push(`${name} does not match its checksum`);
