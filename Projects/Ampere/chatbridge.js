@@ -3,7 +3,7 @@
 // ChatRooms pages (see manifest.json) can reach this script.
 (() => {
 	'use strict';
-	const IN = 'chatrooms-ampere', OUT = 'chatrooms-ampere-ext', KEY = 'ampere-chat-account', ON = 'ampere-chat-enabled';
+	const IN = 'chatrooms-ampere', OUT = 'chatrooms-ampere-ext', KEY = 'ampere-chat-account', ON = 'ampere-chat-enabled', EXTRA = 'ampere-chat-extra';
 	const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
 	const idOk = (x) => typeof x === 'string' && /^[\w-]{6,80}$/.test(x);
 	const reply = async (extra = {}) => {
@@ -14,7 +14,7 @@
 	function clean(a) {
 		if (!a || typeof a !== 'object' || typeof a.refreshToken !== 'string' || a.refreshToken.length < 20 || a.refreshToken.length > 2000) return null;
 		if (!/^[\w-]{10,60}$/.test(a.uid || '') || !/^[\w-]{20,60}$/.test(a.apiKey || '') || !/^[\w-]{3,60}$/.test(a.projectId || '')) return null;
-		const rooms = (Array.isArray(a.rooms) ? a.rooms : []).slice(0, 30).filter((r) => r && idOk(r.id) && typeof r.roomId === 'string' && r.roomId.length < 100 && (r.type === 'cfws' || r.type === 'firebase')).map((r) => ({
+		const rooms = (Array.isArray(a.rooms) ? a.rooms : []).slice(0, 60).filter((r) => r && idOk(r.id) && typeof r.roomId === 'string' && r.roomId.length > 0 && r.roomId.length < 100 && (r.type === 'cfws' || r.type === 'firebase')).filter((r, i, all) => all.findIndex((y) => y && y.id === r.id) === i).slice(0, 12).map((r) => ({
 			id: r.id, roomId: r.roomId, type: r.type, name: str(r.name, 60) || r.roomId, isGroup: !!r.isGroup,
 			wsUrl: typeof r.wsUrl === 'string' && r.wsUrl.startsWith('wss://proelectriccoder.pages.dev/') ? r.wsUrl : '',
 			members: (Array.isArray(r.members) ? r.members : []).filter((u) => /^[\w-]{10,60}$/.test(u)).slice(0, 50)
@@ -57,10 +57,12 @@
 			else if (e.data.op === 'link') {
 				const acc = clean(e.data.account);
 				if (!acc) { await reply({ error: 'Invalid account' }); return; }
-				await chrome.storage.local.set(e.data.enable === true ? { [KEY]: acc, [ON]: true } : { [KEY]: acc });   // enable: the person pressed Connect, so the add-on goes on
+				const old = (await chrome.storage.local.get(KEY))[KEY];
+					if (old && old.uid !== acc.uid) await chrome.storage.local.remove(EXTRA);   // rooms added in the add-on belong to the person who added them
+					await chrome.storage.local.set(e.data.enable === true ? { [KEY]: acc, [ON]: true } : { [KEY]: acc });   // enable: the person pressed Connect, so the add-on goes on
 				await reply({ justLinked: true });
 			} else if (e.data.op === 'unlink') {
-				await chrome.storage.local.remove(KEY);
+				await chrome.storage.local.remove([KEY, EXTRA]);
 				await reply();
 			}
 		} catch (err) { /* the extension was reloaded while this page was open */ }

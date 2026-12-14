@@ -499,6 +499,7 @@ export default {
 		// "Viewing" means the card is open on a visible, focused tab. While it is, ChatRooms holds back notifications for you.
 		// The background page ends the flag by itself if these reminders stop (for example the tab was closed).
 		let wasViewing = false;
+		function onHide() { try { chat.setViewing(false, null); } catch { /* closing */ } }
 		function viewTick() {
 			if (!chat || disposed) return;
 			const now = visible() && status.enabled && document.visibilityState === 'visible' && document.hasFocus();
@@ -512,7 +513,7 @@ export default {
 			timer = setInterval(viewTick, 10000);
 			window.addEventListener('focus', viewTick); window.addEventListener('blur', viewTick);
 			document.addEventListener('visibilitychange', viewTick);
-			window.addEventListener('pagehide', () => { try { chat.setViewing(false, null); } catch { /* closing */ } });
+			window.addEventListener('pagehide', onHide);
 		}
 		// Settings
 		const box = api.settings;
@@ -520,6 +521,10 @@ export default {
 		sw.append(cb, el('div', 'toggle-track'), el('div', 'toggle-thumb')); row.append(el('span', 'setting-label', 'Tell senders when I read'), sw);
 		cb.onchange = () => { api.storage.set('receipts', cb.checked); viewTick(); };
 		box.append(row, el('span', 'setting-hint', chat ? 'Open the ChatRooms button in the top bar. Connect it once from the ChatRooms app (Settings, Connect to Ampere).' : 'ChatRooms needs the installed Ampere extension.'));
-		return { dispose() { disposed = true; clearInterval(timer); clearTimeout(retry); clearTimeout(typingTimer); if (stopEvents) stopEvents(); if (chat) { try { chat.setViewing(false, null); } catch { /* ok */ } } panel.close(); btn.remove(); card.remove(); } };
+		return { dispose() {
+			disposed = true; clearInterval(timer); clearTimeout(retry); clearTimeout(typingTimer); if (stopEvents) stopEvents();
+			window.removeEventListener('focus', viewTick); window.removeEventListener('blur', viewTick);
+			document.removeEventListener('visibilitychange', viewTick); window.removeEventListener('pagehide', onHide);
+			if (typingOn && openId && chat) { try { chat.typing(openId, false); } catch { /* ok */ } } if (chat) { try { chat.setViewing(false, null); } catch { /* ok */ } } panel.close(); btn.remove(); card.remove(); } };
 	}
 };

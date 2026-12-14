@@ -182,7 +182,7 @@ const CHAT_EXTRA = 'ampere-chat-extra';
 function withExtraRooms(acc, extra) {
 	if (!acc || !acc.refreshToken) return acc || null;
 	const rooms = Array.isArray(acc.rooms) ? acc.rooms.slice() : [];
-	for (const x of Array.isArray(extra) ? extra : []) {
+	for (const x of (Array.isArray(extra) ? extra : []).slice(0, 12)) {
 		if (!x || typeof x.roomId !== 'string' || !/^[\w-]{3,60}$/.test(x.roomId) || rooms.some((r) => r.roomId === x.roomId && r.type === 'cfws')) continue;
 		rooms.push({ id: 'add-' + x.roomId, roomId: x.roomId, type: 'cfws', name: x.roomId, isGroup: false, wsUrl: '', members: [] });
 	}
@@ -201,6 +201,8 @@ async function chatSyncNow() {
 	} else if (on && has) {
 		chrome.runtime.sendMessage({ target: 'offscreen', op: 'account', account: acc }).catch(() => {});
 	} else if (!on && has) {
+		// Tell the chat page first, so it forgets the messages it stored (only a cache) when the add-on is switched off or unlinked
+		try { await Promise.race([chrome.runtime.sendMessage({ target: 'offscreen', op: 'account', account: null }), new Promise((ok) => setTimeout(ok, 1500))]); } catch { /* closing anyway */ }
 		await chrome.offscreen.closeDocument();
 		chrome.alarms.clear(CHAT_ALARM);
 	}
@@ -223,7 +225,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 	}
 	if (msg.op === 'chat-ensure') { chatSync().then(() => respond({ ok: true })); return true; }
 	if (msg.op === 'chat-refresh-token' && typeof msg.refreshToken === 'string' && msg.refreshToken.length < 2000) {
-		chrome.storage.local.get(CHAT_ACC).then((r) => { const a = r[CHAT_ACC]; if (a) { a.refreshToken = msg.refreshToken; return chrome.storage.local.set({ [CHAT_ACC]: a }); } });
+		// only for the person the chat page is signed in as: a newer link (another person) must not get a stale token written over it
+		chrome.storage.local.get(CHAT_ACC).then((r) => { const a = r[CHAT_ACC]; if (a && a.uid === msg.uid) { a.refreshToken = msg.refreshToken; return chrome.storage.local.set({ [CHAT_ACC]: a }); } });
 	}
 	return false;
 });

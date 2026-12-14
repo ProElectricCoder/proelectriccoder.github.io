@@ -1861,14 +1861,17 @@ function makeChatApi() {
 	const ext = typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local;
 	if (!ext) return null;
 	const ask = async (op, data = {}) => { try { return await chrome.runtime.sendMessage({ target: 'offscreen', op, ...data }); } catch { return null; } };
-	const KEY = 'ampere-chat-account', ON = 'ampere-chat-enabled';
+	const KEY = 'ampere-chat-account', ON = 'ampere-chat-enabled', EXTRA = 'ampere-chat-extra';
+	// Changes to the list of added rooms run one after the other, so two quick clicks cannot overwrite each other
+	let listLock = Promise.resolve();
+	const exclusive = (fn) => { const run = listLock.then(fn, fn); listLock = run.catch(() => {}); return run; };
 	return {
 		// { linked, name, enabled }: is ChatRooms linked to Ampere, and is the add-on switched on
 		async status() { const s = await chrome.storage.local.get([KEY, ON]); return { linked: !!s[KEY]?.refreshToken, name: s[KEY]?.name || '', enabled: !!s[ON] }; },
 		async enable(on) { await chrome.storage.local.set({ [ON]: !!on }); try { await chrome.runtime.sendMessage({ target: 'background', op: 'chat-ensure' }); } catch { /* worker asleep */ } },
-		async unlink() { await chrome.storage.local.remove(KEY); },
+		async unlink() { await chrome.storage.local.remove([KEY, EXTRA]); },
 		// Join a relay room by its ID (letters, numbers, - and _), like "Join room" in ChatRooms. Returns { ok, id } or { ok: false, error }.
-		async addRoom(roomId) {
+		addRoom(roomId) { return exclusive(async () => {
 			const rid = String(roomId || '').trim();
 			if (!/^[\w-]{3,60}$/.test(rid)) return { ok: false, error: 'A room ID has 3 to 60 letters, numbers, - or _.' };
 			const s = await chrome.storage.local.get([KEY, 'ampere-chat-extra']);
@@ -1876,21 +1879,21 @@ function makeChatApi() {
 			const have = (s[KEY].rooms || []).find((r) => r.roomId === rid && r.type === 'cfws');
 			if (have) return { ok: true, id: have.id, existing: true };
 			const extra = Array.isArray(s['ampere-chat-extra']) ? s['ampere-chat-extra'] : [];
-			if (extra.some((x) => x.roomId === rid)) return { ok: true, id: 'add-' + rid, existing: true };
+			if (extra.some((x) => x && x.roomId === rid)) return { ok: true, id: 'add-' + rid, existing: true };
 			if ((s[KEY].rooms || []).length + extra.length >= 12) return { ok: false, error: 'The add-on can hold 12 chats. Remove one first.' };
 			await chrome.storage.local.set({ 'ampere-chat-extra': [...extra, { roomId: rid }] });
 			try { await chrome.runtime.sendMessage({ target: 'background', op: 'chat-ensure' }); } catch { /* worker asleep */ }
 			return { ok: true, id: 'add-' + rid };
-		},
+		}); },
 		// Only rooms added with addRoom can be removed here (the others come from ChatRooms)
-		async removeRoom(id) {
+		removeRoom(id) { return exclusive(async () => {
 			const s = await chrome.storage.local.get('ampere-chat-extra'); const extra = Array.isArray(s['ampere-chat-extra']) ? s['ampere-chat-extra'] : [];
-			const next = extra.filter((x) => 'add-' + x.roomId !== String(id));
+			const next = extra.filter((x) => x && 'add-' + x.roomId !== String(id));
 			if (next.length === extra.length) return { ok: false };
 			await chrome.storage.local.set({ 'ampere-chat-extra': next });
 			try { await chrome.runtime.sendMessage({ target: 'background', op: 'chat-ensure' }); } catch { /* worker asleep */ }
 			return { ok: true };
-		},
+		}); },
 		async state() { return (await ask('state')) || { signedIn: false, rooms: [], starting: true }; },
 		async history(room) { return (await ask('history', { room: String(room) })) || { msgs: [] }; },
 		async open(room) { return ask('open', { room: String(room) }); },

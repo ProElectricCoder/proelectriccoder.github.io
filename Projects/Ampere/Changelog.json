@@ -32,6 +32,18 @@
 	},
 	"releases": [
 		{
+			"version": "1.22.2",
+			"date": "2026-12-14",
+			"summary": "Hardened the ChatRooms add-on.",
+			"details": [
+				"Every kind of incoming frame (not only messages) is rate limited, frames and stored copies are size and shape checked, and the lists of reactions, receipts, typing names and file notices are capped.",
+				"The linked ChatRooms tab can only send its text frames through the add-on's connection, at a limited rate; sending, reacting, editing, deleting and typing from the add-on are limited too.",
+				"The messages the add-on keeps on this computer are wiped when the add-on is switched off, ChatRooms is unlinked or another person signs in. Rooms you added with the + button are forgotten on unlink or when another person links.",
+				"Twelve rooms asking for a sign-in at the same moment share one refresh, a refreshed sign-in is only saved for the person it belongs to, and two quick room changes can no longer overwrite each other.",
+				"The ChatRooms add-on (1.5) removes its window listeners when it is turned off."
+			]
+		},
+		{
 			"version": "1.22.1",
 			"date": "2026-12-14",
 			"summary": "Removed App shortcuts from Settings.",

@@ -248,6 +248,10 @@
 		{
 			"version": "1.22.1",
 			"note": "App shortcuts removed from Settings (use the apps button)."
+		},
+		{
+			"version": "1.22.2",
+			"note": "ChatRooms add-on hardened (limits, checks, stored messages wiped on unlink)."
 		}
 	],
 	"notify": null

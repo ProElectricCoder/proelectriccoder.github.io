@@ -7,8 +7,8 @@ import { makeFirestore, installFieldValue } from './fsrest.js';
 import { encryptPush, bytesToB64u } from './WebPushCrypto.js';
 
 const CH = 'ampere-chat';
-const MAX_ROOMS = 12, KEEP = 120, MAX_TEXT = 4000;
-const LOG_KEY = 'chatbg.log', LIVE = { connected: 'connected', connecting: 'connecting', offline: 'offline' };
+const MAX_ROOMS = 12, KEEP = 120, MAX_TEXT = 4000, MAX_FRAME = 60000, MAX_MARKS = 100, MAX_UNREAD = 999;
+const LOG_KEY = 'chatbg.log', UID_KEY = 'chatbg.uid';
 installFieldValue();
 
 let account = null;                // { uid, name, avatar, aid, refreshToken, apiKey, projectId, rooms:[...], authBase?, apiBase?, fsBase? }
@@ -44,19 +44,42 @@ const cleanId = (x) => (typeof x === 'string' && /^[\w-]{6,80}$/.test(x) ? x : n
 const newId = () => 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);   // the same shape the ChatRooms app uses
 const text = (x, n) => String(x ?? '').slice(0, n);
 let saveTimer = 0;
-function loadLog() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '{}'); } catch { return {}; } }
+// The stored copy is only a cache of the last messages. It is read back defensively (a damaged or edited copy must not break
+// this page) and it is wiped as soon as nobody is signed in any more, or somebody else signs in.
+function loadLog() {
+	let raw; try { raw = JSON.parse(localStorage.getItem(LOG_KEY) || '{}'); } catch { return {}; }
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+	const out = {};
+	for (const [id, v] of Object.entries(raw)) {
+		if (!cleanId(id) || !v || typeof v !== 'object' || !Array.isArray(v.msgs)) continue;
+		out[id] = {
+			msgs: v.msgs.filter((m) => m && typeof m === 'object' && cleanId(m.id) && typeof m.text === 'string' && typeof m.from === 'string' && Number.isFinite(m.at)).slice(-KEEP),
+			unread: Math.min(Math.max(+v.unread || 0, 0), MAX_UNREAD)
+		};
+	}
+	return out;
+}
+function wipeLog() { clearTimeout(saveTimer); try { localStorage.removeItem(LOG_KEY); localStorage.removeItem(UID_KEY); } catch { /* nothing stored */ } }
 function saveLog() {
 	clearTimeout(saveTimer);
 	saveTimer = setTimeout(() => {
 		const out = {}; for (const [id, r] of rooms) out[id] = { msgs: r.msgs.slice(-KEEP), unread: r.unread };
-		try { localStorage.setItem(LOG_KEY, JSON.stringify(out)); } catch { /* full: the log is only a cache */ }
+		if (!account) return;
+		try { localStorage.setItem(LOG_KEY, JSON.stringify(out)); localStorage.setItem(UID_KEY, account.uid); } catch { /* full: the log is only a cache */ }
 	}, 500);
 }
 
 // ── sign-in: the Chat app hands over a refresh token; ID tokens are made from it with the public token endpoint ──
-async function getToken() {
-	if (idToken && Date.now() < idExp - 60000) return idToken;
-	if (!account?.refreshToken) throw new Error('Not signed in');
+let tokenCall = null;
+// Twelve rooms asking at the same moment share one refresh call
+function getToken() {
+if (idToken && Date.now() < idExp - 60000) return Promise.resolve(idToken);
+if (!tokenCall) tokenCall = fetchToken().finally(() => { tokenCall = null; });
+return tokenCall;
+}
+async function fetchToken() {
+if (!account?.refreshToken) throw new Error('Not signed in');
+const uid = account.uid;
 	const base = account.authBase || 'https://securetoken.googleapis.com';
 	const res = await fetch(`${base}/v1/token?key=${encodeURIComponent(account.apiKey)}`, {
 		method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -64,8 +87,9 @@ async function getToken() {
 	});
 	if (!res.ok) { emit('auth', { ok: false }); throw new Error('Sign-in expired. Link ChatRooms again.'); }
 	const j = await res.json();
+	if (!account || account.uid !== uid || typeof j.id_token !== 'string') throw new Error('Signed out');   // the person changed while this ran
 	idToken = j.id_token; idExp = Date.now() + (+j.expires_in || 3600) * 1000;
-	if (j.refresh_token && j.refresh_token !== account.refreshToken) { account.refreshToken = j.refresh_token; chrome.runtime.sendMessage({ target: 'background', op: 'chat-refresh-token', refreshToken: j.refresh_token }).catch(() => {}); }
+	if (j.refresh_token && j.refresh_token !== account.refreshToken) { account.refreshToken = j.refresh_token; chrome.runtime.sendMessage({ target: 'background', op: 'chat-refresh-token', refreshToken: j.refresh_token, uid }).catch(() => {}); }
 	return idToken;
 }
 
@@ -106,19 +130,25 @@ function ticksOf(r, m) {
 function typingNames(r) { return [...(r.typing || new Map()).keys()]; }
 function setTyping(r, name, on) {
 	r.typing = r.typing || new Map();
+	if (on && !r.typing.has(name) && r.typing.size >= 8) return;
 	clearTimeout(r.typing.get(name));
 	if (on) r.typing.set(name, setTimeout(() => setTyping(r, name, false), 3000)); else r.typing.delete(name);
 	emit('typing', { room: r.meta.id, names: typingNames(r) });
 }
 
 function onData(r, data, peerId) {
-	if (typeof data === 'string') { try { data = JSON.parse(data); } catch { return; } }
-	if (!data || typeof data !== 'object') return;
-	switch (data.type) {
-		case 'chat': {
-			const id = cleanId(data.id); if (!id) return;
-			// a peer that floods the chat is ignored for a while (30 messages in 10 seconds is more than a person types)
-			const now = Date.now(); r.rate = (r.rate || []).filter((t) => now - t < 10000); if (r.rate.length >= 30) return; r.rate.push(now);
+if (typeof data === 'string') { if (data.length > MAX_FRAME) return; try { data = JSON.parse(data); } catch { return; } }
+if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.type !== 'string') return;
+// Every kind of frame counts, so a peer that floods the room is ignored for a while. Typing signals have a bucket of their own
+// (a flood of them must not push out real messages); 300 frames in 10 seconds is far more than a person or the app sends.
+const now = Date.now(); const typingFrame = data.type === 'typing' || data.type === 'typing-stop';
+const bucket = typingFrame ? 'typeRate' : 'rate';
+r[bucket] = (r[bucket] || []).filter((t) => now - t < 10000);
+if (r[bucket].length >= (typingFrame ? 40 : 300)) return; r[bucket].push(now);
+switch (data.type) {
+case 'chat': {
+const id = cleanId(data.id); if (!id) return;
+r.chatRate = (r.chatRate || []).filter((t) => now - t < 10000); if (r.chatRate.length >= 30) return; r.chatRate.push(now);
 			const from = text(data.displayName || r.peers.get(peerId) || 'Someone', 40);
 			const m = { id, from, at: Date.now(), mine: false, enc: !!data.encrypted, text: data.encrypted ? '' : text(data.text, MAX_TEXT), aid: text(data.aid, 80), ticks: 0 };
 			if (m.enc) r.enc = true;
@@ -127,7 +157,7 @@ function onData(r, data, peerId) {
 			setTyping(r, from, false);
 			send(r, { type: 'msg-delivered', msgId: id, aid: myAid(), name: account.name });
 			const seen = viewing && openRoom === r.meta.id;
-			if (!seen) r.unread++;
+			if (!seen) r.unread = Math.min(r.unread + 1, MAX_UNREAD);
 			emit('message', { room: r.meta.id, msg: m, unread: r.unread });
 			if (seen) sendRead(r);
 			break;
@@ -138,7 +168,8 @@ function onData(r, data, peerId) {
 			for (const id of ids) {
 				const m = r.msgs.find((x) => x.id === id && x.mine); if (!m) continue;
 				const key = data.type === 'msg-read' ? 'readBy' : 'delivered';
-				m[key] = m[key] || {}; m[key][who] = text(data.name, 40) || 'Someone';
+				m[key] = m[key] || {}; if (!(who in m[key]) && Object.keys(m[key]).length >= MAX_MARKS) continue;
+				m[key][who] = text(data.name, 40) || 'Someone';
 				const t = ticksOf(r, m); if (t > (m.ticks || 1)) { m.ticks = t; saveLog(); emit('update', { room: r.meta.id, msg: m }); }
 			}
 			break;
@@ -147,7 +178,7 @@ function onData(r, data, peerId) {
 			const m = r.msgs.find((x) => x.id === data.id), who = whoOf(r, data);
 			if (!m || !who || m.deleted || !REACT_KEYS.has(data.key) || (r.meta.isGroup && text(data.aid, 80) === myAid())) return;
 			m.reactions = m.reactions || {}; const set = m.reactions[data.key] = m.reactions[data.key] || {};
-			if (data.on) set[who] = text(data.name, 40) || 'Someone'; else delete set[who];
+			if (data.on) { if (!(who in set) && Object.keys(set).length >= MAX_MARKS) return; set[who] = text(data.name, 40) || 'Someone'; } else delete set[who];
 			if (!Object.keys(set).length) delete m.reactions[data.key];
 			saveLog(); emit('update', { room: r.meta.id, msg: m }); break;
 		}
@@ -164,7 +195,7 @@ function onData(r, data, peerId) {
 		case 'handshake': r.peers.set(peerId, text(data.displayName, 40) || 'Someone'); if (r.meta.isGroup && data.groupName && r.meta.name === r.meta.roomId) { r.meta.name = text(data.groupName, 60); } break;
 		case 'file-meta': case 'gc-invite':
 			// Files and calls are the ChatRooms app's job; tell the add-on so it can point there
-			if (data.type === 'gc-invite' || !r.noted?.has(data.id)) {
+			if (data.type === 'gc-invite' || (!r.noted?.has(data.id) && (r.noted?.size || 0) < 200)) {
 				(r.noted ||= new Set()).add(data.id || 'call');
 				emit('needs-app', { room: r.meta.id, what: data.type === 'gc-invite' ? 'call' : 'file', from: text(data.displayName || data.name, 40) });
 				post(r.via, { op: 'needs', room: r.meta.id, what: data.type === 'gc-invite' ? 'call' : 'file', from: text(data.displayName || data.name, 40) });
@@ -259,14 +290,15 @@ function retry(r) {
 
 function setAccount(next) {
 	const had = account; account = next && next.refreshToken ? next : null;
+	if (account && !had) { let was = null; try { was = localStorage.getItem(UID_KEY); } catch { /* none */ } if (was && was !== account.uid) wipeLog(); }   // the stored copy belongs to somebody else
 	if (!account || (had && had.uid !== account.uid)) {
-		idToken = null;
+	idToken = null; tokenCall = null; wipeLog();
 		for (const r of rooms.values()) { if (r.via) post(r.via, { op: 'lost', room: r.meta.id }); if (r.port) post(r.port, { op: 'lost', room: r.meta.id }); r.via = r.port = null; drop(r); }
 		rooms.clear(); leases.clear();
 	}
 	if (!account) { emit('rooms', { rooms: [], signedIn: false }); return; }
 	const log = loadLog();
-	const wanted = (account.rooms || []).filter((x) => x && cleanId(x.id) && typeof x.roomId === 'string' && /^(cfws|firebase)$/.test(x.type)).slice(0, MAX_ROOMS);
+	const wanted = (account.rooms || []).filter((x, i, all) => x && cleanId(x.id) && typeof x.roomId === 'string' && x.roomId.length <= 100 && /^(cfws|firebase)$/.test(x.type) && all.findIndex((y) => y && y.id === x.id) === i).slice(0, MAX_ROOMS);
 	for (const id of [...rooms.keys()]) if (!wanted.some((x) => x.id === id)) { const gone = rooms.get(id); if (gone.via) post(gone.via, { op: 'lost', room: id }); gone.via = gone.port = null; drop(gone); rooms.delete(id); }
 	for (const meta of wanted) {
 		let r = rooms.get(meta.id);
@@ -291,6 +323,10 @@ function unadopt(r) {
 	r.tries = 0; connect(r);
 }
 const peerIdOk = (x) => typeof x === 'string' && x.length <= 120;
+const tooBig = (d) => { try { return JSON.stringify(d).length > MAX_FRAME; } catch { return true; } };
+// What a linked ChatRooms tab may send through my connection: its text-side frames. Files and calls need the tab's own connection.
+const NOT_VIA = /^(file|gc|call)-|^(offer|answer|ice|handshake)$/;
+const viaOk = (d) => !!d && typeof d === 'object' && typeof d.type === 'string' && d.type.length <= 40 && !NOT_VIA.test(d.type) && !tooBig(d);
 
 // Who connects a room the ChatRooms tab wants: the first one that is connected or connecting. A tab that creates the room
 // (host) or asks to take over always wins, since it is the one that can do files and calls.
@@ -333,7 +369,7 @@ chrome.runtime.onConnect.addListener((port) => {
 			}
 			case 'release': releaseRoom(port, m.room); break;
 			case 'frame': {       // the tab owns the connection and got a frame from the other side
-				if (!r || r.port !== port || !m.d || typeof m.d !== 'object' || !peerIdOk(m.pid)) return;
+				if (!r || r.port !== port || !m.d || typeof m.d !== 'object' || !peerIdOk(m.pid) || tooBig(m.d)) return;
 				onData(r, m.d, m.pid); break;
 			}
 			case 'peer': {
@@ -342,9 +378,9 @@ chrome.runtime.onConnect.addListener((port) => {
 				else { r.engine.ids.delete(m.pid); r.peers.delete(m.pid); if (!r.engine.ids.size) setStatus(r, 'connecting'); }
 				break;
 			}
-			case 'mirror': if (r && r.port === port) recordOwn(r, m.d); break;     // the tab sent something: keep it as mine here too
+			case 'mirror': if (r && r.port === port && !tooBig(m.d)) recordOwn(r, m.d); break;     // the tab sent something: keep it as mine here too
 			case 'out': {         // the tab is linked to my connection and sends a frame through it
-				if (!r || r.via !== port || !r.engine || r.engine instanceof ProxyEngine || !m.d || typeof m.d !== 'object' || m.d.type === 'handshake') return;
+				if (!r || r.via !== port || !r.engine || r.engine instanceof ProxyEngine || !viaOk(m.d) || !allow(r, 'out', 60)) return;
 				try { if (peerIdOk(m.to)) r.engine.sendTo(m.to, m.d); else r.engine.send(m.d); } catch { return; }
 				recordOwn(r, m.d); break;
 			}
@@ -392,30 +428,39 @@ function setViewing(on, room) {
 }
 
 const own = (r, id) => r.msgs.find((m) => m.id === id && m.mine && !m.deleted);
+// A simple limit on what leaves this page: no more than n actions of one kind per room in 10 seconds (a person types far slower than this)
+function allow(r, kind, n) {
+	const now = Date.now(); const k = (r.out ||= {}); k[kind] = (k[kind] || []).filter((t) => now - t < 10000);
+	if (k[kind].length >= n) return false;
+	k[kind].push(now); return true;
+}
+let pushing = 0;
 const handlers = {
 	state: () => ({ signedIn: !!account, name: account?.name || '', rooms: roomList() }),
 	history: ({ room }) => { const r = rooms.get(room); return r ? { msgs: r.msgs.slice(-KEEP), enc: r.enc, status: r.status, typing: typingNames(r) } : { msgs: [] }; },
 	open: ({ room }) => { const r = rooms.get(room); if (r) { r.unread = 0; saveLog(); } openRoom = room; if (r) sendRead(r); return { ok: true }; },
 	viewing: ({ on, room, receipts }) => { if (typeof receipts === 'boolean') readReceipts = receipts; setViewing(!!on, room); const r = rooms.get(openRoom); if (on && r) sendRead(r); return { ok: true }; },
 	reconnect: ({ room }) => { const r = rooms.get(room); if (r && !r.engine) { r.tries = 0; connect(r); } return { ok: true }; },
-	typing: ({ room, on }) => { const r = rooms.get(room); if (r && r.status === 'connected') send(r, { type: on ? 'typing' : 'typing-stop', displayName: account.name }); return { ok: true }; },
+	typing: ({ room, on }) => { const r = rooms.get(room); if (r && r.status === 'connected' && allow(r, 'typing', 20)) send(r, { type: on ? 'typing' : 'typing-stop', displayName: account.name }); return { ok: true }; },
 	send: async ({ room, text: body, replyTo }) => {
 		const r = rooms.get(room), t = text(body, MAX_TEXT).trim();
 		if (!r || !t) return { ok: false, error: 'Nothing to send' };
 		if (r.status !== 'connected' || !r.engine) return { ok: false, error: 'Not connected to this chat right now' };
 		if (r.enc) return { ok: false, error: 'This chat is encrypted. Write in the ChatRooms app.' };
+		if (!allow(r, 'send', 15)) return { ok: false, error: 'You are sending very fast. Wait a moment.' };
 		const m = { id: newId(), from: account.name, at: Date.now(), mine: true, enc: false, text: t, aid: myAid(), ticks: 1 };
 		const wire = { type: 'chat', id: m.id, aid: m.aid, text: t, encrypted: false, displayName: account.name, ttl: 0 };
 		const q = typeof replyTo === 'string' ? r.msgs.find((x) => x.id === replyTo && !x.deleted) : null;
 		if (q) { m.reply = { id: q.id, from: q.from, text: q.enc ? '' : text(q.text, 140) }; wire.reply = { id: q.id, sender: q.from, text: m.reply.text }; }
 		try { r.engine.send(wire); tellPage(r, wire); } catch { return { ok: false, error: 'The connection dropped. Try again.' }; }
 		send(r, { type: 'typing-stop', displayName: account.name });
-		addMsg(r, m); pushOthers(r, t);
+		addMsg(r, m); if (pushing < 3) { pushing++; pushOthers(r, t).catch(() => {}).finally(() => { pushing--; }); }
 		return { ok: true, msg: m };
 	},
 	react: ({ room, id, key }) => {
 		const r = rooms.get(room), m = r && r.msgs.find((x) => x.id === id && !x.deleted);
 		if (!m || !REACT_KEYS.has(key) || r.status !== 'connected') return { ok: false, error: 'Not connected to this chat right now' };
+		if (!allow(r, 'react', 30)) return { ok: false, error: 'Slow down a little.' };
 		m.reactions = m.reactions || {}; const set = m.reactions[key] = m.reactions[key] || {};
 		const on = set.me === undefined; if (on) set.me = account.name; else delete set.me;
 		if (!Object.keys(set).length) delete m.reactions[key];
@@ -426,12 +471,14 @@ const handlers = {
 		const r = rooms.get(room), m = r && own(r, id), t = text(body, MAX_TEXT).trim();
 		if (!m || !t || r.status !== 'connected') return { ok: false, error: 'Could not edit this message' };
 		if (r.enc) return { ok: false, error: 'This chat is encrypted. Edit in the ChatRooms app.' };
+		if (!allow(r, 'edit', 20)) return { ok: false, error: 'Slow down a little.' };
 		m.text = t; m.edited = true; send(r, { type: 'msg-edit', id, text: t, encrypted: false, aid: myAid() }); saveLog();
 		return { ok: true, msg: m };
 	},
 	delete: ({ room, id }) => {
 		const r = rooms.get(room), m = r && own(r, id);
 		if (!m || r.status !== 'connected') return { ok: false, error: 'Could not delete this message' };
+		if (!allow(r, 'delete', 20)) return { ok: false, error: 'Slow down a little.' };
 		m.deleted = true; m.text = ''; delete m.reactions; send(r, { type: 'msg-delete', id, aid: myAid() }); saveLog();
 		return { ok: true, msg: m };
 	}
@@ -450,5 +497,5 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 });
 
 // Ask the background worker for the account as soon as this page exists
-chrome.runtime.sendMessage({ target: 'background', op: 'chat-account' }).then((r) => { if (r && r.account) setAccount(r.account); }).catch(() => {});
+chrome.runtime.sendMessage({ target: 'background', op: 'chat-account' }).then((r) => { if (r && r.account) setAccount(r.account); else if (r) wipeLog(); }).catch(() => {});
 globalThis.__chatbg = { rooms, get account() { return account; }, handlers };   // for tests
