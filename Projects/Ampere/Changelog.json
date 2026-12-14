@@ -32,6 +32,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.22.1",
+			"date": "2026-12-14",
+			"summary": "Removed App shortcuts from Settings.",
+			"details": [
+				"The App shortcuts section in Settings is gone. Google and Microsoft apps are in the apps button in the top right."
+			]
+		},
+		{
 			"version": "1.22.0",
 			"date": "2026-12-13",
 			"summary": "ChatRooms and Ampere now share one connection per room.",
