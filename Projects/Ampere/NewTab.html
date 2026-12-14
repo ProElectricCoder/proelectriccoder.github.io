@@ -8,7 +8,7 @@
 	<title>New Tab</title>
 	<link rel="icon" id="tabIcon" type="image/svg+xml" href="ProElectricCoder-logo-website-1.svg">
 	<style>
-#bgLayer { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+#bgLayer { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
 #bgLayer[hidden] { display: none; }
 #liveBg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 #liveBg[hidden] { display: none; }
@@ -567,14 +567,21 @@ html[data-theme="light"] .pt-current { background: rgba(0,90,255,0.14); }
 .apps-btn[hidden] { display: none; }
 .apps-btn:hover, .apps-btn[aria-expanded="true"] { color: white; }
 .apps-btn svg { width: 24px; height: 24px; }
+.apps-btn[data-tab="google"] .mark-ms, .apps-btn[data-tab="microsoft"] .mark-google { display: none; }
+.apps-tabs { display: flex; gap: 4px; padding: 0 0 10px; }
+.apps-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 6px; border: 0; border-radius: 9px; background: none; color: rgba(255,255,255,0.6); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.apps-tab svg { width: 16px; height: 16px; flex: none; }
+.apps-tab:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.apps-tab[aria-selected="true"] { background: rgba(255,255,255,0.14); color: #fff; }
+html[data-theme="light"] .apps-tab { color: rgba(0,0,0,0.55); } html[data-theme="light"] .apps-tab:hover { background: rgba(0,0,0,0.06); color: #000; }
+html[data-theme="light"] .apps-tab[aria-selected="true"] { background: rgba(0,0,0,0.1); color: #000; }
 .apps-menu {
 	position: fixed; top: 66px; right: 20px; width: 340px; max-height: calc(100vh - 90px); overflow-y: auto; box-sizing: border-box;
 	padding: 14px 12px 12px; border-radius: 14px; z-index: 250; text-align: left;
 	background: rgba(8,12,24,0.94); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(14px); box-shadow: 0 10px 34px rgba(0,0,0,0.55);
 }
 .apps-menu[hidden] { display: none; }
-.apps-group { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.45); padding: 4px 8px 6px; }
-.apps-group:not(:first-child) { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
+.apps-grid[hidden] { display: none; }
 .apps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 .apps-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 10px; color: rgba(255,255,255,0.88); text-decoration: none; font-size: 0.78rem; text-align: center; outline: none; }
 .apps-item:hover, .apps-item:focus-visible { background: rgba(255,255,255,0.1); }
@@ -583,7 +590,6 @@ html[data-theme="light"] .pt-current { background: rgba(0,90,255,0.14); }
 .apps-menu::-webkit-scrollbar { width: 10px; } .apps-menu::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
 html[data-theme="light"] .apps-btn { color: rgba(0,0,0,0.55); } html[data-theme="light"] .apps-btn:hover, html[data-theme="light"] .apps-btn[aria-expanded="true"] { color: #000; }
 html[data-theme="light"] .apps-menu { background: rgba(255,255,255,0.96); border-color: rgba(0,0,0,0.15); box-shadow: 0 10px 34px rgba(0,0,0,0.2); color: #111; }
-html[data-theme="light"] .apps-group { color: rgba(0,0,0,0.5); border-top-color: rgba(0,0,0,0.12); }
 html[data-theme="light"] .apps-item { color: #111; } html[data-theme="light"] .apps-item:hover, html[data-theme="light"] .apps-item:focus-visible { background: rgba(0,0,0,0.07); }
 html[data-theme="light"] .apps-item .apps-fallback { background: rgba(0,0,0,0.1); }
 
@@ -743,11 +749,14 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 		</svg>
 	</div>
 
-	<button id="appsBtn" class="apps-btn" type="button" title="Google and Microsoft apps" aria-label="Apps" aria-haspopup="true" aria-expanded="false">
+	<button id="appsBtn" class="apps-btn" type="button" title="Google and Microsoft apps" aria-label="Apps" aria-haspopup="true" aria-expanded="false" data-tab="google">
 		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 			<circle cx="5" cy="5" r="1.9"/><circle cx="12" cy="5" r="1.9"/><circle cx="19" cy="5" r="1.9"/>
-			<circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/>
+			<circle cx="5" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/>
 			<circle cx="5" cy="19" r="1.9"/><circle cx="12" cy="19" r="1.9"/><circle cx="19" cy="19" r="1.9"/>
+			<!-- the middle of the grid: the logo of the open tab, in one colour -->
+			<path class="mark-google" transform="translate(8.5 8.5) scale(0.2917)" d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/>
+			<g class="mark-ms"><rect x="8.5" y="8.5" width="3.3" height="3.3"/><rect x="12.2" y="8.5" width="3.3" height="3.3"/><rect x="8.5" y="12.2" width="3.3" height="3.3"/><rect x="12.2" y="12.2" width="3.3" height="3.3"/></g>
 		</svg>
 	</button>
 	<div id="appsMenu" class="apps-menu" role="menu" aria-label="Apps" hidden></div>
@@ -826,10 +835,9 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 		<div class="setting-item">
 			<span class="setting-label">Type</span>
 			<select id="bgModeInput" class="setting-select">
-				<option value="gradient">Gradient</option>
+				<option value="gradient">CubicGradient</option>
+				<option value="fire">FireStorm</option>
 				<option value="picture">Picture</option>
-				<option value="live">Animated</option>
-				<option value="fire">Firestorm</option>
 			</select>
 		</div>
 
@@ -841,16 +849,9 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 			<input type="range" id="bgFireChaos" min="0" max="100" step="5" value="60">
 			<label class="setting-label" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="bgFireDaily"> Same layout for everyone today</label>
 			<button class="btn-link" id="bgFireShuffle" type="button">Shuffle the strips</button>
-			<span class="setting-hint">A still picture, not an animation. Set the colours and direction above.</span>
+			<span class="setting-hint">A still picture. The Start and End colours and the direction are set below.</span>
 		</div>
 
-		<div id="bgLiveBox" class="setting-item" hidden>
-			<span class="setting-label">Animation (drawn over your gradient colours)</span>
-			<select id="bgLiveStyle" class="setting-select"></select>
-			<span class="setting-label" style="margin-top:6px">Dot / line colour</span>
-			<input type="color" id="bgLiveColor" value="#6ea8ff">
-			<span class="setting-hint">Uses a little processor time. It pauses while the tab is hidden and stands still if your system asks for reduced motion.</span>
-		</div>
 
 		<div id="bgPictureBox" class="setting-item" hidden>
 			<span class="setting-label">Presets</span>
@@ -870,6 +871,16 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 				<span class="range-value" id="bgDimValue" style="min-width:36px">35%</span>
 			</div>
 			<button class="reset-btn" id="bgPictureRemove">Remove picture</button>
+		</div>
+
+		<div id="bgLiveBox" class="setting-item">
+			<label class="setting-label" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bgLiveOn"> Animated background on top</label>
+			<div id="bgLiveOpts" style="display:flex;flex-direction:column;gap:6px;margin-top:6px" hidden>
+				<select id="bgLiveStyle" class="setting-select"></select>
+				<span class="setting-label">Dot / line colour</span>
+				<input type="color" id="bgLiveColor" value="#6ea8ff">
+			</div>
+			<span class="setting-hint">Drawn over the gradient, FireStorm or picture. Uses a little processor time. It pauses while the tab is hidden and stands still if your system asks for reduced motion.</span>
 		</div>
 
 		<div id="bgGradientBox" style="display:flex;flex-direction:column;gap:20px">
@@ -895,6 +906,7 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 				<option value="to top left">↖ Bottom-Right → Top-Left</option>
 			</select>
 		</div>
+		<div id="bgCubicBox" style="display:flex;flex-direction:column;gap:20px">
 		<div class="setting-item">
 			<span class="setting-label">Power (curve intensity)</span>
 			<div class="range-row">
@@ -908,6 +920,7 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 				<input type="range" id="bgStepsInput" min="4" max="32" step="2" value="20">
 				<span class="range-value" id="bgStepsValue">20</span>
 			</div>
+		</div>
 		</div>
 
 		<button class="reset-btn" id="bgResetBtn">Reset to Default</button>

@@ -32,6 +32,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.23.0",
+			"date": "2026-12-14",
+			"summary": "Background: CubicGradient or FireStorm, with the animation on top. Apps button has Google and Microsoft tabs.",
+			"details": [
+				"Settings, Background, Type is now CubicGradient, FireStorm or Picture. The animated background is a switch of its own and is drawn above whichever type you pick. An old \"Animated\" choice turns into CubicGradient with the animation on.",
+				"With FireStorm selected, the CubicGradient settings (power and steps) are hidden. The Start and End colours and the direction stay, because FireStorm uses them.",
+				"The apps button has a Google tab and a Microsoft tab, and the middle dot of its 9-dot grid is now the logo of the tab you used last, in one colour."
+			]
+		},
+		{
 			"version": "1.22.2",
 			"date": "2026-12-14",
 			"summary": "Hardened the ChatRooms add-on.",

@@ -203,13 +203,18 @@ const currentTheme = () => {
 const bgDefaults = () => currentTheme() === 'light' ? { top: '#ffffff', bottom: '#bcd2ff' } : { top: '#000000', bottom: '#000066' };
 const bgIsCustom = () => localStorage.getItem('bgCustom') === '1' ||
 	((localStorage.getItem('bgTop') ?? '#000000') !== '#000000' || (localStorage.getItem('bgBottom') ?? '#000066') !== '#000066');
-const bgMode = () => { const m = localStorage.getItem('bgMode'); return m === 'picture' || m === 'live' || m === 'fire' ? m : 'gradient'; };
+const bgMode = () => {
+	const m = localStorage.getItem('bgMode');
+	if (m === 'live') { localStorage.setItem('bgMode', 'gradient'); localStorage.setItem('bgLive', '1'); return 'gradient'; }   // the old "Animated" type is now a layer on top of any background
+	return m === 'picture' || m === 'fire' ? m : 'gradient';
+};
+const liveOn = () => localStorage.getItem('bgLive') === '1';
 
 // Paints either the gradient or the picture (with a dimming layer so text stays readable)
 function paintBackground() {
 	const layer = bgLayer();
-	paintLive(bgMode() === 'live');
 	paintFire(bgMode() === 'fire');
+	paintLive(liveOn());
 	if (bgMode() === 'picture' && (bgImageSrc || bgPreset())) {
 		const dim = (parseInt(localStorage.getItem('bgDim') ?? '35', 10) || 0) / 100;
 		const tint = currentTheme() === 'light' ? '255,255,255' : '0,0,0';
@@ -248,6 +253,7 @@ function paintFire(on) {
 	try {
 		fireOff = fireStorm({ direction: document.getElementById('bgDirectionInput').value, from: start, to: end,
 			steps: parseInt(localStorage.getItem('bgFireSteps') || '8', 10), chaos: parseInt(localStorage.getItem('bgFireChaos') || '60', 10) / 100, seed: fireSeed(), target: 'body' });
+		const fl = document.getElementById('electroncss-firestorm'); if (fl) fl.style.zIndex = '-2';   // under the animated layer
 	} catch (e) { console.warn('[NewTab] Firestorm failed:', e.message); }
 }
 
@@ -319,7 +325,9 @@ function syncBackgroundMode() {
 	const mode = bgMode();
 	document.getElementById('bgModeInput').value = mode;
 	document.getElementById('bgPictureBox').hidden = mode !== 'picture';
-	document.getElementById('bgLiveBox').hidden = mode !== 'live';
+	document.getElementById('bgLiveOn').checked = liveOn();
+	document.getElementById('bgLiveOpts').hidden = !liveOn();
+	document.getElementById('bgCubicBox').hidden = mode === 'fire';   // power and steps belong to CubicGradient; FireStorm only uses the colours and direction
 	document.getElementById('bgFireBox').hidden = mode !== 'fire';
 	document.getElementById('bgGradientBox').hidden = mode === 'picture';   // the animation is drawn over the gradient colours
 	if (mode === 'picture') loadGallery();
@@ -1720,7 +1728,7 @@ function syncWeatherSettings() {
 
 // ─── Backup: export / import ──────────────────────────────────────────────
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
-	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLiveStyle', 'bgLiveColor', 'bgFireSteps', 'bgFireChaos', 'bgFireDaily', 'bgFireSeed', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
+	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLive', 'bgLiveStyle', 'bgLiveColor', 'bgFireSteps', 'bgFireChaos', 'bgFireDaily', 'bgFireSeed', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
 	'weatherEnabled', 'weatherCity', 'weatherUnit'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
@@ -2356,6 +2364,7 @@ liveStyleSel.replaceChildren(...LIVE_STYLES.map(([v, t]) => { const o = el('opti
 liveStyleSel.value = localStorage.getItem('bgLiveStyle') || 'dots';
 document.getElementById('bgLiveColor').value = localStorage.getItem('bgLiveColor') || '#6ea8ff';
 liveStyleSel.onchange = () => { localStorage.setItem('bgLiveStyle', liveStyleSel.value); paintBackground(); };
+document.getElementById('bgLiveOn').onchange = (e) => { localStorage.setItem('bgLive', e.target.checked ? '1' : '0'); syncBackgroundMode(); paintBackground(); };
 document.getElementById('bgLiveColor').oninput = (e) => { localStorage.setItem('bgLiveColor', e.target.value); paintBackground(); };
 
 // Gallery: pictures kept in the Ampere folder on the site (Projects/Ampere/Backgrounds). Hidden when there are none.
@@ -2483,12 +2492,29 @@ const APPS = [
 		['Edge', 'Edge', 'https://www.microsoft.com/edge'], ['Windows', 'Windows', 'https://www.microsoft.com/windows'], ['Clipchamp', 'Clipchamp', 'https://app.clipchamp.com/']
 	]]
 ];
+// One-colour logos (they follow the button's text colour): the middle of the 9-dot button and the tab labels
+const APPS_MARKS = {
+	Google: 'M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z',
+	Microsoft: 'M1 1h10.2v10.2H1zM12.8 1H23v10.2H12.8zM1 12.8h10.2V23H1zM12.8 12.8H23V23H12.8z'
+};
+const appsMark = (group) => { const NS = 'http' + '://www.w3.org/2000/svg'; const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', APPS_MARKS[group]); s.appendChild(p); return s; };
+const appsTab = () => { let t = null; try { t = localStorage.getItem('appsTab'); } catch { /* not saved */ } return t === 'Microsoft' ? 'Microsoft' : 'Google'; };
+function showAppsTab(group, remember) {
+	const menu = document.getElementById('appsMenu');
+	document.getElementById('appsBtn').dataset.tab = group.toLowerCase();
+	for (const t of menu.querySelectorAll('.apps-tab')) t.setAttribute('aria-selected', String(t.dataset.group === group));
+	for (const g of menu.querySelectorAll('.apps-grid')) g.hidden = g.dataset.group !== group;
+	if (remember) { try { localStorage.setItem('appsTab', group); } catch { /* not saved */ } }
+}
+document.getElementById('appsBtn').dataset.tab = appsTab().toLowerCase();
 function buildAppsMenu() {
 	const menu = document.getElementById('appsMenu');
-	const parts = [];
+	const tabs = el('div', 'apps-tabs'); tabs.setAttribute('role', 'tablist');
+	const parts = [tabs];
 	for (const [group, items] of APPS) {
-		parts.push(el('div', 'apps-group', group));
-		const grid = el('div', 'apps-grid');
+		const tab = el('button', 'apps-tab'); tab.type = 'button'; tab.setAttribute('role', 'tab'); tab.dataset.group = group;
+		tab.append(appsMark(group), el('span', '', group)); tab.onclick = () => showAppsTab(group, true); tabs.appendChild(tab);
+		const grid = el('div', 'apps-grid'); grid.dataset.group = group;
 		for (const [label, icon, url] of items) {
 			const a = el('a', 'apps-item'); a.href = url; a.setAttribute('role', 'menuitem'); a.rel = 'noopener noreferrer';
 			const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.loading = 'lazy'; img.src = APPS_ICONS + (group === 'Google' ? 'Google_' : 'MS_') + icon + '.svg';
@@ -2498,6 +2524,7 @@ function buildAppsMenu() {
 		parts.push(grid);
 	}
 	menu.replaceChildren(...parts);
+	showAppsTab(appsTab(), false);
 }
 function setAppsOpen(open) {
 	const menu = document.getElementById('appsMenu'), btn = document.getElementById('appsBtn');

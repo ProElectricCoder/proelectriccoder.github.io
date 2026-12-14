@@ -253,6 +253,10 @@
 			"version": "1.22.2",
 			"note": "ChatRooms add-on hardened (limits, checks, stored messages wiped on unlink)."
 		}
+		,{
+			"version": "1.23.0",
+			"note": "Background: CubicGradient or FireStorm with the animation on top. Apps button: Google and Microsoft tabs."
+		}
 	],
 	"notify": null
 }
