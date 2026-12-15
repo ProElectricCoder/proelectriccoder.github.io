@@ -205,7 +205,7 @@ const bgIsCustom = () => localStorage.getItem('bgCustom') === '1' ||
 	((localStorage.getItem('bgTop') ?? '#000000') !== '#000000' || (localStorage.getItem('bgBottom') ?? '#000066') !== '#000066');
 const bgMode = () => {
 	const m = localStorage.getItem('bgMode');
-	if (m === 'live') { localStorage.setItem('bgMode', 'gradient'); localStorage.setItem('bgLive', '1'); return 'gradient'; }   // the old "Animated" type is now a layer on top of any background
+	if (m === 'live') { localStorage.setItem('bgMode', 'fire'); localStorage.setItem('bgLive', '1'); return 'gradient'; }   // the old "Animated" type is now a layer on top of any background
 	return m === 'picture' || m === 'fire' ? m : 'gradient';
 };
 const liveOn = () => localStorage.getItem('bgLive') === '1';
