@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Documentation for ChatRooms: chat types, groups, messages, files, calls, encryption, backup, privacy and troubleshooting.">
+<title>ChatRooms Docs - ProElectricCoder</title>
+<link rel="icon" href="/Favicon.svg">
+<meta property="og:title" content="ChatRooms Docs — ProElectricCoder">
+<meta property="og:description" content="How ChatRooms works, how to use every feature, what it keeps private, and what to do when something goes wrong.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/Chat/Docs/">
+<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/Chat/Preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Chat/Docs/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
+:root{--cyan:#00ffff;--border:rgba(0,255,255,.12);--card:rgba(0,255,255,.03);--card-hi:rgba(0,255,255,.06);--text:#e8edf8;--dim:rgba(232,237,248,.62);--faint:rgba(232,237,248,.3);--mono:'JetBrains Mono',monospace;--head:'Syne',sans-serif;color-scheme:dark}
+body{font-family:'DM Sans',sans-serif;color:var(--text);background:#000;min-height:100vh;overflow-x:hidden;line-height:1.7}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.03;pointer-events:none;z-index:0}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+a{color:var(--cyan)}
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:120px 48px 80px}
+@media (max-width:860px){.wrap{padding:100px 20px 60px}}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:'';width:28px;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+h1{font-family:var(--head);font-size:clamp(2.4rem,6vw,4rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:16px;background:linear-gradient(135deg,#fff 30%,var(--cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2{font-family:var(--head);font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin-bottom:14px}
+h3{font-family:var(--head);font-size:1.2rem;font-weight:700;margin:44px 0 10px;scroll-margin-top:80px}
+h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:26px 0 8px;font-weight:500}
+p{color:var(--dim);margin-bottom:14px;max-width:740px}
+p strong,li strong{color:var(--text);font-weight:500}
+ul,ol{color:var(--dim);margin:0 0 16px 22px;max-width:740px}
+li{margin-bottom:6px}
+code,pre{font-family:var(--mono);font-size:.78rem}
+:not(pre)>code{background:rgba(0,255,255,.07);border-radius:5px;padding:1px 6px;color:var(--text)}
+.lead{font-size:1.05rem;font-weight:300;max-width:620px}
+.hero{border-radius:14px;border:1px solid var(--border);padding:56px 40px;overflow:hidden;margin-bottom:56px}
+.hero .eyebrow{color:#fff;text-shadow:0 1px 8px #0008}
+.hero .eyebrow::before{background:#fff;box-shadow:none}
+.hero .lead{color:rgba(255,255,255,.9);text-shadow:0 1px 12px #000a}
+.hero h1{filter:drop-shadow(0 2px 14px rgba(0,0,0,.35))}
+@media (max-width:600px){.hero{padding:36px 22px}}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+nav.toc{position:sticky;top:84px;font-family:var(--mono);font-size:.72rem;max-height:calc(100vh - 110px);overflow:auto;padding-right:6px}
+nav.toc b{display:block;margin:18px 0 6px;color:var(--faint);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:.62rem}
+nav.toc b:first-child{margin-top:0}
+nav.toc a{display:block;padding:5px 10px;border-left:1px solid var(--border);color:var(--dim);text-decoration:none;transition:all .2s}
+nav.toc a:hover{color:var(--cyan)}
+nav.toc a.on{color:var(--cyan);border-left-color:var(--cyan);background:var(--card)}
+@media (max-width:980px){nav.toc{position:static;display:flex;flex-wrap:wrap;gap:6px;max-height:none}nav.toc b{display:none}nav.toc a{border:1px solid var(--border);border-radius:999px;padding:6px 12px}nav.toc a.on{border-color:rgba(0,255,255,.4)}}
+section{position:relative;padding-top:56px;margin-top:56px;scroll-margin-top:60px}
+section:first-of-type{margin-top:0;padding-top:0}
+section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--border),transparent)}
+section:first-of-type::before{display:none}
+.table{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card);margin:6px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.84rem}
+th,td{text-align:left;vertical-align:top;padding:11px 16px;border-bottom:1px solid var(--border);color:var(--dim);line-height:1.6}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--mono);font-size:.64rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:500}
+td:first-child{white-space:nowrap}
+.pre{position:relative;margin:10px 0 20px}
+pre{background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;padding:20px 22px;overflow:auto;line-height:1.75;color:var(--text);white-space:pre}
+.pre button{position:absolute;top:10px;right:10px;padding:5px 10px;font-size:.66rem;opacity:0;transition:opacity .2s}
+.pre:hover button,.pre button:focus-visible{opacity:1}
+button,.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--cyan);font-family:var(--mono);font-size:.78rem;font-weight:500;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:all .2s ease}
+button:hover,.btn:hover{background:var(--card-hi);border-color:rgba(0,255,255,.35);box-shadow:0 0 20px rgba(0,255,255,.1)}
+.btn.dark{background:rgba(0,8,20,.7);border-color:rgba(255,255,255,.25)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px;margin:12px 0 20px}
+.tiles.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.tile{height:130px;border-radius:14px;border:1px solid rgba(0,255,255,.15);padding:14px;display:flex;flex-direction:column;justify-content:flex-end;font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:#fff;text-shadow:0 1px 6px #000c;position:relative;overflow:hidden}
+.tile b{font-family:var(--head);font-size:.95rem;font-weight:700;letter-spacing:0}
+.tile.checker{background-color:#222;background-image:conic-gradient(#222 25%,#3a3a3a 0 50%,#222 0 75%,#3a3a3a 0);background-size:16px 16px}
+.callout{border:1px solid var(--border);border-left:3px solid var(--cyan);background:var(--card);border-radius:10px;padding:14px 18px;margin:16px 0 20px;max-width:740px}
+.callout p{margin:0;max-width:none}
+.callout.warn{border-left-color:#ffb020}
+.callout b.t{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px;font-weight:500}
+.callout.warn b.t{color:#ffb020}
+.curve{border:1px solid rgba(0,255,255,.15);border-radius:14px;background:rgba(0,0,0,.4);width:100%;max-width:420px;display:block;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0}
+.ctl label{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center}
+.ctl input[type=range]{accent-color:var(--cyan);width:160px}
+.ctl output{color:var(--cyan);min-width:2.4em}
+footer{position:relative;z-index:1;text-align:center;padding:40px 24px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--faint);letter-spacing:.08em}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--cyan)}
+.demo-stage{position:relative;border-radius:14px;border:1px solid rgba(0,255,255,.15);overflow:hidden;min-height:180px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:8px;margin:10px 0 20px}
+.demo-stage h5{font-family:var(--head);font-size:1.4rem;color:#fff;text-shadow:0 1px 10px #000a}
+.demo-stage span{color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000a;font-size:.9rem}
+
+.fmt-code{font-family:var(--mono);background:rgba(0,255,255,.08);border-radius:4px;padding:1px 5px}
+.fmt-block{display:block;font-family:var(--mono);background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:4px 0}
+.fmt-link{color:var(--cyan)}
+.fmt-out{border:1px solid var(--border);border-radius:14px;background:var(--card);padding:14px 18px;min-height:64px;color:var(--text);overflow-wrap:anywhere;margin:10px 0 20px}
+textarea.f{width:100%;min-height:110px;background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;color:var(--text);font:400 .84rem/1.6 var(--mono);padding:14px 16px;resize:vertical}
+.fire-tile{height:120px}
+dl.steps{margin:0 0 20px;max-width:740px;counter-reset:s}
+dl.steps dt{counter-increment:s;font-family:var(--head);font-weight:700;color:var(--text);margin-top:14px}
+dl.steps dt::before{content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;margin-right:10px;border:1px solid var(--cyan);border-radius:50%;color:var(--cyan);font:500 .72rem var(--mono)}
+dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<script src="/header.js" defer></script>
+<div class="bg" id="bgCubic" aria-hidden="true"></div>
+<main class="wrap">
+<header class="hero" id="hero">
+	<div class="eyebrow">Documentation</div>
+	<h1>ChatRooms Docs</h1>
+	<p class="lead">How ChatRooms works, how to use every feature, what stays private, and what to do when something goes wrong. The formatting demo on this page runs the app's real text formatter.</p>
+	<div class="row" style="margin-top:20px">
+		<a class="btn dark" href="/Projects/Chat/App/">Open ChatRooms</a>
+		<a class="btn dark" href="#start">Get started</a>
+		<a class="btn dark" href="#faq">Troubleshooting</a>
+		<a class="btn dark" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/Projects/Chat" target="_blank" rel="noopener">README on GitHub</a>
+	</div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+	<b>Start</b>
+	<a href="#start">Get started</a>
+	<a href="#how">How it works</a>
+	<b>Chats</b>
+	<a href="#types">Chat types</a>
+	<a href="#direct">Direct chats</a>
+	<a href="#rooms">Rooms and relay</a>
+	<a href="#groups">Groups and roles</a>
+	<a href="#invite">Invites and Chat IDs</a>
+	<b>Using it</b>
+	<a href="#messages">Messages</a>
+	<a href="#format">Formatting</a>
+	<a href="#polls">Polls, pins, stars</a>
+	<a href="#disappearing">Disappearing messages</a>
+	<a href="#files">Files</a>
+	<a href="#calls">Calls</a>
+	<b>Security</b>
+	<a href="#encryption">Encryption</a>
+	<a href="#privacy">Privacy and data</a>
+	<b>Setup</b>
+	<a href="#account">Accounts</a>
+	<a href="#notifications">Notifications</a>
+	<a href="#look">Themes and backgrounds</a>
+	<a href="#backup">Google Drive backup</a>
+	<a href="#ampere">Ampere</a>
+	<b>Reference</b>
+	<a href="#limits">Limits</a>
+	<a href="#faq">Troubleshooting</a>
+	<a href="#dev">For developers</a>
+</nav>
+
+<div>
+<!-- ───────── Get started ───────── -->
+<section id="start">
+	<div class="eyebrow">Start</div>
+	<h2>Get started</h2>
+	<p>ChatRooms is a chat app that runs in your browser. Messages, files and calls go <strong>directly between the devices in a chat</strong>, so there is no message server to run, and nothing to install.</p>
+	<p>Open <a href="/Projects/Chat/App/">proelectriccoder.pages.dev/Projects/Chat/App</a> in a current version of Chrome, Edge, Firefox or Safari. It works on phones, where the sidebar becomes a slide-in menu.</p>
+
+	<h4>Your first chat in two minutes</h4>
+	<dl class="steps">
+		<dt>Sign in</dt>
+		<dd>Press <strong>Sign in with ProAccount</strong> in Settings and choose Google, GitHub or email. You come straight back. You can skip this for a <a href="#direct">Direct chat</a>.</dd>
+		<dt>Start a chat</dt>
+		<dd>Press <strong>+</strong> in the sidebar and pick <strong>Room</strong>. Type a room name and press <strong>Create Room</strong>.</dd>
+		<dt>Invite someone</dt>
+		<dd>Open <strong>Chat Info</strong> (the <strong>i</strong> button) and press <strong>Copy Invite Link</strong>. Send it to them.</dd>
+		<dt>Talk</dt>
+		<dd>When they open the link and sign in, the status at the top says <strong>Connected</strong>. Type a message, attach a file or press the phone or camera button.</dd>
+	</dl>
+	<div class="callout"><p><b class="t">Both sides must be online</b>ChatRooms has no server that stores messages for you. You see a message when both devices are connected at the same time. Your own history stays on your device.</p></div>
+</section>
+
+<!-- ───────── How it works ───────── -->
+<section id="how">
+	<div class="eyebrow">Start</div>
+	<h2>How it works</h2>
+	<p>ChatRooms uses <strong>WebRTC</strong>, the same technology browsers use for video calls. Two devices first need to find each other and agree how to connect. That step is called <strong>signaling</strong>. After that, a <strong>data channel</strong> carries everything between them.</p>
+	<div class="table"><table>
+		<tr><th>Step</th><th>What happens</th><th>Who helps</th></tr>
+		<tr><td>1. Signaling</td><td>Both devices exchange connection details (an offer and an answer).</td><td>Firebase (Rooms, Groups), a Cloudflare relay (Relay), or you by hand (Direct).</td></tr>
+		<tr><td>2. Connecting</td><td>The devices try the shortest network path. STUN servers help them learn their public address.</td><td>Public STUN servers from Google and Cloudflare.</td></tr>
+		<tr><td>3. Fallback</td><td>If no direct path works (some strict networks), traffic goes through a relay.</td><td>A public TURN server. The app tells you when it is in use.</td></tr>
+		<tr><td>4. Chatting</td><td>Messages, files and call media travel over the connection.</td><td>Nobody. This part is device to device.</td></tr>
+	</table></div>
+	<p>The connection layer is a separate, open-source library, <a href="https://github.com/ProElectricCoder/RTCEngine" target="_blank" rel="noopener">RTCEngine</a>. ChatRooms, the collaboration in DeepBlue IDE and Getaway all use it.</p>
+	<div class="callout"><p><b class="t">Always encrypted in transit</b>WebRTC encrypts every data channel and call with DTLS. That protects the connection itself. If you want a password that protects the content too, see <a href="#encryption">Encryption</a>.</p></div>
+</section>
+
+<!-- ───────── Chat types ───────── -->
+<section id="types">
+	<div class="eyebrow">Chats</div>
+	<h2>Chat types</h2>
+	<p>Press <strong>+</strong> (or use the three buttons on the welcome screen) to open the New Chat window. It has four tabs.</p>
+	<div class="table"><table>
+		<tr><th>Tab</th><th>Account needed</th><th>Signaling</th><th>Best for</th></tr>
+		<tr><td><strong>Direct</strong></td><td>No</td><td>You copy and paste</td><td>Two people who want zero servers involved.</td></tr>
+		<tr><td><strong>Room</strong></td><td>Yes</td><td>Firebase</td><td>A quick one-to-one chat, or messaging someone by their Chat ID.</td></tr>
+		<tr><td><strong>Group</strong></td><td>Yes</td><td>Firebase</td><td>Several people, with roles, a name, an icon and group calls.</td></tr>
+		<tr><td><strong>Relay</strong></td><td>Yes</td><td>Cloudflare Durable Object</td><td>The same as a Room when you prefer not to use Firebase for signaling.</td></tr>
+	</table></div>
+	<p>Once connected, all four behave the same: the same messages, files and calls.</p>
+</section>
+
+<section id="direct">
+	<div class="eyebrow">Chats</div>
+	<h2>Direct chats</h2>
+	<p>A Direct chat needs <strong>no account and no signaling server</strong>. Instead of a server, the two people pass two blocks of text to each other over any channel they already have (a message app, email, a note).</p>
+	<dl class="steps">
+		<dt>Person A: I'll Call</dt>
+		<dd>Choose <strong>Direct</strong>, then <strong>I'll Call</strong>, and press <strong>Generate Offer SDP</strong>. Copy the offer and send it to B.</dd>
+		<dt>Person B: I'll Answer</dt>
+		<dd>Choose <strong>I'll Answer</strong>, paste A's offer, optionally name the chat, and press <strong>Create Answer SDP</strong>. Copy the answer and send it back to A.</dd>
+		<dt>Person A: connect</dt>
+		<dd>Paste B's answer into <strong>Paste their answer SDP</strong> and press <strong>Connect</strong>. Both sides show <strong>Connected</strong>.</dd>
+	</dl>
+	<div class="callout warn"><p><b class="t">Keep the window open</b>The offer belongs to the page that made it. If A closes or reloads before connecting, A must generate a new offer. If a direct chat drops later, you may need to repeat the steps.</p></div>
+</section>
+
+<section id="rooms">
+	<div class="eyebrow">Chats</div>
+	<h2>Rooms and relay</h2>
+	<p>A <strong>Room</strong> is a name. The first person presses <strong>Create Room</strong> and others press <strong>Join Room</strong> with the same name. Use a long, hard-to-guess name for a private chat, because anyone who knows the name can try to join.</p>
+	<p><strong>Message someone by Chat ID.</strong> Type someone's <a href="#invite">Chat ID</a> as the room name instead of a room name. ChatRooms looks up their account and opens a direct chat in their inbox.</p>
+	<p><strong>Relay</strong> works like a Room, but the devices find each other through ProElectricCoder's Cloudflare relay (<code>wss://proelectriccoder.pages.dev/api/ChatRooms</code>) instead of Firebase. You still sign in, because the relay checks your sign-in token. After connecting, the data path is the same.</p>
+	<p>The <strong>Disconnect</strong> button in Chat Info turns into <strong>Reconnect</strong> when a chat is not connected. The connection layer tries to reconnect by itself after a short network loss.</p>
+</section>
+
+<section id="groups">
+	<div class="eyebrow">Chats</div>
+	<h2>Groups and roles</h2>
+	<p>A <strong>Group</strong> is a room with a saved membership. Choose <strong>Group</strong>, enter a name and a room ID (the <strong>⟳</strong> button next to it makes a random one), then <strong>Create Group</strong>. Others join with the same room ID or an invite link.</p>
+	<div class="table"><table>
+		<tr><th>Can do</th><th>Owner</th><th>Manager</th><th>Member</th></tr>
+		<tr><td>Chat, share files, call, react, pin</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+		<tr><td>Change the group name</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+		<tr><td>Set the group icon (a picture URL)</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+		<tr><td>Set the disappearing-messages timer</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+		<tr><td>Promote or demote managers</td><td>Yes</td><td>No</td><td>No</td></tr>
+	</table></div>
+	<p>The person who creates the group is the owner. Chat Info lists everyone with a badge: owner, manager or member. Renaming a chat for yourself only (the <strong>Save</strong> button next to the chat name) is always allowed and does not change what others see, unless you are an owner or manager of a group.</p>
+	<div class="callout"><p><b class="t">Group calls</b>A group call connects every person to every other person, so it suits a handful of people. See <a href="#calls">Calls</a>.</p></div>
+</section>
+
+<section id="invite">
+	<div class="eyebrow">Chats</div>
+	<h2>Invites and Chat IDs</h2>
+	<h4>Invite links</h4>
+	<p>In Chat Info, <strong>Copy Invite Link</strong> copies a link to the room. When someone opens it:</p>
+	<ul>
+		<li><strong>Signed in:</strong> they join straight away and the chat opens with "Joined via invite link".</li>
+		<li><strong>Signed out:</strong> a banner shows the room name and a <strong>Sign in with ProAccount</strong> button. They join automatically after they return. If they close the tab first, the invite is remembered for that browser tab. <strong>Not now</strong> dismisses it.</li>
+		<li><strong>Email not verified yet:</strong> they must verify their address first.</li>
+	</ul>
+	<h4>Chat IDs</h4>
+	<p>Your <strong>Chat ID</strong> lets people start a chat with you without a room name. It is on <strong>Settings</strong> with a <strong>Copy ID</strong> button. It looks like this:</p>
+	<div class="table"><table>
+		<tr><th>Signed in with</th><th>Chat ID</th></tr>
+		<tr><td>Google</td><td><code>google-you@gmail.com</code></td></tr>
+		<tr><td>GitHub</td><td><code>github-you@example.com</code></td></tr>
+		<tr><td>Email</td><td><code>email-you@example.com</code></td></tr>
+	</table></div>
+	<p>The part after the dash is your account's <strong>verified email address</strong>. That means a Chat ID is not secret: anyone who has it can send you a chat request. Share it only with people you want to hear from. Older GitHub accounts may still use a <code>github-username</code> ID, and those keep working.</p>
+</section>
+
+<!-- ───────── Messages ───────── -->
+<section id="messages">
+	<div class="eyebrow">Using it</div>
+	<h2>Messages</h2>
+	<p><strong>Tap or click a message</strong> to open its actions.</p>
+	<div class="table"><table>
+		<tr><th>Action</th><th>What it does</th></tr>
+		<tr><td>React</td><td>Like, love, haha, wow, sad or agree. Hover a reaction to see who chose it.</td></tr>
+		<tr><td>Reply</td><td>Quotes the message above yours. Tap the quote to jump to the original.</td></tr>
+		<tr><td>Copy</td><td>Copies the text.</td></tr>
+		<tr><td>Edit</td><td>Changes your own text message. Everyone sees it marked <em>edited</em>. Editing needs the chat to be connected.</td></tr>
+		<tr><td>Delete</td><td>For just you, or for everyone in the chat. Deleting for everyone leaves "This message was deleted".</td></tr>
+		<tr><td>Pin / Star</td><td>See <a href="#polls">Polls, pins and stars</a>.</td></tr>
+	</table></div>
+	<h4>Ticks</h4>
+	<p>Beside your own messages: <strong>one tick</strong> means sent, <strong>two ticks</strong> mean delivered to the other device, and <strong>two coloured ticks</strong> mean read. In groups, <strong>Seen by</strong> lists who read a message. If you switch off <strong>Read receipts</strong> in Settings, others stop seeing when you read.</p>
+	<h4>Search</h4>
+	<p>The magnifier in the top bar searches the open chat and highlights each match. The box above the chat list filters your chats by name.</p>
+	<h4>Voice messages</h4>
+	<p>Press the microphone button, speak, then send. A voice message can be up to <strong>5 minutes</strong> and shows a waveform. Your browser asks for microphone permission the first time.</p>
+</section>
+
+<section id="format">
+	<div class="eyebrow">Using it</div>
+	<h2>Formatting</h2>
+	<div class="table"><table>
+		<tr><th>Type</th><th>You get</th></tr>
+		<tr><td><code>*bold*</code></td><td><strong>bold</strong></td></tr>
+		<tr><td><code>_italic_</code></td><td><em>italic</em></td></tr>
+		<tr><td><code>~strike~</code></td><td><s>strikethrough</s></td></tr>
+		<tr><td><code>`code`</code></td><td>inline code</td></tr>
+		<tr><td><code>```</code> around lines</td><td>a code block</td></tr>
+		<tr><td>A web address</td><td>A clickable link, with a preview card unless you turn previews off.</td></tr>
+	</table></div>
+	<p>Try it. This box uses the app's real formatter:</p>
+	<textarea class="f" id="fmtIn" aria-label="Type a message to preview" spellcheck="false">Hello *world*, this is _nice_ and ~wrong~.
+Run `npm install` or see https://proelectriccoder.pages.dev/ElectronCSS/
+```
+a code block
+```</textarea>
+	<div class="fmt-out" id="fmtOut" aria-live="polite"></div>
+	<p>Link previews (a title, description and image) are fetched by a Cloudflare function, never for encrypted messages, and you can turn them off in <strong>Settings → Link previews</strong>.</p>
+</section>
+
+<section id="polls">
+	<div class="eyebrow">Using it</div>
+	<h2>Polls, pins and stars</h2>
+	<h4>Polls</h4>
+	<p>Press the chart button, type a question (up to 200 characters) and two to ten options (up to 80 characters each), and choose whether people may pick more than one answer. Votes are visible and anyone can change theirs. The person who made the poll can press <strong>Close poll</strong>; a closed poll shows the final votes and no longer accepts changes.</p>
+	<h4>Pins and stars</h4>
+	<ul>
+		<li><strong>Pin</strong> a message to show it in a banner at the top of the chat for <strong>everyone</strong>. The message shows who pinned it.</li>
+		<li><strong>Star</strong> a message to keep it for <strong>yourself</strong>. Stars are private to your device.</li>
+	</ul>
+	<h4>The library</h4>
+	<p>The library collects everything in the open chat in one place: pinned and starred messages, pictures and video, files, and links. It is built from the messages already in that chat.</p>
+</section>
+
+<section id="disappearing">
+	<div class="eyebrow">Using it</div>
+	<h2>Disappearing messages</h2>
+	<p>In <strong>Chat Info</strong> a chat can delete its messages automatically after <strong>5 minutes, 1 hour, 24 hours or 7 days</strong>. The timer is counted from when each message is sent. The top bar shows a small badge while a timer is on, and a message shows when it will disappear.</p>
+	<ul>
+		<li>In a <strong>Direct, Room or Relay</strong> chat, either person can change the timer.</li>
+		<li>In a <strong>Group</strong>, only the <strong>owner or a manager</strong> can. The timer is saved in the group's settings, so people who join later get it too.</li>
+		<li>Expired messages are deleted from your device, including from chats you do not have open.</li>
+		<li>A person can still copy or screenshot a message before it disappears. The timer is a courtesy, not a guarantee.</li>
+	</ul>
+</section>
+
+<!-- ───────── Files ───────── -->
+<section id="files">
+	<div class="eyebrow">Using it</div>
+	<h2>Files</h2>
+	<p>Press <strong>Attach file</strong> or drag files into the chat. You can queue several, remove any from the strip above the message box, and send them together.</p>
+	<div class="table"><table>
+		<tr><th>Topic</th><th>Detail</th></tr>
+		<tr><td>Size</td><td>Up to <strong>500 MB</strong> per file.</td></tr>
+		<tr><td>Route</td><td>Straight to the other device, in chunks of 32 KB. The files never rest on a server.</td></tr>
+		<tr><td>Compression</td><td>Compressed in your browser where that makes the file smaller.</td></tr>
+		<tr><td>Encryption</td><td>Encrypted with your password when <a href="#encryption">encryption</a> is on.</td></tr>
+		<tr><td>Preview</td><td>Pictures, video, audio, documents and code show inside the chat. Every file has a download button.</td></tr>
+		<tr><td>Progress</td><td>A progress bar shows while a file sends or arrives.</td></tr>
+	</table></div>
+	<p>A receiving device accepts at most <strong>8 transfers at once</strong> per chat, and drops a transfer whose data does not match what it announced. A device that loses its connection mid-transfer is cleaned up, so a half-received file does not take up memory.</p>
+	<div class="callout warn"><p><b class="t">Be careful with files from strangers</b>A file is just a file. Opening an unknown program or document can harm your computer, however it reached you. Preview shows pictures and text safely, but it does not scan files.</p></div>
+</section>
+
+<!-- ───────── Calls ───────── -->
+<section id="calls">
+	<div class="eyebrow">Using it</div>
+	<h2>Calls</h2>
+	<p>The <strong>phone</strong> and <strong>camera</strong> buttons in the top bar start a voice or video call. The other person sees an incoming-call card with a ringtone and can accept or decline. The buttons are disabled until the chat is connected.</p>
+	<h4>During a call</h4>
+	<ul>
+		<li><strong>Mute</strong> and <strong>Hide camera</strong> turn your microphone and video off and on.</li>
+		<li><strong>Share screen</strong> switches your video to your screen (and back to the camera). Your browser asks which screen or window to share.</li>
+		<li><strong>End call</strong> hangs up. In a group, <strong>Leave call</strong> leaves without ending it for others.</li>
+	</ul>
+	<h4>Group calls</h4>
+	<p>In a group, a call connects <strong>every participant to every other</strong> (a mesh). Each person sends their video to everyone else, so the load on your connection grows with every extra person. It is best for a handful of people. A brief network drop no longer removes a person's tile.</p>
+	<h4>When a direct connection is not possible</h4>
+	<p>If two devices cannot reach each other directly (some company and mobile networks), the call uses a public <strong>TURN relay</strong>. The call status says <strong>"In call · via TURN relay"</strong> and a notice explains it. Audio and video are still encrypted by WebRTC, but the relay carries the traffic, which can be slower.</p>
+	<h4>Calls and Ampere</h4>
+	<p>Calls need the ChatRooms page's own connection. If a chat shows <strong>via Ampere</strong>, use <strong>Connect here instead</strong> first. See <a href="#ampere">Ampere</a>.</p>
+</section>
+
+<!-- ───────── Encryption ───────── -->
+<section id="encryption">
+	<div class="eyebrow">Security</div>
+	<h2>Encryption</h2>
+	<p>There are two layers.</p>
+	<div class="table"><table>
+		<tr><th>Layer</th><th>What it protects</th><th>Setup</th></tr>
+		<tr><td>WebRTC (DTLS)</td><td>The connection between the two devices, including calls.</td><td>Always on.</td></tr>
+		<tr><td>Password encryption</td><td>The content of messages and files, so it is unreadable even to something sitting on the connection.</td><td>You switch it on and share a password.</td></tr>
+	</table></div>
+	<h4>Turning it on</h4>
+	<dl class="steps">
+		<dt>Agree a password</dt>
+		<dd>Choose one password with the people in the chat. Share it some way other than this chat.</dd>
+		<dt>Switch it on</dt>
+		<dd>Open <strong>Settings → Message Encryption</strong>, switch on <strong>Enable encryption</strong>, type the password and press <strong>Apply Key</strong>. The status says <strong>Key active</strong>.</dd>
+		<dt>Chat</dt>
+		<dd>Messages and files are encrypted on your device before they are sent. Encrypted messages show an encrypted badge.</dd>
+	</dl>
+	<h4>How it works</h4>
+	<ul>
+		<li><strong>Cipher:</strong> AES-256-GCM, which also detects tampering.</li>
+		<li><strong>Key:</strong> derived from the password with PBKDF2 (SHA-256, 100,000 rounds).</li>
+		<li><strong>Per message:</strong> a fresh random 12-byte value (IV) for every message and file.</li>
+		<li><strong>What is encrypted:</strong> message text, replies, edits, polls and files.</li>
+	</ul>
+	<div class="callout warn"><p><b class="t">What you need to know</b>Everyone must use the <strong>same password</strong>. The password is kept in memory only, so you type it again each time you open ChatRooms. If you lose it, old encrypted messages cannot be read. The salt used to derive the key is the same for everyone, so choose a <strong>long, unique password</strong>: a short one can be guessed offline. Encryption hides the content of messages, not the fact that two accounts are talking, who is in a room, or when messages are sent.</p></div>
+	<p>Encrypted messages skip <a href="#format">link previews</a>, and push notifications for an encrypted chat say only <strong>"New encrypted message"</strong>.</p>
+</section>
+
+<!-- ───────── Privacy ───────── -->
+<section id="privacy">
+	<div class="eyebrow">Security</div>
+	<h2>Privacy and data</h2>
+	<div class="table"><table>
+		<tr><th>Where</th><th>What is there</th></tr>
+		<tr><td><strong>Your device</strong></td><td>Your chats and messages, in your browser's storage (IndexedDB), kept per account. Settings, theme and background choices, stars.</td></tr>
+		<tr><td><strong>The other devices in a chat</strong></td><td>The messages and files you send them.</td></tr>
+		<tr><td><strong>Firebase</strong></td><td>Your sign-in (name, email, picture), your Chat ID, room and group details (group name, owner, managers, member names and pictures), and the connection setup.</td></tr>
+		<tr><td><strong>Cloudflare</strong></td><td>The relay for connection setup (Relay chats), link previews, push delivery and Google Drive sign-in. It does not store your messages.</td></tr>
+		<tr><td><strong>Google Drive</strong> (optional)</td><td>Your own backup files, in your own Drive.</td></tr>
+		<tr><td><strong>STUN and TURN servers</strong></td><td>Your network address, to set up the connection. A TURN server carries encrypted traffic when it is used.</td></tr>
+	</table></div>
+	<p><strong>What servers do not get:</strong> message text and files are not sent to a ProElectricCoder server. The exceptions are the sealed notification data described under <a href="#notifications">Notifications</a> and the optional backup that goes to your own Google Drive. ChatRooms has no advertising.</p>
+	<p><strong>Clearing data:</strong> clearing your browser's site data for this site removes your local chats. Back them up first if you want to keep them.</p>
+	<p>For the site's full legal and privacy information, see <a href="/Info/">Info and Legal</a>.</p>
+</section>
+
+<!-- ───────── Accounts ───────── -->
+<section id="account">
+	<div class="eyebrow">Setup</div>
+	<h2>Accounts</h2>
+	<p>ChatRooms, DeepBlue IDE and Getaway share one account on the <a href="/ProAccount/">ProAccount</a> page. Sign in with <strong>Google</strong>, <strong>GitHub</strong> or <strong>email and password</strong> (email accounts must verify their address). Sign in once and all three apps know it is you.</p>
+	<ul>
+		<li>When ChatRooms needs a sign-in it sends you to ProAccount and brings you back to the same place.</li>
+		<li><strong>Manage ProAccount</strong> in Settings opens your account page. <strong>Sign Out</strong> in ChatRooms signs you out of all three apps, because they share the account.</li>
+		<li>Your <strong>display name</strong> is set in Settings and is what others see in a chat.</li>
+	</ul>
+	<h4>Chats belong to the account</h4>
+	<p>Each saved chat records its owner. Only the signed-in account's chats are loaded. Other accounts' chats stay in the browser, untouched, and come back when that account signs in again. Chats you open while signed out belong to "guest", and chats opened as a guest during one visit follow you into the account you sign in to during that visit.</p>
+</section>
+
+<section id="notifications">
+	<div class="eyebrow">Setup</div>
+	<h2>Notifications</h2>
+	<div class="table"><table>
+		<tr><th>Setting (in Settings)</th><th>What it does</th></tr>
+		<tr><td>Notifications</td><td>A system alert for new messages while this tab is in the background. Not for muted chats. Your browser asks for permission once; if you blocked it, allow notifications for this site in the browser settings.</td></tr>
+		<tr><td>Message sound</td><td>Plays a sound for new messages in other chats or when the tab is in the background.</td></tr>
+		<tr><td>Keep screen awake</td><td>Stops a phone screen sleeping, which prevents mobile disconnects.</td></tr>
+		<tr><td>Mute (top bar)</td><td>Silences one chat.</td></tr>
+	</table></div>
+	<p>The tab title shows your unread count, for example <code>(3) ChatRooms</code>.</p>
+	<h4>When the app is closed</h4>
+	<p>Group messages can reach you with the app closed. The sender's browser encrypts the notification for each member, and the server only relays sealed bytes. Your service worker shows "message" (plus "N more unread messages") or "Incoming call from NAME", and stays quiet if a ChatRooms window is already focused. This needs push notifications to be set up for the site and a browser that is running. On iPhone the app needs to be added to the home screen. Only groups push for now. See <a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/blob/main/Projects/Chat/PUSH.md" target="_blank" rel="noopener">PUSH.md</a> for how it works.</p>
+</section>
+
+<!-- ───────── Look ───────── -->
+<section id="look">
+	<div class="eyebrow">Setup</div>
+	<h2>Themes and backgrounds</h2>
+	<p>Every chat has its own look. Press the <strong>Chat theme</strong> button in the top bar for a colour theme, and open <strong>Chat Info</strong> for the background.</p>
+	<h4>Colour themes</h4>
+	<div class="tiles" id="themeTiles"></div>
+	<h4>Gradient background</h4>
+	<p>Made with <a href="/ElectronCSS/Docs/#cubicgradient">CubicGradient</a>. Choose a <strong>direction</strong>, a <strong>start</strong> and <strong>end colour</strong>, a <strong>curve power</strong> (0.3 to 6: low is nearly linear, high keeps the start colour longer) and the number of <strong>colour steps</strong> (2 to 64), then press <strong>Apply</strong>. <strong>Reset</strong> returns to the theme's default.</p>
+	<h4>FireStorm background</h4>
+	<p>Made with <a href="/ElectronCSS/Docs/#firestorm">FireStorm</a>. Switch <strong>Gradient / FireStorm</strong>, pick a look, set the <strong>intensity</strong> (20% to 100%) and press <strong>Shuffle layout</strong> for a new arrangement. The seven looks:</p>
+	<div class="tiles" id="fireTiles"></div>
+	<p>If FireStorm cannot load (for example, offline), the chat keeps its gradient.</p>
+</section>
+
+<section id="backup">
+	<div class="eyebrow">Setup</div>
+	<h2>Google Drive backup</h2>
+	<dl class="steps">
+		<dt>Connect</dt>
+		<dd>Open <strong>Settings → Google Drive Backup</strong> and press <strong>Connect Google Drive</strong>. Google asks you to allow access.</dd>
+		<dt>Switch on auto-save</dt>
+		<dd>Turn on <strong>Auto-save chats</strong> (or press <strong>Back up now</strong> for a one-off backup). Each chat is saved as one JSON file in a folder called <strong>P2P Chat Backups</strong>, and updated in place a moment after the chat changes.</dd>
+		<dt>Restore</dt>
+		<dd>On a new device, connect the same Drive and press <strong>Restore from Drive</strong>. Messages that are already on the device, or that have expired, are not restored again.</dd>
+	</dl>
+	<p>ChatRooms asks only for Google's <code>drive.file</code> permission, which lets it see <strong>only the files it created</strong>, nothing else in your Drive. The Drive link is remembered per account on that device, so someone else signing in never backs up to, or restores from, your Drive.</p>
+	<p>Backups hold message text as it is shown on your device. If you use <a href="#encryption">encryption</a>, protect the Drive account itself too.</p>
+</section>
+
+<section id="ampere">
+	<div class="eyebrow">Setup</div>
+	<h2>Using ChatRooms with Ampere</h2>
+	<p><a href="/Projects/Ampere/">Ampere</a> is a new tab page for Chrome with a ChatRooms add-on. When both are open, they would normally join each room twice. Instead they <strong>share one connection per room</strong>.</p>
+	<ul>
+		<li>Whichever is connected, or connecting, first <strong>owns</strong> the room's connection. The other relays through it, so messages show up in both places.</li>
+		<li>If you create the room, the ChatRooms page always wins.</li>
+		<li>When Ampere holds a chat, the page shows <strong>via Ampere</strong>. Press <strong>Connect here instead</strong> in Chat Info to take it over.</li>
+		<li>If the owner closes or loses its connection, the room is handed to the other side straight away.</li>
+		<li><strong>Calls and file transfers</strong> need the page's own connection, so they ask you to connect here first.</li>
+	</ul>
+	<p>A second ChatRooms tab, or a tab signed in as a different account, still connects on its own.</p>
+</section>
+
+<!-- ───────── Reference ───────── -->
+<section id="limits">
+	<div class="eyebrow">Reference</div>
+	<h2>Limits</h2>
+	<div class="table"><table>
+		<tr><th>What</th><th>Limit</th></tr>
+		<tr><td>Message length</td><td>20,000 characters</td></tr>
+		<tr><td>File size</td><td>500 MB per file</td></tr>
+		<tr><td>Incoming transfers</td><td>8 at once per chat</td></tr>
+		<tr><td>Voice message</td><td>5 minutes</td></tr>
+		<tr><td>Display name</td><td>32 characters</td></tr>
+		<tr><td>Poll</td><td>Question 200 characters, 2 to 10 options of 80 characters</td></tr>
+		<tr><td>Disappearing timer</td><td>Off, 5 minutes, 1 hour, 24 hours, 7 days</td></tr>
+		<tr><td>Group calls</td><td>Everyone connects to everyone, so best with a few people</td></tr>
+		<tr><td>Offline devices</td><td>Messages are not held for a device that is offline</td></tr>
+	</table></div>
+</section>
+
+<section id="faq">
+	<div class="eyebrow">Reference</div>
+	<h2>Troubleshooting</h2>
+
+	<h4>It stays on "Connecting"</h4>
+	<p>Both people must be online and in the same room (same spelling). Check that neither is on a network that blocks peer-to-peer traffic. Try <strong>Reconnect</strong> in Chat Info. A Relay chat can work when a Firebase room does not.</p>
+
+	<h4>The call has no sound or video</h4>
+	<p>Allow the microphone and camera for this site in the browser's address bar. Check that no other app is using the camera. If the call says it is using a TURN relay, it may be slower on a weak connection.</p>
+
+	<h4>I did not get a notification</h4>
+	<p>Turn on <strong>Notifications</strong> in Settings and allow them in your browser. The chat must not be muted, and the tab must be in the background (a focused window does not alert).</p>
+
+	<h4>My chats are gone</h4>
+	<p>Chats live in your browser's storage for the <strong>account you are signed in with</strong>. Make sure you are signed in to the same account. Clearing site data, or a private window, removes them. If you used Google Drive backup, press <strong>Restore from Drive</strong>.</p>
+
+	<h4>I cannot read an encrypted message</h4>
+	<p>The password must match exactly on both sides, and be applied with <strong>Apply Key</strong> after you open ChatRooms.</p>
+
+	<h4>A chat says "via Ampere"</h4>
+	<p>Ampere is holding the connection. Press <strong>Connect here instead</strong> in Chat Info if you want calls or file transfers.</p>
+
+	<h4>An invite link did nothing</h4>
+	<p>Sign in on the ProAccount page when the banner asks, and verify your email if you use an email account. If the room name is wrong or the room was deleted, you see "Could not join".</p>
+
+	<h4>I want a new Chat ID, or a different email</h4>
+	<p>Your Chat ID follows your account's verified email address and sign-in method. Sign in with the account you want to use.</p>
+</section>
+
+<section id="dev">
+	<div class="eyebrow">Reference</div>
+	<h2>For developers</h2>
+	<p>ChatRooms is plain JavaScript modules with no bundler, in <code>Projects/Chat/App/</code>. The repository is <a href="https://github.com/ProElectricCoder/proelectriccoder.github.io" target="_blank" rel="noopener">proelectriccoder.github.io</a>.</p>
+	<div class="table"><table>
+		<tr><th>Path</th><th>What it holds</th></tr>
+		<tr><td><code>App/index.html</code>, <code>App/app.js</code></td><td>The page and the bootstrap.</td></tr>
+		<tr><td><code>App/modules/</code></td><td>One file per feature: <code>protocol.js</code> (messages), <code>file-transfer.js</code>, <code>call-1to1.js</code>, <code>call-group.js</code>, <code>crypto.js</code>, <code>drive-sync.js</code>, <code>theme.js</code>, <code>ampere-link.js</code>, <code>group-meta.js</code>, <code>ttl.js</code> and more.</td></tr>
+		<tr><td><code>engine.js</code></td><td>The WebRTC layer, from the <a href="https://github.com/ProElectricCoder/RTCEngine" target="_blank" rel="noopener">RTCEngine</a> repository.</td></tr>
+		<tr><td><code>App/sw.js</code></td><td>Service worker: offline cache and push.</td></tr>
+		<tr><td><code>FIRESTORE_RULES.md</code></td><td>The Firestore rules the app expects, including group settings.</td></tr>
+		<tr><td><code>PUSH.md</code></td><td>Push notification setup.</td></tr>
+		<tr><td><code>tests/</code></td><td>Node tests, for example <code>node Projects/Chat/tests/hardening.test.mjs</code>.</td></tr>
+	</table></div>
+	<p>Peers are treated as untrusted: text, file metadata and chunks from a peer are checked for type and size before use (<code>text-limits.js</code>, <code>file-limits.js</code>), and everything shown is escaped.</p>
+	<p>Found a bug? Leave a review at the bottom of the <a href="/Projects/Chat/">ChatRooms page</a>. A review the owner marks <strong>Bug</strong> or <strong>Fixed</strong> shows that label publicly.</p>
+</section>
+
+</div>
+</div>
+</main>
+<footer>ProElectricCoder · <a href="/Projects/Chat/">ChatRooms</a> · <a href="/Info/">Info &amp; Legal</a></footer>
+
+<script type="module">
+import { cubicGradient } from '/ElectronCSS/CubicGradient.js';
+import { fireStorm } from '/ElectronCSS/FireStorm.js';
+import { formatText } from '/Projects/Chat/App/modules/text-format.js';
+import { THEMES, FIRE_PRESETS } from '/Projects/Chat/App/modules/constants.js';
+
+const $ = (id) => document.getElementById(id);
+$('bgCubic').style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#004a6a', steps: 32, power: 2 });
+try { fireStorm({ target: $('hero'), from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 8, seed: 'chat-docs' }); } catch (e) { /* the page stays readable */ }
+
+/* ── Live formatter: the app's own function ── */
+const fin = $('fmtIn'), fout = $('fmtOut');
+const paint = () => { fout.innerHTML = formatText(fin.value); };
+fin.addEventListener('input', paint); paint();
+
+/* ── Theme tiles ── */
+for (const [id, t] of Object.entries(THEMES)) {
+	const d = document.createElement('div'); d.className = 'tile';
+	d.style.background = `linear-gradient(135deg, ${t.gradEnd} 30%, ${t.primary})`;
+	d.style.borderColor = t.primary;
+	const b = document.createElement('b'); b.textContent = t.name;
+	const s = document.createElement('span'); s.textContent = t.primary;
+	d.append(b, s); $('themeTiles').append(d);
+}
+/* ── FireStorm look tiles: the same options the app uses ── */
+for (const [id, p] of Object.entries(FIRE_PRESETS)) {
+	const d = document.createElement('div'); d.className = 'tile';
+	const b = document.createElement('b'); b.textContent = p.name;
+	const s = document.createElement('span'); s.textContent = id === 'theme' ? 'uses the chat theme' : p.direction;
+	d.append(b, s); $('fireTiles').append(d);
+	const o = id === 'theme' ? { ...p, from: THEMES.void.gradEnd, to: THEMES.void.primary } : { ...p };
+	try { fireStorm({ ...o, seed: 'tile-' + id, target: d }); } catch (e) { d.style.background = `linear-gradient(135deg, ${o.from}, ${o.to})`; }
+}
+
+/* ── Contents: highlight the section being read ── */
+const links = [...document.querySelectorAll('nav.toc a')];
+const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+const io = new IntersectionObserver((entries) => {
+	for (const e of entries) if (e.isIntersecting) { links.forEach((a) => a.classList.remove('on')); const a = byId.get(e.target.id); if (a) a.classList.add('on'); }
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+</script>
+</body>
+</html>
