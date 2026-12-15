@@ -1,44 +1,91 @@
 # Ampere
 
-A fast, customisable new tab page for Chrome, by [ProElectricCoder](https://proelectriccoder.pages.dev/Projects/Ampere/).
+A fast, customisable new tab page for Chrome. It replaces the blank new tab with a clock, a search bar, your shortcuts and whatever extras you switch on, with **no sign-in and no tracking**.
 
-- Live clock and date, gradient or picture backgrounds, light/dark themes
-- Search bar with many search engines (and your own), shortcuts grid
-- News: developer news, suggestions, and optional world headlines
-- Weather card
-- **Add-ons**: optional extras that are downloaded only when you press *Install*
-- Safe, staged updates, and a one-file backup of your settings
+Made by [ProElectricCoder](https://proelectriccoder.pages.dev/Projects/Ampere/). Website, downloads and live preview: <https://proelectriccoder.pages.dev/Projects/Ampere/>
+
+## What you get
+
+- **Backgrounds that look good.** A smooth *CubicGradient*, a *FireStorm* glow, or a picture of your own or from the built-in gallery. An optional animated layer can sit on top of any of them.
+- **Search that gets out of the way.** Many search engines (or add your own); type a web address and it goes straight there.
+- **Shortcuts.** Add, edit and drag them into the order you like. Icons are found for you.
+- **An apps button** in the top right, like Chrome's own: one tab for Google apps (Gmail, Calendar, Drive, Maps, YouTube and more) and one for Microsoft apps (Outlook, Word, Teams, OneDrive and more).
+- **Clock, date, weather and news** if you want them, in light or dark themes.
+- **Add-ons**, optional extras that are downloaded only when you press *Install* (list below).
+- **Safe updates and one-file backup** of your settings.
 
 ## Install
 
-Ampere is an unpacked Chrome extension (it is not on the Chrome Web Store yet).
+Ampere is not on the Chrome Web Store yet, so you load it yourself. It takes about two minutes.
 
-1. Open the [download page](https://proelectriccoder.pages.dev/Projects/Ampere/) and download the files into a folder, or use *Link folder* to let it write them for you.
-2. In Chrome open `chrome://extensions`, switch on **Developer mode**, press **Load unpacked** and choose that folder.
-3. Open a new tab.
+1. Open the [download page](https://proelectriccoder.pages.dev/Projects/Ampere/). Either press **Download ZIP** and unzip it into a folder you will keep, or press **Choose Folder** to let the page write the files into a folder for you (this also links the folder for updates).
+2. In Chrome, open `chrome://extensions` and switch on **Developer mode** (top right).
+3. Press **Load unpacked** and choose that folder.
+4. Open a new tab.
 
-To get updates, open **Settings → Auto-Updates** in Ampere and link the same folder.
+Keep the folder where it is: Chrome reads the extension from it every time it starts. To stop using Ampere, remove it on the same `chrome://extensions` page.
+
+## Make it yours
+
+Press the gear in the top right to open **Settings**.
+
+| Where | What you can do |
+| --- | --- |
+| **Appearance** | Light or dark theme, colours and fonts (one font for the clock and search area, another for everything else) |
+| **Show on page** | Show or hide the logo, clock, date, search bar, shortcuts and news button |
+| **Background** | Choose *CubicGradient*, *FireStorm* or *Picture*. CubicGradient has direction, power and smoothness; FireStorm uses your two colours and direction. Turn on *Animated background on top* for moving dots and lines over any of them. Under *Picture*, upload your own image or pick one from the gallery |
+| **Logo**, **Weather**, **News** | Your own logo, the weather location, and which news sources to read |
+| **Search engines** | Pick the engine, or add your own |
+| **Add-ons** | Install, update or remove add-ons |
+| **Backup** | Export or import all your settings (add-on data too) as one file |
+| **Auto-Updates** | Link the extension folder once and Ampere keeps itself up to date |
+
+Shortcuts are added with the **+** on the page itself, and dragged into the order you like.
 
 ## Add-ons
 
-Open **Settings → Add-ons**. Pressing **Install** downloads the add-on into an `addons/` folder inside your extension folder, checks it, and saves it. Nothing is downloaded for add-ons you never install, and **Remove** deletes the file again.
+Open **Settings → Add-ons** and press **Install**. The add-on is downloaded into an `addons/` folder inside your extension folder and checked first. Nothing is downloaded for add-ons you never install, and **Remove** deletes the file again.
 
 | Add-on | What it does |
 | --- | --- |
-| Prayer Times | Daily prayer times, next prayer countdown, Hijri date |
-| Notes, To-do & Focus | Sticky notes you can pin to the page, tasks, focus timer |
-| Planner | Daily, weekly and monthly planner with repeating items |
-| Break Reminder | Eye-rest and stretch reminders |
-| Extra Themes | Eighteen colour presets |
-| Exam Master | Step-by-step picker (Cambridge, OxfordAQA, Edexcel, AQA, OCR) that opens a search for the exact exam paper |
-| GitHub Activity | A public GitHub profile's recent activity and repositories |
-| Wallpapers | Daily background from NASA APOD, Wikipedia, Art Institute of Chicago, Picsum or Unsplash |
+| **ChatRooms** | Your [ChatRooms](https://proelectriccoder.pages.dev/Projects/Chat/App/) chats in every new tab, kept connected in the background, with notifications. Install it, then press *Connect to Ampere* in ChatRooms |
+| **Prayer Times** | Daily prayer times, a countdown to the next prayer, and the Hijri date |
+| **Notes, To-do & Focus** | Sticky notes you can pin to the page, a to-do list and a focus timer |
+| **Planner** | A daily, weekly and monthly planner with repeating items |
+| **Break Reminder** | Gentle eye-rest, stretch and water reminders |
+| **Extra Themes** | Eighteen ready-made colour presets |
+| **Exam Master** | Pick board, level, subject, year and paper step by step, then open a search for that exact exam paper |
+| **GitHub Activity** | A public GitHub profile's recent activity and repositories |
+| **Wallpapers** | A new background each day from NASA, Wikipedia, the Art Institute of Chicago, Picsum or Unsplash |
 
 Add-ons run with the same permissions as the extension itself, so only install add-ons you trust. Every add-on in this repository is reviewed by hand before it is accepted.
 
-## Your data
+## Updates
 
-Shortcuts, settings, notes and plans are stored **in your browser** and never uploaded. Some features contact other websites to work (for example weather, prayer times, news, and website icons from Google's favicon service); each is explained in Settings next to its switch. Settings → Backup exports everything, add-on data included, to one file.
+Open **Settings → Auto-Updates** and link the same folder you loaded Ampere from. After that Ampere checks for new versions in the background, downloads every file of the new version, **checks them all**, and only then installs them. If anything looks wrong, nothing is changed and your current version keeps working. The *Updating…* card shows progress. After an update, reload Ampere on the `chrome://extensions` page if Chrome asks.
+
+## Your data and privacy
+
+Shortcuts, settings, notes and plans are stored **in your browser** and are never uploaded. There is no account and no analytics.
+
+Some features contact other websites to work, and each is explained in Settings next to its switch:
+
+- weather, prayer times and news, when you turn them on;
+- website icons for shortcuts, from Google's favicon service;
+- the apps button's icons and the picture gallery, from this project's website;
+- the ChatRooms add-on, to your chat servers, only after you link it;
+- add-ons such as Wallpapers or GitHub Activity, only to the service they are named after.
+
+## Troubleshooting
+
+| Problem | Try this |
+| --- | --- |
+| Chrome says *Disable developer mode extensions* at start-up | That notice appears for every unpacked extension. Choose to keep the extension; it does not mean anything is wrong |
+| A new tab is blank or shows Chrome's page | Open `chrome://extensions`, check Ampere is switched on, and press its reload button |
+| Updates do not install | Open Settings → Auto-Updates and link the extension folder again; Chrome asks permission to write to it |
+| Antivirus removes a file such as `updater.js` | These files download and save other files, which some antivirus programs mistake for malware. Restore it, report it to your antivirus as a false positive, and tell us the detection name by email so we can reduce it |
+| An add-on says it needs a newer Ampere | Update Ampere first (Settings → Auto-Updates) |
+| Something looks stuck after an update | Reload Ampere on `chrome://extensions`, then open a new tab |
 
 ## Contributing
 
@@ -46,4 +93,4 @@ News posts and add-ons from the community are welcome, and using AI to help is f
 
 ## Feedback
 
-Found a bug or glitch, or have a suggestion? Email [proelectriccoder@gmail.com](mailto:proelectriccoder@gmail.com).
+Found a bug or glitch, or have a suggestion? Email [proelectriccoder@gmail.com](mailto:proelectriccoder@gmail.com), or leave a review on the Ampere page.

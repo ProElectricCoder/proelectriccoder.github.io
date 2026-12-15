@@ -5,10 +5,10 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Ampere - ProElectricCoder</title>
-	<meta name="description" content="Ampere: a customisable Chrome new tab page with a live clock, gradient background, multi-engine search, shortcuts and optional add-ons. No sign-in, no telemetry.">
+	<meta name="description" content="Ampere: a customisable Chrome new tab page with a live clock, gradient or FireStorm backgrounds, multi-engine search, shortcuts, a Google and Microsoft apps button and optional add-ons. No sign-in, no telemetry.">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere - a new tab worth opening">
-	<meta property="og:description" content="A customisable Chrome new tab page: live clock, gradients, search, shortcuts and add-ons. No sign-in, no telemetry.">
+	<meta property="og:description" content="A customisable Chrome new tab page: live clock, backgrounds, search, shortcuts, an apps button and add-ons. No sign-in, no telemetry.">
 	<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/Ampere/">
 	<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg">
 	<meta property="og:image:width" content="1200">
@@ -74,6 +74,7 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .feature-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: background 0.25s, border-color 0.25s, transform 0.25s; }
 .feature-card:hover { background: var(--card-hi); border-color: var(--border-hi); transform: translateY(-4px); }
+.feature-icon svg { width: 22px; height: 22px; color: var(--accent); }
 .feature-icon { width: 42px; height: 42px; background: var(--accent-dim); border: 1px solid rgba(61,110,255,0.2); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; font-size: 1.2rem; }
 .feature-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1rem; margin-bottom: 8px; }
 .feature-desc { font-size: 0.85rem; color: var(--text-dim); line-height: 1.6; }
@@ -83,7 +84,8 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .dl-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; }
 .dl-card.recommended { border-color: rgba(61,110,255,0.35); background: linear-gradient(145deg, rgba(61,110,255,0.06), var(--card)); }
 .dl-card.recommended::before { content: 'RECOMMENDED'; position: absolute; top: 18px; right: -26px; background: var(--accent); color: white; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; letter-spacing: 0.1em; padding: 4px 36px; transform: rotate(35deg); }
-.dl-card-icon { font-size: 2rem; line-height: 1; }
+.dl-card-icon { line-height: 1; color: var(--accent); }
+.dl-card-icon svg { width: 34px; height: 34px; }
 .dl-card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.15rem; }
 .dl-card-desc { font-size: 0.83rem; color: var(--text-dim); line-height: 1.55; flex: 1; }
 .dl-status { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text-faint); min-height: 18px; transition: color 0.2s; }
@@ -177,7 +179,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 <div class="hero">
 	<p class="hero-eyebrow">Chrome Extension · Manifest V3</p>
 	<h1 class="hero-title"><span>A new tab worth<br>opening.</span></h1>
-	<p class="hero-sub">Replaces Chrome's default new tab with a focused, customisable page — live clock, gradient background, multi-engine search, and quick-access shortcuts. No sign-in. No telemetry. Just yours.</p>
+	<p class="hero-sub">Replaces Chrome's default new tab with a focused, customisable page: a live clock, gradient, FireStorm or picture backgrounds, multi-engine search, shortcuts, a Google and Microsoft apps button, and add-ons like ChatRooms. No sign-in. No telemetry. Just yours.</p>
 	<div class="hero-actions">
 		<button class="btn btn-primary" onclick="scrollToDownload()">
 			<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
@@ -199,12 +201,15 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<h2 class="section-title reveal">Everything you need.<br>Nothing you don't.</h2>
 	<p class="section-sub reveal">Built to replace Chrome's blank new tab with something that actually works for you.</p>
 	<div class="features-grid">
-		<div class="feature-card reveal"><div class="feature-icon">🎨</div><div class="feature-name">Cubic Gradient Background</div><div class="feature-desc">Powered by ElectronCSS's cubicGradient — tune direction, power curve, and step count for a perfectly smooth gradient every time.</div></div>
-		<div class="feature-card reveal"><div class="feature-icon">🔍</div><div class="feature-name">Multi-Engine Search</div><div class="feature-desc">Switch between Google and Bing with one click. Smart URL detection navigates directly when you type a domain.</div></div>
-		<div class="feature-card reveal"><div class="feature-icon">⚡</div><div class="feature-name">Quick Shortcuts</div><div class="feature-desc">Add, edit, delete, and reorder shortcuts with drag-and-drop. Icons are fetched automatically from each site's favicon.</div></div>
-		<div class="feature-card reveal"><div class="feature-icon">🕐</div><div class="feature-name">Live Clock &amp; Date</div><div class="feature-desc">12-hour monospace clock with AM/PM indicator and a full date line. Always centred, always sharp.</div></div>
-		<div class="feature-card reveal"><div class="feature-icon">⚙️</div><div class="feature-name">Settings Sidebar</div><div class="feature-desc">Slide-out panel gives you full control over gradient colours, direction, curve intensity, and smoothness — all live-previewed.</div></div>
-		<div class="feature-card reveal"><div class="feature-icon">🔄</div><div class="feature-name">Background Auto-Update</div><div class="feature-desc">Enable once and forget it. The new tab checks for updates silently on every open and applies them automatically via chrome.runtime.reload().</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.994 15.994 0 0 1 1.622-3.395m3.42 3.42a15.995 15.995 0 0 0 4.764-4.648l3.876-5.814a1.151 1.151 0 0 0-1.597-1.597L14.146 6.32a15.996 15.996 0 0 0-4.649 4.763m3.42 3.42a6.776 6.776 0 0 0-3.42-3.42"/></svg></div><div class="feature-name">Backgrounds that look good</div><div class="feature-desc">A smooth CubicGradient, a FireStorm glow, or a picture from your own files or the built-in gallery. Add a moving animation on top of any of them, and tune every detail.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg></div><div class="feature-name">Multi-engine search</div><div class="feature-desc">Switch engines in one click or add your own. Type a web address and it goes straight there.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg></div><div class="feature-name">Quick shortcuts</div><div class="feature-desc">Add, edit and drag them into your order. Icons are found for you from each site.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></svg></div><div class="feature-name">Google and Microsoft apps</div><div class="feature-desc">An apps button in the corner, like Chrome's own: a tab for Google apps and a tab for Microsoft apps, one click from any new tab.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></div><div class="feature-name">Clock, weather and news</div><div class="feature-desc">A sharp live clock and date, an optional weather card, and developer or world headlines when you want them. Light or dark.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 0 1-.657.643 48.39 48.39 0 0 1-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 0 1-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 0 0-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 0 1-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 0 0 .657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 0 1-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.4.604-.4.959v0c0 .333.277.599.61.58a48.1 48.1 0 0 0 5.427-.63 48.05 48.05 0 0 0 .582-4.717.532.532 0 0 0-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.96.401v0a.656.656 0 0 0 .658-.663 48.422 48.422 0 0 0-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 0 1-.61-.58v0Z"/></svg></div><div class="feature-name">Add-ons you choose</div><div class="feature-desc">ChatRooms in every new tab, prayer times, notes and to-dos, a planner, wallpapers and more. Downloaded only when you press Install.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg></div><div class="feature-name">Private by design</div><div class="feature-desc">No account, no analytics. Your shortcuts, settings and notes stay in your browser, and one file backs everything up.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></div><div class="feature-name">Safe auto-update</div><div class="feature-desc">Link your folder once. New versions are downloaded, checked in full, and only then installed, so a bad download can never break what you have.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg></div><div class="feature-name">One-file backup</div><div class="feature-desc">Export all your settings, shortcuts and add-on data to a single file and restore it on any computer.</div></div>
 	</div>
 </section>
 
@@ -214,7 +219,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<p class="section-sub reveal">Choose how you'd like to receive the extension files.</p>
 	<div class="download-cards reveal">
 		<div class="dl-card recommended">
-			<div class="dl-card-icon">📂</div>
+			<div class="dl-card-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg></div>
 			<div class="dl-card-title">Select a Folder</div>
 			<div class="dl-card-desc">Uses the File System Access API to write all extension files directly into a folder you choose. No extraction needed — also links the folder so this page can push future updates directly.</div>
 			<p class="dl-status" id="folderStatus"></p>
@@ -225,7 +230,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 			</button>
 		</div>
 		<div class="dl-card">
-			<div class="dl-card-icon">🗜️</div>
+			<div class="dl-card-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/></svg></div>
 			<div class="dl-card-title">Download as ZIP</div>
 			<div class="dl-card-desc">Downloads a <code style="font-family:'JetBrains Mono',monospace;font-size:0.8em;color:var(--accent)">NewTab-extension.zip</code> containing all files. Unzip it somewhere permanent, then load that folder in Chrome.</div>
 			<p class="dl-status" id="zipStatus"></p>
