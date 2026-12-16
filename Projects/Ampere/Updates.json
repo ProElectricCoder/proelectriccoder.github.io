@@ -285,6 +285,10 @@
 			"version": "1.26.0",
 			"note": "Modern fonts, a fully rounded search bar and a curved underline."
 		}
+		,{
+			"version": "1.26.1",
+			"note": "Nicer text fields, softer cards and a gentle entrance."
+		}
 	],
 	"notify": null
 }

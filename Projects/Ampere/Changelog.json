@@ -32,6 +32,17 @@
 	},
 	"releases": [
 		{
+			"version": "1.26.1",
+			"date": "2026-12-16",
+			"summary": "Nicer text fields, a closer search underline, softer cards and a gentle entrance.",
+			"details": [
+				"Text fields in Settings and in the shortcut dialog are modern again: rounded, with a soft focus glow. Only the search bar keeps the pill shape.",
+				"The line under the search bar sits closer to it.",
+				"The update, weather, news and version cards use the same modern font and rounder corners; dialogs and buttons are rounder too.",
+				"The clock, date, search bar and shortcuts fade in gently, and dialogs and menus pop open. Nothing moves if your system asks for reduced motion."
+			]
+		},
+		{
 			"version": "1.26.0",
 			"date": "2026-12-16",
 			"summary": "A softer look: modern clock and search fonts, a fully rounded search bar and a curved underline.",

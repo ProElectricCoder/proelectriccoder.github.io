@@ -33,6 +33,17 @@ body {
 
 /* the look of the clock, date and search bar unless a font is chosen in Settings */
 :root { --ui-font: system-ui, 'Segoe UI Variable Text', 'Segoe UI', 'SF Pro Text', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+/* gentle entrance */
+@keyframes ampere-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ampere-pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+#clock { animation: ampere-rise 0.6s 0.05s ease-out both; }
+#date { animation: ampere-rise 0.6s 0.12s ease-out both; }
+#searchForm { animation: ampere-rise 0.6s 0.2s ease-out both; }
+.shortcuts-grid { animation: ampere-rise 0.6s 0.3s ease-out both; }
+dialog[open] { animation: ampere-pop 0.18s ease-out; }
+.dropdown-menu { animation: ampere-pop 0.14s ease-out; transform-origin: top; }
+@media (prefers-reduced-motion: reduce) { #clock, #date, #searchForm, .shortcuts-grid, dialog[open], .dropdown-menu { animation: none; } }
+
 .search-container {
 	width: 100%;
 	max-width: 600px;
@@ -195,7 +206,7 @@ input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .input-group { width: 100%; display: flex; flex-direction: column; position: relative; }
 
-input[type="text"] {
+#userQuery {
 	width: 100%; background: transparent;
 	border: 2px solid rgba(255, 255, 255, 0.5);
 	border-radius: 999px; box-sizing: border-box; color: white;
@@ -206,14 +217,14 @@ input[type="text"] {
 
 /* the line under the search bar follows its rounded ends */
 .input-underline {
-	height: 11px; width: 100%; box-sizing: border-box;
+	height: 7px; width: 100%; box-sizing: border-box;
 	border-bottom: 2px solid rgba(255, 255, 255, 0.5);
-	border-radius: 0 0 26px 26px / 0 0 11px 11px;
-	margin-top: 1px; transition: border-color 0.3s ease;
+	border-radius: 0 0 26px 26px / 0 0 7px 7px;
+	margin-top: -3px; transition: border-color 0.3s ease;
 }
-input[type="text"]:focus { border-color: #ffffff; }
-input[type="text"]:focus ~ .input-underline { border-bottom-color: #ffffff; }
-input[type="text"]::placeholder { color: rgba(255, 255, 255, 0.3); }
+#userQuery:focus { border-color: #ffffff; }
+#userQuery:focus ~ .input-underline { border-bottom-color: #ffffff; }
+#userQuery::placeholder { color: rgba(255, 255, 255, 0.3); }
 button[type="submit"] { display: none; }
 
 .engine-switcher {
@@ -283,7 +294,7 @@ button[type="submit"] { display: none; }
 dialog {
 	background: #1a1a1a; color: white;
 	border: 1px solid rgba(255,255,255,0.2);
-	border-radius: 10px; padding: 20px; width: 320px;
+	border-radius: 16px; padding: 22px; width: 320px;
 	box-shadow: 0 10px 30px rgba(0,0,0,0.5);
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
@@ -291,12 +302,16 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 .modal-title { margin-top: 0; margin-bottom: 15px; font-size: 1.2rem; text-align: center; }
 .modal-label { display: block; margin-bottom: 5px; font-size: 0.8rem; color: #aaa; }
 .modal-input {
-	width: 100%; padding: 8px; margin-bottom: 15px;
-	background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.3);
-	border-radius: 5px; color: white; box-sizing: border-box; font-family: inherit;
+	width: 100%; padding: 10px 12px; margin-bottom: 15px;
+	background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
+	border-radius: 10px; color: white; box-sizing: border-box; font-family: inherit; font-size: 0.9rem; outline: none;
+	transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
+.modal-input::placeholder { color: rgba(255,255,255,0.35); }
+.modal-input:hover { border-color: rgba(255,255,255,0.3); }
+.modal-input:focus { border-color: #6ea8ff; background: rgba(255,255,255,0.09); box-shadow: 0 0 0 3px rgba(110,168,255,0.2); }
 .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; }
-.btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+.btn { padding: 9px 18px; border: none; border-radius: 9px; cursor: pointer; font-weight: bold; }
 .btn-cancel { background: transparent; color: #aaa; }
 .btn-save { background: white; color: black; }
 
@@ -345,7 +360,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 	position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(16px);
 	display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(92vw, 640px); box-sizing: border-box;
 	background: rgba(5, 18, 8, 0.92); border: 1px solid rgba(46, 204, 113, 0.45); color: white;
-	padding: 9px 16px 9px 20px; border-radius: 10px; font-size: 0.82rem; font-family: monospace; letter-spacing: 0.02em;
+	padding: 10px 18px 10px 22px; border-radius: 14px; font-size: 0.82rem; font-family: var(--ui-font); letter-spacing: 0.02em;
 	backdrop-filter: blur(12px); box-shadow: 0 4px 24px rgba(0,0,0,0.5);
 	transition: opacity 0.3s ease, transform 0.3s ease; z-index: 9999; opacity: 0; pointer-events: none;
 }
@@ -379,10 +394,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 	background: rgba(5, 18, 8, 0.92);
 	border: 1px solid rgba(46, 204, 113, 0.45);
 	color: white;
-	padding: 9px 12px 9px 20px;
-	border-radius: 10px;
+	padding: 10px 14px 10px 22px;
+	border-radius: 14px;
 	font-size: 0.82rem;
-	font-family: monospace;
+	font-family: var(--ui-font);
 	letter-spacing: 0.02em;
 	backdrop-filter: blur(12px);
 	box-shadow: 0 4px 24px rgba(0,0,0,0.5);
@@ -455,7 +470,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 .cl-release { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
 .cl-release:first-child { padding-top: 0; }
 .cl-release:last-child { border-bottom: none; }
-.cl-version { font-family: monospace; font-size: 0.95rem; color: #2ecc71; margin-bottom: 4px; }
+.cl-version { font-family: var(--ui-font); font-size: 0.95rem; color: #2ecc71; margin-bottom: 4px; }
 .cl-date { margin-left: 10px; font-size: 0.75rem; color: rgba(255,255,255,0.4); }
 .cl-summary { font-size: 0.85rem; color: rgba(255,255,255,0.85); line-height: 1.5; }
 .cl-list { margin: 8px 0 0 0; padding-left: 18px; font-size: 0.82rem; color: rgba(255,255,255,0.65); line-height: 1.55; }
@@ -483,7 +498,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 .sidebar.news-panel.open { left: 0; right: auto; }
 .news-list { display: flex; flex-direction: column; gap: 14px; }
 .news-item { padding: 14px; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; background: rgba(255,255,255,0.04); }
-.news-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-family: monospace; font-size: 0.7rem; color: rgba(255,255,255,0.45); }
+.news-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-family: var(--ui-font); font-size: 0.7rem; color: rgba(255,255,255,0.45); }
 .news-tag { padding: 1px 8px; border-radius: 20px; border: 1px solid rgba(100,180,255,0.4); color: #8cc8ff; }
 .news-img, .news-card-img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; object-position: center top; border-radius: 8px; background: rgba(255,255,255,0.05); }   /* full width, natural height, cropped only past the limit */
 /* background behind transparent pictures: img_bg in News.json */
@@ -547,7 +562,7 @@ html[data-theme="light"] .preset-swatch.selected { border-color: #000; box-shado
 .news-dev { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.22); color: rgba(255,255,255,0.75); text-decoration: none; }
 .news-dev:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
 .news-dev-pic { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,0.15); }
-.news-card .news-dev { margin-top: 6px; font-family: monospace; font-size: 0.7rem; }
+.news-card .news-dev { margin-top: 6px; font-family: var(--ui-font); font-size: 0.7rem; }
 html[data-theme="light"] .news-dev { border-color: rgba(0,0,0,0.25); color: rgba(0,0,0,0.7); }
 html[data-theme="light"] .news-dev:hover { border-color: rgba(0,0,0,0.5); color: #000; }
 .news-tag .src-logo { margin-right: 5px; vertical-align: 0; }
@@ -632,7 +647,7 @@ html[data-theme="light"] .apps-item .apps-fallback { background: rgba(0,0,0,0.1)
 .wc-hour .weather-icon, .wc-day .weather-icon { font-size: 1.15rem; }
 .wc-day { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 0.82rem; }
 .wc-day-n { flex: 1; }
-.wc-day-t { min-width: 70px; text-align: right; font-family: monospace; color: rgba(255,255,255,0.8); }
+.wc-day-t { min-width: 70px; text-align: right; font-family: var(--ui-font); color: rgba(255,255,255,0.8); }
 .weather-card::-webkit-scrollbar, .wc-hours::-webkit-scrollbar, .engine-list::-webkit-scrollbar { width: 10px; height: 8px; }
 .weather-card::-webkit-scrollbar-track, .wc-hours::-webkit-scrollbar-track, .engine-list::-webkit-scrollbar-track { background: transparent; }
 .weather-card::-webkit-scrollbar-thumb, .wc-hours::-webkit-scrollbar-thumb, .engine-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
@@ -676,7 +691,7 @@ html.hide-shortcuts #shortcutsGrid, html.hide-newsBtn #newsBtn { display: none !
 .engine-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; padding: 3px 2px; }
 .engine-row-icon svg { width: 20px; height: 20px; display: block; }
 .engine-row-name { flex: 1; color: #ccc; }
-.engine-row-prefix { font-family: monospace; font-size: 0.72rem; color: rgba(255,255,255,0.4); }
+.engine-row-prefix { font-family: var(--ui-font); font-size: 0.72rem; color: rgba(255,255,255,0.4); }
 .engine-row-del { background: none; border: none; color: rgba(255,255,255,0.5); font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
 .engine-row-del:hover { color: #ff6b6b; }
 .contact-link { color: #8cc8ff; text-decoration: none; word-break: break-all; }
@@ -711,11 +726,11 @@ html[data-theme="light"] select.setting-select option { background: #fff; color:
 html[data-theme="light"] input[type="color"]::-webkit-color-swatch { border-color: rgba(0,0,0,0.25); }
 html[data-theme="light"] .reset-btn, html[data-theme="light"] .btn-link { background: rgba(0,0,0,0.06); border-color: rgba(0,0,0,0.25); color: #111; }
 html[data-theme="light"] .reset-btn:hover, html[data-theme="light"] .btn-link:hover { background: rgba(0,0,0,0.12); }
-html[data-theme="light"] input[type="text"] { border-color: rgba(0,0,0,0.5); color: #111; }
-html[data-theme="light"] input[type="text"]:focus { border-color: #000; }
+html[data-theme="light"] #userQuery { border-color: rgba(0,0,0,0.5); color: #111; }
+html[data-theme="light"] #userQuery:focus { border-color: #000; }
 html[data-theme="light"] .input-underline { border-bottom-color: rgba(0,0,0,0.5); }
-html[data-theme="light"] input[type="text"]:focus ~ .input-underline { border-bottom-color: #000; }
-html[data-theme="light"] input[type="text"]::placeholder { color: rgba(0,0,0,0.4); }
+html[data-theme="light"] #userQuery:focus ~ .input-underline { border-bottom-color: #000; }
+html[data-theme="light"] #userQuery::placeholder { color: rgba(0,0,0,0.4); }
 html[data-theme="light"] .dropdown-menu { background: rgba(255,255,255,0.96); border-color: rgba(0,0,0,0.2); box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
 html[data-theme="light"] .dropdown-item { color: #222; }
 html[data-theme="light"] .dropdown-item:hover { background: rgba(0,0,0,0.07); color: #000; }
@@ -831,12 +846,12 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 		<div class="setting-item">
 			<span class="setting-label">Font: time, date, search bar and shortcuts</span>
 			<select id="fontInput" class="setting-select"></select>
-			<input type="text" id="fontCustomInput" class="modal-input" list="fontList" placeholder="Font name, e.g. Comic Sans MS" autocomplete="off" maxlength="60" style="margin:0;padding:8px 10px" hidden>
+			<input type="text" id="fontCustomInput" class="modal-input" list="fontList" placeholder="Font name, e.g. Comic Sans MS" autocomplete="off" maxlength="60" style="margin:0" hidden>
 		</div>
 		<div class="setting-item">
 			<span class="setting-label">Font: everything else on the page</span>
 			<select id="fontAllInput" class="setting-select"></select>
-			<input type="text" id="fontAllCustomInput" class="modal-input" list="fontList" placeholder="Font name, e.g. Segoe UI" autocomplete="off" maxlength="60" style="margin:0;padding:8px 10px" hidden>
+			<input type="text" id="fontAllCustomInput" class="modal-input" list="fontList" placeholder="Font name, e.g. Segoe UI" autocomplete="off" maxlength="60" style="margin:0" hidden>
 			<datalist id="fontList"></datalist>
 			<button class="btn-link" id="fontFindBtn" type="button" hidden>Browse installed fonts (Chrome asks first)</button>
 			<span class="setting-hint" id="fontHint"></span>
@@ -934,7 +949,7 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 			</div>
 			<span class="setting-label" style="margin-top:6px">Your own picture</span>
 			<label class="btn-link" style="text-align:center">Choose a picture…<input type="file" id="bgFileInput" accept="image/*" hidden></label>
-			<input type="text" id="bgImageUrlInput" class="modal-input" placeholder="…or paste an https:// image address" autocomplete="off" style="margin:0;padding:8px 10px">
+			<input type="text" id="bgImageUrlInput" class="modal-input" placeholder="…or paste an https:// image address" autocomplete="off" style="margin:0">
 			<button class="btn-link" id="bgImageUrlApply">Use this address</button>
 			<span class="setting-hint" id="bgPictureStatus">No picture chosen</span>
 			<span class="setting-label" style="margin-top:6px">Dim / fade (keeps text readable)</span>
@@ -1002,7 +1017,7 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 				</label>
 			</div>
 			<span class="setting-hint">Off by default. Adds a weather button next to the News button. Uses Open-Meteo (no account needed); only your city's coordinates are sent.</span>
-			<input type="text" id="weatherCityInput" class="modal-input" placeholder="City, e.g. Riyadh" autocomplete="off" style="margin:0;padding:8px 10px">
+			<input type="text" id="weatherCityInput" class="modal-input" placeholder="City, e.g. Riyadh" autocomplete="off" style="margin:0">
 			<button class="btn-link" id="weatherCityBtn">Find city</button>
 			<span class="setting-hint" id="weatherStatus">No city set</span>
 			<select id="weatherUnitInput" class="setting-select" aria-label="Temperature unit">
@@ -1017,9 +1032,9 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 			<div id="engineList" class="engine-list"></div>
 			<span class="setting-hint">Type an engine's shortcut and a space in the search bar (for example “yt cats”) to use it for that search only. Use the icon on the search bar to change the default.</span>
 			<span class="setting-label" style="margin-top:6px">Add your own</span>
-			<input type="text" id="engineNameInput" class="modal-input" placeholder="Name, e.g. Docs" autocomplete="off" style="margin:0;padding:8px 10px">
-			<input type="text" id="engineUrlInput" class="modal-input" placeholder="https://example.com/search?q=%s" autocomplete="off" style="margin:0;padding:8px 10px">
-			<input type="text" id="enginePrefixInput" class="modal-input" placeholder="Shortcut (optional), e.g. d" autocomplete="off" maxlength="8" style="margin:0;padding:8px 10px">
+			<input type="text" id="engineNameInput" class="modal-input" placeholder="Name, e.g. Docs" autocomplete="off" style="margin:0">
+			<input type="text" id="engineUrlInput" class="modal-input" placeholder="https://example.com/search?q=%s" autocomplete="off" style="margin:0">
+			<input type="text" id="enginePrefixInput" class="modal-input" placeholder="Shortcut (optional), e.g. d" autocomplete="off" maxlength="8" style="margin:0">
 			<span class="setting-hint">Put %s where the search words go.</span>
 			<button class="btn-link" id="engineAddBtn">Add engine</button>
 			<span class="setting-hint" id="engineAddStatus"></span>
