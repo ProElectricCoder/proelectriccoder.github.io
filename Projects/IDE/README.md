@@ -1,25 +1,60 @@
 # DeepBlue IDE
 
-A code editor that runs entirely in the browser. Live at **https://proelectriccoder.pages.dev/Projects/IDE/**.
+A complete code editor that runs in your browser. Nothing to install, no account needed to start.
 
-Full documentation: [`Docs/`](Docs/index.html) (live at `/Projects/IDE/Docs/`).
+**Open it:** https://proelectriccoder.pages.dev/Projects/IDE/
+**Full guide:** [`Docs/`](Docs/index.html), live at `/Projects/IDE/Docs/`
 
-## Features
+## Quick start
 
-- Virtual file system with folders, drag and drop (move files and folders, reorder tabs), duplicate, undo for deletes/renames/moves (Alt+Z), download as .zip and open a .zip, and autosave (IndexedDB, with a warning if saving fails)
-- Keyboard shortcuts (Ctrl/⌘+S, Enter, P, F, Shift+F, Alt+W, Alt+Z; F1 lists them) and Ctrl+P quick open
-- CodeMirror 6 editor: find and replace (match case, whole word, regex) in a file or across all files, folding, autocompletion, Prettier formatting, cobalt theme
-- Live preview for HTML, Markdown and React (JSX) in a sandboxed iframe that cannot reach the IDE, with a console
-- Python in the browser (Pyodide, with a Stop button) or through a local server for extra packages
-- GitHub sign-in (Firebase Auth), lazy repository import and commit
-- Google Drive open and save (Cloudflare Pages Functions)
-- AI assistant with your own key: Gemini, Claude, GPT-6.2, OpenRouter, Mistral, Groq, xAI, DeepSeek, Together or any OpenAI-compatible server
-- Real-time collaboration (Yjs) through invite links
-- File encryption (SEP, password and key variants)
-- Share a project as one self-contained link
-- Mobile swipe layout and an onboarding tour; has a web app manifest (no offline service worker yet)
+1. Open the IDE. A small example project is already there.
+2. Click a file to edit it. Changes save automatically a few seconds after you stop typing.
+3. Press **Run** (or **Ctrl/⌘ + Enter**) to see the result in the preview.
+4. Use the **+** in the sidebar to add your own files and folders, or drag them in.
 
-## Structure
+Press **F1** for every keyboard shortcut and **Ctrl/⌘ + P** to open any file by name.
+
+## What you can do
+
+- **Edit:** CodeMirror 6 with syntax colours, folding, autocompletion, Prettier formatting, tabs you can drag, and find and replace (match case, whole word, regex) in one file or across the whole project.
+- **Preview:** HTML, Markdown and React (JSX) in a sandbox, with Desktop, Tablet and Mobile sizes, zoom, fullscreen, open in a new tab, a console you can type into, and optional Auto-Run on Edit.
+- **Run Python:** in the browser (nothing to install, with a Stop button) or through a small local server for extra packages.
+- **Work with files:** move by dragging, duplicate, undo deletes, renames and moves with Alt + Z, and download or open a whole project as a `.zip`.
+- **GitHub:** import a repository by `owner/name`, edit it, and commit back.
+- **Google Drive:** save the current file to Drive or load one with Google's picker.
+- **AI assistant:** use your own key with Gemini, Claude, GPT, OpenRouter, Mistral, Groq, xAI, DeepSeek, Together or any OpenAI-compatible server. Mention files with `@file`.
+- **Collaborate:** edit together in real time and see each other's cursors. Share an invite link.
+- **Encrypt files:** lock a file with a password, a key file, or both (SEP and AES).
+- **Share:** turn an open HTML project into one self-contained link.
+- **Phone and tablet:** a swipeable files, editor and preview layout, with a short first-run tour.
+
+## Signing in
+
+Most of the IDE needs no account. GitHub and collaboration use your **ProAccount**, the same sign-in as ChatRooms and Getaway. When you choose Connect GitHub or start a collaboration session, the IDE sends you to the [ProAccount](https://proelectriccoder.pages.dev/ProAccount/) page and brings you straight back. Signing out of GitHub inside the IDE removes only the GitHub token; your ProAccount stays signed in elsewhere.
+
+## Your data and privacy
+
+- Your project is stored **in this browser only**. Clearing your browser's site data deletes it, so download a zip or commit to GitHub if it matters.
+- Nothing leaves your browser unless you commit, save to Drive, collaborate, share, or ask an AI provider yourself. AI requests go directly to the provider you picked, with your key.
+- Keys and sign-ins (AI keys, GitHub token, Drive sign-in) last for the tab only. Turn on **Settings, Privacy, Remember keys & sign-ins** to keep them on this device.
+- Previews run in a sandbox that cannot read the IDE or your keys. A previewed page's own `localStorage` lasts only until it is re-run.
+- No third-party scripts load at startup. Python packages added with micropip still download from jsDelivr.
+
+## Troubleshooting
+
+| Problem | Try this |
+| --- | --- |
+| Blank preview | Open the file you want to run, press Run, and check the console under the preview for an error. |
+| AI key or model error | Paste the key again for that provider and press the refresh button next to the model list. |
+| GitHub rejected your token | It expired or was revoked. Connect to GitHub again. |
+| GitHub rate limit | Sign in to raise it, or wait for the time the message shows. |
+| Lost work | Press Alt + Z for recent deletes. Projects exist only in this browser, so keep a zip or a GitHub copy. |
+
+More answers are in the [Docs](Docs/index.html#faq). To report a bug, leave a review in Settings, Feedback; the owner can mark it **Bug** or **Fixed**.
+
+## For developers
+
+### Structure
 
 ```
 index.html        page shell
@@ -35,7 +70,7 @@ Docs/             documentation page
 
 There is no runtime bundler. The site is static files and deploys as-is.
 
-## Loading
+### Loading
 
 Every library is vendored in `js/vendor/`, so no CDN is needed to start the editor. (Python packages installed with micropip or loadPackage still download from jsDelivr.) Startup loads about 900 KB (300 KB gzipped); everything else loads on first use:
 
@@ -50,7 +85,7 @@ Every library is vendored in `js/vendor/`, so no CDN is needed to start the edit
 
 Versions are pinned in `build/package.json`; `js/loader.js` loads the files.
 
-## Build and test
+### Build and test
 
 Rebuild the vendor bundle only when a dependency changes:
 
@@ -64,13 +99,11 @@ npm test        # Playwright smoke test (needs Chromium)
 
 Edits to the modules in `js/` need no build step.
 
-## Development
+### Development
 
 Serve the repository root with any static server and open `/Projects/IDE/`. The console exposes `window.ide` (type `ide.help()`; friendly relative paths, folder support, `ide.renameRoot()`), with the older `window.deepBlue` names kept as aliases; see the docs. The root folder can be renamed from the sidebar. Buttons use `data-action` attributes handled in `js/actions.js` (no inline handlers).
 
-## Notes
+### Notes for contributors
 
-- Everything is stored in your browser. Nothing leaves it unless you commit, save to Drive, collaborate, share or ask an AI provider.
-- API keys and sign-ins last for the tab session unless you turn on Settings → Privacy → Remember keys & sign-ins.
-- Previews run in a sandbox: their own `localStorage` is in-memory and lasts until the preview is re-run.
 - The optional local Python server is `DeepBluePython.py`, offered for download by the IDE.
+- The full developer reference (module map, state, the `ide` console API, URL parameters, extending) is in the [Docs](Docs/index.html#dev-overview).
