@@ -32,6 +32,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.25.2",
+			"date": "2026-12-16",
+			"summary": "The website shortcut is now CodeQuasar with a built-in icon, and shortcut icons show on the light theme.",
+			"details": [
+				"The built-in website shortcut is named CodeQuasar and its icon is part of the page, so it shows even offline. Existing built-in shortcuts are updated.",
+				"Light theme: shortcut icons sit on dark tiles so white and cyan icons (GitHub, CodeQuasar, Add) are visible."
+			]
+		},
+		{
 			"version": "1.25.1",
 			"date": "2026-12-16",
 			"summary": "FireStorm is now the original background for everyone who has not chosen one.",

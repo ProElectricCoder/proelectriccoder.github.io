@@ -269,6 +269,10 @@
 			"version": "1.25.1",
 			"note": "FireStorm is the original background."
 		}
+		,{
+			"version": "1.25.2",
+			"note": "CodeQuasar shortcut with a built-in icon; shortcut icons visible on the light theme."
+		}
 	],
 	"notify": null
 }
