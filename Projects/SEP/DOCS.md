@@ -1,6 +1,6 @@
 # SEP Encryptor: technical documentation
 
-This document describes exactly what SEP Encryptor does to your bytes: the file format, the algorithms, the two programs that implement it, and, honestly, what is and is not secure. For a short, friendly guide see [README.md](README.md).
+This document describes exactly what SEP Encryptor does to your bytes: the file format, the algorithms, the programs that implement it, and, honestly, what is and is not secure. For a short, friendly guide see [README.md](README.md).
 
 Contents
 
@@ -9,7 +9,7 @@ Contents
 3. [File format](#3-file-format)
 4. [Algorithms in detail](#4-algorithms-in-detail)
 5. [Key files](#5-key-files)
-6. [The two apps](#6-the-two-apps)
+6. [The apps](#6-the-apps)
 7. [Security notes](#7-security-notes)
 8. [API reference](#8-api-reference)
 9. [Compatibility and testing](#9-compatibility-and-testing)
@@ -25,14 +25,17 @@ SEP Encryptor turns a file into an encrypted `.enc` file using up to two indepen
 | 1 | **SEP** | gzip, then a small header (`SEP1`, version, original file extension), then XOR with a 1024-byte key | Light scrambling. **Not** strong encryption (see [section 7](#7-security-notes)) |
 | 2 | **AES shield** | gzip, then AES-256-GCM with a key derived from the password by PBKDF2-HMAC-SHA256 | Strong, and authenticated |
 
-Everything runs locally. The browser app uses the WebCrypto API (`crypto.subtle`) and `CompressionStream`; the desktop app uses Python's `cryptography` package and `gzip`. No network requests are made with your data.
+Everything runs locally. The browser app uses the WebCrypto API (`crypto.subtle`) and `CompressionStream`; the native Windows/Linux/macOS app (SEP-Encryptor) is a C++ port, and the older Python app uses Python's `cryptography` package and `gzip`. No network requests are made with your data.
 
-Two implementations of the same format exist and are meant to be interchangeable:
+Three implementations of the same format exist:
 
-| File | Language | Used by |
-| --- | --- | --- |
-| `sep-crypto.js` | JavaScript (ES module; browsers and Node 18+) | the web app, `index.html` |
-| `sep_crypto.py` | Python 3 | the desktop app, `sep_encryptor.pyw` |
+| Implementation | Language | Used by | Status |
+| --- | --- | --- | --- |
+| `sep-crypto.js` | JavaScript (ES module; browsers and Node 18+) | the web app, `index.html` | reference |
+| [SEP-Encryptor](https://github.com/ProElectricCoder/SEP-Encryptor) | C++17 | `sep.exe` (Windows GUI), `sep.com` and `sep` (command line), Linux and macOS builds | **current desktop app** |
+| `sep_crypto.py` | Python 3 | `sep_encryptor.pyw` | legacy (old desktop app) |
+
+The native app is a port of `sep-crypto.js`; its author reports that output was checked in both directions against Node for all five strategies, and `sep selftest` re-runs built-in test vectors. The rest of this document describes the format and the web app first, then the legacy Python app. Where they differ it says so; see [section 6.3](#63-native-app-sep-encryptor) for the native app.
 
 Both set `CRYPTO_VERSION = 5` and `REQUIRED_KEY_LENGTH = 1024`.
 
@@ -48,13 +51,13 @@ A *strategy* says which layers are used and where their secrets come from.
 | `sep_pwd` | SEP Only (Password) | derived from a password | none | **No** |
 | `aes_pwd` | AES-256-GCM Only (Password) | none | password | Yes |
 
-In the double-layer modes you may use the same password for both layers ("Same for both layers") or two different ones ("Different per layer"). In the web app the first password is the **SEP** password and the second is the **AES** password; in the desktop app the first field is the **AES** password and the second the **SEP** one. Keep this in mind if you open a "different per layer" file in the other app.
+In the double-layer modes you may use the same password for both layers ("Same for both layers") or two different ones ("Different per layer"). In the web app the first password is the **SEP** password and the second is the **AES** password; in the legacy Python app the first field is the **AES** password and the second the **SEP** one. Keep this in mind if you open a "different per layer" file in the other app.
 
 ### How the apps use a key file (they differ)
 
 The two apps agree on everything in the password-based strategies, but **not** on the key-file strategies (`both`, `sep_key`):
 
-| | Web app | Desktop app |
+| | Web app | Legacy Python app |
 | --- | --- | --- |
 | Key used for the XOR layer | The key file is turned into text (base64 of its 1024 bytes, 1368 characters) and used **as the SEP password**. The XOR key is therefore the first 1024 characters of that base64 text | The 1024 raw key bytes, used directly as the XOR key |
 | `sep_key` | SEP layer with password = base64(key) | SEP layer with the raw key |
@@ -147,21 +150,21 @@ The two apps **store it differently**:
 | App | Key file on disk | Size |
 | --- | --- | --- |
 | Web app (`key.sep`) | UTF-16LE text file with a byte-order mark (`FF FE`). Each pair of key bytes `b1, b2` becomes one 16-bit code `(b1 << 8) | b2`, written little-endian | 1026 bytes |
-| Desktop app | the 1024 raw bytes | 1024 bytes |
+| Legacy Python app | the 1024 raw bytes | 1024 bytes |
 
-So a key file made in one app **cannot be loaded in the other** as-is (the desktop app would use the wrong bytes and the web app would read raw bytes as pairs of codes). Even after converting, the apps use the key in different ways ([section 2](#how-the-apps-use-a-key-file-they-differ)), so files made in a key-file strategy still do not cross over. Converting is useful if you want to keep using the *same secret* in the other app for new files:
+So a key file made in one app **cannot be loaded in the other** as-is (the legacy Python app would use the wrong bytes and the web app would read raw bytes as pairs of codes). Even after converting, the apps use the key in different ways ([section 2](#how-the-apps-use-a-key-file-they-differ)), so files made in a key-file strategy still do not cross over. Converting is useful if you want to keep using the *same secret* in the other app for new files:
 
 ```python
 import struct
 
-def web_to_raw(blob: bytes) -> bytes:           # key.sep from the web app -> desktop key
+def web_to_raw(blob: bytes) -> bytes:           # key.sep from the web app -> legacy Python key
     if blob[:2] == b'\xff\xfe': blob = blob[2:]
     out = bytearray()
     for (code,) in struct.iter_unpack('<H', blob[:1024]):
         out += bytes((code >> 8, code & 0xFF))
     return bytes(out)
 
-def raw_to_web(raw: bytes) -> bytes:            # desktop key -> web-style key.sep
+def raw_to_web(raw: bytes) -> bytes:            # legacy Python key -> web-style key.sep
     codes = [(raw[i] << 8) | (raw[i + 1] if i + 1 < len(raw) else 0) for i in range(0, len(raw), 2)]
     return b'\xff\xfe' + struct.pack('<%dH' % len(codes), *codes)
 ```
@@ -170,7 +173,7 @@ def raw_to_web(raw: bytes) -> bytes:            # desktop key -> web-style key.s
 
 Handle the web-style key as a binary file. Some of its 16-bit codes are not valid text (for example lone surrogates), so opening and re-saving it in a text editor can corrupt it.
 
-## 6. The two apps
+## 6. The apps
 
 ### 6.1 Web app (`index.html`)
 
@@ -189,15 +192,30 @@ Handle the web-style key as a binary file. Some of its 16-bit codes are not vali
 - *Encrypt Directory to Disk* uses the File System Access API (Chromium browsers). It walks the source folder, encrypts or decrypts each file with the current strategy, and writes the results with the same folder structure into the output folder, or back into the source folder if you choose *Replace in Source Folder*. In directory decrypt mode, files not ending in `.enc` are skipped.
 - *Generate Key* creates a key with `crypto.getRandomValues` and downloads it as `key.sep` in the web format from [section 5](#5-key-files).
 
-### 6.2 Desktop app (`sep_encryptor.pyw`)
+### 6.2 Legacy Python app (`sep_encryptor.pyw`)
+
+> **Legacy.** The current desktop app is the native one ([6.3](#63-native-app-sep-encryptor)). Use this one only for files you already made with it.
+
+> **Legacy.** The current desktop app is the native one in [6.3](#63-native-app-sep-encryptor). Keep using this one only for files you already made with it.
 
 - Python with `customtkinter` (the window) and `cryptography` (AES-GCM and PBKDF2). `sep_crypto.py` must sit next to it.
 - Strategies (the list in the window): Double Layer with Password and Key; Double Layer with Password Only (the default); SEP Layer Only with a Key File; SEP Layer Only with a Password; AES Layer Only with a Password.
 - Encrypted files are written next to the originals as `name.enc`. You can set an output name; with several files it appends `_1`, `_2`, …
-- **AES-only in the desktop app does not keep the extension**: `report.docx` becomes `report.enc`, and decrypting gives `report` with no extension. (The web app avoids this by naming the file `report.docx.enc`.) Rename the result back by hand, or use a SEP-based mode, which stores the extension inside.
+- **AES-only in the legacy Python app does not keep the extension**: `report.docx` becomes `report.enc`, and decrypting gives `report` with no extension. (The web app avoids this by naming the file `report.docx.enc`.) Rename the result back by hand, or use a SEP-based mode, which stores the extension inside.
 - Decrypting a file that does not end in `.enc`, `.sep` or `.aes` writes `name_decrypted.ext`, and if that name is already taken it adds `_decrypted` again.
 - *Generate Key* saves 1024 raw random bytes; *Load Key* warns if the file is not exactly 1024 bytes.
 - It processes files one after another and stops at the first error.
+
+### 6.3 Native app (SEP-Encryptor)
+
+The current desktop app lives in its own repository: <https://github.com/ProElectricCoder/SEP-Encryptor> (downloads on its Releases page). Everything below is taken from that project's README; this site's tests could not run the executable, so treat the key-file points as the author's statement, not something verified here.
+
+- **Builds:** `sep-windows-x64.zip` (`sep.exe` GUI and `sep.com` terminal tool), `sep-linux-x64.tar.gz` and `sep-linux-arm64.tar.gz` (`sep`, the GTK 3 GUI `sep-gui`, an `install.sh`), `sep-macos-arm64.tar.gz` and `sep-macos-x64.tar.gz` (`SEP Encryptor.app` and `sep`), plus `SHA256SUMS.txt`. Tagged releases are built and tested by GitHub Actions; a rolling "nightly" pre-release follows `main`.
+- **Windows first run:** `sep.exe` copies itself to `%LOCALAPPDATA%\Programs\SEP` and sets up PATH, the right-click menu and file types for your account; no installer and no admin rights. The signing certificate is self-signed, so SmartScreen may warn. macOS builds are ad-hoc signed, not notarised (first launch: right-click, Open).
+- **Strategies:** the same five ids as the web app (`both`, `both_pwd` (default), `sep_key`, `sep_pwd`, `aes_pwd`), selected with `-s` / `--strategy`.
+- **Commands:** `sep encrypt <file...>`, `sep decrypt <file...>`, `sep encryptdir <folder...>`, `sep decryptdir <folder...>`, `sep genkey [file.sep]` (a 1024-byte key, default `key.sep`), `sep selftest`, `sep install-shell`, `sep uninstall-shell` (Windows). Options: `-p/--password`, `-p2/--password2`, `-k/--key`, `-s/--strategy`, `-o/--out`, `--replace`, `-y/--yes`. Without `-p` it asks for the password with hidden input.
+- **Compatibility:** it follows `sep-crypto.js`, including the base64 treatment of a key file, so (unlike the legacy Python app) the key-file strategies are meant to interoperate with the web app. If a key-file file ever fails to open across the two, run `sep selftest` and report it.
+- **Limits:** whole files are read into memory, and the GUI window has a fixed size.
 
 ## 7. Security notes
 
@@ -211,7 +229,7 @@ The AES layer: AES-256-GCM with a random salt and IV per file, so the password i
 
 **SEP Only (Key File) is repeating-key XOR, not a one-time pad.** A genuine one-time pad needs a key at least as long as the message and never reused. Here the 1024-byte key (in the web app, its first 1024 base64 characters) is repeated over the whole file and reused for every file you encrypt with it. Reuse lets an attacker who has two files XOR them together and cancel the key, and the known header again leaks the first key bytes. Because gzip output looks random, this is hard to exploit in practice for a single small file, but it is not the information-theoretic security a one-time pad has. Treat it as scrambling.
 
-**In the double-layer modes** the SEP layer sits *inside* AES, so an attacker must defeat AES first. With the password they get the SEP blob, and with a password-derived SEP key it is no obstacle at all. In `both_pwd` mode, layer 1 adds essentially nothing against someone who guesses the password. In `both` mode the key file is a real second secret: in the web app it is part of the AES password itself, so an attacker with only your password cannot even start; in the desktop app the key protects only the inner XOR layer, so someone with your password gets past AES and then faces the weaker XOR layer alone.
+**In the double-layer modes** the SEP layer sits *inside* AES, so an attacker must defeat AES first. With the password they get the SEP blob, and with a password-derived SEP key it is no obstacle at all. In `both_pwd` mode, layer 1 adds essentially nothing against someone who guesses the password. In `both` mode the key file is a real second secret: in the web app it is part of the AES password itself, so an attacker with only your password cannot even start; in the legacy Python app the key protects only the inner XOR layer, so someone with your password gets past AES and then faces the weaker XOR layer alone.
 
 ### Other points
 
@@ -259,8 +277,8 @@ const keyText = (keyBytes) => btoa(String.fromCharCode(...keyBytes));          /
 const sealBoth   = (data, ext, password, keyBytes) => sep.encryptFile(data, ext, password + keyText(keyBytes));
 const sealSepKey = (data, ext, keyBytes)           => sep.encryptSEP(data, ext, keyText(keyBytes));
 
-// Desktop style: the raw key is the XOR key, the password only protects the AES layer
-async function sealBothDesktop(data, ext, password, keyBytes) {
+// Legacy Python style: the raw key is the XOR key, the password only protects the AES layer
+async function sealBothLegacy(data, ext, password, keyBytes) {
 	const salt = sep.getCryptoRandom(16);
 	const xored = sep.processXOR(sep.packSEP1(await sep.compressData(data), ext), keyBytes);
 	const blob = new Uint8Array(16 + xored.length); blob.set(salt, 0); blob.set(xored, 16);
@@ -293,9 +311,9 @@ and a negative test: decrypting with a different password must throw.
 | Garbage output or a gzip error in a SEP-only mode | Wrong password or wrong key file (SEP-only modes cannot tell you which) |
 | "Version mismatch" warning | The file was made with a different `CRYPTO_VERSION`; it may still open |
 | A key-file file made in the other app will not open | Key-file strategies differ between the apps ([section 2](#how-the-apps-use-a-key-file-they-differ)); open it in the app that made it |
-| Key shows "Invalid: N bytes" in the web app | The file is not a 1024-byte key in the web format; it may be a desktop key (convert it, [section 5](#5-key-files)) |
-| Desktop app: "This strategy requires a loaded Key File" | Use *Load Key* or *Generate Key* first |
-| Decrypted file has no extension | It was encrypted AES-only in the desktop app ([6.2](#62-desktop-app-sep_encryptorpyw)) |
+| Key shows "Invalid: N bytes" in the web app | The file is not a 1024-byte key in the web format; it may be a legacy Python key (convert it, [section 5](#5-key-files)) |
+| Legacy Python app: "This strategy requires a loaded Key File" | Use *Load Key* or *Generate Key* first |
+| Decrypted file has no extension | It was encrypted AES-only in the legacy Python app ([6.2](#62-legacy-python-app-sep_encryptorpyw)) |
 | "Encrypt Directory to Disk" is missing or fails | The browser lacks the File System Access API; use Chrome or Edge |
 
 ## 11. Known limitations and ideas
@@ -305,6 +323,6 @@ These are limits of the current design, not promises:
 - Layer 1 is weak (section 7). A sturdier design would drop the SEP-only modes, or replace password-derived XOR with a real stream cipher or HKDF-derived key stream.
 - PBKDF2 uses 100,000 iterations, below present guidance, and the iteration count is not stored in the file, so changing it would need a new format version.
 - Files carry no header outside the encryption, so the strategy cannot be detected. A small public header (format id, strategy, KDF settings) would fix that at the price of revealing that the file is a SEP file.
-- The web and desktop apps use key files differently (sections 2 and 5), so key-file strategies do not cross over. Making the desktop app use the web's approach (or the reverse) would fix that.
+- The legacy Python app and the web app use key files differently (sections 2 and 5), so key-file strategies do not cross over. The native app follows the web app, which is one more reason to prefer it.
 - Whole files are processed in memory; large files would need chunked streaming encryption.
-- The desktop app's AES-only mode drops the file extension.
+- The legacy Python app's AES-only mode drops the file extension (the native app follows the web app's naming).

@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="SEP Encryptor documentation: which mode to use, the web and desktop apps, the file format, algorithms, key files, security notes and troubleshooting.">
+<title>SEP Encryptor Docs - ProElectricCoder</title>
+<link rel="icon" type="image/svg+xml" href="/Projects/SEP/Favicon.svg">
+<meta property="og:title" content="SEP Encryptor Docs — ProElectricCoder">
+<meta property="og:description" content="Which mode to use, how to use the web and desktop apps, and exactly what happens to your bytes: format, algorithms, key files, security notes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/SEP/Docs/">
+<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/SEP/Preview.jpg">
+<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/SEP/Docs/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
+:root{--cyan:#00ffff;--border:rgba(0,255,255,.12);--card:rgba(0,255,255,.03);--card-hi:rgba(0,255,255,.06);--text:#e8edf8;--dim:rgba(232,237,248,.62);--faint:rgba(232,237,248,.3);--mono:'JetBrains Mono',monospace;--head:'Syne',sans-serif;color-scheme:dark}
+body{font-family:'DM Sans',sans-serif;color:var(--text);background:#000;min-height:100vh;overflow-x:hidden;line-height:1.7}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.03;pointer-events:none;z-index:0}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+a{color:var(--cyan)}
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:120px 48px 80px}
+@media (max-width:860px){.wrap{padding:100px 20px 60px}}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:'';width:28px;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+h1{font-family:var(--head);font-size:clamp(2.4rem,6vw,4rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:16px;background:linear-gradient(135deg,#fff 30%,var(--cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2{font-family:var(--head);font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin-bottom:14px}
+h3{font-family:var(--head);font-size:1.2rem;font-weight:700;margin:44px 0 10px;scroll-margin-top:80px}
+h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:26px 0 8px;font-weight:500}
+p{color:var(--dim);margin-bottom:14px;max-width:740px}
+p strong,li strong{color:var(--text);font-weight:500}
+ul,ol{color:var(--dim);margin:0 0 16px 22px;max-width:740px}
+li{margin-bottom:6px}
+code,pre{font-family:var(--mono);font-size:.78rem}
+:not(pre)>code{background:rgba(0,255,255,.07);border-radius:5px;padding:1px 6px;color:var(--text)}
+.lead{font-size:1.05rem;font-weight:300;max-width:620px}
+.hero{border-radius:14px;border:1px solid var(--border);padding:56px 40px;overflow:hidden;margin-bottom:56px}
+.hero .eyebrow{color:#fff;text-shadow:0 1px 8px #0008}
+.hero .eyebrow::before{background:#fff;box-shadow:none}
+.hero .lead{color:rgba(255,255,255,.9);text-shadow:0 1px 12px #000a}
+.hero h1{filter:drop-shadow(0 2px 14px rgba(0,0,0,.35))}
+@media (max-width:600px){.hero{padding:36px 22px}}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+nav.toc{position:sticky;top:84px;font-family:var(--mono);font-size:.72rem;max-height:calc(100vh - 110px);overflow:auto;padding-right:6px}
+nav.toc b{display:block;margin:18px 0 6px;color:var(--faint);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:.62rem}
+nav.toc b:first-child{margin-top:0}
+nav.toc a{display:block;padding:5px 10px;border-left:1px solid var(--border);color:var(--dim);text-decoration:none;transition:all .2s}
+nav.toc a:hover{color:var(--cyan)}
+nav.toc a.on{color:var(--cyan);border-left-color:var(--cyan);background:var(--card)}
+@media (max-width:980px){nav.toc{position:static;display:flex;flex-wrap:wrap;gap:6px;max-height:none}nav.toc b{display:none}nav.toc a{border:1px solid var(--border);border-radius:999px;padding:6px 12px}nav.toc a.on{border-color:rgba(0,255,255,.4)}}
+section{position:relative;padding-top:56px;margin-top:56px;scroll-margin-top:60px}
+section:first-of-type{margin-top:0;padding-top:0}
+section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--border),transparent)}
+section:first-of-type::before{display:none}
+.table{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card);margin:6px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.84rem}
+th,td{text-align:left;vertical-align:top;padding:11px 16px;border-bottom:1px solid var(--border);color:var(--dim);line-height:1.6}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--mono);font-size:.64rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:500}
+td:first-child{white-space:nowrap}
+.pre{position:relative;margin:10px 0 20px}
+pre{background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;padding:20px 22px;overflow:auto;line-height:1.75;color:var(--text);white-space:pre}
+.pre button{position:absolute;top:10px;right:10px;padding:5px 10px;font-size:.66rem;opacity:0;transition:opacity .2s}
+.pre:hover button,.pre button:focus-visible{opacity:1}
+button,.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--cyan);font-family:var(--mono);font-size:.78rem;font-weight:500;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:all .2s ease}
+button:hover,.btn:hover{background:var(--card-hi);border-color:rgba(0,255,255,.35);box-shadow:0 0 20px rgba(0,255,255,.1)}
+.btn.dark{background:rgba(0,8,20,.7);border-color:rgba(255,255,255,.25)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px;margin:12px 0 20px}
+.tiles.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.tile{height:130px;border-radius:14px;border:1px solid rgba(0,255,255,.15);padding:14px;display:flex;flex-direction:column;justify-content:flex-end;font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:#fff;text-shadow:0 1px 6px #000c;position:relative;overflow:hidden}
+.tile b{font-family:var(--head);font-size:.95rem;font-weight:700;letter-spacing:0}
+.tile.checker{background-color:#222;background-image:conic-gradient(#222 25%,#3a3a3a 0 50%,#222 0 75%,#3a3a3a 0);background-size:16px 16px}
+.callout{border:1px solid var(--border);border-left:3px solid var(--cyan);background:var(--card);border-radius:10px;padding:14px 18px;margin:16px 0 20px;max-width:740px}
+.callout p{margin:0;max-width:none}
+.callout.warn{border-left-color:#ffb020}
+.callout b.t{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px;font-weight:500}
+.callout.warn b.t{color:#ffb020}
+.curve{border:1px solid rgba(0,255,255,.15);border-radius:14px;background:rgba(0,0,0,.4);width:100%;max-width:420px;display:block;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0}
+.ctl label{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center}
+.ctl input[type=range]{accent-color:var(--cyan);width:160px}
+.ctl output{color:var(--cyan);min-width:2.4em}
+footer{position:relative;z-index:1;text-align:center;padding:40px 24px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--faint);letter-spacing:.08em}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--cyan)}
+.demo-stage{position:relative;border-radius:14px;border:1px solid rgba(0,255,255,.15);overflow:hidden;min-height:180px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:8px;margin:10px 0 20px}
+.demo-stage h5{font-family:var(--head);font-size:1.4rem;color:#fff;text-shadow:0 1px 10px #000a}
+.demo-stage span{color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000a;font-size:.9rem}
+
+.fmt-code{font-family:var(--mono);background:rgba(0,255,255,.08);border-radius:4px;padding:1px 5px}
+.fmt-block{display:block;font-family:var(--mono);background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:4px 0}
+.fmt-link{color:var(--cyan)}
+.fmt-out{border:1px solid var(--border);border-radius:14px;background:var(--card);padding:14px 18px;min-height:64px;color:var(--text);overflow-wrap:anywhere;margin:10px 0 20px}
+textarea.f{width:100%;min-height:110px;background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;color:var(--text);font:400 .84rem/1.6 var(--mono);padding:14px 16px;resize:vertical}
+.fire-tile{height:120px}
+dl.steps{margin:0 0 20px;max-width:740px;counter-reset:s}
+dl.steps dt{counter-increment:s;font-family:var(--head);font-weight:700;color:var(--text);margin-top:14px}
+dl.steps dt::before{content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;margin-right:10px;border:1px solid var(--cyan);border-radius:50%;color:var(--cyan);font:500 .72rem var(--mono)}
+dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
+</style>
+<style>
+.wrap table{min-width:0}
+td:first-child{white-space:normal}
+.layout h2{margin-top:0}
+.layout h3{margin-top:36px}
+.layout blockquote{border-left:3px solid #ffb020;background:var(--card);border-radius:10px;padding:10px 16px;margin:14px 0 18px;max-width:740px}
+.layout blockquote p{margin:0}
+pre code{font-size:.78rem}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<script src="/header.js" defer></script>
+<div class="bg" id="bgCubic" aria-hidden="true"></div>
+<main class="wrap">
+<header class="hero" id="hero">
+	<div class="eyebrow">Documentation</div>
+	<h1>SEP Encryptor Docs</h1>
+	<p class="lead">Which mode to pick, how to use the web and desktop apps, and exactly what happens to your bytes: file format, algorithms, key files, and an honest look at what is and is not secure.</p>
+	<div class="row" style="margin-top:20px">
+		<a class="btn dark" href="/Projects/SEP/">Open the web app</a>
+		<a class="btn dark" href="https://github.com/ProElectricCoder/SEP-Encryptor/releases" target="_blank" rel="noopener">Download the desktop app</a>
+		<a class="btn dark" href="#10-troubleshooting">Troubleshooting</a>
+		<a class="btn dark" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/Projects/SEP" target="_blank" rel="noopener">README on GitHub</a>
+	</div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+	<b>Use it</b>
+	<a href="#which-mode-should-i-use">Which mode should I use?</a>
+	<a href="#using-the-web-app">Using the web app</a>
+	<a href="#using-the-desktop-app">Using the desktop app</a>
+	<a href="#things-worth-knowing">Things worth knowing</a>
+	<a href="#for-developers">For developers</a>
+	<b>Reference</b>
+	<a href="#1-overview">1. Overview</a>
+	<a href="#2-strategies">2. Strategies</a>
+	<a href="#3-file-format">3. File format</a>
+	<a href="#4-algorithms-in-detail">4. Algorithms in detail</a>
+	<a href="#5-key-files">5. Key files</a>
+	<a href="#6-the-apps">6. The apps</a>
+	<a href="#7-security-notes">7. Security notes</a>
+	<a href="#8-api-reference">8. API reference</a>
+	<a href="#9-compatibility-and-testing">9. Compatibility and testing</a>
+	<a href="#10-troubleshooting">10. Troubleshooting</a>
+	<a href="#11-known-limitations-and-ideas">11. Known limitations and ideas</a>
+</nav>
+
+<div>
+<section id="which-mode-should-i-use">
+<div class="eyebrow">Use it</div>
+<h2>Which mode should I use?</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>You want…</th>
+<th>Choose</th>
+<th>Safe for secrets?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The simplest, strongest choice</td>
+<td><strong>AES-256-GCM Only (Password)</strong></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Two layers, one password</td>
+<td><strong>Double Layer: SEP + AES (Password Only)</strong> (the default)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Two layers, password <strong>and</strong> a key file you keep somewhere else</td>
+<td><strong>Double Layer: SEP + AES (Key + Password)</strong></td>
+<td>Yes (adds a second secret to guard)</td>
+</tr>
+<tr>
+<td>Fast scrambling of a huge file, not real secrecy</td>
+<td><strong>SEP Only (Key File)</strong></td>
+<td>Light protection only: not a true one-time pad (see the docs)</td>
+</tr>
+<tr>
+<td>—</td>
+<td><strong>SEP Only (Password)</strong></td>
+<td><strong>No.</strong> Do not use it to protect anything private</td>
+</tr>
+</tbody>
+</table></div>
+<p>Plain version: <strong>if the file matters, pick an option that includes AES.</strong> The AES-256-GCM layer is what actually protects your data, and it also notices if the file was changed or the password is wrong. The SEP layer is an extra scramble on top. On its own it is <em>not</em> strong encryption (the reasons are in <a href="#7-security-notes">DOCS.md</a>).</p>
+</section>
+
+<section id="using-the-web-app">
+<div class="eyebrow">Use it</div>
+<h2>Using the web app</h2>
+<ol>
+<li>Open the page and drop files (or a whole folder) onto it.</li>
+<li>Pick a mode and type your password (and load or generate a key file if the mode needs one).</li>
+<li>Press <strong>Encrypt</strong>. Each file is saved as <code>name.enc</code>. To open one again, add the <code>.enc</code> file, enter the same password, and press <strong>Decrypt</strong>.</li>
+</ol>
+<p><strong>Whole folders:</strong> <em>Encrypt Directory to Disk</em> reads a folder straight from disk and writes the encrypted copies, folder structure included, to another folder (or back over the originals if you choose <em>Replace in Source Folder</em>). This needs a browser with the File System Access API, such as Chrome or Edge.</p>
+<p><strong>Key files:</strong> <em>Generate Key</em> creates a <code>key.sep</code> file and downloads it. Keep it somewhere other than next to your encrypted files. Lose the key file and the files that need it are gone for good.</p>
+</section>
+
+<section id="using-the-desktop-app">
+<div class="eyebrow">Use it</div>
+<h2>Using the desktop app</h2>
+<p>The desktop app is a small native program (no Python needed) from its own project, <strong>SEP-Encryptor</strong>: <a href="https://github.com/ProElectricCoder/SEP-Encryptor/releases">https://github.com/ProElectricCoder/SEP-Encryptor/releases</a></p>
+<ol>
+<li>Download the build for your system: <code>sep-windows-x64.zip</code>, <code>sep-linux-x64.tar.gz</code> or <code>sep-linux-arm64.tar.gz</code>, or <code>sep-macos-arm64.tar.gz</code> or <code>sep-macos-x64.tar.gz</code>.</li>
+<li>Unpack it and run <strong><code>sep.exe</code></strong> (Windows), <code>sep-gui</code> (Linux) or <code>SEP Encryptor.app</code> (macOS). On Windows the first run sets itself up for your account (Start Menu entry, right-click menu); it needs no installer and no administrator rights.</li>
+<li>Windows may show a SmartScreen warning because the certificate is self-signed, and macOS asks you to right-click and choose Open the first time. Check the download against <code>SHA256SUMS.txt</code> on the release page if you want to be sure.</li>
+<li>Add your files, choose a strategy, enter the password, press Encrypt or Decrypt.</li>
+</ol>
+<p>It also works from a terminal (<code>sep encrypt notes.txt -s aes_pwd</code>, <code>sep decrypt notes.txt.enc</code>, <code>sep genkey</code>); the full list of commands is in <a href="#63-native-app-sep-encryptor">the docs</a>.</p>
+<p><strong>The old Python app.</strong> <code>sep_encryptor.pyw</code> (with <code>sep_crypto.py</code>, needs <code>pip install customtkinter cryptography</code>) is still in this folder but is <strong>legacy</strong>. Prefer the native app. Files made with the old app's password-only modes open everywhere; its key-file modes work differently and only open in the old app (<a href="#how-the-apps-use-a-key-file-they-differ">details</a>).</p>
+</section>
+
+<section id="things-worth-knowing">
+<div class="eyebrow">Use it</div>
+<h2>Things worth knowing</h2>
+<ul>
+<li><strong>There is no password recovery.</strong> Nobody, including this project, can open a file whose password and key you have lost.</li>
+<li><strong>Choose a long password.</strong> A few unrelated words (a passphrase) beats a short, clever one.</li>
+<li><strong>The web app and the desktop app read each other's files.</strong> The desktop app is built to follow the web app's format, key files included. Only the old Python app is different: its key-file modes do not cross over to the web app (<a href="#how-the-apps-use-a-key-file-they-differ">details</a>).</li>
+<li><strong>Remember your mode.</strong> The file does not say how it was locked, so write down which mode (and whether a key file) you used.</li>
+<li><strong>Back up before you "Replace in Source Folder".</strong> It overwrites your originals with the encrypted versions.</li>
+<li>Compression happens before encryption, so many encrypted files come out smaller than the originals.</li>
+<li>This is a personal tool, not an audited product. For anything life-changing, also consider a widely reviewed tool such as age, VeraCrypt or 7-Zip with AES.</li>
+</ul>
+</section>
+
+<section id="for-developers">
+<div class="eyebrow">Use it</div>
+<h2>For developers</h2>
+<p><code>sep-crypto.js</code> (browser or Node 18+) is the reference; the native app is a C++ port of it and <code>sep_crypto.py</code> is the legacy Python version. They share one format. The API and byte layouts are in <a href="#1-overview">DOCS.md</a>.</p>
+<div class="pre"><pre><code>import { encryptFile, decryptFile } from 'https://proelectriccoder.pages.dev/Projects/SEP/sep-crypto.js';
+const sealed = await encryptFile(bytes, '.txt', 'my password');
+const { data, ext } = await decryptFile(sealed, 'my password');
+</code></pre><button type="button" class="copy">Copy</button></div>
+</section>
+
+<section id="1-overview">
+<div class="eyebrow">Reference</div>
+<h2>1. Overview</h2>
+<p>SEP Encryptor turns a file into an encrypted <code>.enc</code> file using up to two independent layers:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Name</th>
+<th>What it does</th>
+<th>Strength</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>SEP</strong></td>
+<td>gzip, then a small header (<code>SEP1</code>, version, original file extension), then XOR with a 1024-byte key</td>
+<td>Light scrambling. <strong>Not</strong> strong encryption (see <a href="#7-security-notes">section 7</a>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>AES shield</strong></td>
+<td>gzip, then AES-256-GCM with a key derived from the password by PBKDF2-HMAC-SHA256</td>
+<td>Strong, and authenticated</td>
+</tr>
+</tbody>
+</table></div>
+<p>Everything runs locally. The browser app uses the WebCrypto API (<code>crypto.subtle</code>) and <code>CompressionStream</code>; the native Windows/Linux/macOS app (SEP-Encryptor) is a C++ port, and the older Python app uses Python's <code>cryptography</code> package and <code>gzip</code>. No network requests are made with your data.</p>
+<p>Three implementations of the same format exist:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Implementation</th>
+<th>Language</th>
+<th>Used by</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sep-crypto.js</code></td>
+<td>JavaScript (ES module; browsers and Node 18+)</td>
+<td>the web app, <code>index.html</code></td>
+<td>reference</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ProElectricCoder/SEP-Encryptor">SEP-Encryptor</a></td>
+<td>C++17</td>
+<td><code>sep.exe</code> (Windows GUI), <code>sep.com</code> and <code>sep</code> (command line), Linux and macOS builds</td>
+<td><strong>current desktop app</strong></td>
+</tr>
+<tr>
+<td><code>sep_crypto.py</code></td>
+<td>Python 3</td>
+<td><code>sep_encryptor.pyw</code></td>
+<td>legacy (old desktop app)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The native app is a port of <code>sep-crypto.js</code>; its author reports that output was checked in both directions against Node for all five strategies, and <code>sep selftest</code> re-runs built-in test vectors. The rest of this document describes the format and the web app first, then the legacy Python app. Where they differ it says so; see <a href="#63-native-app-sep-encryptor">section 6.3</a> for the native app.</p>
+<p>Both set <code>CRYPTO_VERSION = 5</code> and <code>REQUIRED_KEY_LENGTH = 1024</code>.</p>
+</section>
+
+<section id="2-strategies">
+<div class="eyebrow">Reference</div>
+<h2>2. Strategies</h2>
+<p>A <em>strategy</em> says which layers are used and where their secrets come from.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Web id</th>
+<th>Name</th>
+<th>Layer 1 (SEP) key</th>
+<th>Layer 2 (AES)</th>
+<th>Use for secrets?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>both</code></td>
+<td>Double Layer: SEP + AES (Key + Password)</td>
+<td>the key file</td>
+<td>password</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>both_pwd</code></td>
+<td>Double Layer: SEP + AES (Password Only)</td>
+<td>derived from a password</td>
+<td>password</td>
+<td>Yes (default)</td>
+</tr>
+<tr>
+<td><code>sep_key</code></td>
+<td>SEP Only (Key File)</td>
+<td>the key file</td>
+<td>none</td>
+<td>Light protection only</td>
+</tr>
+<tr>
+<td><code>sep_pwd</code></td>
+<td>SEP Only (Password)</td>
+<td>derived from a password</td>
+<td>none</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td><code>aes_pwd</code></td>
+<td>AES-256-GCM Only (Password)</td>
+<td>none</td>
+<td>password</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the double-layer modes you may use the same password for both layers ("Same for both layers") or two different ones ("Different per layer"). In the web app the first password is the <strong>SEP</strong> password and the second is the <strong>AES</strong> password; in the legacy Python app the first field is the <strong>AES</strong> password and the second the <strong>SEP</strong> one. Keep this in mind if you open a "different per layer" file in the other app.</p>
+<h3 id="how-the-apps-use-a-key-file-they-differ">How the apps use a key file (they differ)</h3>
+<p>The two apps agree on everything in the password-based strategies, but <strong>not</strong> on the key-file strategies (<code>both</code>, <code>sep_key</code>):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Web app</th>
+<th>Legacy Python app</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Key used for the XOR layer</td>
+<td>The key file is turned into text (base64 of its 1024 bytes, 1368 characters) and used <strong>as the SEP password</strong>. The XOR key is therefore the first 1024 characters of that base64 text</td>
+<td>The 1024 raw key bytes, used directly as the XOR key</td>
+</tr>
+<tr>
+<td><code>sep_key</code></td>
+<td>SEP layer with password = base64(key)</td>
+<td>SEP layer with the raw key</td>
+</tr>
+<tr>
+<td><code>both</code></td>
+<td><strong>Both layers</strong> use the password <code>yourPassword + base64(key)</code>: the key file is mixed into the AES password too</td>
+<td>XOR layer with the raw key; AES layer with <code>yourPassword</code> only</td>
+</tr>
+</tbody>
+</table></div>
+<p>Result: <strong>a file made in a key-file strategy in one app cannot be opened in the other</strong>, even with the same password and the same key bytes. Password-based strategies (<code>both_pwd</code>, <code>sep_pwd</code>, <code>aes_pwd</code>) are fully interchangeable. Use one app for a given key-file set of files.</p>
+<p><strong>The strategy is not recorded in the file.</strong> A <code>.enc</code> file has no header outside its encryption, so you must remember (or write down) which strategy and which secrets you used. Using the wrong strategy simply fails, or in the SEP-only modes produces garbage (see <a href="#10-troubleshooting">section 10</a>).</p>
+</section>
+
+<section id="3-file-format">
+<div class="eyebrow">Reference</div>
+<h2>3. File format</h2>
+<p>All numbers are single bytes unless stated. <code>‖</code> means concatenation. Lengths are in bytes.</p>
+<h3 id="31-the-sep1-payload-layer-1-before-xor">3.1 The SEP1 payload (layer 1, before XOR)</h3>
+<div class="pre"><pre><code>offset  size       field
+0       4          magic: 0x53 0x45 0x50 0x31   (&quot;SEP1&quot;)
+4       1          CRYPTO_VERSION (currently 5)
+5       1          extLen: length of the extension, 0-255
+6       extLen     extension as UTF-8, including the dot, e.g. &quot;.txt&quot;
+6+extLen  rest     gzip(original file)
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p>The <code>1</code> in <code>SEP1</code> belongs to the magic and is not a version number; the version is byte 4. When unpacking, if the magic is missing the whole payload is treated as raw data with no extension (this is how a wrong key shows up: usually a gzip error follows). A version other than 5 only produces a warning.</p>
+<h3 id="32-the-sep-blob-layer-1-output">3.2 The SEP blob (layer 1, output)</h3>
+<div class="pre"><pre><code>salt (16 random bytes)  ‖  XOR( SEP1 payload , key )
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p><code>key</code> is either the key file (1024 bytes) or password-derived (section 4.2). The salt is stored in the clear. When a key file is used the salt is still written but not used for the XOR.</p>
+<h3 id="33-the-aes-blob-layer-2">3.3 The AES blob (layer 2)</h3>
+<div class="pre"><pre><code>salt (16 random bytes)  ‖  iv (12 random bytes)  ‖  AES-256-GCM( gzip(input) )
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p>AES-GCM appends a 16-byte authentication tag to its ciphertext (WebCrypto and <code>cryptography</code> both do this by default, so the two interoperate). The <code>input</code> is the SEP blob in a double-layer file, or the raw file in AES-only mode.</p>
+<h3 id="34-what-a-enc-file-contains-per-strategy">3.4 What a <code>.enc</code> file contains, per strategy</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th><code>.enc</code> file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>both</code>, <code>both_pwd</code></td>
+<td>AES blob whose plaintext is <code>gzip(SEP blob)</code></td>
+</tr>
+<tr>
+<td><code>sep_key</code>, <code>sep_pwd</code></td>
+<td>the SEP blob</td>
+</tr>
+<tr>
+<td><code>aes_pwd</code></td>
+<td>AES blob whose plaintext is <code>gzip(original file)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Size: a double-layer file is about <code>44 + 16 + 6 + extLen + gzip(original)</code> bytes plus a few bytes of gzip framing. The SEP blob is gzip'd a second time inside the AES layer; that pass cannot shrink already compressed data, so it costs roughly 20 bytes. For compressible files the result is usually smaller than the original, and for already-compressed files (zip, jpg, mp4) slightly bigger.</p>
+</section>
+
+<section id="4-algorithms-in-detail">
+<div class="eyebrow">Reference</div>
+<h2>4. Algorithms in detail</h2>
+<h3 id="41-compression">4.1 Compression</h3>
+<p>Plain gzip (<code>CompressionStream('gzip')</code> in JavaScript, <code>gzip.compress</code> in Python). It happens <strong>before</strong> encryption (compressing ciphertext would achieve nothing). Compressing before encrypting can in theory leak information about the content through the output size; for a personal file tool this is a normal trade-off.</p>
+<h3 id="42-sep-key-from-a-password">4.2 SEP key from a password</h3>
+<div class="pre"><pre><code>combined = UTF8(password) ‖ salt                  (salt is the 16 random bytes)
+key[i]   = combined[i mod len(combined)]          for i = 0 … 1023
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p>That is, the password followed by the public salt, repeated to fill 1024 bytes. There is no hashing and no stretching. The password must not be empty. (When the password is longer than 1024 bytes, which is the case for the web app's base64 key text, the salt never enters the key.)</p>
+<h3 id="43-the-xor-cipher">4.3 The XOR cipher</h3>
+<div class="pre"><pre><code>out[i] = data[i] XOR key[i mod 1024]
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p>A repeating-key XOR over the whole payload. The same function encrypts and decrypts.</p>
+<h3 id="44-aes-key-derivation">4.4 AES key derivation</h3>
+<p>PBKDF2 with HMAC-SHA-256, 100,000 iterations, the 16-byte salt from the blob, producing a 256-bit key used with AES-GCM. The password is encoded as UTF-8. A fresh random salt and a fresh random 96-bit IV are generated for every encryption, so encrypting the same file twice never gives the same output.</p>
+<h3 id="45-decryption-order">4.5 Decryption order</h3>
+<p>Reverse of encryption: AES layer first (this checks the tag, so a wrong password or a modified file is rejected immediately), then gunzip, then (for double layer) un-XOR, unpack <code>SEP1</code>, and gunzip again.</p>
+</section>
+
+<section id="5-key-files">
+<div class="eyebrow">Reference</div>
+<h2>5. Key files</h2>
+<p>A key file is 1024 bytes from a cryptographically secure random generator (<code>crypto.getRandomValues</code> or <code>os.urandom</code>).</p>
+<p>The two apps <strong>store it differently</strong>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>App</th>
+<th>Key file on disk</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web app (<code>key.sep</code>)</td>
+<td>UTF-16LE text file with a byte-order mark (<code>FF FE</code>). Each pair of key bytes <code>b1, b2</code> becomes one 16-bit code <code>(b1 &lt;&lt; 8) | b2</code>, written little-endian</td>
+<td>1026 bytes</td>
+</tr>
+<tr>
+<td>Legacy Python app</td>
+<td>the 1024 raw bytes</td>
+<td>1024 bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>So a key file made in one app <strong>cannot be loaded in the other</strong> as-is (the legacy Python app would use the wrong bytes and the web app would read raw bytes as pairs of codes). Even after converting, the apps use the key in different ways (<a href="#how-the-apps-use-a-key-file-they-differ">section 2</a>), so files made in a key-file strategy still do not cross over. Converting is useful if you want to keep using the <em>same secret</em> in the other app for new files:</p>
+<div class="pre"><pre><code class="language-python">import struct
+
+def web_to_raw(blob: bytes) -&gt; bytes:           # key.sep from the web app -&gt; legacy Python key
+    if blob[:2] == b'\xff\xfe': blob = blob[2:]
+    out = bytearray()
+    for (code,) in struct.iter_unpack('&lt;H', blob[:1024]):
+        out += bytes((code &gt;&gt; 8, code &amp; 0xFF))
+    return bytes(out)
+
+def raw_to_web(raw: bytes) -&gt; bytes:            # legacy Python key -&gt; web-style key.sep
+    codes = [(raw[i] &lt;&lt; 8) | (raw[i + 1] if i + 1 &lt; len(raw) else 0) for i in range(0, len(raw), 2)]
+    return b'\xff\xfe' + struct.pack('&lt;%dH' % len(codes), *codes)
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p>(Both functions were checked against the web app's own encoder: the results are byte-for-byte identical.)</p>
+<p>Handle the web-style key as a binary file. Some of its 16-bit codes are not valid text (for example lone surrogates), so opening and re-saving it in a text editor can corrupt it.</p>
+</section>
+
+<section id="6-the-apps">
+<div class="eyebrow">Reference</div>
+<h2>6. The apps</h2>
+<h3 id="61-web-app-indexhtml">6.1 Web app (<code>index.html</code>)</h3>
+<ul>
+<li>Imports <code>sep-crypto.js</code> from the same site and calls these depending on the strategy (<code>ks</code> is the base64 text of the key file):</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Encrypt call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>both</code></td>
+<td><code>encryptFile(data, ext, password + ks)</code></td>
+</tr>
+<tr>
+<td><code>both_pwd</code>, same password</td>
+<td><code>encryptFile(data, ext, password)</code></td>
+</tr>
+<tr>
+<td><code>both_pwd</code>, different passwords</td>
+<td><code>encryptAES(await encryptSEP(data, ext, sepPassword), aesPassword)</code></td>
+</tr>
+<tr>
+<td><code>sep_key</code></td>
+<td><code>encryptSEP(data, ext, ks)</code></td>
+</tr>
+<tr>
+<td><code>sep_pwd</code></td>
+<td><code>encryptSEP(data, ext, password)</code></td>
+</tr>
+<tr>
+<td><code>aes_pwd</code></td>
+<td><code>encryptAES(data, password)</code></td>
+</tr>
+<tr>
+<td>- Each file is read <strong>completely into memory</strong>, processed, and offered as a download. Very large files are limited by your browser's memory.</td>
+<td></td>
+</tr>
+<tr>
+<td>- Output names: <code>name.enc</code> for the SEP-based modes (the original extension is stored inside, and restored when decrypting); <code>name.ext.enc</code> for AES-only (the extension stays in the file name because AES-only stores no extension). Decrypting only accepts files ending in <code>.enc</code>.</td>
+<td></td>
+</tr>
+<tr>
+<td>- <em>Encrypt Directory to Disk</em> uses the File System Access API (Chromium browsers). It walks the source folder, encrypts or decrypts each file with the current strategy, and writes the results with the same folder structure into the output folder, or back into the source folder if you choose <em>Replace in Source Folder</em>. In directory decrypt mode, files not ending in <code>.enc</code> are skipped.</td>
+<td></td>
+</tr>
+<tr>
+<td>- <em>Generate Key</em> creates a key with <code>crypto.getRandomValues</code> and downloads it as <code>key.sep</code> in the web format from <a href="#5-key-files">section 5</a>.</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="62-legacy-python-app-sep_encryptorpyw">6.2 Legacy Python app (<code>sep_encryptor.pyw</code>)</h3>
+<blockquote>
+<p><strong>Legacy.</strong> The current desktop app is the native one (<a href="#63-native-app-sep-encryptor">6.3</a>). Use this one only for files you already made with it.</p>
+<p><strong>Legacy.</strong> The current desktop app is the native one in <a href="#63-native-app-sep-encryptor">6.3</a>. Keep using this one only for files you already made with it.</p>
+</blockquote>
+<ul>
+<li>Python with <code>customtkinter</code> (the window) and <code>cryptography</code> (AES-GCM and PBKDF2). <code>sep_crypto.py</code> must sit next to it.</li>
+<li>Strategies (the list in the window): Double Layer with Password and Key; Double Layer with Password Only (the default); SEP Layer Only with a Key File; SEP Layer Only with a Password; AES Layer Only with a Password.</li>
+<li>Encrypted files are written next to the originals as <code>name.enc</code>. You can set an output name; with several files it appends <code>_1</code>, <code>_2</code>, …</li>
+<li><strong>AES-only in the legacy Python app does not keep the extension</strong>: <code>report.docx</code> becomes <code>report.enc</code>, and decrypting gives <code>report</code> with no extension. (The web app avoids this by naming the file <code>report.docx.enc</code>.) Rename the result back by hand, or use a SEP-based mode, which stores the extension inside.</li>
+<li>Decrypting a file that does not end in <code>.enc</code>, <code>.sep</code> or <code>.aes</code> writes <code>name_decrypted.ext</code>, and if that name is already taken it adds <code>_decrypted</code> again.</li>
+<li><em>Generate Key</em> saves 1024 raw random bytes; <em>Load Key</em> warns if the file is not exactly 1024 bytes.</li>
+<li>It processes files one after another and stops at the first error.</li>
+</ul>
+<h3 id="63-native-app-sep-encryptor">6.3 Native app (SEP-Encryptor)</h3>
+<p>The current desktop app lives in its own repository: <a href="https://github.com/ProElectricCoder/SEP-Encryptor">https://github.com/ProElectricCoder/SEP-Encryptor</a> (downloads on its Releases page). Everything below is taken from that project's README; this site's tests could not run the executable, so treat the key-file points as the author's statement, not something verified here.</p>
+<ul>
+<li><strong>Builds:</strong> <code>sep-windows-x64.zip</code> (<code>sep.exe</code> GUI and <code>sep.com</code> terminal tool), <code>sep-linux-x64.tar.gz</code> and <code>sep-linux-arm64.tar.gz</code> (<code>sep</code>, the GTK 3 GUI <code>sep-gui</code>, an <code>install.sh</code>), <code>sep-macos-arm64.tar.gz</code> and <code>sep-macos-x64.tar.gz</code> (<code>SEP Encryptor.app</code> and <code>sep</code>), plus <code>SHA256SUMS.txt</code>. Tagged releases are built and tested by GitHub Actions; a rolling "nightly" pre-release follows <code>main</code>.</li>
+<li><strong>Windows first run:</strong> <code>sep.exe</code> copies itself to <code>%LOCALAPPDATA%\Programs\SEP</code> and sets up PATH, the right-click menu and file types for your account; no installer and no admin rights. The signing certificate is self-signed, so SmartScreen may warn. macOS builds are ad-hoc signed, not notarised (first launch: right-click, Open).</li>
+<li><strong>Strategies:</strong> the same five ids as the web app (<code>both</code>, <code>both_pwd</code> (default), <code>sep_key</code>, <code>sep_pwd</code>, <code>aes_pwd</code>), selected with <code>-s</code> / <code>--strategy</code>.</li>
+<li><strong>Commands:</strong> <code>sep encrypt &lt;file...&gt;</code>, <code>sep decrypt &lt;file...&gt;</code>, <code>sep encryptdir &lt;folder...&gt;</code>, <code>sep decryptdir &lt;folder...&gt;</code>, <code>sep genkey [file.sep]</code> (a 1024-byte key, default <code>key.sep</code>), <code>sep selftest</code>, <code>sep install-shell</code>, <code>sep uninstall-shell</code> (Windows). Options: <code>-p/--password</code>, <code>-p2/--password2</code>, <code>-k/--key</code>, <code>-s/--strategy</code>, <code>-o/--out</code>, <code>--replace</code>, <code>-y/--yes</code>. Without <code>-p</code> it asks for the password with hidden input.</li>
+<li><strong>Compatibility:</strong> it follows <code>sep-crypto.js</code>, including the base64 treatment of a key file, so (unlike the legacy Python app) the key-file strategies are meant to interoperate with the web app. If a key-file file ever fails to open across the two, run <code>sep selftest</code> and report it.</li>
+<li><strong>Limits:</strong> whole files are read into memory, and the GUI window has a fixed size.</li>
+</ul>
+</section>
+
+<section id="7-security-notes">
+<div class="eyebrow">Reference</div>
+<h2>7. Security notes</h2>
+<h3 id="what-is-strong">What is strong</h3>
+<p>The AES layer: AES-256-GCM with a random salt and IV per file, so the password is the only secret that matters. GCM also <strong>authenticates</strong>: a wrong password or any change to the file is detected and reported, and nothing is output. Any mode that includes AES inherits this.</p>
+<h3 id="what-is-not">What is not</h3>
+<p><strong>SEP Only (Password) gives no real protection.</strong> The key is the password followed by the public salt, repeated, and the plaintext starts with known bytes (<code>SEP1</code>, the version, the extension, then the gzip magic <code>1F 8B 08</code>). XOR-ing the first bytes of the file with those known bytes reveals the beginning of the key, which is the password itself. This was demonstrated with the real code: a file made with the password <code>hunter2!</code> and the extension <code>.txt</code> gave back <code>hunter2!</code> from 13 known bytes, instantly and without guessing. Short passwords are recovered completely; for longer ones, a few more guessed bytes finish the job.</p>
+<p><strong>SEP Only (Key File) is repeating-key XOR, not a one-time pad.</strong> A genuine one-time pad needs a key at least as long as the message and never reused. Here the 1024-byte key (in the web app, its first 1024 base64 characters) is repeated over the whole file and reused for every file you encrypt with it. Reuse lets an attacker who has two files XOR them together and cancel the key, and the known header again leaks the first key bytes. Because gzip output looks random, this is hard to exploit in practice for a single small file, but it is not the information-theoretic security a one-time pad has. Treat it as scrambling.</p>
+<p><strong>In the double-layer modes</strong> the SEP layer sits <em>inside</em> AES, so an attacker must defeat AES first. With the password they get the SEP blob, and with a password-derived SEP key it is no obstacle at all. In <code>both_pwd</code> mode, layer 1 adds essentially nothing against someone who guesses the password. In <code>both</code> mode the key file is a real second secret: in the web app it is part of the AES password itself, so an attacker with only your password cannot even start; in the legacy Python app the key protects only the inner XOR layer, so someone with your password gets past AES and then faces the weaker XOR layer alone.</p>
+<h3 id="other-points">Other points</h3>
+<ul>
+<li><strong>Password strength is everything.</strong> PBKDF2 with 100,000 iterations slows guessing, but today's guidance for PBKDF2-HMAC-SHA256 is considerably higher, and fast hardware tests billions of guesses per second against short passwords. Use a long passphrase (four or more random words) or a password manager.</li>
+<li><strong>No integrity in SEP-only modes.</strong> A wrong password gives garbage (usually a gzip error) and a modified file may decrypt to modified data without any warning.</li>
+<li><strong>Metadata leaks.</strong> File size (roughly) is visible. The output name keeps the original name (unless renamed) and, for AES-only in the web app, the original extension. SEP-based modes hide the extension inside the file.</li>
+<li><strong>No key stretching of key files, no key rotation, no recovery.</strong> Lose the password or the key file and the data is gone.</li>
+<li><strong>Memory.</strong> Passwords and plaintext live in memory while the app runs; malware or a shared computer is outside what any file encryptor can defend against.</li>
+<li><strong>Not audited.</strong> This code has not had an independent security review. For high-stakes data use a widely reviewed tool.</li>
+</ul>
+<h3 id="recommendations">Recommendations</h3>
+<ol>
+<li>Use <code>aes_pwd</code> or <code>both_pwd</code> with a long passphrase for anything private. Use <code>both</code> if you want a second secret that lives elsewhere.</li>
+<li>Never rely on the SEP-only modes for confidentiality.</li>
+<li>Keep key files away from the files they protect, and back them up.</li>
+<li>Use one key file per set of files you are prepared to lose together.</li>
+</ol>
+</section>
+
+<section id="8-api-reference">
+<div class="eyebrow">Reference</div>
+<h2>8. API reference</h2>
+<p>Both modules export the same functions (Python names in snake_case). All data is bytes (<code>Uint8Array</code> / <code>bytes</code>). Extension arguments include the dot (<code>".txt"</code>) and are at most 255 UTF-8 bytes.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>JavaScript</th>
+<th>Python</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>encryptFile(data, ext, password, keyLength?)</code></td>
+<td><code>encrypt_file(...)</code></td>
+<td>Double layer, password only: SEP (password-derived key) then AES. Returns the <code>.enc</code> bytes</td>
+</tr>
+<tr>
+<td><code>decryptFile(bytes, password, keyLength?)</code></td>
+<td><code>decrypt_file(...)</code></td>
+<td>Reverse. Returns <code>{ data, ext, version }</code></td>
+</tr>
+<tr>
+<td><code>encryptSEP(data, ext, password, keyLength?)</code></td>
+<td><code>encrypt_sep(...)</code></td>
+<td>Layer 1 only, password-derived key</td>
+</tr>
+<tr>
+<td><code>decryptSEP(bytes, password, keyLength?)</code></td>
+<td><code>decrypt_sep(...)</code></td>
+<td>Returns <code>{ data, ext, version }</code></td>
+</tr>
+<tr>
+<td><code>encryptAES(data, password)</code></td>
+<td><code>encrypt_aes(...)</code></td>
+<td>Layer 2 only</td>
+</tr>
+<tr>
+<td><code>decryptAES(bytes, password)</code></td>
+<td><code>decrypt_aes(...)</code></td>
+<td>Returns the plaintext bytes</td>
+</tr>
+<tr>
+<td><code>packSEP1(data, ext)</code> / <code>unpackSEP1(payload)</code></td>
+<td><code>pack_sep1</code> / <code>unpack_sep1</code></td>
+<td>The header from <a href="#31-the-sep1-payload-layer-1-before-xor">3.1</a></td>
+</tr>
+<tr>
+<td><code>processXOR(data, key)</code></td>
+<td><code>process_xor(...)</code></td>
+<td>Repeating-key XOR</td>
+</tr>
+<tr>
+<td><code>createKeyFromPassword(password, keyLength?, salt?)</code></td>
+<td><code>create_key_from_password(...)</code></td>
+<td>Section 4.2</td>
+</tr>
+<tr>
+<td><code>generateRandomKey(keyLength?)</code></td>
+<td><code>generate_random_key(...)</code></td>
+<td>1024 random bytes</td>
+</tr>
+<tr>
+<td><code>compressData</code> / <code>decompressData</code></td>
+<td><code>compress_data</code> / <code>decompress_data</code></td>
+<td>gzip (the JavaScript versions are async)</td>
+</tr>
+<tr>
+<td><code>getCryptoRandom(n)</code></td>
+<td><code>get_crypto_random(n)</code></td>
+<td><code>n</code> secure random bytes</td>
+</tr>
+<tr>
+<td><code>REQUIRED_KEY_LENGTH</code>, <code>CRYPTO_VERSION</code></td>
+<td>same, uppercase</td>
+<td><code>1024</code>, <code>5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The functions above only cover password-derived keys. For a <strong>key file</strong>, do it the way each app does:</p>
+<div class="pre"><pre><code class="language-js">import * as sep from './sep-crypto.js';
+
+// Web style: the key file becomes text and acts as (part of) the password
+const keyText = (keyBytes) =&gt; btoa(String.fromCharCode(...keyBytes));          // keyBytes: 1024 bytes
+const sealBoth   = (data, ext, password, keyBytes) =&gt; sep.encryptFile(data, ext, password + keyText(keyBytes));
+const sealSepKey = (data, ext, keyBytes)           =&gt; sep.encryptSEP(data, ext, keyText(keyBytes));
+
+// Legacy Python style: the raw key is the XOR key, the password only protects the AES layer
+async function sealBothLegacy(data, ext, password, keyBytes) {
+    const salt = sep.getCryptoRandom(16);
+    const xored = sep.processXOR(sep.packSEP1(await sep.compressData(data), ext), keyBytes);
+    const blob = new Uint8Array(16 + xored.length); blob.set(salt, 0); blob.set(xored, 16);
+    return sep.encryptAES(blob, password);
+}
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Errors: empty passwords, a file shorter than the salt/IV, or a failed AES check throw <code>Error</code> (JavaScript) or <code>ValueError</code> (Python). The AES check cannot tell a wrong password from a damaged file: the message says both.</p>
+</section>
+
+<section id="9-compatibility-and-testing">
+<div class="eyebrow">Reference</div>
+<h2>9. Compatibility and testing</h2>
+<p>The password-based JavaScript and Python functions were checked against each other: a double-layer file and a SEP-only file made by each were opened by the other, including with a non-ASCII password, and the extension and version came through. The same check is easy to repeat: encrypt <code>"Hello, World!"</code> with the password <code>pässword 123</code> in one module and decrypt in the other.</p>
+<p>Because salts and IVs are random, there are no fixed output vectors. A useful self-test is a round trip:</p>
+<div class="pre"><pre><code class="language-js">const sealed = await encryptFile(new TextEncoder().encode('test'), '.txt', 'pw');
+const back = await decryptFile(sealed, 'pw');           // back.ext === '.txt', back.version === 5
+</code></pre><button type="button" class="copy">Copy</button></div>
+<p>and a negative test: decrypting with a different password must throw.</p>
+</section>
+
+<section id="10-troubleshooting">
+<div class="eyebrow">Reference</div>
+<h2>10. Troubleshooting</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Message or symptom</th>
+<th>Likely cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"AES Decryption failed! Incorrect password or corrupted data."</td>
+<td>Wrong password, a damaged or incomplete file, or the file was made with a different strategy (for example it is SEP-only but you chose a mode with AES)</td>
+</tr>
+<tr>
+<td>"File is corrupted or too small."</td>
+<td>Fewer than 28 bytes; not a SEP file</td>
+</tr>
+<tr>
+<td>"SEP Decryption failed! Corrupted data or missing salt."</td>
+<td>Fewer than 16 bytes in a SEP-only file</td>
+</tr>
+<tr>
+<td>Garbage output or a gzip error in a SEP-only mode</td>
+<td>Wrong password or wrong key file (SEP-only modes cannot tell you which)</td>
+</tr>
+<tr>
+<td>"Version mismatch" warning</td>
+<td>The file was made with a different <code>CRYPTO_VERSION</code>; it may still open</td>
+</tr>
+<tr>
+<td>A key-file file made in the other app will not open</td>
+<td>Key-file strategies differ between the apps (<a href="#how-the-apps-use-a-key-file-they-differ">section 2</a>); open it in the app that made it</td>
+</tr>
+<tr>
+<td>Key shows "Invalid: N bytes" in the web app</td>
+<td>The file is not a 1024-byte key in the web format; it may be a legacy Python key (convert it, <a href="#5-key-files">section 5</a>)</td>
+</tr>
+<tr>
+<td>Legacy Python app: "This strategy requires a loaded Key File"</td>
+<td>Use <em>Load Key</em> or <em>Generate Key</em> first</td>
+</tr>
+<tr>
+<td>Decrypted file has no extension</td>
+<td>It was encrypted AES-only in the legacy Python app (<a href="#62-legacy-python-app-sep_encryptorpyw">6.2</a>)</td>
+</tr>
+<tr>
+<td>"Encrypt Directory to Disk" is missing or fails</td>
+<td>The browser lacks the File System Access API; use Chrome or Edge</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="11-known-limitations-and-ideas">
+<div class="eyebrow">Reference</div>
+<h2>11. Known limitations and ideas</h2>
+<p>These are limits of the current design, not promises:</p>
+<ul>
+<li>Layer 1 is weak (section 7). A sturdier design would drop the SEP-only modes, or replace password-derived XOR with a real stream cipher or HKDF-derived key stream.</li>
+<li>PBKDF2 uses 100,000 iterations, below present guidance, and the iteration count is not stored in the file, so changing it would need a new format version.</li>
+<li>Files carry no header outside the encryption, so the strategy cannot be detected. A small public header (format id, strategy, KDF settings) would fix that at the price of revealing that the file is a SEP file.</li>
+<li>The legacy Python app and the web app use key files differently (sections 2 and 5), so key-file strategies do not cross over. The native app follows the web app, which is one more reason to prefer it.</li>
+<li>Whole files are processed in memory; large files would need chunked streaming encryption.</li>
+<li>The legacy Python app's AES-only mode drops the file extension (the native app follows the web app's naming).</li>
+</ul>
+</section>
+
+</div>
+</div>
+</main>
+<footer>ProElectricCoder · <a href="/Projects/SEP/">SEP Encryptor</a> · <a href="/Info/">Info &amp; Legal</a></footer>
+
+<script type="module">
+import { cubicGradient } from '/ElectronCSS/CubicGradient.js';
+import { fireStorm } from '/ElectronCSS/FireStorm.js';
+const $ = (id) => document.getElementById(id);
+$('bgCubic').style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#00005f', steps: 32, power: 2 });
+try { fireStorm({ target: $('hero'), from: '#00c8ff', to: '#00005f', direction: 'to bottom', steps: 24, chaos: 1, smoothing: 8, seed: 'sep-docs' }); } catch (e) { /* the page stays readable */ }
+
+/* copy buttons */
+document.querySelectorAll('.pre .copy').forEach((b) => b.addEventListener('click', async () => {
+	try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Press Ctrl+C'; }
+	setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+}));
+
+/* contents: highlight the section being read */
+const links = [...document.querySelectorAll('nav.toc a')];
+const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+const io = new IntersectionObserver((entries) => {
+	for (const e of entries) if (e.isIntersecting) { links.forEach((a) => a.classList.remove('on')); const a = byId.get(e.target.id); if (a) a.classList.add('on'); }
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+</script>
+</body>
+</html>

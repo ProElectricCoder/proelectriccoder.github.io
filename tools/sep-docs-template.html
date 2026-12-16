@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="SEP Encryptor documentation: which mode to use, the web and desktop apps, the file format, algorithms, key files, security notes and troubleshooting.">
+<title>SEP Encryptor Docs - ProElectricCoder</title>
+<link rel="icon" type="image/svg+xml" href="/Projects/SEP/Favicon.svg">
+<meta property="og:title" content="SEP Encryptor Docs — ProElectricCoder">
+<meta property="og:description" content="Which mode to use, how to use the web and desktop apps, and exactly what happens to your bytes: format, algorithms, key files, security notes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/SEP/Docs/">
+<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/SEP/Preview.jpg">
+<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/SEP/Docs/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important}}
+:root{--cyan:#00ffff;--border:rgba(0,255,255,.12);--card:rgba(0,255,255,.03);--card-hi:rgba(0,255,255,.06);--text:#e8edf8;--dim:rgba(232,237,248,.62);--faint:rgba(232,237,248,.3);--mono:'JetBrains Mono',monospace;--head:'Syne',sans-serif;color-scheme:dark}
+body{font-family:'DM Sans',sans-serif;color:var(--text);background:#000;min-height:100vh;overflow-x:hidden;line-height:1.7}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.03;pointer-events:none;z-index:0}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+a{color:var(--cyan)}
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:120px 48px 80px}
+@media (max-width:860px){.wrap{padding:100px 20px 60px}}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:'';width:28px;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+h1{font-family:var(--head);font-size:clamp(2.4rem,6vw,4rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;margin-bottom:16px;background:linear-gradient(135deg,#fff 30%,var(--cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2{font-family:var(--head);font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin-bottom:14px}
+h3{font-family:var(--head);font-size:1.2rem;font-weight:700;margin:44px 0 10px;scroll-margin-top:80px}
+h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:26px 0 8px;font-weight:500}
+p{color:var(--dim);margin-bottom:14px;max-width:740px}
+p strong,li strong{color:var(--text);font-weight:500}
+ul,ol{color:var(--dim);margin:0 0 16px 22px;max-width:740px}
+li{margin-bottom:6px}
+code,pre{font-family:var(--mono);font-size:.78rem}
+:not(pre)>code{background:rgba(0,255,255,.07);border-radius:5px;padding:1px 6px;color:var(--text)}
+.lead{font-size:1.05rem;font-weight:300;max-width:620px}
+.hero{border-radius:14px;border:1px solid var(--border);padding:56px 40px;overflow:hidden;margin-bottom:56px}
+.hero .eyebrow{color:#fff;text-shadow:0 1px 8px #0008}
+.hero .eyebrow::before{background:#fff;box-shadow:none}
+.hero .lead{color:rgba(255,255,255,.9);text-shadow:0 1px 12px #000a}
+.hero h1{filter:drop-shadow(0 2px 14px rgba(0,0,0,.35))}
+@media (max-width:600px){.hero{padding:36px 22px}}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+nav.toc{position:sticky;top:84px;font-family:var(--mono);font-size:.72rem;max-height:calc(100vh - 110px);overflow:auto;padding-right:6px}
+nav.toc b{display:block;margin:18px 0 6px;color:var(--faint);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:.62rem}
+nav.toc b:first-child{margin-top:0}
+nav.toc a{display:block;padding:5px 10px;border-left:1px solid var(--border);color:var(--dim);text-decoration:none;transition:all .2s}
+nav.toc a:hover{color:var(--cyan)}
+nav.toc a.on{color:var(--cyan);border-left-color:var(--cyan);background:var(--card)}
+@media (max-width:980px){nav.toc{position:static;display:flex;flex-wrap:wrap;gap:6px;max-height:none}nav.toc b{display:none}nav.toc a{border:1px solid var(--border);border-radius:999px;padding:6px 12px}nav.toc a.on{border-color:rgba(0,255,255,.4)}}
+section{position:relative;padding-top:56px;margin-top:56px;scroll-margin-top:60px}
+section:first-of-type{margin-top:0;padding-top:0}
+section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--border),transparent)}
+section:first-of-type::before{display:none}
+.table{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card);margin:6px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:.84rem}
+th,td{text-align:left;vertical-align:top;padding:11px 16px;border-bottom:1px solid var(--border);color:var(--dim);line-height:1.6}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--mono);font-size:.64rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:500}
+td:first-child{white-space:nowrap}
+.pre{position:relative;margin:10px 0 20px}
+pre{background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;padding:20px 22px;overflow:auto;line-height:1.75;color:var(--text);white-space:pre}
+.pre button{position:absolute;top:10px;right:10px;padding:5px 10px;font-size:.66rem;opacity:0;transition:opacity .2s}
+.pre:hover button,.pre button:focus-visible{opacity:1}
+button,.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--cyan);font-family:var(--mono);font-size:.78rem;font-weight:500;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:all .2s ease}
+button:hover,.btn:hover{background:var(--card-hi);border-color:rgba(0,255,255,.35);box-shadow:0 0 20px rgba(0,255,255,.1)}
+.btn.dark{background:rgba(0,8,20,.7);border-color:rgba(255,255,255,.25)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px;margin:12px 0 20px}
+.tiles.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.tile{height:130px;border-radius:14px;border:1px solid rgba(0,255,255,.15);padding:14px;display:flex;flex-direction:column;justify-content:flex-end;font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;color:#fff;text-shadow:0 1px 6px #000c;position:relative;overflow:hidden}
+.tile b{font-family:var(--head);font-size:.95rem;font-weight:700;letter-spacing:0}
+.tile.checker{background-color:#222;background-image:conic-gradient(#222 25%,#3a3a3a 0 50%,#222 0 75%,#3a3a3a 0);background-size:16px 16px}
+.callout{border:1px solid var(--border);border-left:3px solid var(--cyan);background:var(--card);border-radius:10px;padding:14px 18px;margin:16px 0 20px;max-width:740px}
+.callout p{margin:0;max-width:none}
+.callout.warn{border-left-color:#ffb020}
+.callout b.t{display:block;font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:4px;font-weight:500}
+.callout.warn b.t{color:#ffb020}
+.curve{border:1px solid rgba(0,255,255,.15);border-radius:14px;background:rgba(0,0,0,.4);width:100%;max-width:420px;display:block;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0}
+.ctl label{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center}
+.ctl input[type=range]{accent-color:var(--cyan);width:160px}
+.ctl output{color:var(--cyan);min-width:2.4em}
+footer{position:relative;z-index:1;text-align:center;padding:40px 24px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.72rem;color:var(--faint);letter-spacing:.08em}
+footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--cyan)}
+.demo-stage{position:relative;border-radius:14px;border:1px solid rgba(0,255,255,.15);overflow:hidden;min-height:180px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:8px;margin:10px 0 20px}
+.demo-stage h5{font-family:var(--head);font-size:1.4rem;color:#fff;text-shadow:0 1px 10px #000a}
+.demo-stage span{color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000a;font-size:.9rem}
+
+.fmt-code{font-family:var(--mono);background:rgba(0,255,255,.08);border-radius:4px;padding:1px 5px}
+.fmt-block{display:block;font-family:var(--mono);background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:4px 0}
+.fmt-link{color:var(--cyan)}
+.fmt-out{border:1px solid var(--border);border-radius:14px;background:var(--card);padding:14px 18px;min-height:64px;color:var(--text);overflow-wrap:anywhere;margin:10px 0 20px}
+textarea.f{width:100%;min-height:110px;background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:14px;color:var(--text);font:400 .84rem/1.6 var(--mono);padding:14px 16px;resize:vertical}
+.fire-tile{height:120px}
+dl.steps{margin:0 0 20px;max-width:740px;counter-reset:s}
+dl.steps dt{counter-increment:s;font-family:var(--head);font-weight:700;color:var(--text);margin-top:14px}
+dl.steps dt::before{content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;margin-right:10px;border:1px solid var(--cyan);border-radius:50%;color:var(--cyan);font:500 .72rem var(--mono)}
+dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
+</style>
+<style>
+.wrap table{min-width:0}
+td:first-child{white-space:normal}
+.layout h2{margin-top:0}
+.layout h3{margin-top:36px}
+.layout blockquote{border-left:3px solid #ffb020;background:var(--card);border-radius:10px;padding:10px 16px;margin:14px 0 18px;max-width:740px}
+.layout blockquote p{margin:0}
+pre code{font-size:.78rem}
+</style>
+</head>
+<body>
+<div id="header"></div>
+<script src="/header.js" defer></script>
+<div class="bg" id="bgCubic" aria-hidden="true"></div>
+<main class="wrap">
+<header class="hero" id="hero">
+	<div class="eyebrow">Documentation</div>
+	<h1>SEP Encryptor Docs</h1>
+	<p class="lead">Which mode to pick, how to use the web and desktop apps, and exactly what happens to your bytes: file format, algorithms, key files, and an honest look at what is and is not secure.</p>
+	<div class="row" style="margin-top:20px">
+		<a class="btn dark" href="/Projects/SEP/">Open the web app</a>
+		<a class="btn dark" href="https://github.com/ProElectricCoder/SEP-Encryptor/releases" target="_blank" rel="noopener">Download the desktop app</a>
+		<a class="btn dark" href="#10-troubleshooting">Troubleshooting</a>
+		<a class="btn dark" href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/Projects/SEP" target="_blank" rel="noopener">README on GitHub</a>
+	</div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+	{{TOC}}
+</nav>
+
+<div>
+{{SECTIONS}}
+</div>
+</div>
+</main>
+<footer>ProElectricCoder · <a href="/Projects/SEP/">SEP Encryptor</a> · <a href="/Info/">Info &amp; Legal</a></footer>
+
+<script type="module">
+import { cubicGradient } from '/ElectronCSS/CubicGradient.js';
+import { fireStorm } from '/ElectronCSS/FireStorm.js';
+const $ = (id) => document.getElementById(id);
+$('bgCubic').style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#00005f', steps: 32, power: 2 });
+try { fireStorm({ target: $('hero'), from: '#00c8ff', to: '#00005f', direction: 'to bottom', steps: 24, chaos: 1, smoothing: 8, seed: 'sep-docs' }); } catch (e) { /* the page stays readable */ }
+
+/* copy buttons */
+document.querySelectorAll('.pre .copy').forEach((b) => b.addEventListener('click', async () => {
+	try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Press Ctrl+C'; }
+	setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+}));
+
+/* contents: highlight the section being read */
+const links = [...document.querySelectorAll('nav.toc a')];
+const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+const io = new IntersectionObserver((entries) => {
+	for (const e of entries) if (e.isIntersecting) { links.forEach((a) => a.classList.remove('on')); const a = byId.get(e.target.id); if (a) a.classList.add('on'); }
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+</script>
+</body>
+</html>

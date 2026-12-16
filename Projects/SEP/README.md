@@ -1,6 +1,6 @@
 # SEP Encryptor
 
-Lock files with a password (and, if you like, a key file) so only you can open them again. It runs **in your browser** or as a small **desktop app**. Nothing is uploaded: your files and passwords never leave your computer.
+Lock files with a password (and, if you like, a key file) so only you can open them again. It runs **in your browser** or as a small **desktop app** for Windows, Linux and macOS. Nothing is uploaded: your files and passwords never leave your computer.
 
 - Web app: <https://proelectriccoder.pages.dev/Projects/SEP/>
 - Deep documentation (file format, algorithms, API, security notes): [DOCS.md](DOCS.md)
@@ -29,28 +29,30 @@ Plain version: **if the file matters, pick an option that includes AES.** The AE
 
 ## Using the desktop app
 
-The desktop app (`sep_encryptor.pyw`) does the same thing without a browser.
+The desktop app is a small native program (no Python needed) from its own project, **SEP-Encryptor**: <https://github.com/ProElectricCoder/SEP-Encryptor/releases>
 
-1. Install Python 3.
-2. Install the two packages it needs:
+1. Download the build for your system: `sep-windows-x64.zip`, `sep-linux-x64.tar.gz` or `sep-linux-arm64.tar.gz`, or `sep-macos-arm64.tar.gz` or `sep-macos-x64.tar.gz`.
+2. Unpack it and run **`sep.exe`** (Windows), `sep-gui` (Linux) or `SEP Encryptor.app` (macOS). On Windows the first run sets itself up for your account (Start Menu entry, right-click menu); it needs no installer and no administrator rights.
+3. Windows may show a SmartScreen warning because the certificate is self-signed, and macOS asks you to right-click and choose Open the first time. Check the download against `SHA256SUMS.txt` on the release page if you want to be sure.
+4. Add your files, choose a strategy, enter the password, press Encrypt or Decrypt.
 
-       pip install customtkinter cryptography
+It also works from a terminal (`sep encrypt notes.txt -s aes_pwd`, `sep decrypt notes.txt.enc`, `sep genkey`); the full list of commands is in [the docs](DOCS.md#63-native-app-sep-encryptor).
 
-3. Keep `sep_encryptor.pyw` and `sep_crypto.py` in the same folder and run `sep_encryptor.pyw` (double-click it on Windows).
-4. Browse to your files, choose a strategy, enter the password, then press Encrypt or Decrypt. Results are saved next to the originals.
+**The old Python app.** `sep_encryptor.pyw` (with `sep_crypto.py`, needs `pip install customtkinter cryptography`) is still in this folder but is **legacy**. Prefer the native app. Files made with the old app's password-only modes open everywhere; its key-file modes work differently and only open in the old app ([details](DOCS.md#how-the-apps-use-a-key-file-they-differ)).
 
 ## Things worth knowing
 
 - **There is no password recovery.** Nobody, including this project, can open a file whose password and key you have lost.
 - **Choose a long password.** A few unrelated words (a passphrase) beats a short, clever one.
-- **Password-only files work in both apps.** A `.enc` file made with a password-based mode (AES-256-GCM Only, Double Layer Password Only, SEP Only Password) opens in the web app or the desktop app. **Key-file modes do not cross over**: the two apps use the key file differently, so a file made with a key file must be opened in the app that made it, and its `key.sep` stays with that app. Details are in [DOCS.md](DOCS.md#how-the-apps-use-a-key-file-they-differ).
+- **The web app and the desktop app read each other's files.** The desktop app is built to follow the web app's format, key files included. Only the old Python app is different: its key-file modes do not cross over to the web app ([details](DOCS.md#how-the-apps-use-a-key-file-they-differ)).
+- **Remember your mode.** The file does not say how it was locked, so write down which mode (and whether a key file) you used.
 - **Back up before you "Replace in Source Folder".** It overwrites your originals with the encrypted versions.
 - Compression happens before encryption, so many encrypted files come out smaller than the originals.
 - This is a personal tool, not an audited product. For anything life-changing, also consider a widely reviewed tool such as age, VeraCrypt or 7-Zip with AES.
 
 ## For developers
 
-`sep-crypto.js` (browser or Node 18+) and `sep_crypto.py` (Python) implement the same format, and files made by one open in the other. The API and byte layouts are in [DOCS.md](DOCS.md).
+`sep-crypto.js` (browser or Node 18+) is the reference; the native app is a C++ port of it and `sep_crypto.py` is the legacy Python version. They share one format. The API and byte layouts are in [DOCS.md](DOCS.md).
 
     import { encryptFile, decryptFile } from 'https://proelectriccoder.pages.dev/Projects/SEP/sep-crypto.js';
     const sealed = await encryptFile(bytes, '.txt', 'my password');
