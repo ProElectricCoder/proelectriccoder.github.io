@@ -261,7 +261,14 @@ dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
 <section id="drive">
 	<div class="eyebrow">Connect</div>
 	<h2>Google Drive</h2>
-	<p>The Drive button has three entries: <strong>Connect Google Drive</strong>, <strong>Save Current File to Drive</strong> and <strong>Load File from Drive</strong>. Loading opens Google’s file picker, which is created only when you click it.</p>
+	<p>The Drive button opens a menu with <strong>Connect Google Drive</strong>, <strong>Save Current File to Drive</strong> and <strong>Load File from Drive</strong>.</p>
+	<dl class="steps">
+		<dt>Connect</dt><dd>Choose Connect. The browser goes to Google to ask permission and then returns to the IDE, so save your work first (it autosaves, but a quick Ctrl/⌘ + S does no harm). Once connected, the same menu item becomes sign out.</dd>
+		<dt>Save</dt><dd>Saves the file you have open as a new file in your Drive. You see a message with the Drive file ID.</dd>
+		<dt>Load</dt><dd>Opens Google’s file picker. The picker only loads when you click it, and the IDE never contacts Drive before you connect.</dd>
+	</dl>
+	<div class="callout"><b class="t">Scope</b><p>The IDE asks only for the <code>drive.file</code> permission. That means it can see files it created or that you pick in the picker, not the rest of your Drive.</p></div>
+	<p>If you are not connected, Save and Load start the connect step. A failed save shows the error from Drive.</p>
 </section>
 <section id="ai">
 	<div class="eyebrow">Connect</div>
@@ -312,8 +319,14 @@ dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
 <section id="share">
 	<div class="eyebrow">Connect</div>
 	<h2>Sharing a project</h2>
-	<p>With an HTML file open, <strong>Share (Compressed Data URL)</strong> turns your project into one self-contained link, compressed with your browser’s built-in gzip. Anyone who opens the link sees the running page, and you do not need an account. If no HTML file is open you are told to open one first.</p>
-	<div class="callout"><b class="t">Note</b><p>Everything is inside the link itself, so very large projects make very long links. Use a zip download or GitHub for big projects.</p></div>
+	<p><strong>Share (Compressed Data URL)</strong> packs your page into a single long link that contains the whole project. There is no server and no account: whoever you give the link to opens it and sees the page running.</p>
+	<dl class="steps">
+		<dt>Pick the page</dt><dd>Open the HTML file you want to share. If the open file is not HTML, the IDE uses <code>index.html</code>; if there is none, it asks you to open an HTML file first. An open <code>.jsx</code> file is shared as a small React page.</dd>
+		<dt>Share</dt><dd>Click Share in the toolbar. The link is copied to your clipboard. If your browser blocks that, a box shows the link so you can copy it yourself.</dd>
+		<dt>Open it</dt><dd>Paste the link into a browser’s address bar. It is a <code>data:text/html</code> address, so it works as a pasted address but many sites and chat apps will not make it clickable.</dd>
+	</dl>
+	<p>Scripts, stylesheets and images from your project are packed in, and the page is minified and gzip-compressed (with plain base64 as a fallback for browsers without compression). Files hosted elsewhere, such as scripts loaded from a CDN, are left as normal links and need the internet to load.</p>
+	<div class="callout warn"><b class="t">Limits</b><p>Everything lives inside the link, so large projects make very long links, and browsers and apps cap how long an address can be. For big projects use a zip download or GitHub instead.</p></div>
 </section>
 <section id="mobile">
 	<div class="eyebrow">Using it</div>

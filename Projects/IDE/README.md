@@ -21,11 +21,11 @@ Press **F1** for every keyboard shortcut and **Ctrl/⌘ + P** to open any file b
 - **Run Python:** in the browser (nothing to install, with a Stop button) or through a small local server for extra packages.
 - **Work with files:** move by dragging, duplicate, undo deletes, renames and moves with Alt + Z, and download or open a whole project as a `.zip`.
 - **GitHub:** import a repository by `owner/name`, edit it, and commit back.
-- **Google Drive:** save the current file to Drive or load one with Google's picker.
+- **Google Drive:** save the open file to Drive or load one with Google's picker. The IDE asks only for the `drive.file` permission, so it can see just the files it creates or that you pick.
 - **AI assistant:** use your own key with Gemini, Claude, GPT, OpenRouter, Mistral, Groq, xAI, DeepSeek, Together or any OpenAI-compatible server. Mention files with `@file`.
 - **Collaborate:** edit together in real time and see each other's cursors. Share an invite link.
 - **Encrypt files:** lock a file with a password, a key file, or both (SEP and AES).
-- **Share:** turn an open HTML project into one self-contained link.
+- **Share:** pack an HTML page and its project files into one self-contained `data:` link, copied to your clipboard. Large projects make very long links, so use a zip or GitHub for those.
 - **Phone and tablet:** a swipeable files, editor and preview layout, with a short first-run tour.
 
 ## Signing in
