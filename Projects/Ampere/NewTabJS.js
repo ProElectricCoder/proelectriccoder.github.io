@@ -1845,16 +1845,13 @@ async function importSettings(file) {
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────
-// First look of a brand new install: a FireStorm background (only when nothing has been set yet; updates never change anyone's look)
+// The original look: FireStorm. Used when nothing about the background or theme has been chosen yet, so anyone who picked their own look keeps it.
 const FIRST_LOOK = { bgTop: '#000000', bgBottom: '#00005f', bgDirection: 'to bottom', bgPower: '10', bgSteps: '32', bgCustom: '1', bgMode: 'fire', bgLive: '0',
 	bgLiveStyle: 'network', bgLiveColor: '#00efff', bgFireSteps: '24', bgFireChaos: '100', bgFireDaily: '1', bgFireSeed: '05074079' };
 try {
-	if (typeof chrome !== 'undefined' && chrome.storage?.local && (await chrome.storage.local.get('freshInstall')).freshInstall) {
-		await chrome.storage.local.remove('freshInstall');
-		if (!['bgMode', 'bgCustom', 'bgTop', 'bgBottom', 'bgImageUrl', 'bgPreset', 'theme'].some((k) => localStorage.getItem(k) !== null))
-			for (const [k, v] of Object.entries(FIRST_LOOK)) localStorage.setItem(k, v);
-	}
-} catch (e) { console.warn('[NewTab] first look not applied:', e && e.message); }
+	if (!['bgMode', 'bgCustom', 'bgTop', 'bgBottom', 'bgImageUrl', 'bgPreset', 'bgLive', 'theme'].some((k) => localStorage.getItem(k) !== null))
+		for (const [k, v] of Object.entries(FIRST_LOOK)) localStorage.setItem(k, v);
+} catch (e) { console.warn('[NewTab] original look not applied:', e && e.message); }
 updateClock();
 setInterval(updateClock, 1000);
 applyTheme();   // sets the theme, then loads the matching background

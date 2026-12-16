@@ -265,6 +265,10 @@
 			"version": "1.25.0",
 			"note": "FireStorm first look for new installs, grouped backup file, more fonts."
 		}
+		,{
+			"version": "1.25.1",
+			"note": "FireStorm is the original background."
+		}
 	],
 	"notify": null
 }

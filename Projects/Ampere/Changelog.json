@@ -32,6 +32,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.25.1",
+			"date": "2026-12-16",
+			"summary": "FireStorm is now the original background for everyone who has not chosen one.",
+			"details": [
+				"If you have never picked a background or theme, your new tab now shows the FireStorm look (black to deep blue). Anything you chose yourself is kept exactly as it is."
+			]
+		},
+		{
 			"version": "1.25.0",
 			"date": "2026-12-15",
 			"summary": "A FireStorm first look for new installs, a smaller grouped backup file, and more font choices.",

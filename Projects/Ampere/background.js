@@ -68,7 +68,6 @@ const update = () => serial(run);
 
 chrome.alarms.onAlarm.addListener(update);
 chrome.runtime.onStartup.addListener(update);
-chrome.runtime.onInstalled.addListener((d) => { if (d && d.reason === 'install') chrome.storage.local.set({ freshInstall: 1 }); });   // the new tab page gives a new install its first look
 chrome.runtime.onInstalled.addListener(update);
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes[REMINDERS] || changes[SNOOZES])) update(); });
 
