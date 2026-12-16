@@ -31,6 +31,8 @@ body {
 	overflow: hidden;
 }
 
+/* the look of the clock, date and search bar unless a font is chosen in Settings */
+:root { --ui-font: system-ui, 'Segoe UI Variable Text', 'Segoe UI', 'SF Pro Text', Roboto, 'Helvetica Neue', Arial, sans-serif; }
 .search-container {
 	width: 100%;
 	max-width: 600px;
@@ -56,8 +58,9 @@ body {
 	font-size: 3rem;
 	font-weight: 300;
 	margin-bottom: 5px;
-	letter-spacing: 2px;
-	font-family: monospace;
+	letter-spacing: 1px;
+	font-variant-numeric: tabular-nums;
+	font-family: var(--ui-font);
 	text-shadow: 0 2px 4px rgba(0,0,0,0.5);
 }
 
@@ -66,7 +69,8 @@ body {
 	font-weight: 300;
 	color: rgba(255, 255, 255, 0.6);
 	margin-bottom: 30px;
-	font-family: monospace;
+	letter-spacing: 0.3px;
+	font-family: var(--ui-font);
 	text-shadow: 0 2px 4px rgba(0,0,0,0.5);
 }
 
@@ -194,24 +198,26 @@ input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
 input[type="text"] {
 	width: 100%; background: transparent;
 	border: 2px solid rgba(255, 255, 255, 0.5);
-	border-radius: 10px; box-sizing: border-box; color: white;
-	font-size: 1rem; font-family: monospace; text-align: left;
-	padding: 10px 50px 10px 15px; outline: none;
+	border-radius: 999px; box-sizing: border-box; color: white;
+	font-size: 1rem; font-family: var(--ui-font); text-align: left;
+	height: 46px; padding: 0 54px 0 24px; outline: none;
 	transition: border-color 0.3s ease;
 }
 
+/* the line under the search bar follows its rounded ends */
 .input-underline {
-	height: 2px; width: 100%;
-	background-color: rgba(255, 255, 255, 0.5);
-	margin-top: 2px; transition: background-color 0.3s ease;
+	height: 11px; width: 100%; box-sizing: border-box;
+	border-bottom: 2px solid rgba(255, 255, 255, 0.5);
+	border-radius: 0 0 26px 26px / 0 0 11px 11px;
+	margin-top: 1px; transition: border-color 0.3s ease;
 }
 input[type="text"]:focus { border-color: #ffffff; }
-input[type="text"]:focus ~ .input-underline { background-color: #ffffff; }
+input[type="text"]:focus ~ .input-underline { border-bottom-color: #ffffff; }
 input[type="text"]::placeholder { color: rgba(255, 255, 255, 0.3); }
 button[type="submit"] { display: none; }
 
 .engine-switcher {
-	position: absolute; top: 0; right: 0; height: 44px; width: 44px;
+	position: absolute; top: 0; right: 4px; height: 46px; width: 46px;
 	display: flex; align-items: center; justify-content: center;
 	cursor: pointer; opacity: 0.8; transition: opacity 0.2s;
 }
@@ -707,8 +713,8 @@ html[data-theme="light"] .reset-btn, html[data-theme="light"] .btn-link { backgr
 html[data-theme="light"] .reset-btn:hover, html[data-theme="light"] .btn-link:hover { background: rgba(0,0,0,0.12); }
 html[data-theme="light"] input[type="text"] { border-color: rgba(0,0,0,0.5); color: #111; }
 html[data-theme="light"] input[type="text"]:focus { border-color: #000; }
-html[data-theme="light"] .input-underline { background-color: rgba(0,0,0,0.5); }
-html[data-theme="light"] input[type="text"]:focus ~ .input-underline { background-color: #000; }
+html[data-theme="light"] .input-underline { border-bottom-color: rgba(0,0,0,0.5); }
+html[data-theme="light"] input[type="text"]:focus ~ .input-underline { border-bottom-color: #000; }
 html[data-theme="light"] input[type="text"]::placeholder { color: rgba(0,0,0,0.4); }
 html[data-theme="light"] .dropdown-menu { background: rgba(255,255,255,0.96); border-color: rgba(0,0,0,0.2); box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
 html[data-theme="light"] .dropdown-item { color: #222; }

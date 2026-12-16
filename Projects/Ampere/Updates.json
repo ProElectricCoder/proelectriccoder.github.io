@@ -281,6 +281,10 @@
 			"version": "1.25.4",
 			"note": "Fixes the settings panel layout from 1.25.3."
 		}
+		,{
+			"version": "1.26.0",
+			"note": "Modern fonts, a fully rounded search bar and a curved underline."
+		}
 	],
 	"notify": null
 }

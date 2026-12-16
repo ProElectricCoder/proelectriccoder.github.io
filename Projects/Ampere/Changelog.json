@@ -32,6 +32,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.26.0",
+			"date": "2026-12-16",
+			"summary": "A softer look: modern clock and search fonts, a fully rounded search bar and a curved underline.",
+			"details": [
+				"The clock, date and search bar now use your system's modern UI font instead of monospace. Anyone who picked a font in Settings keeps it, and System monospace is still there if you prefer it.",
+				"The search bar is fully rounded, and the line underneath it curves up at both ends to follow it."
+			]
+		},
+		{
 			"version": "1.25.4",
 			"date": "2026-12-16",
 			"summary": "Fixes the settings panel in 1.25.3, where the lower sections spilled onto the page.",
