@@ -155,6 +155,21 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
 	
+
+/* Screenshots */
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.shot { margin: 0; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.shot button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.35s; }
+.shot button:hover img { transform: scale(1.02); }
+.shot button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.shot figcaption { padding: 14px 18px 16px; font-size: 0.85rem; line-height: 1.55; color: var(--text-dim); }
+.shot figcaption b { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+.shot-view { border: 0; padding: 0; background: transparent; max-width: min(96vw, 1440px); max-height: 94vh; }
+.shot-view::backdrop { background: rgba(0, 0, 0, 0.86); }
+.shot-view img { display: block; max-width: 96vw; max-height: 90vh; border-radius: 10px; }
+.shot-view button { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.6); color: #fff; font-size: 1.2rem; cursor: pointer; }
+@media (max-width: 700px) { .shots { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -169,6 +184,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 		<a class="nav-link" href="news/">News</a>
 		<a class="nav-link" href="add-ons/">Add-ons</a>
 		<a class="nav-link" href="#features">Features</a>
+		<a class="nav-link" href="#screenshots">Screenshots</a>
 		<a class="nav-link" href="#download">Download</a>
 		<a class="nav-link" href="#reviews">Reviews</a>
 		<a class="nav-link" href="#install">Install</a>
@@ -211,6 +227,19 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></div><div class="feature-name">Safe auto-update</div><div class="feature-desc">Link your folder once. New versions are downloaded, checked in full, and only then installed, so a bad download can never break what you have.</div></div>
 		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg></div><div class="feature-name">One-file backup</div><div class="feature-desc">Export all your settings, shortcuts and add-on data to a single file and restore it on any computer.</div></div>
 	</div>
+</section>
+
+<section id="screenshots">
+	<p class="section-label reveal">See it</p>
+	<h2 class="section-title reveal">A new tab worth opening</h2>
+	<p class="section-sub reveal">Real screenshots of Ampere running in Chrome. Click one to enlarge it.</p>
+	<div class="shots">
+		<figure class="shot reveal"><button type="button" data-full="Screenshots/first-look.webp" aria-label="Enlarge: The first look"><img src="Screenshots/first-look.webp" alt="The first look: A new install opens with a FireStorm background. Nothing to set up." width="1440" height="810" loading="lazy"></button><figcaption><b>The first look</b>A new install opens with a FireStorm background. Nothing to set up.</figcaption></figure>
+		<figure class="shot reveal"><button type="button" data-full="Screenshots/animation.webp" aria-label="Enlarge: Animation on top"><img src="Screenshots/animation.webp" alt="Animation on top: Any background can carry a moving layer, here a network over FireStorm in red." width="1440" height="810" loading="lazy"></button><figcaption><b>Animation on top</b>Any background can carry a moving layer, here a network over FireStorm in red.</figcaption></figure>
+		<figure class="shot reveal"><button type="button" data-full="Screenshots/settings.webp" aria-label="Enlarge: Every option in one place"><img src="Screenshots/settings.webp" alt="Every option in one place: Switch background type, colours, strips, chaos and the animated layer, and see the change at once." width="1440" height="810" loading="lazy"></button><figcaption><b>Every option in one place</b>Switch background type, colours, strips, chaos and the animated layer, and see the change at once.</figcaption></figure>
+		<figure class="shot reveal"><button type="button" data-full="Screenshots/light.webp" aria-label="Enlarge: Light theme"><img src="Screenshots/light.webp" alt="Light theme: A clean light look with a soft CubicGradient, for people who like it bright." width="1440" height="810" loading="lazy"></button><figcaption><b>Light theme</b>A clean light look with a soft CubicGradient, for people who like it bright.</figcaption></figure>
+	</div>
+	<dialog class="shot-view" id="shotView" aria-label="Screenshot"><img id="shotImg" alt=""><button type="button" id="shotClose" aria-label="Close">&times;</button></dialog>
 </section>
 
 <section id="download">
@@ -1099,7 +1128,15 @@ window.scrollToDownload = function () {
 // ─── Init ──────────────────────────────────────────────────────────────────
 initFolderLink();
 checkForUpdates();
+// ─── Screenshot viewer ───────────────────────────
+(() => {
+	const dlg = document.getElementById('shotView'), img = document.getElementById('shotImg');
+	if (!dlg || !dlg.showModal) return;
+	document.querySelectorAll('.shot button').forEach((b) => b.addEventListener('click', () => { img.src = b.dataset.full; img.alt = b.querySelector('img').alt; dlg.showModal(); }));
+	document.getElementById('shotClose').addEventListener('click', () => dlg.close());
+	dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+})();</script>
+<script src="/Reviews/reviews.js" defer>
 </script>
-<script src="/Reviews/reviews.js" defer></script>
 </body>
 </html>
