@@ -11,6 +11,20 @@ export function rgba(hex, a) {
 
 // ── Gradient computation ───────────────────────────────────────────────────
 // A saved or restored value can be anything (a blank slider, an old backup): a bad one must not stop a chat from opening
+// A chat's saved background can come from a restored backup, so every value is checked before it reaches a number field or the page
+const HEX6 = /^#[0-9a-f]{6}$/i, DIR_RE = /^to (top|bottom|left|right)( (left|right|top|bottom))?$/;
+export function cleanBg(bg, themeEnd = '#002233') {
+	const b = bg && typeof bg === 'object' ? bg : {};
+	const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+	return {
+		endColor:   typeof b.endColor === 'string' && HEX6.test(b.endColor) ? b.endColor : themeEnd,
+		startColor: typeof b.startColor === 'string' && HEX6.test(b.startColor) ? b.startColor : '#000000',
+		power:      num(b.power, 0.3, 6, 2.5),
+		steps:      Math.round(num(b.steps, 2, 64, 20)),
+		direction:  typeof b.direction === 'string' && DIR_RE.test(b.direction) ? b.direction : 'to bottom right',
+	};
+}
+
 export function computeGrad(endColor, power = 2.5, steps = 20, direction = 'to bottom right', startColor = '#000000') {
 	const plain = `linear-gradient(${direction},${startColor},${endColor})`;
 	if (!S.cubicGradFn) return plain;
@@ -93,11 +107,8 @@ export function applyTheme(themeId, sess = null, animate = true) {
 	root.style.setProperty('--tbb', rgba(th.primary, .18));
 	root.style.setProperty('--tg',  rgba(th.primary, .25));
 
-	const bgE   = sess?.bg?.endColor   || th.gradEnd;
-	const bgSt  = sess?.bg?.startColor || '#000000';
-	const bgP   = sess?.bg?.power      ?? 2.5;
-	const bgS   = sess?.bg?.steps      ?? 20;
-	const bgDir = sess?.bg?.direction  || 'to bottom right';
+	const cb = cleanBg(sess?.bg, th.gradEnd);
+	const bgE = cb.endColor, bgSt = cb.startColor, bgP = cb.power, bgS = cb.steps, bgDir = cb.direction;
 	// The gradient always sits under FireStorm, so a chat still has a background if FireStorm cannot run
 	paintGradient(computeGrad(bgE, bgP, bgS, bgDir, bgSt), animate);
 	setFire(sess?.bg, themeId, sess?.id, animate);

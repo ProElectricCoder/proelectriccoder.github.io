@@ -5,7 +5,7 @@ import { DriveSync } from './drive-sync.js';
 import { THEMES, FIRE_PRESETS } from './constants.js';
 import { el, escH } from './utils.js';
 import { getActiveSess } from './sessions.js';
-import { computeGrad, makeDirGrid, isFire, fireSettings, fireOptions } from './theme.js';
+import { computeGrad, cleanBg, makeDirGrid, isFire, fireSettings, fireOptions } from './theme.js';
 import { ttlSelectHtml } from './ttl.js';
 import { viaNoteHtml } from './ampere-link.js';
 
@@ -141,8 +141,8 @@ export function openChatInfo() {
 			${S.user && !sess.isGroup ? `<button class="btn btn-s" style="flex:1" onclick="App.copyUserId()">${iconSvg('idcard', 1)} My ID</button>` : ''}
 		</div>` : ''}`;
 	}
-	const bgEnd = sess.bg?.endColor || THEMES[sess.theme]?.gradEnd || '#002233';
-	const bgStart = sess.bg?.startColor || '#000000', bgPow = sess.bg?.power ?? 2.5, bgSteps = sess.bg?.steps ?? 20, bgDir = sess.bg?.direction || 'to bottom right';
+	const cb = cleanBg(sess.bg, THEMES[sess.theme]?.gradEnd || '#002233');
+	const bgEnd = cb.endColor, bgStart = cb.startColor, bgPow = cb.power, bgSteps = cb.steps, bgDir = cb.direction;
 	const prevGrad = computeGrad(bgEnd, bgPow, bgSteps, bgDir, bgStart);
 	const bgConf = el('ciBgConf');
 	if (bgConf) {

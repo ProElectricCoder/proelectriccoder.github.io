@@ -104,4 +104,19 @@ ok(await Crypt.decText(await Crypt.encText(long)) === long, 'a 60,000 character 
 	ok(!hasFormatting('plain words') && hasFormatting('a *b*') && hasFormatting('# h') && hasFormatting('go to https://x.y'), 'the composer only previews drafts that contain formatting');
 }
 
+// ── Saved backgrounds and group settings are validated before they reach the page
+{
+	const { cleanBg } = await mod('theme.js');
+	const { cleanMembers, cleanManagers, cleanUid } = await mod('group-clean.js');
+	let b = cleanBg({ power: '2', steps: {}, startColor: '"><img src=x onerror=alert(1)>', endColor: 'red', direction: 'to bottom right; x' }, '#112233');
+	ok(b.power === 2.5 && b.steps === 20 && b.startColor === '#000000' && b.endColor === '#112233' && b.direction === 'to bottom right', 'a bad saved background falls back to safe values');
+	b = cleanBg({ power: 99, steps: 1000, endColor: '#AABBCC', startColor: '#010203', direction: 'to left' });
+	ok(b.power === 6 && b.steps === 64 && b.endColor === '#AABBCC' && b.direction === 'to left', 'good values are kept and clamped');
+	ok(cleanBg(null).power === 2.5 && cleanBg('x').steps === 20, 'no saved background gives the defaults');
+	const m = cleanMembers({ good: { name: 'Ann', avatar: 'https://a.example/x.png', role: 'owner' }, "x');alert(1);('": { name: 'Evil' }, nul: null, str: 'x', num: { name: 5, avatar: 'javascript:alert(1)', role: 'god' } });
+	ok(Object.keys(m).sort().join() === 'good,num' && m.good.role === 'owner', 'member ids that are not plain are dropped');
+	ok(m.num.name === 'Member' && m.num.avatar === '' && m.num.role === 'member', 'a member with odd fields gets safe ones');
+	ok(cleanManagers(['a', 5, "b'", 'c-d']).join() === 'a,c-d' && cleanManagers('x').length === 0 && cleanUid(5) === null, 'manager lists are cleaned');
+}
+
 console.log(bad ? bad + ' failed' : 'All passed'); process.exit(bad ? 1 : 0);
