@@ -3,7 +3,7 @@ import { S, uid } from './state.js';
 import { MY_PEER_ID } from './constants.js';
 import { getActiveSess, safeSend } from './sessions.js';
 import { toast, el, escH } from './utils.js';
-import { getStream, closeIncomingDialog } from './call-1to1.js';
+import { getStream, closeIncomingDialog, ICON_SCREEN, ICON_STOP_SHARE } from './call-1to1.js';
 import { renderChatList } from './chat-render.js';
 import { getIceConfig } from '../../engine.js';
 import { iconSvg } from './icons.js';
@@ -70,12 +70,22 @@ export async function _gcCreatePeer(sess, remotePeerId, asOfferer) {
 	const pc = new RTCPeerConnection(getIceConfig());
 	sess.gc.pcs.set(remotePeerId, pc);
 	sess.gc.localStream?.getTracks().forEach(t => pc.addTrack(t, sess.gc.localStream));
+	pc.addEventListener('signalingstatechange', () => { if (pc.signalingState === 'stable' && pc.remoteDescription) pc._renego = true; });   // from now on a change (a screen share) renegotiates
+	let makingOffer = false;
+	pc.onnegotiationneeded = async () => {
+		if (!pc._renego || makingOffer || pc.signalingState !== 'stable' || sess.gc.pcs.get(remotePeerId) !== pc) return;
+		makingOffer = true;
+		try { const offer = await pc.createOffer(); if (pc.signalingState !== 'stable') return; await pc.setLocalDescription(offer); safeSend(sess, { type: 'gc-offer', callId: sess.gc.callId, sdp: offer.sdp, from: MY_PEER_ID, to: remotePeerId }); }
+		catch (e) { console.error('[GC renegotiate]', e); } finally { makingOffer = false; }
+	};
 	pc.onicecandidate = evt => { if (evt.candidate) safeSend(sess, { type: 'gc-ice', callId: sess.gc.callId, candidate: evt.candidate.toJSON(), from: MY_PEER_ID, to: remotePeerId }); };
 	pc.ontrack = evt => {
 		const stream = evt.streams[0] || new MediaStream([evt.track]);
 		sess.gc.streams.set(remotePeerId, stream);
 		const name = sess.gc.names.get(remotePeerId) || 'Peer';
 		gcUpdateTile(remotePeerId, name, stream, sess.gc.type);
+		// A screen share arrives as a video track on an audio call: show it as soon as frames flow
+		if (evt.track.kind === 'video') evt.track.addEventListener('unmute', () => gcSetTileVideo(remotePeerId, true));
 	};
 	let dropTimer = null;
 	const drop = () => {
@@ -105,7 +115,7 @@ export function _gcCleanup(sess) {
 	if (sess.gc.state !== 'idle') safeSend(sess, { type: 'gc-end', callId: sess.gc.callId, from: MY_PEER_ID });
 	sess.gc = { state: 'idle', callId: null, type: null, localStream: null, pcs: new Map(), streams: new Map(), names: new Map() };
 	if (S.gcSessId === sess.id) S.gcSessId = null;
-	el('gcOverlay')?.classList.remove('active');
+	el('gcOverlay')?.classList.remove('active'); gcUpdateShareBtn(false);
 	const grid = el('gcGrid'); if (grid) grid.innerHTML = '';
 	renderChatList();
 }
@@ -149,4 +159,74 @@ export function gcUpdateGridLayout() {
 	const grid = el('gcGrid'); if (!grid) return;
 	const count = grid.children.length;
 	grid.className = 'gc-grid p' + Math.min(count, 6);
+}
+
+// ── Screen sharing in a group call ────────────────────────────────────────────
+// The screen track joins the same local stream as the microphone, so a peer joining later receives it too.
+// Every peer connection renegotiates (onnegotiationneeded above); a clash between two offers is settled in protocol.js.
+export function gcSetTileVideo(peerId, on) {
+	const id = peerId === 'me' ? 'me' : peerId;
+	const vid = document.getElementById('gc-vid-' + id), av = id === 'me' ? document.querySelector('#gc-tile-me .gc-tile-av') : document.getElementById('gc-av-' + id);
+	if (vid) vid.style.display = on ? 'block' : 'none';
+	if (av) av.style.display = on ? 'none' : 'flex';
+}
+
+export function gcUpdateShareBtn(sharing) {
+	const btn = el('gcSrcBtn'); if (!btn) return;
+	btn.title = sharing ? 'Stop sharing' : 'Share Screen'; btn.setAttribute('aria-label', btn.title);
+	btn.classList.toggle('active', sharing); btn.innerHTML = sharing ? ICON_STOP_SHARE : ICON_SCREEN;
+}
+
+function gcAnnounceVideo(sess, on) { safeSend(sess, { type: 'gc-video', callId: sess.gc.callId, from: MY_PEER_ID, on }); }
+
+function gcVideoSenders(sess) {
+	const out = [];
+	sess.gc.pcs.forEach(pc => { const s = pc.getSenders().find(x => x.track?.kind === 'video') || pc._videoSender; if (s) out.push([pc, s]); });
+	return out;
+}
+
+export async function gcStartShare(sess) {
+	const gc = sess.gc; if (gc.sharing || gc.state === 'idle') return;
+	let stream;
+	try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' } }); }
+	catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast('Could not share the screen: ' + e.message); return; }
+	const track = stream.getVideoTracks()[0]; if (!track) return;
+	gc.preShare = gc.localStream?.getVideoTracks().length ? 'camera' : null;
+	const cam = gc.localStream?.getVideoTracks()[0] || null;
+	gc.sharing = true; gc.screenTrack = track;
+	for (const pc of [...sess.gc.pcs.values()]) {
+		const sender = pc.getSenders().find(x => x.track?.kind === 'video') || pc._videoSender;
+		try {
+			if (sender) { await sender.replaceTrack(track); pc._videoSender = sender; }
+			else pc._videoSender = pc.addTrack(track, gc.localStream);   // renegotiates this one connection
+		} catch (e) { console.error('[GC share]', e); }
+	}
+	if (cam) { gc.localStream.removeTrack(cam); cam.stop(); }
+	gc.localStream.addTrack(track);
+	const my = document.getElementById('gc-vid-me'); if (my) { my.srcObject = gc.localStream; gcSetTileVideo('me', true); }
+	track.addEventListener('ended', () => { if (gc.sharing && gc.screenTrack === track) gcStopShare(sess).catch(() => {}); });
+	gcUpdateShareBtn(true); gcAnnounceVideo(sess, true);
+}
+
+export async function gcStopShare(sess) {
+	const gc = sess.gc; if (!gc.sharing) return;
+	gc.sharing = false;
+	const screen = gc.screenTrack; gc.screenTrack = null;
+	let cam = null;
+	if (gc.preShare === 'camera') {
+		try { cam = (await navigator.mediaDevices.getUserMedia({ video: true, audio: false })).getVideoTracks()[0]; }
+		catch { toast('Camera not available, sharing stopped'); }
+	}
+	for (const [pc, sender] of gcVideoSenders(sess)) { try { await sender.replaceTrack(cam); pc._videoSender = sender; } catch (e) { console.error('[GC stop share]', e); } }
+	if (screen) { gc.localStream.removeTrack(screen); screen.stop(); }
+	if (cam) gc.localStream.addTrack(cam);
+	const my = document.getElementById('gc-vid-me'); if (my) { my.srcObject = gc.localStream; gcSetTileVideo('me', !!cam); }
+	gc.preShare = null;
+	gcUpdateShareBtn(false); gcAnnounceVideo(sess, !!cam);
+}
+
+export async function gcToggleShare() {
+	const sess = S.sessions.get(S.gcSessId); if (!sess || sess.gc.state === 'idle') return;
+	try { if (sess.gc.sharing) await gcStopShare(sess); else await gcStartShare(sess); }
+	catch (e) { toast('Screen share failed: ' + e.message); }
 }

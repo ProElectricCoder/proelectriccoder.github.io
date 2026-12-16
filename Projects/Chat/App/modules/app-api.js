@@ -30,7 +30,7 @@ import {
 	toggleCallMute, toggleCallCam, callToggleSource,
 	startAudioVisualizer, stopAudioVisualizer,
 } from './call-1to1.js';
-import { acceptGroupCall, declineGroupCall, _gcCleanup } from './call-group.js';
+import { acceptGroupCall, declineGroupCall, gcToggleShare, _gcCleanup } from './call-group.js';
 import { Inbox } from './inbox.js';
 import { DriveSync } from './drive-sync.js';
 import { isAlias, lookupChatId } from './chat-id.js';
@@ -445,6 +445,7 @@ export const App = {
 		gc.localStream?.getVideoTracks().forEach(t => t.enabled = !off);
 		el('gcCamBtn').classList.toggle('active', off); el('gcCamBtn').title = off ? 'Show Camera' : 'Hide Camera';
 	},
+	gcToggleShare() { gcToggleShare(); },
 	gcEnd() { const sess = S.sessions.get(S.gcSessId); if (sess) _gcCleanup(sess); },
 	startAudioVisualizer(stream) { startAudioVisualizer(stream); },
 	stopAudioVisualizer() { stopAudioVisualizer(); },

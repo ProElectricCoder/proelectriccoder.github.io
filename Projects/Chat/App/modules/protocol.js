@@ -11,9 +11,9 @@ import { peerName, safeSend, selectSess } from './sessions.js';
 import { NC } from './panels-ui.js';
 import { endCallInternal, handleCallLog, showIncomingDialog, closeIncomingDialog } from './call-1to1.js';
 import { acceptFileMeta, acceptFileChunk } from './file-limits.js';
-import { cleanCallId, cleanCallType, cleanPeerId, cleanSdp, cleanCandidate, cleanName, gcMayNegotiate, senderMatches, MAX_GC_PEERS } from './call-guards.js';
+import { cleanCallId, cleanCallType, cleanPeerId, cleanSdp, cleanCandidate, cleanName, gcMayNegotiate, senderMatches, answerRenegotiation, MAX_GC_PEERS } from './call-guards.js';
 import { cleanText, MAX_CIPHER } from './text-limits.js';
-import { _gcCreatePeer, gcRemoveTile, _gcCleanup } from './call-group.js';
+import { _gcCreatePeer, gcRemoveTile, gcSetTileVideo, _gcCleanup } from './call-group.js';
 import { handleFeatureMsg, chatExtra } from './msg-features.js';
 import { onTtl } from './ttl.js';
 import { attachAmpereLink } from './ampere-link.js';
@@ -209,10 +209,9 @@ export async function handleMsg(sess, data, peerId) {
 				const pc = sess.gc.pcs.get(from) || await _gcCreatePeer(sess, from, false);
 				if (!pc) return;
 				try {
-					await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp }));
-					const ans = await pc.createAnswer();
-					await pc.setLocalDescription(ans);
-					safeSend(sess, { type: 'gc-answer', callId: data.callId, sdp: ans.sdp, from: MY_PEER_ID, to: from });
+					// A new offer on a live connection (a screen share starting or stopping) can cross with ours: the side with the higher id keeps its own
+					const ans = await answerRenegotiation(pc, sdp, MY_PEER_ID > from);
+					if (ans) safeSend(sess, { type: 'gc-answer', callId: data.callId, sdp: ans, from: MY_PEER_ID, to: from });
 				} catch (e) { console.error('[GC offer]', e); }
 			})();
 			break;
@@ -229,6 +228,13 @@ export async function handleMsg(sess, data, peerId) {
 			if (data.to !== MY_PEER_ID || !from || !cand) break;
 			if (sess.gc.callId !== data.callId || !gcMayNegotiate(sess.gc)) break;
 			{ const pc = sess.gc.pcs.get(from); if (pc?.remoteDescription) pc.addIceCandidate(cand).catch(() => {}); }
+			break;
+		}
+		case 'gc-video': {
+			// A member started or stopped sending video (a screen share): show their picture or their avatar
+			const from = cleanPeerId(data.from);
+			if (!from || from === MY_PEER_ID || sess.gc.callId !== data.callId || !gcMayNegotiate(sess.gc) || !sess.gc.pcs.has(from)) break;
+			gcSetTileVideo(from, data.on === true);
 			break;
 		}
 		case 'gc-end':

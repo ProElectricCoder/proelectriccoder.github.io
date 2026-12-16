@@ -45,7 +45,7 @@ Press **Attach file**, or drag files into the chat. Up to 500 MB each. Files tra
 
 ## Calls
 
-Start a voice or video call from the top bar. You can mute, turn the camera off and share your screen (1:1 calls); press the button again, or use your browser's stop bar, to stop sharing. In a group, calls are a mesh: everyone connects to everyone. If a direct connection is not possible, the call falls back to a relay server and says so.
+Start a voice or video call from the top bar. You can mute, turn the camera off and share your screen (in 1:1 and group calls); press the button again, or use your browser's stop bar, to stop sharing. In a group, calls are a mesh: everyone connects to everyone. If a direct connection is not possible, the call falls back to a relay server and says so.
 
 ## Encryption
 
