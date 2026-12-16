@@ -73,7 +73,7 @@ export function injectPanels() {
 .msg.mine .link-preview-wrap{align-self:flex-end}.msg.theirs .link-preview-wrap{align-self:flex-start}
 .link-preview{box-sizing:border-box;display:flex;flex-direction:column;width:100%;border-radius:11px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:var(--text);transition:border-color .2s}
 .link-preview:hover{border-color:var(--tp)}
-.lp-img{width:100%;max-height:160px;object-fit:cover;display:block;background:rgba(255,255,255,.04)}
+.lp-img{width:100%;height:150px;object-fit:cover;display:block;background:rgba(255,255,255,.04)}
 .lp-body{padding:8px 11px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .lp-site{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--faint);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lp-title{font-size:.8rem;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
