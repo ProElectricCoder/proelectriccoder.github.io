@@ -261,6 +261,10 @@
 			"version": "1.24.0",
 			"note": "Picture gallery with previews and a cloud source; update staging without base64."
 		}
+		,{
+			"version": "1.25.0",
+			"note": "FireStorm first look for new installs, grouped backup file, more fonts."
+		}
 	],
 	"notify": null
 }

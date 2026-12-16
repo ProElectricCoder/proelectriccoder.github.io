@@ -32,6 +32,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.25.0",
+			"date": "2026-12-15",
+			"summary": "A FireStorm first look for new installs, a smaller grouped backup file, and more font choices.",
+			"details": [
+				"A brand new install now starts with the FireStorm background (black to deep blue). Updating never changes how your page looks.",
+				"The backup file groups related settings (background.gradient, background.fire, background.animation, font, logo, news, weather) and keeps numbers, switches and lists as real values, so it is shorter and easier to read. Older backups still import.",
+				"Settings, Fonts: new Modern, Humanist and Geometric choices that work on every computer. A font you type in is applied straight away; the Browse button is only for suggestions."
+			]
+		},
+		{
 			"version": "1.24.0",
 			"date": "2026-12-14",
 			"summary": "Big picture gallery: previews, Show more, and a private cloud source. Update files are staged without base64.",

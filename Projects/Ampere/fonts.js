@@ -5,11 +5,14 @@
 // A choice is '' (default), one of FONT_CHOICES, or 'custom' with the name of a font installed on this computer.
 import { SOURCE_ORIGIN } from './updater.js';
 
-export const FONT_CHOICES = [['', 'Default'], ['electrolyte', 'Electrolyte (monospace)'], ['mono', 'System monospace'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['custom', 'Custom (a font on this computer)…']];
+export const FONT_CHOICES = [['', 'Default'], ['electrolyte', 'Electrolyte (monospace)'], ['mono', 'System monospace'], ['serif', 'Serif'], ['modern', 'Modern (your system\'s UI font)'], ['humanist', 'Humanist'], ['geometric', 'Geometric'], ['rounded', 'Rounded'], ['custom', 'Type a font name…']];
 const STACKS = {
 	electrolyte: "'Electrolyte', ui-monospace, Consolas, monospace",
 	mono: "ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace",
 	serif: "Georgia, 'Times New Roman', serif",
+	modern: "system-ui, 'Segoe UI Variable Text', 'Segoe UI', 'SF Pro Text', Roboto, 'Helvetica Neue', Arial, sans-serif",
+	humanist: "Seravek, 'Gill Sans Nova', Calibri, 'Trebuchet MS', Optima, sans-serif",
+	geometric: "'Avenir Next', Avenir, Montserrat, 'Century Gothic', 'Segoe UI', sans-serif",
 	rounded: "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif"
 };
 // Only plain font names are accepted (they go inside quotes in a style rule)

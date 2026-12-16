@@ -205,7 +205,7 @@ const bgIsCustom = () => localStorage.getItem('bgCustom') === '1' ||
 	((localStorage.getItem('bgTop') ?? '#000000') !== '#000000' || (localStorage.getItem('bgBottom') ?? '#000066') !== '#000066');
 const bgMode = () => {
 	const m = localStorage.getItem('bgMode');
-	if (m === 'live') { localStorage.setItem('bgMode', 'fire'); localStorage.setItem('bgLive', '1'); return 'gradient'; }   // the old "Animated" type is now a layer on top of any background
+	if (m === 'live') { localStorage.setItem('bgMode', 'fire'); localStorage.setItem('bgLive', '1'); return 'fire'; }   // the old "Animated" type is now a layer on top of any background
 	return m === 'picture' || m === 'fire' ? m : 'gradient';
 };
 const liveOn = () => localStorage.getItem('bgLive') === '1';
@@ -1740,6 +1740,45 @@ function blobToDataUrl(blob) {
 	return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(blob); });
 }
 
+// Backup files (format 2) group related settings: background.gradient / background.fire / background.animation, font, logo, news, weather …
+// Each row: [path in the file, saved key, type]. s = text, n = number, b = on/off, j = list or object.
+const BACKUP_MAP = [
+	['theme', 'theme', 's'], ['visibility', 'visibility', 'j'], ['shortcuts', 'shortcuts', 'j'],
+	['search.engine', 'preferredEngine', 's'], ['search.custom', 'customEngines', 'j'],
+	['background.mode', 'bgMode', 's'], ['background.dim', 'bgDim', 'n'], ['background.preset', 'bgPreset', 's'], ['background.imageUrl', 'bgImageUrl', 's'],
+	['background.gradient.custom', 'bgCustom', 'b'], ['background.gradient.top', 'bgTop', 's'], ['background.gradient.bottom', 'bgBottom', 's'],
+	['background.gradient.direction', 'bgDirection', 's'], ['background.gradient.power', 'bgPower', 'n'], ['background.gradient.steps', 'bgSteps', 'n'],
+	['background.fire.steps', 'bgFireSteps', 'n'], ['background.fire.chaos', 'bgFireChaos', 'n'], ['background.fire.daily', 'bgFireDaily', 'b'], ['background.fire.seed', 'bgFireSeed', 's'],
+	['background.animation.on', 'bgLive', 'b'], ['background.animation.style', 'bgLiveStyle', 's'], ['background.animation.color', 'bgLiveColor', 's'],
+	['font.main', 'uiFont', 's'], ['font.mainCustom', 'uiFontCustom', 's'], ['font.all', 'uiFontAll', 's'], ['font.allCustom', 'uiFontAllCustom', 's'],
+	['logo.outline', 'logoOutline', 's'], ['logo.fill', 'logoFill', 's'], ['logo.matchBackground', 'logoMatchBg', 'b'],
+	['news.enabled', 'newsEnabled', 'b'], ['news.world', 'worldEnabled', 'b'], ['news.worldSources', 'worldSources', 'j'], ['news.dismissed', 'newsDismissed', 'j'],
+	['weather.enabled', 'weatherEnabled', 'b'], ['weather.city', 'weatherCity', 'j'], ['weather.unit', 'weatherUnit', 's']
+];
+const pathSet = (obj, path, v) => { const p = path.split('.'); let o = obj; for (const k of p.slice(0, -1)) o = (o[k] ??= {}); o[p[p.length - 1]] = v; };
+const pathGet = (obj, path) => { let o = obj; for (const k of path.split('.')) { if (!o || typeof o !== 'object' || !Object.hasOwn(o, k)) return undefined; o = o[k]; } return o; };
+const fromSaved = (v, t) => {   // saved text -> value (anything that does not convert cleanly stays text, so nothing is lost)
+	if (t === 'n' && v.trim() !== '' && String(Number(v)) === v) return Number(v);
+	if (t === 'b' && (v === '1' || v === '0')) return v === '1';
+	if (t === 'j') { try { const x = JSON.parse(v); if (x && typeof x === 'object') return x; } catch { /* plain text */ } }
+	return v;
+};
+const toSaved = (v) => typeof v === 'string' ? v : typeof v === 'number' ? String(v) : typeof v === 'boolean' ? (v ? '1' : '0') : (v && typeof v === 'object') ? JSON.stringify(v) : undefined;
+function groupSettings(flat) {
+	const out = {};
+	for (const [path, key, t] of BACKUP_MAP) if (Object.hasOwn(flat, key)) pathSet(out, path, fromSaved(flat[key], t));
+	const addons = {};
+	for (const k of Object.keys(flat)) if (ADDON_KEY.test(k)) addons[k] = fromSaved(flat[k], 'j');
+	if (Object.keys(addons).length) out.addons = addons;
+	return out;
+}
+function flattenSettings(grouped) {
+	const flat = {};
+	for (const [path, key] of BACKUP_MAP) { const v = toSaved(pathGet(grouped, path)); if (v !== undefined) flat[key] = v; }
+	if (grouped.addons && typeof grouped.addons === 'object') for (const [k, v] of Object.entries(grouped.addons)) { const s = toSaved(v); if (ADDON_KEY.test(k) && s !== undefined) flat[k] = s; }
+	return flat;
+}
+
 async function exportSettings() {
 	const status = document.getElementById('backupStatus');
 	const settings = {};
@@ -1747,8 +1786,8 @@ async function exportSettings() {
 	let backgroundImage = null;
 	try { const blob = await bgDbGet(); if (blob) backgroundImage = await blobToDataUrl(blob); } catch { /* no picture */ }
 	const version = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : null;
-	const file = { app: BACKUP_APP, format: 1, exported: new Date().toISOString(), version, settings, backgroundImage };
-	const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+	const file = { app: BACKUP_APP, format: 2, exported: new Date().toISOString(), version, settings: groupSettings(settings), backgroundImage };
+	const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }));
 	const a = el('a'); a.href = url; a.download = `newtab-backup-${new Date().toISOString().slice(0, 10)}.json`;
 	document.body.appendChild(a); a.click(); a.remove();
 	setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -1780,13 +1819,14 @@ async function importSettings(file) {
 		if (file.size > 40 * 1024 * 1024) throw new Error('That file is too large');
 		let data;
 		try { data = JSON.parse(await file.text()); } catch { throw new Error('That is not a backup file'); }
-		if (!data || data.app !== BACKUP_APP || data.format !== 1 || typeof data.settings !== 'object' || data.settings === null) throw new Error('That is not a NewTab backup');
+		if (!data || data.app !== BACKUP_APP || ![1, 2].includes(data.format) || typeof data.settings !== 'object' || data.settings === null) throw new Error('That is not a NewTab backup');
+		const saved = data.format === 2 ? flattenSettings(data.settings) : data.settings;   // format 1 (older backups) lists every setting as text
 		const incoming = {};
-		for (const k of [...BACKUP_KEYS, ...Object.keys(data.settings).filter((k) => ADDON_KEY.test(k))]) {
-			if (!Object.hasOwn(data.settings, k)) continue;
-			const problem = checkBackupValue(k, data.settings[k]);
+		for (const k of [...BACKUP_KEYS, ...Object.keys(saved).filter((k) => ADDON_KEY.test(k))]) {
+			if (!Object.hasOwn(saved, k)) continue;
+			const problem = checkBackupValue(k, saved[k]);
 			if (problem) throw new Error('Backup rejected: ' + problem);
-			incoming[k] = data.settings[k];
+			incoming[k] = saved[k];
 		}
 		let image = null;
 		if (data.backgroundImage) {
@@ -1805,6 +1845,16 @@ async function importSettings(file) {
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────
+// First look of a brand new install: a FireStorm background (only when nothing has been set yet; updates never change anyone's look)
+const FIRST_LOOK = { bgTop: '#000000', bgBottom: '#00005f', bgDirection: 'to bottom', bgPower: '10', bgSteps: '32', bgCustom: '1', bgMode: 'fire', bgLive: '0',
+	bgLiveStyle: 'network', bgLiveColor: '#00efff', bgFireSteps: '24', bgFireChaos: '100', bgFireDaily: '1', bgFireSeed: '05074079' };
+try {
+	if (typeof chrome !== 'undefined' && chrome.storage?.local && (await chrome.storage.local.get('freshInstall')).freshInstall) {
+		await chrome.storage.local.remove('freshInstall');
+		if (!['bgMode', 'bgCustom', 'bgTop', 'bgBottom', 'bgImageUrl', 'bgPreset', 'theme'].some((k) => localStorage.getItem(k) !== null))
+			for (const [k, v] of Object.entries(FIRST_LOOK)) localStorage.setItem(k, v);
+	}
+} catch (e) { console.warn('[NewTab] first look not applied:', e && e.message); }
 updateClock();
 setInterval(updateClock, 1000);
 applyTheme();   // sets the theme, then loads the matching background
@@ -2430,7 +2480,7 @@ function setupFonts() {
 		sel.value = FONT_CHOICES.some(([v]) => v === (localStorage.getItem(key) || '')) ? (localStorage.getItem(key) || '') : '';
 		txt.value = localStorage.getItem(customKey) || '';
 		txt.hidden = sel.value !== 'custom';
-		sel.onchange = () => { localStorage.setItem(key, sel.value); txt.hidden = sel.value !== 'custom'; if (!txt.hidden) txt.focus(); applyFonts(); };
+		sel.onchange = () => { localStorage.setItem(key, sel.value); txt.hidden = sel.value !== 'custom'; if (!txt.hidden) { txt.focus(); hint.textContent = 'Type the name of any font installed on this computer; it changes as you type. (The Browse button is only for suggestions.)'; } else if (!document.getElementById('fontInput').value.includes('custom') && document.getElementById('fontInput').value !== 'custom' && document.getElementById('fontAllInput').value !== 'custom') hint.textContent = ''; applyFonts(); };
 		txt.oninput = () => {
 			const name = cleanFontName(txt.value);
 			if (txt.value.trim()) localStorage.setItem(customKey, name); else localStorage.removeItem(customKey);
