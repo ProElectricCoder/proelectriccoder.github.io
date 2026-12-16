@@ -176,34 +176,79 @@ export async function getStream(type) {
 	return navigator.mediaDevices.getUserMedia(type === 'video' ? { video: true, audio: true } : { audio: true, video: false });
 }
 
+const ICON_SCREEN = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/></svg>`;
+const ICON_STOP_SHARE = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25A2.25 2.25 0 0 1 5.25 3h13.5A2.25 2.25 0 0 1 21 5.25ZM9.5 7.5l5 5m0-5-5 5"/></svg>`;
+
+// The share button: "Share Screen" normally, "Stop sharing" (highlighted) while the screen is being shared
+export function updateShareBtn(sess) {
+	const btn = el('callSrcBtn'); if (!btn) return;
+	const sharing = sess.call.sourceType === 'screen';
+	btn.title = sharing ? 'Stop sharing' : 'Share Screen';
+	btn.setAttribute('aria-label', btn.title);
+	btn.classList.toggle('active', sharing);
+	btn.innerHTML = sharing ? ICON_STOP_SHARE : ICON_SCREEN;
+	// The camera switch only makes sense while a camera is what we are sending
+	const camBtn = el('callCamBtn'); if (camBtn) camBtn.classList.toggle('hidden', sess.call.sourceType !== 'camera');
+}
+
+// Puts a new video track on the call: reuses the existing video sender, or adds one (which renegotiates) the first time
+async function sendVideoTrack(sess, track) {
+	const c = sess.call, pc = c.mediaPc;
+	let sender = c.videoSender && pc.getSenders().includes(c.videoSender) ? c.videoSender : pc.getSenders().find(x => x.track?.kind === 'video');
+	const keepAudio = c.localStream?.getAudioTracks() || [];
+	if (sender) { const old = sender.track; await sender.replaceTrack(track); if (old && old !== track) old.stop(); }
+	else sender = pc.addTrack(track, new MediaStream([...keepAudio, track]));
+	c.videoSender = sender;
+	c.localStream = new MediaStream([...keepAudio, track]);
+	const lv = el('callLocalVid'); if (lv) { lv.srcObject = c.localStream; lv.classList.add('visible'); }
+}
+
+async function startScreenShare(sess) {
+	const c = sess.call;
+	let stream;
+	try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' } }); }
+	catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast('Could not share the screen: ' + e.message); return; }
+	const track = stream.getVideoTracks()[0]; if (!track) return;
+	c.preShare = c.sourceType === 'camera' ? 'camera' : null;     // what "Stop sharing" returns to
+	try { await sendVideoTrack(sess, track); }
+	catch (e) { track.stop(); toast('Could not share the screen: ' + e.message); return; }
+	c.sourceType = 'screen'; c.screenTrack = track; c.camOff = false;
+	// The browser's own "Stop sharing" bar ends the track: treat it exactly like pressing our button
+	track.addEventListener('ended', () => { if (c.sourceType === 'screen' && c.screenTrack === track && c.mediaPc) stopScreenShare(sess).catch(() => {}); });
+	updateShareBtn(sess);
+	sendCallLog(sess, 'video', { on: true });
+}
+
+// Stops sharing and goes back to what the call was before: the camera if it had one, otherwise voice only
+export async function stopScreenShare(sess) {
+	const c = sess.call; if (!c.mediaPc || c.sourceType !== 'screen') return;
+	c.sourceType = null;                                           // set first, so the track's "ended" event cannot run this twice
+	const screen = c.screenTrack; c.screenTrack = null;
+	let backToCamera = false;
+	if (c.preShare === 'camera') {
+		try {
+			const cam = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+			await sendVideoTrack(sess, cam.getVideoTracks()[0]); c.sourceType = 'camera'; backToCamera = true;
+		} catch (e) { toast('Camera not available, sharing stopped'); }
+	}
+	if (!backToCamera) {
+		const sender = c.videoSender || c.mediaPc.getSenders().find(x => x.track?.kind === 'video');
+		try { await sender?.replaceTrack(null); } catch (e) { console.error('[WebRTC] stop share error', e); }
+		c.localStream = new MediaStream(c.localStream?.getAudioTracks() || []);
+		const lv = el('callLocalVid'); if (lv) { lv.srcObject = null; lv.classList.remove('visible'); }
+	}
+	screen?.stop();
+	c.preShare = null;
+	updateShareBtn(sess);
+	sendCallLog(sess, 'video', { on: backToCamera });
+}
+
 export async function callToggleSource() {
 	const sess = S.sessions.get(S.callSessId); if (!sess?.call.mediaPc) return;
-	const pc = sess.call.mediaPc, isScreen = sess.call.sourceType === 'screen', btn = el('callSrcBtn');
-	const ICON_SCREEN = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/></svg>`;
-	const ICON_CAM = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z"/></svg>`;
 	try {
-		let newStream;
-		if (isScreen) { newStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); sess.call.sourceType = 'camera'; }
-		else {
-			newStream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' } });
-			sess.call.sourceType = 'screen';
-			// "Stop sharing" in the browser: go back to the camera (flipping sourceType first would make the toggle start a new screen share)
-			newStream.getVideoTracks()[0].addEventListener('ended', () => { if (sess.call.sourceType === 'screen' && sess.call.mediaPc) callToggleSource().catch(() => {}); });
-		}
-		const newVid = newStream.getVideoTracks()[0]; if (!newVid) return;
-		const vidSender = pc.getSenders().find(s => s.track?.kind === 'video');
-		if (vidSender) { const old = vidSender.track; await vidSender.replaceTrack(newVid); old?.stop(); }
-		else {
-			const keepAudio = sess.call.localStream?.getAudioTracks() || [];
-			pc.addTrack(newVid, new MediaStream([...keepAudio, newVid]));
-			sess.call.localStream?.getVideoTracks().forEach(t => t.stop());
-		}
-		const keepAudio = sess.call.localStream?.getAudioTracks() || [];
-		sess.call.localStream = new MediaStream([...keepAudio, newVid]);
-		const lv = el('callLocalVid'); if (lv) { lv.srcObject = sess.call.localStream; lv.classList.add('visible'); }
-		const nowScreen = sess.call.sourceType === 'screen';
-		if (btn) { btn.title = nowScreen ? 'Switch to Camera' : 'Share Screen'; btn.classList.toggle('active', nowScreen); btn.innerHTML = nowScreen ? ICON_CAM : ICON_SCREEN; }
-	} catch (e) { toast('Source toggle failed: ' + e.message); }
+		if (sess.call.sourceType === 'screen') await stopScreenShare(sess);
+		else await startScreenShare(sess);
+	} catch (e) { toast('Screen share failed: ' + e.message); }
 }
 
 export function toggleCallMute() {
@@ -224,7 +269,7 @@ export function toggleCallCam() {
 export function showCallOverlay(sess, localStream) {
 	const ov = el('callOverlay'); if (!ov) return;
 	const type = sess.call.type; ov.classList.add('active');
-	sess.call.sourceType = type === 'screen' ? 'screen' : (type === 'video' ? 'camera' : null);
+	sess.call.sourceType = type === 'video' ? 'camera' : null;   // a screen call only has a screen once someone shares it
 	const rv = el('callRemoteVid'), ab = el('callAudioBg'), lv = el('callLocalVid');
 	if (rv && !sess.call.remoteStream) { rv.srcObject = null; rv.style.display = 'none'; }
 	else if (rv && sess.call.remoteStream?.getVideoTracks().length > 0) rv.style.display = 'block';
@@ -239,12 +284,7 @@ export function showCallOverlay(sess, localStream) {
 	}
 	if (lv) { if (localStream && (type === 'video' || type === 'screen')) { lv.srcObject = localStream; lv.classList.add('visible'); } else lv.classList.remove('visible'); }
 	const badge = el('callBadge'); if (badge) badge.innerHTML = type === 'audio' ? iconSvg('mic') + ' Voice Call' : type === 'video' ? iconSvg('video') + ' Video Call' : iconSvg('screen') + ' Screen Share';
-	const camBtn = el('callCamBtn'); if (camBtn) camBtn.classList.toggle('hidden', type === 'audio');
-	const srcBtn = el('callSrcBtn');
-	if (srcBtn) {
-		srcBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/></svg>`;
-		srcBtn.title = 'Share Screen'; srcBtn.classList.remove('active');
-	}
+	updateShareBtn(sess);
 	el('callTimer').textContent = '00:00';
 }
 
@@ -371,6 +411,13 @@ export async function handleCallLog(sess, data) {
 			if (sdp && c.mediaPc && (c.state === 'active' || c.state === 'calling')) {
 				try { await c.mediaPc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp })); } catch (e) { console.error('[WebRTC] Renego-ok error', e); }
 			} break;
+		}
+		case 'video': {
+			// The other side started or stopped sending video (screen share): show the picture or the avatar
+			const rv = el('callRemoteVid'), ab = el('callAudioBg'), on = meta.on === true;
+			if (rv) rv.style.display = on ? 'block' : 'none';
+			if (ab) ab.style.display = on ? 'none' : 'flex';
+			break;
 		}
 		case 'end': {
 			const wasActive = c.state === 'active', wasRinging = c.state === 'ringing';

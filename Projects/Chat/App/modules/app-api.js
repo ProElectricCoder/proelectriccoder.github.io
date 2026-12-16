@@ -12,6 +12,7 @@ import { getActiveSess, selectSess, setThemeForSess, findSessByRoomId, deleteSes
 import { updateCallCard } from './call-card.js';
 import { bindEngine } from './protocol.js';
 import { sendComposed, clearCompose } from './msg-features.js';
+import { refreshMdPreview, toggleMdPreview } from './md-preview.js';
 import { openPollDialog } from './msg-ui.js';
 import { toggleSearch, searchStep } from './msg-search.js';
 import { setNotify, toggleMute, testNotify, setSound } from './notify.js';
@@ -240,6 +241,7 @@ export const App = {
 			try { sent = await sendComposed(sess, text); } catch (e) { toast('Send error: ' + e.message); return; }
 			if (!sent) return;
 			if (inp) { inp.value = ''; inp.style.height = 'auto'; }
+			refreshMdPreview();
 		}
 		if (FQ.items.length > 0) {
 			const batchId = FQ.items.length > 1 ? 'batch_' + Date.now() : null;
@@ -264,7 +266,9 @@ export const App = {
 	cancelCompose() { clearCompose(); },
 	// Typing indicator
 	_typingTimer: null,
+	toggleMdPreview() { toggleMdPreview(); },
 	onTyping() {
+		refreshMdPreview();
 		const sess = getActiveSess(); if (!sess?.connected) return;
 		safeSend(sess, { type: 'typing', displayName: S.displayName });
 		clearTimeout(this._typingTimer);

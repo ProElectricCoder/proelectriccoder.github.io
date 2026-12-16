@@ -14,6 +14,7 @@ import { Crypt } from './crypto.js';
 import { el, escH, toast, fmtTime } from './utils.js';
 import { iconSvg } from './icons.js';
 import { formatText } from './text-format.js';
+import { refreshMdPreview } from './md-preview.js';
 import { safeSend } from './sessions.js';
 import { renderMsgItem, renderChatList, addBubble } from './chat-render.js';
 import { notifyMessage } from './notify.js';
@@ -177,12 +178,14 @@ export function setCompose(sess, mode, m) {
 	const inp = el('msgInput');
 	if (mode === 'edit' && inp) { inp.value = m.content; inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 130) + 'px'; }
 	inp?.focus();
+	refreshMdPreview();
 	hooks.composeChanged();
 }
 export function clearCompose() {
 	const wasEdit = S.compose?.mode === 'edit';
 	S.compose = null;
 	if (wasEdit) { const inp = el('msgInput'); if (inp) { inp.value = ''; inp.style.height = 'auto'; } }
+	refreshMdPreview();
 	hooks.composeChanged();
 }
 

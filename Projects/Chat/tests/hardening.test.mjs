@@ -84,4 +84,24 @@ ok(await Crypt.decText(await Crypt.encText(long)) === long, 'a 60,000 character 
 	ok(s.ttl === 300, 'a timer message still works in a 1:1 chat');
 }
 
+// ── Markdown rendering (text-format.js)
+{
+	const { formatText, hasFormatting } = await mod('text-format.js');
+	const f = formatText;
+	ok(f('**b** *c* _i_ ~~s~~ ~t~') === '<strong>b</strong> <strong>c</strong> <em>i</em> <s>s</s> <s>t</s>', 'bold, the older *bold*, italic and strikethrough');
+	ok(f('# T').includes('fmt-h1') && f('### T').includes('fmt-h3'), 'headings');
+	ok(f('- a\n- b').includes('<ul class="fmt-list"><li>a</li><li>b</li></ul>') && f('1. a\n2. b').includes('<ol'), 'bullet and numbered lists');
+	ok(f('> q\n> r').includes('<div class="fmt-quote">q<br>r</div>'), 'quotes group their lines');
+	ok(f('a\n---\nb').includes('<hr'), 'a divider');
+	ok(f('```js\nlet a = *1*;\n```').includes('<code class="fmt-block">let a = *1*;</code>'), 'a code block keeps its text unformatted and drops the language line');
+	ok(f('`a*b*c`').includes('<code class="fmt-code">a*b*c</code>'), 'inline code is not formatted');
+	ok(f('snake_case_name') === 'snake_case_name', 'underscores inside a word are not italics');
+	ok(f('[site](https://a.example/p?x=1)').includes('href="https://a.example/p?x=1"') && f('[site](https://a.example)').includes('>site</a>'), 'a link with its own label');
+	ok(!f('[x](javascript:alert(1))').includes('<a'), 'a javascript: link is not turned into a link');
+	ok(!f('[<img src=x onerror=alert(1)>](https://a.example)').includes('<img'), 'HTML in a link label is escaped');
+	ok(!f('# <script>alert(1)</script>').includes('<script'), 'HTML in a heading is escaped');
+	ok(!f('\u0001 and \u00010\u0001').includes('\u0001'), 'the code placeholder character from a peer is removed');
+	ok(!hasFormatting('plain words') && hasFormatting('a *b*') && hasFormatting('# h') && hasFormatting('go to https://x.y'), 'the composer only previews drafts that contain formatting');
+}
+
 console.log(bad ? bad + ' failed' : 'All passed'); process.exit(bad ? 1 : 0);

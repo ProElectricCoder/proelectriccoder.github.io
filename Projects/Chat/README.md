@@ -29,7 +29,7 @@ Once the devices are connected, all four types work the same way.
 
 ## Messages
 
-- **Format** with `*bold*`, `_italic_`, `~strikethrough~`, `` `code` `` and triple backticks for a code block. Links are clickable and show a preview card (you can turn previews off).
+- **Format** with Markdown: `**bold**` (or `*bold*`), `_italic_`, `~~strikethrough~~`, `` `code` ``, triple backticks for a code block, `#` headings, `-` and `1.` lists, `>` quotes, `---` dividers and `[label](https://...)` links. A **live preview** above the message box shows what you are about to send; turn it off from the preview itself. Web addresses are clickable and show a preview card (you can turn previews off).
 - **Tap a message** to react (like, love, haha, wow, sad, agree), reply, copy, edit, pin, star or delete. Delete works for just you or for everyone. You can edit your own text messages.
 - **Polls**: up to 10 options, single or multiple choice. Votes are visible and can be changed.
 - **Voice messages** up to 5 minutes, with a waveform.
@@ -45,7 +45,7 @@ Press **Attach file**, or drag files into the chat. Up to 500 MB each. Files tra
 
 ## Calls
 
-Start a voice or video call from the top bar. You can mute, turn the camera off and share your screen. In a group, calls are a mesh: everyone connects to everyone. If a direct connection is not possible, the call falls back to a relay server and says so.
+Start a voice or video call from the top bar. You can mute, turn the camera off and share your screen (1:1 calls); press the button again, or use your browser's stop bar, to stop sharing. In a group, calls are a mesh: everyone connects to everyone. If a direct connection is not possible, the call falls back to a relay server and says so.
 
 ## Encryption
 

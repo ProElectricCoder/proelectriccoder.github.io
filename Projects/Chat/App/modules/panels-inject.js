@@ -200,6 +200,16 @@ mark.srch.cur{background:rgba(255,160,0,.75);color:#000}
 .msg-bubble s{text-decoration:line-through;opacity:.7}
 .fmt-code{font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,.1);border-radius:3px;padding:1px 5px;font-size:.82em}
 .fmt-block{display:block;font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,.5);border-radius:6px;padding:8px 12px;font-size:.78em;margin:4px 0;white-space:pre-wrap;word-break:break-all}
+/* Markdown blocks and the live preview above the composer */
+.fmt-h{font-weight:700;line-height:1.3;margin:2px 0}
+.fmt-h1{font-size:1.25em}.fmt-h2{font-size:1.12em}.fmt-h3{font-size:1.02em}
+.fmt-quote{border-left:3px solid var(--tp);padding:1px 0 1px 10px;margin:3px 0;opacity:.88}
+.fmt-list{margin:3px 0 3px 20px;padding:0}
+.fmt-hr{border:0;border-top:1px solid rgba(255,255,255,.18);margin:6px 0}
+.md-preview{margin:0 0 6px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.03);overflow:hidden}
+.md-prev-head{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.md-prev-head button{background:none;border:0;color:var(--tp);font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:2px 4px}
+.md-prev-body{max-height:150px;overflow:auto;padding:2px 12px 10px;font-size:.87rem;line-height:1.5;word-break:break-word}
 /* Read ticks */
 .msg-ticks{font-size:.68rem;margin-left:4px;vertical-align:middle;transition:color .2s}
 /* Typing indicator */

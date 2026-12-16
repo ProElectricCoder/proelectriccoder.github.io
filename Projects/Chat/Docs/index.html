@@ -138,7 +138,7 @@ dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
 	<a href="#invite">Invites and Chat IDs</a>
 	<b>Using it</b>
 	<a href="#messages">Messages</a>
-	<a href="#format">Formatting</a>
+	<a href="#format">Formatting and preview</a>
 	<a href="#polls">Polls, pins, stars</a>
 	<a href="#disappearing">Disappearing messages</a>
 	<a href="#files">Files</a>
@@ -296,19 +296,29 @@ dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
 
 <section id="format">
 	<div class="eyebrow">Using it</div>
-	<h2>Formatting</h2>
+	<h2>Formatting and live preview</h2>
+	<p>Messages understand Markdown. While you type, a <strong>preview</strong> appears above the message box whenever your draft contains formatting, and it shows exactly what the chat will display. Press <strong>Turn off</strong> in the preview to hide it; a slim "Formatting preview is off" line stays so you can turn it back on.</p>
 	<div class="table"><table>
 		<tr><th>Type</th><th>You get</th></tr>
-		<tr><td><code>*bold*</code></td><td><strong>bold</strong></td></tr>
+		<tr><td><code>**bold**</code> or <code>*bold*</code></td><td><strong>bold</strong></td></tr>
 		<tr><td><code>_italic_</code></td><td><em>italic</em></td></tr>
-		<tr><td><code>~strike~</code></td><td><s>strikethrough</s></td></tr>
+		<tr><td><code>~~strike~~</code> or <code>~strike~</code></td><td><s>strikethrough</s></td></tr>
 		<tr><td><code>`code`</code></td><td>inline code</td></tr>
-		<tr><td><code>```</code> around lines</td><td>a code block</td></tr>
+		<tr><td><code>```</code> around lines</td><td>a code block (an optional language name after the opening <code>```</code> is ignored)</td></tr>
+		<tr><td><code># Title</code>, <code>## Title</code>, <code>### Title</code></td><td>headings</td></tr>
+		<tr><td><code>- item</code> or <code>1. item</code></td><td>bullet and numbered lists</td></tr>
+		<tr><td><code>&gt; text</code></td><td>a quote</td></tr>
+		<tr><td><code>---</code> on its own line</td><td>a divider</td></tr>
+		<tr><td><code>[label](https://...)</code></td><td>a link with your own label (only http and https)</td></tr>
 		<tr><td>A web address</td><td>A clickable link, with a preview card unless you turn previews off.</td></tr>
 	</table></div>
+	<div class="callout"><b class="t">Good to know</b><p>A single <code>*star*</code> still makes <strong>bold</strong>, as it always has in ChatRooms, so older messages look the same. Use underscores for italics. Nothing inside a code span or code block is formatted, and text from other people can never add HTML.</p></div>
 	<p>Try it. This box uses the app's real formatter:</p>
-	<textarea class="f" id="fmtIn" aria-label="Type a message to preview" spellcheck="false">Hello *world*, this is _nice_ and ~wrong~.
-Run `npm install` or see https://proelectriccoder.pages.dev/ElectronCSS/
+	<textarea class="f" id="fmtIn" aria-label="Type a message to preview" spellcheck="false"># Hello **world**
+This is _nice_, ~~wrong~~ and [a link](https://proelectriccoder.pages.dev/ElectronCSS/)
+- run `npm install`
+- then see https://proelectriccoder.pages.dev/
+> done
 ```
 a code block
 ```</textarea>
@@ -368,7 +378,7 @@ a code block
 	<h4>During a call</h4>
 	<ul>
 		<li><strong>Mute</strong> and <strong>Hide camera</strong> turn your microphone and video off and on.</li>
-		<li><strong>Share screen</strong> switches your video to your screen (and back to the camera). Your browser asks which screen or window to share.</li>
+		<li><strong>Share screen</strong> sends your screen. Your browser asks which screen or window to share. While you share, the button becomes <strong>Stop sharing</strong>: press it, or use your browser's own stop bar, to stop. You go back to your camera if you had it on, otherwise the call carries on as a voice call. Screen sharing works in 1:1 calls, not in group calls.</li>
 		<li><strong>End call</strong> hangs up. In a group, <strong>Leave call</strong> leaves without ending it for others.</li>
 	</ul>
 	<h4>Group calls</h4>
