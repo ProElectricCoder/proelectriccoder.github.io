@@ -32,6 +32,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.25.4",
+			"date": "2026-12-16",
+			"summary": "Fixes the settings panel in 1.25.3, where the lower sections spilled onto the page.",
+			"details": [
+				"A stray closing tag ended the settings panel early, so Search engines, News, Add-ons and Backup appeared over the new tab page. Fixed."
+			]
+		},
+		{
 			"version": "1.25.3",
 			"date": "2026-12-16",
 			"summary": "Tidier Background settings: CubicGradient and FireStorm now look and behave the same.",

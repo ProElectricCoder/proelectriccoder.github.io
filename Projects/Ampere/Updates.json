@@ -277,6 +277,10 @@
 			"version": "1.25.3",
 			"note": "Tidier Background settings for CubicGradient and FireStorm."
 		}
+		,{
+			"version": "1.25.4",
+			"note": "Fixes the settings panel layout from 1.25.3."
+		}
 	],
 	"notify": null
 }
