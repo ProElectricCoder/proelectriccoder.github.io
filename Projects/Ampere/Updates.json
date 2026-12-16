@@ -273,6 +273,10 @@
 			"version": "1.25.2",
 			"note": "CodeQuasar shortcut with a built-in icon; shortcut icons visible on the light theme."
 		}
+		,{
+			"version": "1.25.3",
+			"note": "Tidier Background settings for CubicGradient and FireStorm."
+		}
 	],
 	"notify": null
 }

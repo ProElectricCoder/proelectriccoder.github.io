@@ -143,6 +143,14 @@ input[type="range"]::-webkit-slider-thumb {
 	border-radius: 50%; background: white; cursor: pointer;
 }
 .range-value { font-size: 0.85rem; color: #ccc; min-width: 20px; text-align: right; }
+.bg-group { display: flex; flex-direction: column; gap: 16px; }
+.bg-group[hidden] { display: none; }
+.bg-colors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bg-sub { padding: 12px 14px 14px; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; background: rgba(255,255,255,0.03); }
+.bg-sub-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.45); }
+.range-value { min-width: 36px; }
+html[data-theme="light"] .bg-sub { border-color: rgba(0,0,0,0.12); background: rgba(0,0,0,0.03); }
+html[data-theme="light"] .bg-sub-title { color: rgba(0,0,0,0.5); }
 
 select.setting-select {
 	width: 100%; padding: 8px 10px;
@@ -842,17 +850,74 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 			</select>
 		</div>
 
-		<div id="bgFireBox" class="setting-item" hidden>
-			<span class="setting-label">Firestorm (strips of your Start and End colours)</span>
-			<span class="setting-label" style="margin-top:6px">Strips: <b id="bgFireStepsValue">8</b></span>
-			<input type="range" id="bgFireSteps" min="3" max="24" step="1" value="8">
-			<span class="setting-label" style="margin-top:6px">Chaos: <b id="bgFireChaosValue">60</b>%</span>
-			<input type="range" id="bgFireChaos" min="0" max="100" step="5" value="60">
-			<label class="setting-label" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="bgFireDaily"> Same layout for everyone today</label>
-			<button class="btn-link" id="bgFireShuffle" type="button">Shuffle the strips</button>
-			<span class="setting-hint">A still picture. The Start and End colours and the direction are set below.</span>
-		</div>
+		<div id="bgGradientBox" class="bg-group">
+			<div class="bg-colors">
+				<div class="setting-item">
+					<span class="setting-label">Start colour</span>
+					<input type="color" id="bgTopInput" value="#000000">
+				</div>
+				<div class="setting-item">
+					<span class="setting-label">End colour</span>
+					<input type="color" id="bgBottomInput" value="#000066">
+				</div>
+			</div>
+			<div class="setting-item">
+				<span class="setting-label">Direction</span>
+				<select id="bgDirectionInput" class="setting-select">
+					<option value="to bottom">↓ Top → Bottom</option>
+					<option value="to top">↑ Bottom → Top</option>
+					<option value="to right">→ Left → Right</option>
+					<option value="to left">← Right → Left</option>
+					<option value="to bottom right">↘ Top-Left → Bottom-Right</option>
+					<option value="to bottom left">↙ Top-Right → Bottom-Left</option>
+					<option value="to top right">↗ Bottom-Left → Top-Right</option>
+					<option value="to top left">↖ Bottom-Right → Top-Left</option>
+				</select>
+			</div>
 
+			<div id="bgCubicBox" class="bg-group bg-sub">
+				<span class="bg-sub-title">CubicGradient</span>
+			<div class="setting-item">
+				<span class="setting-label">Curve strength</span>
+				<div class="range-row">
+					<input type="range" id="bgPowerInput" min="1" max="10" step="0.5" value="3">
+					<span class="range-value" id="bgPowerValue">3</span>
+				</div>
+			</div>
+			<div class="setting-item">
+				<span class="setting-label">Smoothness (steps)</span>
+				<div class="range-row">
+					<input type="range" id="bgStepsInput" min="4" max="32" step="2" value="20">
+					<span class="range-value" id="bgStepsValue">20</span>
+				</div>
+			</div>
+			</div>
+
+			<div id="bgFireBox" class="bg-group bg-sub" hidden>
+				<span class="bg-sub-title">FireStorm</span>
+			<div class="setting-item">
+				<span class="setting-label">Strips</span>
+				<div class="range-row">
+					<input type="range" id="bgFireSteps" min="3" max="24" step="1" value="8">
+					<span class="range-value" id="bgFireStepsValue">8</span>
+				</div>
+			</div>
+			<div class="setting-item">
+				<span class="setting-label">Chaos</span>
+				<div class="range-row">
+					<input type="range" id="bgFireChaos" min="0" max="100" step="5" value="60">
+					<span class="range-value" id="bgFireChaosValue">60%</span>
+				</div>
+			</div>
+			<div class="setting-item">
+				<div class="setting-row">
+					<span class="setting-label">Same layout for everyone today</span>
+					<label class="toggle"><input type="checkbox" id="bgFireDaily"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+				</div>
+			</div>
+				<button class="btn-link" id="bgFireShuffle" type="button">Shuffle the strips</button>
+			</div>
+		</div>
 
 		<div id="bgPictureBox" class="setting-item" hidden>
 			<span class="setting-label">Presets</span>
@@ -874,54 +939,24 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 			<button class="reset-btn" id="bgPictureRemove">Remove picture</button>
 		</div>
 
-		<div id="bgLiveBox" class="setting-item">
-			<label class="setting-label" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bgLiveOn"> Animated background on top</label>
-			<div id="bgLiveOpts" style="display:flex;flex-direction:column;gap:6px;margin-top:6px" hidden>
-				<select id="bgLiveStyle" class="setting-select"></select>
-				<span class="setting-label">Dot / line colour</span>
-				<input type="color" id="bgLiveColor" value="#6ea8ff">
+		<div id="bgLiveBox" class="bg-group">
+			<div class="setting-item">
+				<div class="setting-row">
+					<span class="setting-label">Animated background on top</span>
+					<label class="toggle"><input type="checkbox" id="bgLiveOn"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+				</div>
+			</div>
+			<div id="bgLiveOpts" class="bg-group" hidden>
+				<div class="setting-item">
+					<span class="setting-label">Style</span>
+					<select id="bgLiveStyle" class="setting-select"></select>
+				</div>
+				<div class="setting-item">
+					<span class="setting-label">Dot / line colour</span>
+					<input type="color" id="bgLiveColor" value="#6ea8ff">
+				</div>
 			</div>
 			<span class="setting-hint">Drawn over the gradient, FireStorm or picture. Uses a little processor time. It pauses while the tab is hidden and stands still if your system asks for reduced motion.</span>
-		</div>
-
-		<div id="bgGradientBox" style="display:flex;flex-direction:column;gap:20px">
-
-		<div class="setting-item">
-			<span class="setting-label">Start Color</span>
-			<input type="color" id="bgTopInput" value="#000000">
-		</div>
-		<div class="setting-item">
-			<span class="setting-label">End Color</span>
-			<input type="color" id="bgBottomInput" value="#000066">
-		</div>
-		<div class="setting-item">
-			<span class="setting-label">Direction</span>
-			<select id="bgDirectionInput" class="setting-select">
-				<option value="to bottom">↓ Top → Bottom</option>
-				<option value="to top">↑ Bottom → Top</option>
-				<option value="to right">→ Left → Right</option>
-				<option value="to left">← Right → Left</option>
-				<option value="to bottom right">↘ Top-Left → Bottom-Right</option>
-				<option value="to bottom left">↙ Top-Right → Bottom-Left</option>
-				<option value="to top right">↗ Bottom-Left → Top-Right</option>
-				<option value="to top left">↖ Bottom-Right → Top-Left</option>
-			</select>
-		</div>
-		<div id="bgCubicBox" style="display:flex;flex-direction:column;gap:20px">
-		<div class="setting-item">
-			<span class="setting-label">Power (curve intensity)</span>
-			<div class="range-row">
-				<input type="range" id="bgPowerInput" min="1" max="10" step="0.5" value="3">
-				<span class="range-value" id="bgPowerValue">3</span>
-			</div>
-		</div>
-		<div class="setting-item">
-			<span class="setting-label">Steps (gradient smoothness)</span>
-			<div class="range-row">
-				<input type="range" id="bgStepsInput" min="4" max="32" step="2" value="20">
-				<span class="range-value" id="bgStepsValue">20</span>
-			</div>
-		</div>
 		</div>
 
 		<button class="reset-btn" id="bgResetBtn">Reset to Default</button>

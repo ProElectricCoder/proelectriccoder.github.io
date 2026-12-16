@@ -2405,9 +2405,9 @@ document.getElementById('bgPresetGrid').replaceChildren(...BG_PRESETS.map((p) =>
 {
 	const steps = document.getElementById('bgFireSteps'), chaos = document.getElementById('bgFireChaos'), daily = document.getElementById('bgFireDaily');
 	steps.value = localStorage.getItem('bgFireSteps') || '8'; chaos.value = localStorage.getItem('bgFireChaos') || '60'; daily.checked = localStorage.getItem('bgFireDaily') === '1';
-	document.getElementById('bgFireStepsValue').textContent = steps.value; document.getElementById('bgFireChaosValue').textContent = chaos.value;
+	document.getElementById('bgFireStepsValue').textContent = steps.value; document.getElementById('bgFireChaosValue').textContent = chaos.value + '%';
 	steps.oninput = () => { localStorage.setItem('bgFireSteps', steps.value); document.getElementById('bgFireStepsValue').textContent = steps.value; paintBackground(); };
-	chaos.oninput = () => { localStorage.setItem('bgFireChaos', chaos.value); document.getElementById('bgFireChaosValue').textContent = chaos.value; paintBackground(); };
+	chaos.oninput = () => { localStorage.setItem('bgFireChaos', chaos.value); document.getElementById('bgFireChaosValue').textContent = chaos.value + '%'; paintBackground(); };
 	daily.onchange = () => { localStorage.setItem('bgFireDaily', daily.checked ? '1' : '0'); paintBackground(); };
 	document.getElementById('bgFireShuffle').onclick = () => { localStorage.setItem('bgFireSeed', String(Math.random()).slice(2, 10)); daily.checked = false; localStorage.setItem('bgFireDaily', '0'); paintBackground(); };
 }

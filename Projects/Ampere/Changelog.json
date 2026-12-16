@@ -32,6 +32,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.25.3",
+			"date": "2026-12-16",
+			"summary": "Tidier Background settings: CubicGradient and FireStorm now look and behave the same.",
+			"details": [
+				"Start and End colours sit side by side, followed by Direction, then a framed group for the type you chose (CubicGradient or FireStorm), then the animated layer.",
+				"The sliders and switches are identical in both groups: label on top, slider with its value on the right, same toggle style.",
+				"Switching type no longer moves the controls around."
+			]
+		},
+		{
 			"version": "1.25.2",
 			"date": "2026-12-16",
 			"summary": "The website shortcut is now CodeQuasar with a built-in icon, and shortcut icons show on the light theme.",
