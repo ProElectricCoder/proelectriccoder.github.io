@@ -15,6 +15,40 @@ const OPEN = 'ampere-open';              // read by the page: { addon, at } open
 const ALARM = 'ampere-next';
 const TICK = 'ampere-tick';
 
+// Installation-only telemetry: one random ID per Chrome profile installation.
+// It is sent at first install and at most once per day on browser startup.
+const INSTALL_ID_KEY = 'ampere-install-id';
+const INSTALL_LAST_SENT_KEY = 'ampere-install-last-sent';
+const INSTALL_REPORT_INTERVAL = 24 * 60 * 60 * 1000;
+let installReportPromise = null;
+
+function reportInstallation() {
+	if (installReportPromise) return installReportPromise;
+	installReportPromise = (async () => {
+		const stored = await chrome.storage.local.get([INSTALL_ID_KEY, INSTALL_LAST_SENT_KEY]);
+		const lastSent = Number(stored[INSTALL_LAST_SENT_KEY]) || 0;
+		if (lastSent && Date.now() - lastSent < INSTALL_REPORT_INTERVAL) return;
+
+		let installId = stored[INSTALL_ID_KEY];
+		if (typeof installId !== 'string' || !/^[0-9a-f-]{36}$/i.test(installId)) {
+			installId = crypto.randomUUID();
+			await chrome.storage.local.set({ [INSTALL_ID_KEY]: installId });
+		}
+
+		const response = await fetch('https://proelectriccoder.pages.dev/api/ampere-stats', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ type: 'install', installId, version: chrome.runtime.getManifest().version })
+		});
+		if (!response.ok) throw new Error('Install report failed: HTTP ' + response.status);
+		await chrome.storage.local.set({ [INSTALL_LAST_SENT_KEY]: Date.now() });
+	})().catch((error) => {
+		// Retried at the next browser start; telemetry must never interfere with Ampere.
+		console.warn('[Ampere] Could not report installation:', error);
+	}).finally(() => { installReportPromise = null; });
+	return installReportPromise;
+}
+
 const read = async (key, fallback) => { const r = await chrome.storage.local.get(key); return r[key] ?? fallback; };
 let queue = Promise.resolve();
 const serial = (fn) => { queue = queue.then(fn, fn).catch((e) => console.warn('[ampere-bg]', e)); return queue; };
@@ -67,8 +101,14 @@ async function run() {
 const update = () => serial(run);
 
 chrome.alarms.onAlarm.addListener(update);
-chrome.runtime.onStartup.addListener(update);
-chrome.runtime.onInstalled.addListener((d) => { if (d && d.reason === 'install') chrome.storage.local.set({ welcome: 1 }); });   // the new tab page shows its welcome card once
+chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === TICK) void reportInstallation(); });
+chrome.runtime.onStartup.addListener(() => { update(); void reportInstallation(); });
+chrome.runtime.onInstalled.addListener((d) => {
+	if (d && d.reason === 'install') {
+		chrome.storage.local.set({ welcome: 1 });   // the new tab page shows its welcome card once
+		void reportInstallation();
+	}
+});
 chrome.runtime.onInstalled.addListener(update);
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes[REMINDERS] || changes[SNOOZES])) update(); });
 
