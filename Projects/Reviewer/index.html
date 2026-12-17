@@ -36,6 +36,9 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 .tag.hid { color: var(--red); border-color: rgba(255,107,122,.5); } .tag.priv { color: var(--yellow); border-color: rgba(255,210,74,.5); }
 .text { margin: 10px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dim); } .text.none { color: var(--faint); font-style: italic; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.reply { margin: 0 0 12px; padding: 9px 12px; border-left: 2px solid var(--accent); background: rgba(0,255,255,.05); border-radius: 0 10px 10px 0; color: var(--dim); font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply b { display: block; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.replybox { width: 100%; margin: 0 0 12px; display: grid; gap: 8px; } .replybox textarea { width: 100%; box-sizing: border-box; min-height: 74px; resize: vertical; font: inherit; color: var(--text); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 9px 11px; }
 .out { display: none; } .signed .out { display: block; } .signed .inn { display: none; }
 </style>
 </head>
@@ -80,8 +83,8 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 	let data = null, filter = 'all', busy = false, armed = null;
 	const productNow = () => $('product').value.trim().toLowerCase();
 
-	async function call(method, query) {
-		const r = await fetch('/api/reviews?' + query, { method, headers: { 'X-Reviewer': '1' }, cache: 'no-store', credentials: 'same-origin' });
+	async function call(method, query, body) {
+		const r = await fetch('/api/reviews?' + query, { method, headers: body ? { 'X-Reviewer': '1', 'Content-Type': 'application/json' } : { 'X-Reviewer': '1' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'same-origin' });
 		const out = await r.json().catch(() => ({}));
 		if (r.status === 401 || r.status === 403) { say('Your sign-in ended. Reloading…', 'err'); setTimeout(() => location.reload(), 1200); throw new Error('Signed out'); }
 		if (!r.ok || out.error) throw new Error(out.error || 'The request failed (' + r.status + ')');
@@ -120,13 +123,22 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 			if (r.private) head.appendChild(tag('priv', 'lock', 'Private'));
 			card.appendChild(head);
 			card.appendChild(el('div', 'text' + (r.text ? '' : ' none'), r.text || 'No words, stars only.'));
+			if (r.reply) { const rp = el('div', 'reply', r.reply); rp.prepend(el('b', '', 'Your public reply')); card.appendChild(rp); }
 			const acts = el('div', 'acts');
+			const rb = el('button', r.reply ? 'on' : '', r.reply ? 'Edit reply' : 'Reply'); rb.type = 'button';
+			rb.onclick = () => {
+				if (card.querySelector('.replybox')) return;
+				const box = el('div', 'replybox'), ta = el('textarea'); ta.maxLength = 500; ta.value = r.reply || ''; ta.placeholder = 'A public answer shown under this review (max 500 characters). Leave empty to remove it.'; ta.setAttribute('aria-label', 'Reply');
+				const row = el('div', 'acts'), save = el('button', 'on', 'Save reply'), cancel = el('button', '', 'Cancel'); save.type = cancel.type = 'button';
+				save.onclick = () => act(() => call('PATCH', 'id=' + r.id + '&act=reply', { text: ta.value })); cancel.onclick = () => box.remove();
+				row.append(save, cancel); box.append(ta, row); card.insertBefore(box, acts); ta.focus();
+			};
 			const hide = el('button', '', r.hidden ? 'Show in public' : 'Hide from public'); hide.type = 'button'; hide.prepend(icon(r.hidden ? 'eye' : 'eyeOff'));
 			hide.onclick = () => act(() => call('PATCH', 'id=' + r.id + '&hidden=' + (r.hidden ? 0 : 1)));
 			const mark = (name, text, ic) => { const b = el('button', r.label === name ? 'on' : '', text); b.type = 'button'; b.prepend(icon(ic)); b.setAttribute('aria-pressed', r.label === name ? 'true' : 'false'); b.onclick = () => act(() => call('PATCH', 'id=' + r.id + '&label=' + (r.label === name ? 'none' : name))); return b; };
 			const del = el('button', 'danger' + (armed === r.id ? ' armed' : ''), armed === r.id ? 'Click again to delete' : 'Delete'); del.type = 'button'; del.prepend(icon('trash'));
 			del.onclick = () => { if (armed !== r.id) { armed = r.id; paint(); setTimeout(() => { if (armed === r.id) { armed = null; paint(); } }, 3500); return; } armed = null; act(() => call('DELETE', 'id=' + r.id)); };
-			acts.append(mark('bug', 'Bug', 'bug'), mark('fixed', 'Fixed', 'check'), hide, del); card.appendChild(acts); list.appendChild(card);
+			acts.append(mark('bug', 'Bug', 'bug'), mark('fixed', 'Fixed', 'check'), rb, hide, del); card.appendChild(acts); list.appendChild(card);
 		}
 	}
 	async function act(fn) {

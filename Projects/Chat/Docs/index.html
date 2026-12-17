@@ -379,10 +379,11 @@ a code block
 	<ul>
 		<li><strong>Mute</strong> and <strong>Hide camera</strong> turn your microphone and video off and on.</li>
 		<li><strong>Share screen</strong> sends your screen. Your browser asks which screen or window to share. While you share, the button becomes <strong>Stop sharing</strong>: press it, or use your browser's own stop bar, to stop. You go back to your camera if you had it on, otherwise the call carries on as a voice call. It works in 1:1 calls and in group calls.</li>
+		<li>If the network drops, a 1:1 call shows <strong>Reconnecting…</strong> and asks both sides for fresh network paths (an ICE restart) before giving up. Switching from Wi-Fi to mobile data usually recovers without ending the call.</li>
 		<li><strong>End call</strong> hangs up. In a group, <strong>Leave call</strong> leaves without ending it for others.</li>
 	</ul>
 	<h4>Group calls</h4>
-	<p>In a group, a call connects <strong>every participant to every other</strong> (a mesh). Each person sends their video to everyone else, so the load on your connection grows with every extra person. It is best for a handful of people. A brief network drop no longer removes a person's tile. <strong>Share screen</strong> is in the group call controls too: your screen replaces your tile picture for everyone, and <strong>Stop sharing</strong> returns to your camera or your avatar. Your screen goes to every person separately, so sharing in a big group uses a lot of upload bandwidth. Someone who joins while you are sharing gets the picture after a few seconds.</p>
+	<p>In a group, a call connects <strong>every participant to every other</strong> (a mesh). Each person sends their video to everyone else, so the load on your connection grows with every extra person. It is best for a handful of people. A brief network drop no longer removes a person's tile. <strong>Share screen</strong> is in the group call controls too: your screen replaces your tile picture for everyone, and <strong>Stop sharing</strong> returns to your camera or your avatar. Your screen goes to every person separately, so the app caps the share: about 3 Mbit/s in total, split between the people watching, with the frame rate dropping first (15, then 10, then 5 frames a second) so text stays sharp. Someone who joins while you are sharing is told straight away and gets the picture as soon as their connection is up.</p>
 	<h4>When a direct connection is not possible</h4>
 	<p>If two devices cannot reach each other directly (some company and mobile networks), the call uses a public <strong>TURN relay</strong>. The call status says <strong>"In call · via TURN relay"</strong> and a notice explains it. Audio and video are still encrypted by WebRTC, but the relay carries the traffic, which can be slower.</p>
 	<h4>Calls and Ampere</h4>
@@ -457,6 +458,8 @@ a code block
 	<div class="table"><table>
 		<tr><th>Setting (in Settings)</th><th>What it does</th></tr>
 		<tr><td>Notifications</td><td>A system alert for new messages while this tab is in the background. Not for muted chats. Your browser asks for permission once; if you blocked it, allow notifications for this site in the browser settings.</td></tr>
+		<tr><td>Noise suppression</td><td>On by default. Asks your browser for a cleaner microphone in calls (echo cancellation stays on either way). It applies from the next call.</td></tr>
+		<tr><td>Push-to-talk</td><td>Calls start with your microphone off. Hold <kbd>Space</kbd> to speak and let go to stop; it does nothing while you type in a box, and the microphone closes if you switch windows.</td></tr>
 		<tr><td>Message sound</td><td>Plays a sound for new messages in other chats or when the tab is in the background.</td></tr>
 		<tr><td>Keep screen awake</td><td>Stops a phone screen sleeping, which prevents mobile disconnects.</td></tr>
 		<tr><td>Mute (top bar)</td><td>Silences one chat.</td></tr>

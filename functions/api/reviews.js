@@ -7,6 +7,7 @@
 // Admin means: the cookie from signing in with the Firebase account named in REVIEWS_ADMIN_EMAIL / REVIEWS_ADMIN_UID (the Reviewer page
 // does this), or a Firebase ID token as Authorization: Bearer, or, optionally, the old REVIEWS_ADMIN_KEY secret as Authorization: Bearer.
 //   PATCH  /api/reviews?id=12&hidden=1              hide (1) or show (0) one review in public   (same key)
+//   PATCH  /api/reviews?id=12&act=reply  {"text":"…"}  the admin's public answer to a review (empty text removes it)   (same key)
 //   PATCH  /api/reviews?id=12&label=bug|fixed|none  mark a review "Bug" or "Fixed" (shown in public), or clear it   (same key)
 //   DELETE /api/reviews?id=12                       remove one review             (same key)
 
@@ -76,6 +77,12 @@ export async function onRequest({ request, env }) {
 
 	if (request.method === 'PATCH') {
 		const who = await adminCheck(request, env); if (who !== 'ok') return denied(who);
+		if (url.searchParams.get('act') === 'reply') {   // the admin's public answer to a review; the text is in the JSON body
+			if (Number(request.headers.get('content-length') || 0) > 4096) return reply({ error: 'Too large' }, 413, { 'Cache-Control': 'no-store' });
+			let b; try { b = await request.json(); } catch { return reply({ error: 'Send JSON' }, 400, { 'Cache-Control': 'no-store' }); }
+			const r = await stub.fetch('https://do/reply?id=' + encodeURIComponent(url.searchParams.get('id') || ''), { method: 'PATCH', body: JSON.stringify({ text: typeof b?.text === 'string' ? b.text : '' }) });
+			return reply(await r.text(), r.status, { 'Cache-Control': 'no-store' });
+		}
 		if (url.searchParams.has('label')) {   // its own route in the store, so a store that has not been redeployed yet cannot mistake it for hide/show
 			const label = url.searchParams.get('label');
 			if (!['bug', 'fixed', 'none'].includes(label)) return reply({ error: 'Unknown label' }, 400, { 'Cache-Control': 'no-store' });

@@ -103,6 +103,15 @@ async function buildInlinedHTML(targetFile) {
 }
 
 // ─── Main share entry point ───────────────────────────────────────────────────
+/** A warning for a share link that is too long to travel safely, or '' when its size is fine. Exported for tests. */
+export function shareSizeNote(chars) {
+  const kb = Math.round(chars / 1024), size = kb >= 1024 ? (chars / 1048576).toFixed(1) + ' MB' : kb + ' KB';
+  if (chars > 2_000_000) return `\n\nThis link is ${size}. Some browsers refuse addresses that long, so it may not open. Share the project as a ZIP or through GitHub instead.`;
+  if (chars > 100_000) return `\n\nThis link is ${size}. Pasting it into a desktop browser's address bar usually works, but chat apps and phones often cut long links. A ZIP or GitHub is safer for something this big.`;
+  if (chars > 8_000) return `\n\nThis link is ${size}. Many chat apps and email programs cut links longer than a few thousand characters, so test it by pasting it into a new tab.`;
+  return '';
+}
+
 export async function shareProject() {
   await syncDocsToContent();
 
@@ -145,9 +154,12 @@ export async function shareProject() {
       finalDataUrl = 'data:text/html;base64,' + btoa(unescape(encodeURIComponent(minified)));
     }
 
+    // The link is the whole project, so a big project makes a very long address. Say so before it is shared:
+    // chat apps and some browsers cut or refuse long addresses, and nothing in the link can warn the person opening it.
+    const sizeNote = shareSizeNote(finalDataUrl.length);
     try {
       await navigator.clipboard.writeText(finalDataUrl);
-      await customAlert('Compressed project copied to clipboard! (Data URL)', 'Success');
+      await customAlert('Compressed project copied to clipboard! (Data URL)' + sizeNote, sizeNote ? 'Copied, but it is long' : 'Success');
     } catch {
       await customPrompt('Copy this Data URL manually:', finalDataUrl, 'Data URL Generated');
     }

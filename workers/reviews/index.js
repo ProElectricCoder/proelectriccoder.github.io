@@ -4,6 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const MAX_TEXT = 1000;
+const MAX_REPLY = 500;
 const PER_VOTER_PER_DAY = 5;
 const DAY = 24 * 60 * 60 * 1000;
 const PRODUCT = /^[a-z0-9-]{1,40}$/;
@@ -29,6 +30,8 @@ export class ReviewsDO extends DurableObject {
 		if (!cols.includes('hidden')) this.sql.exec('ALTER TABLE reviews ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
 		if (!cols.includes('name')) this.sql.exec("ALTER TABLE reviews ADD COLUMN name TEXT NOT NULL DEFAULT ''");
 		if (!cols.includes('label')) this.sql.exec("ALTER TABLE reviews ADD COLUMN label TEXT NOT NULL DEFAULT ''");
+		if (!cols.includes('reply')) this.sql.exec("ALTER TABLE reviews ADD COLUMN reply TEXT NOT NULL DEFAULT ''");
+		if (!cols.includes('reply_at')) this.sql.exec('ALTER TABLE reviews ADD COLUMN reply_at INTEGER NOT NULL DEFAULT 0');
 		if (!cols.includes('is_private')) this.sql.exec('ALTER TABLE reviews ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS voters (voter TEXT NOT NULL, at INTEGER NOT NULL)');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS voters_idx ON voters (voter, at)');
@@ -41,6 +44,7 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'GET' && url.pathname === '/list') return json(this.list(url.searchParams.get('product') || '', false));
 			if (request.method === 'GET' && url.pathname === '/admin') return json(this.list(url.searchParams.get('product') || '', true));
 			if (request.method === 'DELETE' && url.pathname === '/admin') return json(this.remove(Number(url.searchParams.get('id'))));
+			if (request.method === 'PATCH' && url.pathname === '/reply') return json(this.setReply(Number(url.searchParams.get('id')), (await request.json()).text));
 			if (request.method === 'PATCH' && url.pathname === '/label') return json(this.setLabel(Number(url.searchParams.get('id')), url.searchParams.get('label') || ''));
 			if (request.method === 'PATCH' && url.pathname === '/admin') return json(this.setHidden(Number(url.searchParams.get('id')), url.searchParams.get('hidden') === '1'));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
@@ -68,7 +72,7 @@ export class ReviewsDO extends DurableObject {
 		const had = this.sql.exec('SELECT id FROM reviews WHERE product = ? AND email = ?', product, email).toArray().length > 0;
 		// sending again keeps a review the admin hid hidden; changing the words clears the admin's label, which was about the old words
 		this.sql.exec(`INSERT INTO reviews (product, stars, email, text, created, updated, is_private, name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (product, email) DO UPDATE SET stars = excluded.stars, label = CASE WHEN excluded.text <> reviews.text THEN '' ELSE reviews.label END, text = excluded.text, updated = excluded.updated, is_private = excluded.is_private, name = excluded.name`, product, stars, email, text, now, now, priv, name);
+			ON CONFLICT (product, email) DO UPDATE SET stars = excluded.stars, label = CASE WHEN excluded.text <> reviews.text THEN '' ELSE reviews.label END, reply = CASE WHEN excluded.text <> reviews.text THEN '' ELSE reviews.reply END, reply_at = CASE WHEN excluded.text <> reviews.text THEN 0 ELSE reviews.reply_at END, text = excluded.text, updated = excluded.updated, is_private = excluded.is_private, name = excluded.name`, product, stars, email, text, now, now, priv, name);
 		return { ok: true, replaced: had };
 	}
 
@@ -80,8 +84,8 @@ export class ReviewsDO extends DurableObject {
 		for (const r of this.sql.exec('SELECT stars, COUNT(*) AS n FROM reviews WHERE product = ? AND hidden = 0 GROUP BY stars', product)) counts[r.stars - 1] = r.n;
 		// the public list shows only reviews that have words, newest first; emails are never included
 		const rows = this.sql.exec(admin
-			? 'SELECT id, stars, name, email, text, created, updated, hidden, label, is_private AS private FROM reviews WHERE product = ? ORDER BY updated DESC LIMIT 500'
-			: "SELECT stars, name, text, label, updated FROM reviews WHERE product = ? AND hidden = 0 AND is_private = 0 AND text <> '' ORDER BY updated DESC LIMIT 50", product).toArray();
+			? 'SELECT id, stars, name, email, text, created, updated, hidden, label, reply, reply_at, is_private AS private FROM reviews WHERE product = ? ORDER BY updated DESC LIMIT 500'
+			: "SELECT stars, name, text, label, reply, reply_at, updated FROM reviews WHERE product = ? AND hidden = 0 AND is_private = 0 AND text <> '' ORDER BY updated DESC LIMIT 50", product).toArray();
 		return { count: stats.n, average: stats.n ? Math.round(stats.avg * 10) / 10 : 0, counts, reviews: rows };
 	}
 
@@ -96,6 +100,15 @@ export class ReviewsDO extends DurableObject {
 		if (!LABELS.includes(label)) return { error: 'Unknown label' };
 		this.sql.exec('UPDATE reviews SET label = ? WHERE id = ?', label, id);
 		return { ok: true, label };
+	}
+
+	// The admin's public answer to a review (empty text removes it). It is cleared if the reviewer changes their words, like the label.
+	setReply(id, text) {
+		if (!Number.isInteger(id)) return { error: 'Bad id' };
+		const t = String(text ?? '').replace(/\r\n/g, '\n').trim();
+		if (t.length > MAX_REPLY) return { error: `Keep the reply under ${MAX_REPLY} characters` };
+		this.sql.exec('UPDATE reviews SET reply = ?, reply_at = ? WHERE id = ?', t, t ? Date.now() : 0, id);
+		return { ok: true, reply: t };
 	}
 
 	remove(id) {

@@ -26,7 +26,8 @@ Reading and moderating reviews (only you)
 3. You see every review with its email, and can hide one from the public (it also stops counting in the stars), show it again, or delete it.
    You can also mark a review **Bug** or **Fixed**; the label shows next to it in public (press the same button again to clear it). Changing a label needs the
    store redeployed once (`cd workers/reviews && npx wrangler deploy`); until then the buttons answer with an error and nothing else changes.
-   If the reviewer edits their words, the label is cleared, since it was about the old words.
+   If the reviewer edits their words, the label and your reply are cleared, since it was about the old words.
+   The **Reply** button writes a public answer (up to 500 characters) that shows under the review on the project page. An empty reply removes it. After pulling this change run `npx wrangler deploy` again: the store adds the new `reply` columns by itself on first start.
    A reviewer can tick "Keep my words private": their stars still count but their words are not shown publicly (you still see them).
 
 How it is protected: the server checks your Firebase sign-in token on every request (signature, project, expiry) and that the verified

@@ -25,7 +25,7 @@ Press **F1** for every keyboard shortcut and **Ctrl/⌘ + P** to open any file b
 - **AI assistant:** use your own key with Gemini, Claude, GPT, OpenRouter, Mistral, Groq, xAI, DeepSeek, Together or any OpenAI-compatible server. Mention files with `@file`.
 - **Collaborate:** edit together in real time and see each other's cursors. Share an invite link.
 - **Encrypt files:** lock a file with a password, a key file, or both (SEP and AES).
-- **Share:** pack an HTML page and its project files into one self-contained `data:` link, copied to your clipboard. Large projects make very long links, so use a zip or GitHub for those.
+- **Share:** pack an HTML page and its project files into one self-contained `data:` link, copied to your clipboard. Large projects make very long links, so use a zip or GitHub for those; the IDE warns you with the link's size when it gets long.
 - **Phone and tablet:** a swipeable files, editor and preview layout, with a short first-run tour.
 
 ## Signing in
