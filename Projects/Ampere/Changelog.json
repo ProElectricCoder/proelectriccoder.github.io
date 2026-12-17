@@ -33,6 +33,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.28.6",
+			"date": "2026-12-17",
+			"summary": "Suggestions fill reaches the bar's corners.",
+			"details": [
+				"The suggestions frame includes the search bar again, so the fill covers its rounded corners and the line under the bar hides while the list is open."
+			]
+		},
+		{
 			"version": "1.28.5",
 			"date": "2026-12-17",
 			"summary": "Restored the search bar styling and underline behaviour.",

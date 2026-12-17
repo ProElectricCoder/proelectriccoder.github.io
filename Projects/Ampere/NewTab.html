@@ -246,10 +246,11 @@ input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
 #userQuery::placeholder { color: rgba(255, 255, 255, 0.3); }
 button[type="submit"] { display: none; }
 
-/* search suggestions: their own rounded box under the bar (every corner is rounded by the box itself, so the fill is never cut off) */
-.suggest-menu { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 20; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px; border: 2px solid rgba(255,255,255,0.5); border-radius: 10px; overflow: hidden; text-align: left;
-	background: rgba(5,10,30,0.97); animation: ampere-drop 0.22s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+/* search suggestions: they open between the bar and the line, which moves down to close them */
+.suggest-menu { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; flex-direction: column; box-sizing: border-box; padding: 56px 10px 14px; border: 2px solid rgba(255,255,255,0.5); border-radius: 23px; overflow: hidden; text-align: left;
+	background: rgba(5,10,30,0.9); animation: ampere-drop 0.22s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
 #userQuery:focus ~ .suggest-menu { border-color: #fff; }
+.input-group.sg-open .input-underline { opacity: 0; }
 .suggest-menu[hidden] { display: none; }
 @keyframes ampere-drop { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 .suggest-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: 0.95rem; color: rgba(255,255,255,0.85); font-family: var(--ui-font); }
@@ -257,7 +258,7 @@ button[type="submit"] { display: none; }
 .suggest-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-item b { color: #fff; font-weight: 600; }
 .suggest-item:hover, .suggest-item.on { background: rgba(255,255,255,0.12); color: #fff; }
-html[data-theme="light"] .suggest-menu { border-color: rgba(0,0,0,0.5); background: rgba(255,255,255,0.98); }
+html[data-theme="light"] .suggest-menu { border-color: rgba(0,0,0,0.5); background: rgba(255,255,255,0.92); }
 html[data-theme="light"] #userQuery:focus ~ .suggest-menu { border-color: #000; }
 html[data-theme="light"] .suggest-item { color: rgba(0,0,0,0.75); }
 html[data-theme="light"] .suggest-item b { color: #000; }
@@ -265,7 +266,7 @@ html[data-theme="light"] .suggest-item:hover, html[data-theme="light"] .suggest-
 @media (prefers-reduced-motion: reduce) { .suggest-menu { animation: none; } }
 
 .engine-switcher {
-	position: absolute; top: 0; right: 0; height: 44px; width: 44px;
+	position: absolute; z-index: 3; top: 0; right: 4px; height: 46px; width: 46px;
 	display: flex; align-items: center; justify-content: center;
 	cursor: pointer; opacity: 0.8; transition: opacity 0.2s;
 }

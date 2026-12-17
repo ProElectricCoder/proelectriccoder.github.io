@@ -309,6 +309,10 @@
 			"version": "1.28.3",
 			"note": "The search bar is back to its original shape, and the suggestions list no longer gets cut off at the corners."
 		}
+		,{
+			"version": "1.28.6",
+			"note": "Suggestions fill now covers the search bar corners."
+		}
 	],
 	"notify": null
 }
