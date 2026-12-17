@@ -313,6 +313,10 @@
 			"version": "1.28.6",
 			"note": "Suggestions fill now covers the search bar corners."
 		}
+		,{
+			"version": "1.28.7",
+			"note": "The underline moves below the suggestions again, with no border around the list."
+		}
 	],
 	"notify": null
 }

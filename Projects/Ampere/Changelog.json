@@ -33,6 +33,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.28.7",
+			"date": "2026-12-17",
+			"summary": "Underline moves below the suggestions again.",
+			"details": [
+				"No border around the suggestions. The line under the search bar moves down below the list with the bar's curve, and the fill reaches the bar's corners."
+			]
+		},
+		{
 			"version": "1.28.6",
 			"date": "2026-12-17",
 			"summary": "Suggestions fill reaches the bar's corners.",

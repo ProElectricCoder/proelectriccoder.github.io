@@ -2578,7 +2578,7 @@ document.getElementById('userQuery').addEventListener('input', previewEngineIcon
 	const on = () => localStorage.getItem('searchSuggest') === '1';
 	let timer = 0, ctl = null, items = [], index = -1, typed = '';
 	const group = input.closest('.input-group');
-	const lineTo = (px) => group.classList.toggle('sg-open', px > 0);   // hide the underline while suggestions are open
+	const lineTo = (px) => group.style.setProperty('--sg-h', px + 'px');   // hide the underline while suggestions are open
 	const close = () => { lineTo(0); menu.hidden = true; menu.replaceChildren(); items = []; index = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
 	const highlight = (i) => { index = i; [...menu.children].forEach((c, n) => { c.classList.toggle('on', n === i); if (n === i) input.setAttribute('aria-activedescendant', c.id); }); if (i < 0) input.removeAttribute('aria-activedescendant'); };
 	const choose = (text) => { input.value = text; close(); document.getElementById('searchForm').requestSubmit(); };
@@ -2595,7 +2595,7 @@ document.getElementById('userQuery').addEventListener('input', previewEngineIcon
 			return row;
 		}));
 		menu.hidden = !list.length; input.setAttribute('aria-expanded', String(!menu.hidden));
-		lineTo(menu.hidden ? 0 : menu.offsetHeight);
+		lineTo(menu.hidden ? 0 : menu.offsetHeight - 46);
 	}
 	function refresh() {
 		clearTimeout(timer); if (ctl) ctl.abort();
