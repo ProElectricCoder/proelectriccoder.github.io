@@ -2577,7 +2577,9 @@ document.getElementById('userQuery').addEventListener('input', previewEngineIcon
 	const SEARCH_ICON = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>';
 	const on = () => localStorage.getItem('searchSuggest') === '1';
 	let timer = 0, ctl = null, items = [], index = -1, typed = '';
-	const close = () => { menu.hidden = true; menu.replaceChildren(); items = []; index = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+	const group = input.closest('.input-group');
+	const lineTo = (px) => group.classList.toggle('sg-open', px > 0);   // hide the underline while suggestions are open
+	const close = () => { lineTo(0); menu.hidden = true; menu.replaceChildren(); items = []; index = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
 	const highlight = (i) => { index = i; [...menu.children].forEach((c, n) => { c.classList.toggle('on', n === i); if (n === i) input.setAttribute('aria-activedescendant', c.id); }); if (i < 0) input.removeAttribute('aria-activedescendant'); };
 	const choose = (text) => { input.value = text; close(); document.getElementById('searchForm').requestSubmit(); };
 	function show(list, prefix, word) {
@@ -2593,6 +2595,7 @@ document.getElementById('userQuery').addEventListener('input', previewEngineIcon
 			return row;
 		}));
 		menu.hidden = !list.length; input.setAttribute('aria-expanded', String(!menu.hidden));
+		lineTo(menu.hidden ? 0 : menu.offsetHeight);
 	}
 	function refresh() {
 		clearTimeout(timer); if (ctl) ctl.abort();
