@@ -227,38 +227,35 @@ input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
 	position: relative; z-index: 2;
 	width: 100%; background: transparent;
 	border: 2px solid rgba(255, 255, 255, 0.5);
-	border-radius: 999px; box-sizing: border-box; color: white;
+	border-radius: 10px; box-sizing: border-box; color: white;
 	font-size: 1rem; font-family: var(--ui-font); text-align: left;
-	height: 46px; padding: 0 54px 0 24px; outline: none;
+	height: 44px; padding: 0 50px 0 15px; outline: none;
 	transition: border-color 0.3s ease;
 }
 
-/* the line under the search bar has the same curve as the bar; when suggestions open it moves down under them */
+/* the straight line under the search bar */
 .input-underline {
-	height: 23px; width: 100%; box-sizing: border-box; pointer-events: none;
-	border-bottom: 2px solid rgba(255, 255, 255, 0.5);
-	border-radius: 0 0 23px 23px;
-	margin-top: -20px;
-	transition: border-color 0.3s ease, opacity 0.15s;
+	height: 2px; width: 100%;
+	background-color: rgba(255, 255, 255, 0.5);
+	margin-top: 2px; transition: background-color 0.3s ease; pointer-events: none;
 }
 #userQuery:focus { border-color: #ffffff; }
-#userQuery:focus ~ .input-underline { border-bottom-color: #ffffff; }
+#userQuery:focus ~ .input-underline { background-color: #ffffff; }
 #userQuery::placeholder { color: rgba(255, 255, 255, 0.3); }
 button[type="submit"] { display: none; }
 
-/* search suggestions: they open between the bar and the line, which moves down to close them */
-.suggest-menu { position: absolute; top: 23px; left: 0; right: 0; z-index: 1; display: flex; flex-direction: column; box-sizing: border-box; padding: 33px 10px 14px; border: 2px solid rgba(255,255,255,0.5); border-top: 0; border-radius: 0 0 23px 23px; overflow: hidden; text-align: left;
-	background: linear-gradient(to bottom, transparent 23px, rgba(5,10,30,0.9) 23px); animation: ampere-drop 0.22s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+/* search suggestions: their own rounded box under the bar (every corner is rounded by the box itself, so the fill is never cut off) */
+.suggest-menu { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 20; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px; border: 2px solid rgba(255,255,255,0.5); border-radius: 10px; overflow: hidden; text-align: left;
+	background: rgba(5,10,30,0.97); animation: ampere-drop 0.22s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
 #userQuery:focus ~ .suggest-menu { border-color: #fff; }
-.input-group.sg-open .input-underline { opacity: 0; }
 .suggest-menu[hidden] { display: none; }
 @keyframes ampere-drop { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
-.suggest-item { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; cursor: pointer; font-size: 0.95rem; color: rgba(255,255,255,0.85); font-family: var(--ui-font); }
+.suggest-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: 0.95rem; color: rgba(255,255,255,0.85); font-family: var(--ui-font); }
 .suggest-item svg { flex: none; width: 16px; height: 16px; opacity: 0.5; }
 .suggest-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-item b { color: #fff; font-weight: 600; }
 .suggest-item:hover, .suggest-item.on { background: rgba(255,255,255,0.12); color: #fff; }
-html[data-theme="light"] .suggest-menu { border-color: rgba(0,0,0,0.5); background: linear-gradient(to bottom, transparent 23px, rgba(255,255,255,0.92) 23px); }
+html[data-theme="light"] .suggest-menu { border-color: rgba(0,0,0,0.5); background: rgba(255,255,255,0.98); }
 html[data-theme="light"] #userQuery:focus ~ .suggest-menu { border-color: #000; }
 html[data-theme="light"] .suggest-item { color: rgba(0,0,0,0.75); }
 html[data-theme="light"] .suggest-item b { color: #000; }
@@ -266,7 +263,7 @@ html[data-theme="light"] .suggest-item:hover, html[data-theme="light"] .suggest-
 @media (prefers-reduced-motion: reduce) { .suggest-menu { animation: none; } }
 
 .engine-switcher {
-	position: absolute; top: 0; right: 4px; height: 46px; width: 46px;
+	position: absolute; top: 0; right: 0; height: 44px; width: 44px;
 	display: flex; align-items: center; justify-content: center;
 	cursor: pointer; opacity: 0.8; transition: opacity 0.2s;
 }
@@ -766,8 +763,8 @@ html[data-theme="light"] .reset-btn, html[data-theme="light"] .btn-link { backgr
 html[data-theme="light"] .reset-btn:hover, html[data-theme="light"] .btn-link:hover { background: rgba(0,0,0,0.12); }
 html[data-theme="light"] #userQuery { border-color: rgba(0,0,0,0.5); color: #111; }
 html[data-theme="light"] #userQuery:focus { border-color: #000; }
-html[data-theme="light"] .input-underline { border-bottom-color: rgba(0,0,0,0.5); }
-html[data-theme="light"] #userQuery:focus ~ .input-underline { border-bottom-color: #000; }
+html[data-theme="light"] .input-underline { background-color: rgba(0,0,0,0.5); }
+html[data-theme="light"] #userQuery:focus ~ .input-underline { background-color: #000; }
 html[data-theme="light"] #userQuery::placeholder { color: rgba(0,0,0,0.4); }
 html[data-theme="light"] .dropdown-menu { background: rgba(255,255,255,0.96); border-color: rgba(0,0,0,0.2); box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
 html[data-theme="light"] .dropdown-item { color: #222; }

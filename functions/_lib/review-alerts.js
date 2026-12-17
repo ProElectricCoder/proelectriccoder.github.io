@@ -1,14 +1,15 @@
 // "Alert me about new reviews": the site owner's browser subscribes to Web Push on the Reviewer page, and every new review
 // sends it one small encrypted push. It uses the push setup ChatRooms already has (the PUSH_KV namespace and the VAPID secrets,
 // see Projects/Chat/PUSH.md), so there is no email service and no new secret.
-// The push carries the product, the stars and a short excerpt (stars only for a private review). It never carries the email.
+// The push carries the product, the stars and a short excerpt of the words. The push goes only to the owner's own devices, who can read
+// private reviews on the Reviewer page anyway, so a private review is shown too, marked "(private)". It never carries the email.
 import { encryptPush } from '../../Projects/Chat/App/modules/webpush-crypto.js';
 import { vapidAuthorization } from './vapid.js';
 
 // Only real push services are accepted as delivery addresses, so nobody can point the server at another site
 const PUSH_HOSTS = [/(^|\.)googleapis\.com$/, /(^|\.)mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/, /(^|\.)windows\.com$/];
 const B64U = /^[A-Za-z0-9_-]+$/;
-const MAX_SUBS = 5, MAX_PER_HOUR = 30, EXCERPT = 120;
+const MAX_SUBS = 5, MAX_PER_HOUR = 30, EXCERPT = 120;   // EXCERPT: characters of the words shown
 
 export const pushReady = (env) => !!(env.PUSH_KV && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_JWK);
 const subId = async (endpoint) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -39,11 +40,11 @@ export async function subscriptionCount(env) { return (await env.PUSH_KV.list({ 
 // What the notification says. Kept short, and never includes the email.
 export function alertText(review) {
 	const stars = Math.max(1, Math.min(5, Math.round(Number(review.stars)) || 1));
-	const words = !review.private && review.text ? String(review.text).replace(/\s+/g, ' ').trim() : '';
+	const words = review.text ? String(review.text).replace(/\s+/g, ' ').trim() : '';
 	const excerpt = words.length > EXCERPT ? words.slice(0, EXCERPT - 1) + '…' : words;
 	return {
 		title: `${review.replaced ? 'Updated review' : 'New review'}: ${String(review.product || '').slice(0, 40)} ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`,
-		body: excerpt || (review.private ? 'A private review (stars only).' : 'Stars only, no written review.'),
+		body: (review.private ? '(private) ' : '') + (excerpt || 'Stars only, no written review.'),
 		product: String(review.product || '').slice(0, 40),
 	};
 }

@@ -33,6 +33,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.28.3",
+			"date": "2026-12-17",
+			"summary": "Search bar back to its original shape; suggestions in their own rounded box.",
+			"details": [
+				"The search bar is back to its original look: rounded corners and a straight line underneath. The new fonts stay.",
+				"The suggestions list is now its own rounded box under the bar, so its background is no longer cut off at the corners."
+			]
+		},
+		{
 			"version": "1.28.2",
 			"date": "2026-12-17",
 			"summary": "Suggestions list fits the search bar.",

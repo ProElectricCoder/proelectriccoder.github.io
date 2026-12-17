@@ -28,8 +28,9 @@ await A.removeSubscription(env, d1.endpoint);
 // text
 const t = A.alertText({ product: 'ampere', stars: 4, text: 'Crashes   on\nstart', private: false });
 ok(t.title === 'New review: ampere ★★★★☆' && t.body === 'Crashes on start', 'title has the product and stars; body is a tidy excerpt');
-ok(A.alertText({ product: 'ampere', stars: 2, text: 'secret words', private: true }).body.indexOf('secret') < 0, 'a private review never shows its words');
-ok(A.alertText({ product: 'a', stars: 5, text: 'x'.repeat(500) }).body.length <= 120, 'long reviews are cut');
+ok(A.alertText({ product: 'ampere', stars: 2, text: 'secret words', private: true }).body === '(private) secret words', 'the owner sees a private review too, marked (private)');
+ok(A.alertText({ product: 'ampere', stars: 2, text: '', private: true }).body === '(private) Stars only, no written review.', 'a private review with no words says so');
+ok(A.alertText({ product: 'a', stars: 5, text: 'x'.repeat(500) }).body.length <= 120 && A.alertText({ product: 'a', stars: 5, text: 'x'.repeat(500), private: true }).body.length <= 132, 'long reviews are cut');
 ok(A.alertText({ product: 'a', stars: 9, text: '' }).title.endsWith('★★★★★') && A.alertText({ product: 'a', stars: 'x' }).title.includes('★'), 'odd star values stay within 1 to 5');
 ok(A.alertText({ product: 'a', stars: 3, replaced: true }).title.startsWith('Updated review'), 'a changed review says so');
 ok(!JSON.stringify(A.alertText({ product: 'a', stars: 3, email: 'me@x.com', text: 'hi' })).includes('me@x.com'), 'the email is never in the alert');

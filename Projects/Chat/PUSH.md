@@ -24,7 +24,7 @@ Messages reach you while the app is closed. The service worker lives in the Chat
 ## New-review alerts (Reviewer page)
 The same push setup tells the site owner about new reviews, with no email service.
 1. Open `/Projects/Reviewer/` signed in as the admin and press **Alert me on this device**. The browser asks for notification permission and the server saves this device (up to five devices, under `revalert:` in `PUSH_KV`).
-2. When a review is sent, the server pushes `New review: <product> ★★★★☆` with a short excerpt of the words (stars only for a private review). The email is never included. A changed review says **Updated review**.
+2. When a review is sent, the server pushes `New review: <product> ★★★★☆` with a short excerpt of the words. A private review is included too, marked `(private)`, because the alert goes only to your own devices and you can read private reviews on the Reviewer page anyway. The email is never included. A changed review says **Updated review**.
 3. Several reviews in a row replace each other in the notification list, at most 30 alerts an hour are sent, and a device that has unsubscribed is forgotten automatically.
 4. If push is not set up yet the button says so. Tests: `node functions/tests/review-alerts.test.mjs`.
 
