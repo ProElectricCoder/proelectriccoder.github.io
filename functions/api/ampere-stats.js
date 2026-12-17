@@ -16,7 +16,7 @@ const CORS = {
   "X-Content-Type-Options": "nosniff",
 };
 const reply = (body, status = 200, extra = {}) => new Response(
-  typeof body === "string" ? body : JSON.stringify(body),
+  body === null ? null : (typeof body === "string" ? body : JSON.stringify(body)),
   { status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", ...extra } }
 );
 
