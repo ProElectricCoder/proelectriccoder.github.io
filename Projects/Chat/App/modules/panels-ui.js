@@ -1,3 +1,4 @@
+import { noiseSuppressionOn, pushToTalkOn } from './call-audio.js';
 import { S } from './state.js';
 import { paintAmpere } from './ampere.js';
 import { iconSvg } from './icons.js';
@@ -35,6 +36,8 @@ export function openSettings() {
 	const ni = el('spName'); if (ni) ni.value = S.displayName;
 	const wt = el('spWakeToggle'); if (wt) wt.checked = S.wakeLockEnabled;
 	const lt = el('spLinkToggle'); if (lt) lt.checked = S.linkPreviews;
+	const nz = el('spNoiseToggle'); if (nz) nz.checked = noiseSuppressionOn();
+	const pt = el('spPttToggle'); if (pt) pt.checked = pushToTalkOn();
 	const nt = el('spNotifyToggle'); if (nt) nt.checked = S.notify && typeof Notification !== 'undefined' && Notification.permission === 'granted';
 	const st = el('spSoundToggle'); if (st) st.checked = S.sound;
 	const hint = el('spNotifyHint'); if (hint) {

@@ -283,6 +283,14 @@ mark.srch.cur{background:rgba(255,160,0,.75);color:#000}
 				<div class="col" style="gap:2px"><span class="sp-label">Link previews</span><span style="font-size:.65rem;color:var(--faint)">Title and image for links, fetched via our server (never for encrypted messages)</span></div>
 				<label class="toggle"><input type="checkbox" id="spLinkToggle" onchange="App.handleLinkToggle()"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
 			</div>
+			<div class="sp-row" style="margin-top:12px">
+				<div class="col" style="gap:2px"><span class="sp-label">Noise suppression</span><span style="font-size:.65rem;color:var(--faint)">Cleaner microphone in calls (applies to the next call)</span></div>
+				<label class="toggle"><input type="checkbox" id="spNoiseToggle" onchange="App.handleNoiseToggle()"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+			</div>
+			<div class="sp-row" style="margin-top:12px">
+				<div class="col" style="gap:2px"><span class="sp-label">Push-to-talk</span><span style="font-size:.65rem;color:var(--faint)">Calls start muted; hold Space to speak</span></div>
+				<label class="toggle"><input type="checkbox" id="spPttToggle" onchange="App.handlePttToggle()"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+			</div>
 		</div>
 		<div class="panel-section">
 			<div class="panel-section-lbl">Message Encryption (AES-256-GCM)</div>

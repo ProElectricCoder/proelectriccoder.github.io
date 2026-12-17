@@ -1,3 +1,4 @@
+import { setNoiseSuppression, setPushToTalk } from './call-audio.js';
 import { MC } from './constants.js';
 import { S, uid, makeSess } from './state.js';
 import { DB } from './db.js';
@@ -461,6 +462,8 @@ export const App = {
 		S.wakeLockEnabled = el('spWakeToggle')?.checked; localStorage.setItem('pec_wakelock', S.wakeLockEnabled);
 		if (S.wakeLockEnabled) requestWakeLock(); else releaseWakeLock();
 	},
+	handleNoiseToggle() { setNoiseSuppression(!!el('spNoiseToggle')?.checked); toast(el('spNoiseToggle')?.checked ? 'Noise suppression on (next call)' : 'Noise suppression off (next call)'); },
+	handlePttToggle() { setPushToTalk(!!el('spPttToggle')?.checked); },
 	handleLinkToggle() { S.linkPreviews = !!el('spLinkToggle')?.checked; localStorage.setItem('pec_link_previews', S.linkPreviews); toast(S.linkPreviews ? 'Link previews on (new messages)' : 'Link previews off'); },
 	handleEncToggle() {
 		const on = el('spEncToggle')?.checked;

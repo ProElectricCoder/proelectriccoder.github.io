@@ -10,6 +10,7 @@ import { refreshDriveUI } from './panels-ui.js';
 import { initMsgUI } from './msg-ui.js';
 import { initSearch } from './msg-search.js';
 import { initNotify } from './notify.js';
+import { initPushToTalk } from './call-audio.js';
 import { initAmpere } from './ampere.js';
 import { initVoice } from './voice.js';
 import { initTtl } from './ttl.js';
@@ -17,6 +18,7 @@ import { readInvite, scheduleInviteBanner } from './invite.js';
 import { initAmpereLink } from './ampere-link.js';
 
 export async function init() {
+	initPushToTalk();
 	// Check URL invite param before anything else
 	const inviteParam = new URLSearchParams(location.search).get('invite');
 	let inviteRoom = inviteParam || '';

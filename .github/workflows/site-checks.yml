@@ -24,19 +24,8 @@ jobs:
           node-version: 22
       - name: Lock file matches package.json (Cloudflare Pages runs npm ci)
         run: npm ci --dry-run --ignore-scripts
-      - run: node .github/scripts/site-check.js
-      - name: Chat file limits
-        run: node Projects/Chat/tests/file-limits.test.mjs
-      - name: Chat call guards
-        run: node Projects/Chat/tests/call-guards.test.mjs
-      - name: Chat IDs
-        run: node Projects/Chat/tests/chat-id.test.mjs
-      - name: Chat accounts
-        run: node Projects/Chat/tests/account-scope.test.mjs
-      - name: Chat relay sender stamp
-        run: node Projects/Chat/tests/relay-stamp.test.mjs
-      - name: Getaway bot
-        run: node Projects/Games/Cards/tests/bot-avoid.test.mjs
+      - name: All tests (site checks, Ampere checks and every project's tests)
+        run: npm test
       - name: News pages are up to date
         # Only a warning: the "Build news pages" workflow regenerates them on main after a merge
         run: node tools/build-news.js --check || echo "::warning::Generated news pages are out of date. Run node tools/build-news.js"

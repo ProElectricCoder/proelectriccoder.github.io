@@ -3,7 +3,8 @@
   "scripts": {
     "news": "node tools/build-news.js",
     "og": "node Projects/og/make-og.js",
-    "banner": "node Projects/og/make-banner.js"
+    "banner": "node Projects/og/make-banner.js",
+    "test": "node tools/test-all.js"
   },
   "dependencies": {
     "jose": "^6.2.3"

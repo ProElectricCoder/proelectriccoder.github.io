@@ -8,6 +8,7 @@ import { renderChatList } from './chat-render.js';
 import { getIceConfig } from '../../engine.js';
 import { iconSvg } from './icons.js';
 import { MAX_GC_PEERS } from './call-guards.js';
+import { shareCaps } from './share-caps.js';
 
 export async function initiateGroupCall(type) {
 	const sess = getActiveSess(); if (!sess?.connected || !sess.isGroup) return;
@@ -94,10 +95,12 @@ export async function _gcCreatePeer(sess, remotePeerId, asOfferer) {
 		sess.gc.pcs.delete(remotePeerId); sess.gc.streams.delete(remotePeerId);
 		gcRemoveTile(remotePeerId);
 		try { pc.close(); } catch {}
+		gcCapShare(sess);   // fewer viewers: the freed bandwidth goes to the rest
 	};
 	pc.onconnectionstatechange = () => {
 		const s = pc.connectionState;
 		clearTimeout(dropTimer);
+		if (s === 'connected' && sess.gc.sharing) { gcAnnounceVideo(sess, true); gcCapShare(sess); }   // a member who joined mid-share learns about it at once
 		if (s === 'failed' || s === 'closed') drop();
 		else if (s === 'disconnected') dropTimer = setTimeout(() => { if (pc.connectionState === 'disconnected') drop(); }, 6000);   // a brief network blip often recovers by itself
 	};
@@ -185,10 +188,28 @@ function gcVideoSenders(sess) {
 	return out;
 }
 
+// Every viewer gets a separate copy of the shared screen, so the bitrate and frame rate are divided by the number
+// of people watching: roughly 3 Mbit/s in total however big the group is. (Reading text on a screen needs
+// sharp pixels, not smooth motion, so the frame rate is what drops first.)
+export async function gcCapShare(sess) {
+	const gc = sess.gc; if (!gc?.sharing) return;
+	const caps = shareCaps(gc.pcs.size);
+	for (const pc of [...gc.pcs.values()]) {
+		const sender = pc._videoSender || pc.getSenders().find(x => x.track === gc.screenTrack);
+		if (!sender) continue;
+		try {
+			const params = sender.getParameters();
+			if (!params.encodings || !params.encodings.length) continue;   // not negotiated yet: retried when the connection comes up
+			Object.assign(params.encodings[0], caps);
+			await sender.setParameters(params);
+		} catch (e) { console.error('[GC share caps]', e); }
+	}
+}
+
 export async function gcStartShare(sess) {
 	const gc = sess.gc; if (gc.sharing || gc.state === 'idle') return;
 	let stream;
-	try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' } }); }
+	try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always', frameRate: { max: 15 } } }); }
 	catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast('Could not share the screen: ' + e.message); return; }
 	const track = stream.getVideoTracks()[0]; if (!track) return;
 	gc.preShare = gc.localStream?.getVideoTracks().length ? 'camera' : null;
@@ -203,6 +224,8 @@ export async function gcStartShare(sess) {
 	}
 	if (cam) { gc.localStream.removeTrack(cam); cam.stop(); }
 	gc.localStream.addTrack(track);
+	try { track.contentHint = 'detail'; } catch {}
+	gcCapShare(sess); setTimeout(() => gcCapShare(sess), 1500);   // the second pass catches connections that were still negotiating
 	const my = document.getElementById('gc-vid-me'); if (my) { my.srcObject = gc.localStream; gcSetTileVideo('me', true); }
 	track.addEventListener('ended', () => { if (gc.sharing && gc.screenTrack === track) gcStopShare(sess).catch(() => {}); });
 	gcUpdateShareBtn(true); gcAnnounceVideo(sess, true);

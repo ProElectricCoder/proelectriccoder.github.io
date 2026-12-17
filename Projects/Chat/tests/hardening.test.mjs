@@ -119,4 +119,18 @@ ok(await Crypt.decText(await Crypt.encText(long)) === long, 'a 60,000 character 
 	ok(cleanManagers(['a', 5, "b'", 'c-d']).join() === 'a,c-d' && cleanManagers('x').length === 0 && cleanUid(5) === null, 'manager lists are cleaned');
 }
 
+// ── group screen share: the total upload stays bounded however many people watch
+const { shareCaps } = await mod('share-caps.js');
+ok(shareCaps(1).maxBitrate === 2_500_000 && shareCaps(1).maxFramerate === 15, 'one viewer gets the full share quality');
+ok(shareCaps(7).maxBitrate * 7 <= 3_000_000 && shareCaps(7).maxFramerate === 5, 'seven viewers share a 3 Mbit/s total at a lower frame rate');
+ok(shareCaps(0).maxBitrate === 2_500_000 && shareCaps(100).maxBitrate >= 250_000, 'zero viewers and huge groups stay inside the limits');
+
+// ── call audio options
+globalThis.localStorage = { _m: {}, getItem(k) { return k in this._m ? this._m[k] : null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+const aud = await mod('call-audio.js');
+ok(aud.audioConstraints().noiseSuppression === true && aud.pushToTalkOn() === false, 'noise suppression is on and push-to-talk off by default');
+aud.setNoiseSuppression(false); ok(aud.audioConstraints().noiseSuppression === false && aud.audioConstraints().echoCancellation === true, 'noise suppression can be turned off; echo cancellation stays on');
+const tr = { enabled: true }; localStorage.setItem('pec_ptt', 'true');
+aud.applyPttToStream({ getAudioTracks: () => [tr] }); ok(tr.enabled === false, 'with push-to-talk on a new call stream starts muted');
+
 console.log(bad ? bad + ' failed' : 'All passed'); process.exit(bad ? 1 : 0);
