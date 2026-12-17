@@ -33,6 +33,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.28.2",
+			"date": "2026-12-17",
+			"summary": "Suggestions list fits the search bar.",
+			"details": [
+				"The suggestions list is now one rounded frame with the search bar: its sides continue the bar's curve instead of a line that tapered off at the corners."
+			]
+		},
+		{
 			"version": "1.28.1",
 			"date": "2026-12-17",
 			"summary": "Suggestions on the website copy, and a nicer list.",

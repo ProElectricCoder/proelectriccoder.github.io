@@ -301,6 +301,10 @@
 			"version": "1.28.1",
 			"note": "The line under the search bar moves below the suggestions; suggestions also work on the website copy."
 		}
+		,{
+			"version": "1.28.2",
+			"note": "The suggestions list now joins the search bar in one rounded frame."
+		}
 	],
 	"notify": null
 }
