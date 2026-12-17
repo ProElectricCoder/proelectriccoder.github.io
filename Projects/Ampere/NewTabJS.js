@@ -1,6 +1,7 @@
 import { BUILTIN_ENGINES } from './engines.js';
 import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocodeCity } from './weather.js';
 import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
+import { suggest, canSuggest } from './suggest.js';
 import { FONT_CHOICES, applyFonts, cleanFontName, installedFonts } from './fonts.js';
 import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
 import { validateAddonText } from './addonCheck.js';
@@ -1745,7 +1746,7 @@ function syncWeatherSettings() {
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
 	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLive', 'bgLiveStyle', 'bgLiveColor', 'bgFireSteps', 'bgFireChaos', 'bgFireDaily', 'bgFireSeed', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
-	'weatherEnabled', 'weatherCity', 'weatherUnit', 'clock24', 'clockSeconds', 'clockSize'];
+	'weatherEnabled', 'weatherCity', 'weatherUnit', 'clock24', 'clockSeconds', 'clockSize', 'searchSuggest'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
 const BACKUP_MAX_VALUE = 500000;
 const ADDON_KEY = /^addon\.[a-z][a-z0-9-]{0,30}\.[\w.-]{1,40}$/;   // data saved by add-ons (notes, to-dos, settings …)
@@ -1759,7 +1760,7 @@ function blobToDataUrl(blob) {
 // Each row: [path in the file, saved key, type]. s = text, n = number, b = on/off, j = list or object.
 const BACKUP_MAP = [
 	['theme', 'theme', 's'], ['visibility', 'visibility', 'j'], ['shortcuts', 'shortcuts', 'j'],
-	['search.engine', 'preferredEngine', 's'], ['search.custom', 'customEngines', 'j'],
+	['search.engine', 'preferredEngine', 's'], ['search.suggestions', 'searchSuggest', 'b'], ['search.custom', 'customEngines', 'j'],
 	['background.mode', 'bgMode', 's'], ['background.dim', 'bgDim', 'n'], ['background.preset', 'bgPreset', 's'], ['background.imageUrl', 'bgImageUrl', 's'],
 	['background.gradient.custom', 'bgCustom', 'b'], ['background.gradient.top', 'bgTop', 's'], ['background.gradient.bottom', 'bgBottom', 's'],
 	['background.gradient.direction', 'bgDirection', 's'], ['background.gradient.power', 'bgPower', 'n'], ['background.gradient.steps', 'bgSteps', 'n'],
@@ -2337,6 +2338,7 @@ renderAddons();
 try {
 	if (typeof chrome !== 'undefined' && chrome.storage?.local && (await chrome.storage.local.get('welcome')).welcome) {
 		await chrome.storage.local.remove('welcome');
+		if (localStorage.getItem('searchSuggest') === null) localStorage.setItem('searchSuggest', '1');   // new installs start with suggestions on; they can switch them off in Settings
 		const card = document.getElementById('welcome'), close = () => { card.hidden = true; document.removeEventListener('keydown', onKey); };
 		const onKey = (e) => { if (e.key === 'Escape') close(); };
 		card.hidden = false; card.addEventListener('click', (e) => { if (e.target === card) close(); }); document.getElementById('welcomeClose').onclick = close; document.addEventListener('keydown', onKey);
@@ -2568,6 +2570,55 @@ document.querySelector('.engine-switcher').onclick = (e) => {
 	}
 };
 document.getElementById('userQuery').addEventListener('input', previewEngineIcon);
+
+// ─── Search suggestions (suggest.js; only when switched on in Settings) ───
+{
+	const input = document.getElementById('userQuery'), menu = document.getElementById('suggestMenu'), toggle = document.getElementById('searchSuggest');
+	const SEARCH_ICON = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>';
+	const on = () => localStorage.getItem('searchSuggest') === '1';
+	let timer = 0, ctl = null, items = [], index = -1, typed = '';
+	const close = () => { menu.hidden = true; menu.replaceChildren(); items = []; index = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+	const highlight = (i) => { index = i; [...menu.children].forEach((c, n) => { c.classList.toggle('on', n === i); if (n === i) input.setAttribute('aria-activedescendant', c.id); }); if (i < 0) input.removeAttribute('aria-activedescendant'); };
+	const choose = (text) => { input.value = text; close(); document.getElementById('searchForm').requestSubmit(); };
+	function show(list, prefix, word) {
+		items = list; index = -1;
+		menu.replaceChildren(...list.map((text, n) => {
+			const row = el('div', 'suggest-item'); row.id = 'sg' + n; row.setAttribute('role', 'option');
+			row.insertAdjacentHTML('afterbegin', SEARCH_ICON);
+			const label = el('span');
+			if (text.toLowerCase().startsWith(word.toLowerCase())) label.append(document.createTextNode(text.slice(0, word.length)), el('b', null, text.slice(word.length)));
+			else label.textContent = text;
+			row.appendChild(label);
+			row.onmousedown = (e) => { e.preventDefault(); choose(prefix + text); };   // before the input loses focus
+			return row;
+		}));
+		menu.hidden = !list.length; input.setAttribute('aria-expanded', String(!menu.hidden));
+	}
+	function refresh() {
+		clearTimeout(timer); if (ctl) ctl.abort();
+		const raw = input.value; typed = raw;
+		if (!on() || !raw.trim()) { close(); return; }
+		const r = resolveSearch(raw);
+		if (!canSuggest(r.engine.id) || !r.query) { close(); return; }
+		const prefix = r.viaPrefix ? raw.trim().split(/\s+/)[0] + ' ' : '';
+		timer = setTimeout(async () => {
+			ctl = new AbortController();
+			const list = await suggest(r.engine.id, r.query, ctl.signal);
+			if (input.value === typed && document.activeElement === input) show(list, prefix, r.query);
+		}, 130);
+	}
+	input.addEventListener('input', refresh);
+	input.addEventListener('blur', () => setTimeout(close, 120));
+	input.addEventListener('keydown', (e) => {
+		if (menu.hidden || !items.length) return;
+		if (e.key === 'ArrowDown') { e.preventDefault(); highlight((index + 1) % items.length); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(index <= 0 ? items.length - 1 : index - 1); }
+		else if (e.key === 'Escape') { e.preventDefault(); close(); }
+		else if (e.key === 'Enter' && index >= 0) { e.preventDefault(); menu.children[index].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); }
+	});
+	toggle.checked = on();
+	toggle.onchange = () => { localStorage.setItem('searchSuggest', toggle.checked ? '1' : '0'); if (!toggle.checked) close(); };
+}
 document.getElementById('engineAddBtn').onclick = addCustomEngine;
 
 // ─── Apps button: Google and Microsoft shortcuts ───

@@ -71,6 +71,7 @@ Shortcuts, settings, notes and plans are stored **in your browser** and are neve
 
 Some features contact other websites to work, and each is explained in Settings next to its switch:
 
+- search suggestions, when you turn them on (they are on for a new install): what you type goes to the engine you are searching with, and to nobody else;
 - weather, prayer times and news, when you turn them on;
 - website icons for shortcuts, from Google's favicon service;
 - the apps button's icons and the picture gallery, from this project's website;
