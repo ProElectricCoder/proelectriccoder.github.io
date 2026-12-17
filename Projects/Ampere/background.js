@@ -16,7 +16,7 @@ const ALARM = 'ampere-next';
 const TICK = 'ampere-tick';
 
 // Installation-only telemetry: one random ID per Chrome profile installation.
-// It is sent at first install and at most once per day on browser startup.
+// It is sent after first install and at most once per day while Chrome is running.
 const INSTALL_ID_KEY = 'ampere-install-id';
 const INSTALL_LAST_SENT_KEY = 'ampere-install-last-sent';
 const INSTALL_REPORT_INTERVAL = 24 * 60 * 60 * 1000;
