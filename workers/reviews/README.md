@@ -6,7 +6,7 @@ Visitors give a product 1 to 5 stars, an email address and an optional few words
 How it fits together
 
 - `index.js` here is a small Worker that holds the **ReviewsDO** Durable Object (SQLite storage). It is deployed once.
-- `functions/api/reviews.js` (in the site) is the public address, `/api/reviews`. It checks the request, then talks to the Durable Object.
+- `functions/api/reviews.js` (in the site) is the public address, `/api/reviews`. `functions/api/ampere-stats.js` also uses the same object for Ampere's installation and download counts.
 - The Ampere page (`Projects/Ampere/index.html`) has the form and the list.
 
 One-time setup
