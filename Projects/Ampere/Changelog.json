@@ -33,6 +33,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.28.5",
+			"date": "2026-12-17",
+			"summary": "Restored the search bar styling and underline behaviour.",
+			"details": [
+				"Restored the intended search bar shape and the underline styling and behaviour after an accidental change."
+			]
+		},
+		{
 			"version": "1.28.4",
 			"date": "2026-12-17",
 			"summary": "Installation count and download statistics.",
