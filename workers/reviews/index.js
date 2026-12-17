@@ -1,5 +1,5 @@
 // Reviews store: one Durable Object (SQLite) that holds every review.
-// It is called only by the Pages Function in functions/api/reviews.js, which checks the request first.
+// It is called by Pages Functions such as functions/api/reviews.js and functions/api/ampere-stats.js.
 // Deploy: cd workers/reviews && npx wrangler deploy      (see README.md in this folder)
 import { DurableObject } from 'cloudflare:workers';
 
@@ -97,7 +97,7 @@ export class ReviewsDO extends DurableObject {
 		const version = String(b?.version || '');
 		if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) return { error: 'Invalid event ID' };
 		if (!['zip', 'folder'].includes(method)) return { error: 'Invalid method' };
-		if (version.length > 32 || !/^\\d+\\.\\d+\\.\\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
+		if (version.length > 32 || !/^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
 		this.sql.exec('INSERT OR IGNORE INTO ampere_downloads (event_id, method, version, created) VALUES (?, ?, ?, ?)', eventId, method, version, Date.now());
 		return { ok: true };
 	}
@@ -106,7 +106,7 @@ export class ReviewsDO extends DurableObject {
 		const installHash = String(b?.installHash || '');
 		const version = String(b?.version || '');
 		if (!/^[0-9a-f]{64}$/i.test(installHash)) return { error: 'Invalid installation hash' };
-		if (version.length > 32 || !/^\\d+\\.\\d+\\.\\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
+		if (version.length > 32 || !/^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
 		const now = Date.now();
 		this.sql.exec(`INSERT INTO ampere_installs (install_hash, version, first_seen, last_seen)
 			VALUES (?, ?, ?, ?)
