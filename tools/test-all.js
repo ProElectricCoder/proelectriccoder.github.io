@@ -19,7 +19,7 @@ function findTests(dir, out = []) {
 const jobs = [
 	['site checks', ['.github/scripts/site-check.js']],
 	['ampere checks', ['.github/scripts/check-ampere.js']],
-	...findTests(path.join(root, 'Projects')).sort().map(f => [path.relative(root, f), [path.relative(root, f)]]),
+	...[...findTests(path.join(root, 'Projects')), ...findTests(path.join(root, 'functions'))].sort().map(f => [path.relative(root, f), [path.relative(root, f)]]),
 ].filter(([name]) => !only || name.includes(only));
 
 let failed = 0;

@@ -53,6 +53,10 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 		<button class="go" type="submit" id="open">Reload</button>
 		<button type="button" id="out">Sign out</button>
 	</form>
+	<div class="card row" id="alertRow">
+		<span id="alertTxt" style="flex:1;min-width:180px;color:var(--dim)">Get a notification on this device when someone leaves a review.</span>
+		<button type="button" id="alertBtn">Alert me on this device</button>
+	</div>
 	<div id="msg" role="status"></div>
 	<div id="stats"></div>
 	<div class="filters" id="filters" hidden></div>
@@ -145,6 +149,39 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--di
 		if (busy) return; busy = true;
 		try { await fn(); busy = false; await load(); } catch (e) { busy = false; say(e.message, 'err'); }
 	}
+	// New-review alerts: this browser subscribes to Web Push (sw.js shows them); the server sends one when a review arrives
+	const alertBtn = $('alertBtn'), alertTxt = $('alertTxt');
+	const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
+	const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+	async function currentSub() { try { const reg = await navigator.serviceWorker.getRegistration('/Projects/Reviewer/'); return reg ? await reg.pushManager.getSubscription() : null; } catch { return null; } }
+	async function paintAlerts() {
+		if (!supported) { alertTxt.textContent = 'This browser cannot show push notifications (on iPhone, add the site to the Home Screen first).'; alertBtn.hidden = true; return; }
+		const sub = await currentSub();
+		const denied = Notification.permission === 'denied';
+		alertBtn.disabled = denied && !sub;
+		alertBtn.textContent = sub ? 'Stop alerts on this device' : 'Alert me on this device';
+		alertBtn.setAttribute('aria-pressed', sub ? 'true' : 'false'); alertBtn.className = sub ? 'on' : '';
+		alertTxt.textContent = sub ? 'Alerts are on for this device. You get a notification for each new review.' : denied ? 'Notifications are blocked for this site in your browser settings. Allow them to turn alerts on.' : 'Get a notification on this device when someone leaves a review.';
+	}
+	alertBtn.onclick = async () => {
+		if (alertBtn.disabled) return; alertBtn.disabled = true;
+		try {
+			const reg = await navigator.serviceWorker.register('/Projects/Reviewer/sw.js', { scope: '/Projects/Reviewer/' });
+			await navigator.serviceWorker.ready;
+			const sub = await reg.pushManager.getSubscription();
+			if (sub) { await call('DELETE', 'act=alerts', { endpoint: sub.endpoint }); await sub.unsubscribe(); say('Alerts are off for this device.', ''); }
+			else {
+				const cfg = await call('GET', 'act=alerts');   // fails with a clear message when the server has no push keys yet
+				if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications were not allowed.');
+				const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(cfg.publicKey) });
+				await call('POST', 'act=alerts', { subscription: fresh.toJSON() });
+				say('Alerts are on for this device.', '');
+			}
+		} catch (e) { say(e.message, 'err'); }
+		alertBtn.disabled = false; paintAlerts();
+	};
+	paintAlerts();
+	{ const q = new URLSearchParams(location.search).get('product'); if (q && /^[a-z0-9-]{1,40}$/.test(q)) $('product').value = q; }
 	$('form').addEventListener('submit', (e) => { e.preventDefault(); load(); });
 	$('out').onclick = async () => { try { await fetch('/api/reviews?login=1', { method: 'DELETE' }); } catch { /* offline */ } try { sessionStorage.setItem('rvTry', String(Date.now() + 600000)); } catch { /* blocked */ } location.reload(); };   // no auto sign-in for 10 minutes
 	load();

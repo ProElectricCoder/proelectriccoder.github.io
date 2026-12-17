@@ -20,3 +20,11 @@ Messages reach you while the app is closed. The service worker lives in the Chat
 - Every group member is pushed. A ChatRooms window that is open and focused ignores it, and so does anyone who has the Ampere add-on open on a focused tab: the add-on reports "viewing" to `/api/push/presence` (a flag that expires after 60 s), and the server then skips message pushes (calls still go through).
 - Pushes carry about 4 KB at most (messages are cut at 200 characters). They need the browser to be running; iOS needs the app installed to the home screen.
 - Tests: `node Projects/Chat/tests/push.mjs`.
+
+## New-review alerts (Reviewer page)
+The same push setup tells the site owner about new reviews, with no email service.
+1. Open `/Projects/Reviewer/` signed in as the admin and press **Alert me on this device**. The browser asks for notification permission and the server saves this device (up to five devices, under `revalert:` in `PUSH_KV`).
+2. When a review is sent, the server pushes `New review: <product> ★★★★☆` with a short excerpt of the words (stars only for a private review). The email is never included. A changed review says **Updated review**.
+3. Several reviews in a row replace each other in the notification list, at most 30 alerts an hour are sent, and a device that has unsubscribed is forgotten automatically.
+4. If push is not set up yet the button says so. Tests: `node functions/tests/review-alerts.test.mjs`.
+

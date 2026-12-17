@@ -6,12 +6,14 @@
 //   POST   /api/reviews?login=1                     { idToken }  signed-in admin's Firebase token -> sets the session cookie (DELETE ends it)
 // Admin means: the cookie from signing in with the Firebase account named in REVIEWS_ADMIN_EMAIL / REVIEWS_ADMIN_UID (the Reviewer page
 // does this), or a Firebase ID token as Authorization: Bearer, or, optionally, the old REVIEWS_ADMIN_KEY secret as Authorization: Bearer.
+//   GET/POST/DELETE /api/reviews?act=alerts          admin only: whether new-review push alerts are possible / save this browser's push subscription / remove it
 //   PATCH  /api/reviews?id=12&hidden=1              hide (1) or show (0) one review in public   (same key)
 //   PATCH  /api/reviews?id=12&act=reply  {"text":"…"}  the admin's public answer to a review (empty text removes it)   (same key)
 //   PATCH  /api/reviews?id=12&label=bug|fixed|none  mark a review "Bug" or "Fixed" (shown in public), or clear it   (same key)
 //   DELETE /api/reviews?id=12                       remove one review             (same key)
 
 import { COOKIE, adminConfigured, hooks, isAdmin, cookieToken } from '../_lib/admin.js';
+import { pushReady, saveSubscription, removeSubscription, subscriptionCount, notifyAdmin } from '../_lib/review-alerts.js';
 
 const CORS = {
 	'Access-Control-Allow-Origin': '*',
@@ -47,7 +49,7 @@ const ADMIN_MSG = {
 };
 const denied = (why) => reply({ error: ADMIN_MSG[why][0] }, ADMIN_MSG[why][1], { 'Cache-Control': 'no-store' });
 
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env, waitUntil }) {
 	if (request.method === 'OPTIONS') return reply(null, 204);
 	if (!env.REVIEWS_DO) return reply({ error: 'Reviews are not set up yet' }, 503);
 	const stub = env.REVIEWS_DO.get(env.REVIEWS_DO.idFromName('reviews'));
@@ -62,6 +64,17 @@ export async function onRequest({ request, env }) {
 		if (!isAdmin(p, env)) return reply({ error: 'Not the admin' }, 403, { 'Cache-Control': 'no-store' });
 		const age = Math.max(60, Math.min(3600, Number(p.exp) - Math.floor(Date.now() / 1000)));
 		return reply({ ok: true, email: p.email || '' }, 200, { 'Set-Cookie': `${COOKIE}=${token}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`, 'Cache-Control': 'no-store' });
+	}
+
+	if (url.searchParams.get('act') === 'alerts') {   // the owner's "alert me about new reviews" switch (Reviewer page)
+		const who = await adminCheck(request, env); if (who !== 'ok') return denied(who);
+		const no = { 'Cache-Control': 'no-store' };
+		if (!pushReady(env)) return reply({ error: 'Push is not set up on this server yet (see Projects/Chat/PUSH.md)', ready: false }, 503, no);
+		if (request.method === 'GET') return reply({ ready: true, publicKey: env.VAPID_PUBLIC_KEY, devices: await subscriptionCount(env) }, 200, no);
+		let b; try { b = await request.json(); } catch { return reply({ error: 'Send JSON' }, 400, no); }
+		if (request.method === 'POST') { const out = await saveSubscription(env, b?.subscription); return reply(out, out.error ? 400 : 200, no); }
+		if (request.method === 'DELETE') return reply(await removeSubscription(env, b?.endpoint), 200, no);
+		return reply({ error: 'Method not allowed' }, 405, no);
 	}
 
 	if (request.method === 'GET') {
@@ -108,6 +121,7 @@ export async function onRequest({ request, env }) {
 		const voter = await sha256('reviews|' + (request.headers.get('CF-Connecting-IP') || 'unknown'));
 		const r = await stub.fetch('https://do/submit', { method: 'POST', headers: { 'x-voter': voter, 'content-type': 'application/json' }, body: JSON.stringify({ product: body.product, stars: body.stars, email: body.email, text: body.text, name: typeof body.name === 'string' ? body.name : '', private: body.private === true }) });
 		const out = await r.json();
+		if (!out.error && waitUntil) waitUntil(notifyAdmin(env, { replaced: out.replaced === true, product: body.product, stars: body.stars, text: String(body.text || ''), private: body.private === true || body.private === 1 }).catch(() => {}));   // tell the owner, after the reply has gone out
 		return reply(out, out.error ? 400 : 200);
 	}
 

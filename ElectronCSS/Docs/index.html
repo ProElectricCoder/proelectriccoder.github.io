@@ -504,6 +504,7 @@ fireStorm({ ...presets.plasma, target: '#hero', seed: 'hero' });</code></pre></d
 
 	<h3 id="fs-limits">Limits and gotchas</h3>
 	<ul>
+		<li><strong>No JavaScript?</strong> The playground on the <a href="/ElectronCSS/">ElectronCSS page</a> has <strong>Export as static CSS</strong>. It turns the layout you are looking at into one CSS rule with an SVG background. The layout is frozen and the blur scales with the element's size.</li>
 		<li><strong>It is static.</strong> There is no animation. To animate, change the opacity of the layer, or call <code>fireStorm()</code> again with a new seed.</li>
 		<li><strong>Strips only lighten.</strong> Each strip is blended with <code>screen</code> against a gradient of your two colours that FireStorm draws underneath (not against the page), so the result is never darker than that gradient. Pick dark colours for a dark mood; a very dark <code>from</code> and a bright <code>to</code> give the most contrast.</li>
 		<li><strong>Cost grows with blur and area.</strong> One blur is applied to the whole layer. A large <code>smoothing</code> on a full-screen layer is the most expensive setting; <code>smoothing: 0</code> is the cheapest. For big surfaces prefer moderate values.</li>

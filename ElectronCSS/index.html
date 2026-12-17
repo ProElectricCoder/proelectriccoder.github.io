@@ -76,7 +76,8 @@ select option{background:#07131c}
 .stat{font-family:var(--mono);font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);margin:12px 0 0}
 pre{margin:12px 0 10px;background:rgba(0,0,0,.45);border:1px solid var(--border);border-radius:14px;padding:20px 22px;overflow:auto;white-space:pre;line-height:1.8}
 pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
-#fsCode,#cgCode{max-height:260px}
+#fsCode,#cgCode,#fsStatic{max-height:260px}
+.static{margin-top:14px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:12px;padding:10px 14px}.static summary{cursor:pointer;font-weight:600}.static p{color:var(--dim,#a8b3c4);font-size:.9rem}
 .table{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 table{border-collapse:collapse;width:100%;min-width:480px;font-size:.84rem}
 th,td{text-align:left;vertical-align:top;padding:12px 18px;border-bottom:1px solid var(--border);color:var(--dim);line-height:1.6}
@@ -137,6 +138,12 @@ footer a:hover{color:var(--cyan)}
 				<div class="preview" id="fsPreview"></div>
 				<pre id="fsCode"></pre>
 				<button type="button" data-copy="fsCode">Copy code</button>
+				<details class="static">
+					<summary>Export as static CSS (no JavaScript)</summary>
+					<p>The same picture as one CSS rule with an SVG background. It does not need the library and is fixed: the layout is frozen, and the blur scales with the element's size.</p>
+					<pre id="fsStatic"></pre>
+					<button type="button" data-copy="fsStatic">Copy CSS</button>
+				</details>
 			</div>
 		</div>
 
@@ -264,6 +271,32 @@ const fsForm = $('fsForm');
 let round = 0;
 let seed = 'Inferno0';
 
+// Turns what fireStorm() just drew into one CSS rule: the same polygons and blur, as an SVG background image.
+// Colours are mixed here (the library lets the browser do it), so the SVG needs no modern colour functions.
+const hexToRgb = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c.trim()); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+const rgbToHex = (a) => '#' + a.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+const GRADIENT = { 'to right': [0, 0, 1, 0], 'to left': [1, 0, 0, 0], 'to bottom': [0, 0, 0, 1], 'to top': [0, 1, 0, 0], 'to bottom right': [0, 0, 1, 1] };
+function staticCss(box, o) {
+	const svg = box.querySelector('.firestorm-visual-wrapper svg'), a = hexToRgb(o.from), b = hexToRgb(o.to);
+	if (!svg || !a || !b) return '/* Pick two colours first. */';
+	const width = box.clientWidth || 600, height = box.clientHeight || 300, blur = Number(o.smoothing) || 0;
+	const dx = +(blur * 100 / width).toFixed(3), dy = +(blur * 100 / height).toFixed(3);   // the SVG is stretched, so the blur is set per axis
+	const [x1, y1, x2, y2] = GRADIENT[o.direction] || GRADIENT['to right'];
+	const lx = -3 * dx, sx = 100 + 6 * dx, ly = -3 * dy, sy = 100 + 6 * dy;   // the library's gradient layer overhangs the box by three blur radii
+	const polys = [...svg.querySelectorAll('polygon')].map((poly) => {
+		const m = /(\d+(?:\.\d+)?)%/.exec(poly.style.fill), t = m ? Number(m[1]) / 100 : 0;   // the browser may rewrite the colours as rgb(...), so take the first percentage
+		const c = rgbToHex(a.map((v, i) => v + (b[i] - v) * t));
+		const pts = poly.getAttribute('points').split(' ').map((p) => p.split(',').map((n) => +(+n).toFixed(2)).join(',')).join(' ');
+		return `<polygon points='${pts}' fill='${c}' opacity='.8' style='mix-blend-mode:screen'/>`;
+	}).join('');
+	const art = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>`
+		+ `<defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='${lx + x1 * sx}' y1='${ly + y1 * sy}' x2='${lx + x2 * sx}' y2='${ly + y2 * sy}'><stop offset='0' stop-color='${o.from}'/><stop offset='.5' stop-color='${o.to}'/><stop offset='1' stop-color='${o.from}'/></linearGradient>`
+		+ (blur ? `<filter id='b' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='${dx} ${dy}'/></filter>` : '') + `</defs>`
+		+ `<g${blur ? " filter='url(%23b)'" : ''}><rect x='-100' y='-100' width='300' height='300' fill='url(%23g)'/>${polys}</g></svg>`;
+	const uri = art.replace(/"/g, "'").replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23');
+	return `.my-element {\n  background-color: ${o.from};\n  background-image: url("data:image/svg+xml,${uri}");\n  background-size: 100% 100%;\n}`;
+}
+
 function drawPlayground() {
 	const o = {};
 	for (const el of fsForm.elements) {
@@ -274,6 +307,7 @@ function drawPlayground() {
 	fireStorm({ ...o, seed, target: $('fsPreview') });
 	const lines = Object.entries({ target: '#my-element', ...o, seed })
 		.map(([key, value]) => `  ${key}: ${typeof value === 'string' ? `'${value}'` : value}`);
+	$('fsStatic').textContent = staticCss($('fsPreview'), o);
 	$('fsCode').textContent = `import { fireStorm } from 'https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js';\n\nfireStorm({\n${lines.join(',\n')}\n});`;
 }
 
