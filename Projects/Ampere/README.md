@@ -10,7 +10,7 @@ Made by [ProElectricCoder](https://proelectriccoder.pages.dev/Projects/Ampere/).
 - **Search that gets out of the way.** Many search engines (or add your own); type a web address and it goes straight there.
 - **Shortcuts.** Add, edit and drag them into the order you like. Icons are found for you.
 - **An apps button** in the top right, like Chrome's own: one tab for Google apps (Gmail, Calendar, Drive, Maps, YouTube and more) and one for Microsoft apps (Outlook, Word, Teams, OneDrive and more).
-- **Clock, date, weather and news** if you want them, in light or dark themes.
+- **Clock, date, weather and news** if you want them, in light or dark themes. The clock can be 12 or 24-hour, with or without seconds, in any size.
 - **Add-ons**, optional extras that are downloaded only when you press *Install* (list below).
 - **Safe updates and one-file backup** of your settings.
 
@@ -33,6 +33,7 @@ Press the gear in the top right to open **Settings**.
 | --- | --- |
 | **Appearance** | Light or dark theme, colours and fonts (one font for the clock and search area, another for everything else) |
 | **Show on page** | Show or hide the logo, clock, date, search bar, shortcuts and news button |
+| **Clock** | 12 or 24-hour time, seconds on or off, and the clock size |
 | **Background** | Choose *CubicGradient*, *FireStorm* or *Picture*. CubicGradient has direction, power and smoothness; FireStorm uses your two colours and direction. Turn on *Animated background on top* for moving dots and lines over any of them. Under *Picture*, upload your own image or pick one from the gallery |
 | **Logo**, **Weather**, **News** | Your own logo, the weather location, and which news sources to read |
 | **Search engines** | Pick the engine, or add your own |

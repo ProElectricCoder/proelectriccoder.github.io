@@ -289,6 +289,10 @@
 			"version": "1.26.1",
 			"note": "Nicer text fields, softer cards and a gentle entrance."
 		}
+		,{
+			"version": "1.27.0",
+			"note": "Clock options (12/24-hour, seconds, size) and a welcome card for new installs."
+		}
 	],
 	"notify": null
 }

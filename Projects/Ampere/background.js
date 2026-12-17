@@ -68,6 +68,7 @@ const update = () => serial(run);
 
 chrome.alarms.onAlarm.addListener(update);
 chrome.runtime.onStartup.addListener(update);
+chrome.runtime.onInstalled.addListener((d) => { if (d && d.reason === 'install') chrome.storage.local.set({ welcome: 1 }); });   // the new tab page shows its welcome card once
 chrome.runtime.onInstalled.addListener(update);
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes[REMINDERS] || changes[SNOOZES])) update(); });
 

@@ -32,6 +32,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.27.0",
+			"date": "2026-12-17",
+			"summary": "Clock options and a welcome card for new installs.",
+			"details": [
+				"Settings, Clock: choose 12 or 24-hour time, show or hide seconds, and set the clock size. They are part of the backup file too.",
+				"A new install shows a short welcome card once, pointing to the search shortcuts, the apps button, Settings and add-ons. Updating never shows it."
+			]
+		},
+		{
 			"version": "1.26.1",
 			"date": "2026-12-16",
 			"summary": "Nicer text fields, a closer search underline, softer cards and a gentle entrance.",

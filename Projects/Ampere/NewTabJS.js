@@ -92,14 +92,24 @@ function safeParseShortcuts() {
 }
 
 // ─── Clock ────────────────────────────────────────────────────────────────
+// Clock options: 24-hour time, seconds, size (saved as clock24 / clockSeconds / clockSize)
+const clockOpts = { h24: false, seconds: true, size: 48 };
+function loadClockOpts() {
+	clockOpts.h24 = localStorage.getItem('clock24') === '1';
+	clockOpts.seconds = localStorage.getItem('clockSeconds') !== '0';
+	const n = Number(localStorage.getItem('clockSize'));
+	clockOpts.size = Number.isFinite(n) && n >= 28 && n <= 96 ? n : 48;
+	document.documentElement.style.setProperty('--clock-size', clockOpts.size + 'px');
+}
+loadClockOpts();
 function updateClock() {
 	const now = new Date();
 	let hours = now.getHours();
 	const minutes = String(now.getMinutes()).padStart(2, '0');
 	const seconds = String(now.getSeconds()).padStart(2, '0');
 	const ampm = hours >= 12 ? 'PM' : 'AM';
-	hours = hours % 12 || 12;
-	document.getElementById('clock').textContent = `${hours}:${minutes}:${seconds} ${ampm}`;
+	if (!clockOpts.h24) hours = hours % 12 || 12; else hours = String(hours).padStart(2, '0');
+	document.getElementById('clock').textContent = `${hours}:${minutes}${clockOpts.seconds ? ':' + seconds : ''}${clockOpts.h24 ? '' : ' ' + ampm}`;
 	document.getElementById('date').textContent = now.toLocaleDateString('default', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -1735,7 +1745,7 @@ function syncWeatherSettings() {
 const BACKUP_KEYS = ['shortcuts', 'preferredEngine', 'customEngines', 'theme', 'visibility',
 	'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps', 'bgCustom', 'bgMode', 'bgLive', 'bgLiveStyle', 'bgLiveColor', 'bgFireSteps', 'bgFireChaos', 'bgFireDaily', 'bgFireSeed', 'uiFont', 'uiFontCustom', 'uiFontAll', 'uiFontAllCustom', 'bgDim', 'bgPreset', 'bgImageUrl',
 	'logoOutline', 'logoFill', 'logoMatchBg', 'newsEnabled', 'worldEnabled', 'worldSources', 'newsDismissed',
-	'weatherEnabled', 'weatherCity', 'weatherUnit'];
+	'weatherEnabled', 'weatherCity', 'weatherUnit', 'clock24', 'clockSeconds', 'clockSize'];
 const BACKUP_APP = 'ProElectricCoder NewTab';
 const BACKUP_MAX_VALUE = 500000;
 const ADDON_KEY = /^addon\.[a-z][a-z0-9-]{0,30}\.[\w.-]{1,40}$/;   // data saved by add-ons (notes, to-dos, settings …)
@@ -1758,6 +1768,7 @@ const BACKUP_MAP = [
 	['font.main', 'uiFont', 's'], ['font.mainCustom', 'uiFontCustom', 's'], ['font.all', 'uiFontAll', 's'], ['font.allCustom', 'uiFontAllCustom', 's'],
 	['logo.outline', 'logoOutline', 's'], ['logo.fill', 'logoFill', 's'], ['logo.matchBackground', 'logoMatchBg', 'b'],
 	['news.enabled', 'newsEnabled', 'b'], ['news.world', 'worldEnabled', 'b'], ['news.worldSources', 'worldSources', 'j'], ['news.dismissed', 'newsDismissed', 'j'],
+	['clock.hour24', 'clock24', 'b'], ['clock.seconds', 'clockSeconds', 'b'], ['clock.size', 'clockSize', 'n'],
 	['weather.enabled', 'weatherEnabled', 'b'], ['weather.city', 'weatherCity', 'j'], ['weather.unit', 'weatherUnit', 's']
 ];
 const pathSet = (obj, path, v) => { const p = path.split('.'); let o = obj; for (const k of p.slice(0, -1)) o = (o[k] ??= {}); o[p[p.length - 1]] = v; };
@@ -2314,6 +2325,24 @@ setInterval(() => { if (!document.hidden) loadNews(); }, NEWS_CHECK_EVERY_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNews(); });
 loadWorld();
 renderAddons();
+// ─── Clock settings ──────────────────────────────
+{
+	const c24 = document.getElementById('clock24'), cs = document.getElementById('clockSeconds'), sz = document.getElementById('clockSize'), szv = document.getElementById('clockSizeValue');
+	c24.checked = clockOpts.h24; cs.checked = clockOpts.seconds; sz.value = clockOpts.size; szv.textContent = clockOpts.size;
+	const save = () => { localStorage.setItem('clock24', c24.checked ? '1' : '0'); localStorage.setItem('clockSeconds', cs.checked ? '1' : '0'); localStorage.setItem('clockSize', sz.value); szv.textContent = sz.value; loadClockOpts(); updateClock(); };
+	c24.onchange = cs.onchange = sz.oninput = save;
+}
+
+// ─── Welcome card (shown once, right after installing) ──
+try {
+	if (typeof chrome !== 'undefined' && chrome.storage?.local && (await chrome.storage.local.get('welcome')).welcome) {
+		await chrome.storage.local.remove('welcome');
+		const card = document.getElementById('welcome'), close = () => { card.hidden = true; document.removeEventListener('keydown', onKey); };
+		const onKey = (e) => { if (e.key === 'Escape') close(); };
+		card.hidden = false; card.addEventListener('click', (e) => { if (e.target === card) close(); }); document.getElementById('welcomeClose').onclick = close; document.addEventListener('keydown', onKey);
+	}
+} catch (e) { console.warn('[NewTab] welcome card not shown:', e && e.message); }
+
 initAddons();
 
 // On load: silently connect to stored folder, check for notifications and auto-updates.
