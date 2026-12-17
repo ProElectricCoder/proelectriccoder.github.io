@@ -1,6 +1,6 @@
 # Ampere
 
-A fast, customisable new tab page for Chrome. It replaces the blank new tab with a clock, a search bar, your shortcuts and whatever extras you switch on, with **no sign-in and no tracking**.
+A fast, customisable new tab page for Chrome. It replaces the blank new tab with a clock, a search bar, your shortcuts and whatever extras you switch on, with **no sign-in or extension telemetry**. The download page anonymously counts ZIP download starts and successful folder installs.
 
 Made by [ProElectricCoder](https://proelectriccoder.pages.dev/Projects/Ampere/). Website, downloads and live preview: <https://proelectriccoder.pages.dev/Projects/Ampere/>
 
@@ -67,7 +67,9 @@ Open **Settings → Auto-Updates** and link the same folder you loaded Ampere fr
 
 ## Your data and privacy
 
-Shortcuts, settings, notes and plans are stored **in your browser** and are never uploaded. There is no account and no analytics.
+Shortcuts, settings, notes and plans are stored **in your browser** and are never uploaded. The extension itself sends no telemetry and has no account system.
+
+The download page has a small anonymous counter so the project can measure downloads. It records the selected method (`zip` or `folder`), Ampere version, timestamp and a random one-time event ID used only to prevent duplicate submissions. The counter database does not store IP addresses, cookies or a persistent visitor/install ID. ZIP events are recorded when the browser download is triggered (the page cannot tell whether the user later cancels it); folder events are recorded only after all files have been written successfully. These are download actions, **not unique people or confirmed Chrome activations**.
 
 Some features contact other websites to work, and each is explained in Settings next to its switch:
 
