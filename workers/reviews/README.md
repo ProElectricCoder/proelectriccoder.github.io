@@ -6,7 +6,7 @@ Visitors give a product 1 to 5 stars, an email address and an optional few words
 How it fits together
 
 - `index.js` here is a small Worker that holds the **ReviewsDO** Durable Object (SQLite storage). It is deployed once.
-- `functions/api/reviews.js` (in the site) is the public address, `/api/reviews`. It checks the request, then talks to the Durable Object.
+- `functions/api/reviews.js` (in the site) is the public address, `/api/reviews`. `functions/api/ampere-stats.js` also uses the same object for Ampere's installation and download counts.
 - The Ampere page (`Projects/Ampere/index.html`) has the form and the list.
 
 One-time setup
@@ -43,3 +43,21 @@ Optional, from a terminal: a `REVIEWS_ADMIN_KEY` secret still works as `Authoriz
 Remove a review:
 
     curl -X DELETE -H "Authorization: Bearer $KEY" "https://proelectriccoder.pages.dev/api/reviews?id=12"
+
+
+## Ampere installation and download counts
+
+Ampere's public page also uses this same `REVIEWS_DO` Durable Object; no second namespace or binding is needed.
+The Pages Function `functions/api/ampere-stats.js` talks to the existing object ID named `reviews`.
+It stores aggregate download events and hashed per-installation IDs in separate SQLite tables, without changing
+the reviews tables or routes.
+
+After updating `workers/reviews/index.js`, redeploy the existing Worker once:
+
+```sh
+cd workers/reviews
+npx wrangler deploy
+```
+
+The Pages project already uses the `REVIEWS_DO` binding, so no additional Durable Object binding or secret is required.
+The public `GET /api/ampere-stats` route returns only aggregate installation and download totals.

@@ -33,6 +33,16 @@
 	},
 	"releases": [
 		{
+			"version": "1.28.4",
+			"date": "2026-12-17",
+			"summary": "Installation count and download statistics.",
+			"details": [
+				"The download page now shows the number of distinct Ampere installations that have reported in.",
+				"Ampere reports a random installation ID and version at installation and at most once per day while Chrome is running. The ID is stored locally and its SHA-256 hash is used only to deduplicate one browser-profile installation; this does not identify a person or collect browsing activity.",
+				"The download page separately counts ZIP download starts and successful folder downloads."
+			]
+		},
+		{
 			"version": "1.28.3",
 			"date": "2026-12-17",
 			"summary": "Search bar back to its original shape; suggestions in their own rounded box.",

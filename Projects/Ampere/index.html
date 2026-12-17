@@ -5,10 +5,10 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Ampere - ProElectricCoder</title>
-	<meta name="description" content="Ampere: a customisable Chrome new tab page with a live clock, gradient or FireStorm backgrounds, multi-engine search, shortcuts, a Google and Microsoft apps button and optional add-ons. No sign-in, no telemetry.">
+	<meta name="description" content="Ampere: a customisable Chrome new tab page with a live clock, gradient or FireStorm backgrounds, multi-engine search, shortcuts, a Google and Microsoft apps button and optional add-ons. No sign-in. Ampere reports a random installation ID and version to count browser-profile installations; it does not collect browsing activity.">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere - a new tab worth opening">
-	<meta property="og:description" content="A customisable Chrome new tab page: live clock, backgrounds, search, shortcuts, an apps button and add-ons. No sign-in, no telemetry.">
+	<meta property="og:description" content="A customisable Chrome new tab page: live clock, backgrounds, search, shortcuts, an apps button and add-ons. No sign-in; only limited installation reporting, with no browsing activity collection.">
 	<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/Ampere/">
 	<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg">
 	<meta property="og:image:width" content="1200">
@@ -70,6 +70,7 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .section-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
 .section-title { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.025em; margin-bottom: 16px; }
 .section-sub { font-size: 0.95rem; color: var(--text-dim); line-height: 1.65; max-width: 500px; margin-bottom: 56px; }
+.install-count { margin: -38px 0 42px; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; letter-spacing: 0.02em; }
 
 .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .feature-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: background 0.25s, border-color 0.25s, transform 0.25s; }
@@ -195,7 +196,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 <div class="hero">
 	<p class="hero-eyebrow">Chrome Extension · Manifest V3</p>
 	<h1 class="hero-title"><span>A new tab worth<br>opening.</span></h1>
-	<p class="hero-sub">Replaces Chrome's default new tab with a focused, customisable page: a live clock, gradient, FireStorm or picture backgrounds, multi-engine search, shortcuts, a Google and Microsoft apps button, and add-ons like ChatRooms. No sign-in. No telemetry. Just yours.</p>
+	<p class="hero-sub">Replaces Chrome's default new tab with a focused, customisable page: a live clock, gradient, FireStorm or picture backgrounds, multi-engine search, shortcuts, a Google and Microsoft apps button, and add-ons like ChatRooms. No sign-in. Ampere reports a random installation ID and version to count browser-profile installations; it does not collect browsing activity.</p>
 	<div class="hero-actions">
 		<button class="btn btn-primary" onclick="scrollToDownload()">
 			<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
@@ -223,7 +224,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></svg></div><div class="feature-name">Google and Microsoft apps</div><div class="feature-desc">An apps button in the corner, like Chrome's own: a tab for Google apps and a tab for Microsoft apps, one click from any new tab.</div></div>
 		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></div><div class="feature-name">Clock, weather and news</div><div class="feature-desc">A sharp live clock and date, an optional weather card, and developer or world headlines when you want them. Light or dark.</div></div>
 		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 0 1-.657.643 48.39 48.39 0 0 1-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 0 1-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 0 0-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 0 1-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 0 0 .657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 0 1-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.4.604-.4.959v0c0 .333.277.599.61.58a48.1 48.1 0 0 0 5.427-.63 48.05 48.05 0 0 0 .582-4.717.532.532 0 0 0-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.96.401v0a.656.656 0 0 0 .658-.663 48.422 48.422 0 0 0-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 0 1-.61-.58v0Z"/></svg></div><div class="feature-name">Add-ons you choose</div><div class="feature-desc">ChatRooms in every new tab, prayer times, notes and to-dos, a planner, wallpapers and more. Downloaded only when you press Install.</div></div>
-		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg></div><div class="feature-name">Private by design</div><div class="feature-desc">No account, no analytics. Your shortcuts, settings and notes stay in your browser, and one file backs everything up.</div></div>
+		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg></div><div class="feature-name">Private by design</div><div class="feature-desc">No account. Your settings stay in your browser. Ampere sends only a random installation ID and version for installation counts; it does not collect browsing activity.</div></div>
 		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></div><div class="feature-name">Safe auto-update</div><div class="feature-desc">Link your folder once. New versions are downloaded, checked in full, and only then installed, so a bad download can never break what you have.</div></div>
 		<div class="feature-card reveal"><div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg></div><div class="feature-name">One-file backup</div><div class="feature-desc">Export all your settings, shortcuts and add-on data to a single file and restore it on any computer.</div></div>
 	</div>
@@ -246,6 +247,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<p class="section-label reveal">Get it</p>
 	<h2 class="section-title reveal">Download</h2>
 	<p class="section-sub reveal">Choose how you'd like to receive the extension files.</p>
+	<p class="install-count" id="installCount" aria-live="polite">Loading installation count…</p>
 	<div class="download-cards reveal">
 		<div class="dl-card recommended">
 			<div class="dl-card-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg></div>
@@ -813,6 +815,38 @@ window.saveAutoUpdatePref = async function () {
 	}
 };
 
+// ─── Ampere download and installation statistics ───────────────────────────
+async function recordDownload(method, version) {
+  try {
+    const response = await fetch('/api/ampere-stats', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'download', eventId: crypto.randomUUID(), method, version }),
+      keepalive: true
+    });
+    if (!response.ok) console.warn('[Ampere] Download count was not recorded:', response.status);
+  } catch (error) {
+    // Statistics are best-effort and must never make a successful download look like a failure.
+    console.warn('[Ampere] Could not reach the statistics endpoint:', error);
+  }
+}
+
+async function loadInstallCount() {
+  const target = document.getElementById('installCount');
+  if (!target) return;
+  try {
+    const response = await fetch('/api/ampere-stats', { cache: 'no-store' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const stats = await response.json();
+    const count = Number(stats.installations);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid count');
+    target.textContent = count.toLocaleString() + ' total installations';
+  } catch (error) {
+    target.textContent = 'Installation count unavailable';
+    console.warn('[Ampere] Could not load installation count:', error);
+  }
+}
+
 // ─── Download: Folder ─────────────────────────────────────────────────────
 window.downloadToFolder = async function () {
 	if (!('showDirectoryPicker' in window)) {
@@ -850,6 +884,7 @@ window.downloadToFolder = async function () {
 		refreshUpdateUI();
 		setStatus('folderStatus', `✓ All files written — v${manifest.version} installed.`, 'ok');
 		progress.finish();
+		void recordDownload('folder', manifest.version);
 	} catch (err) {
 		setStatus('folderStatus', err.name === 'AbortError' ? 'Cancelled.' : `✗ ${err.message}`, 'err');
 	}
@@ -882,7 +917,8 @@ window.downloadZip = async function () {
 		link.click();
 		progress.finish();
 		URL.revokeObjectURL(url);
-		setStatus('zipStatus', `✓ ZIP downloaded — v${manifest.version}.`, 'ok');
+		setStatus('zipStatus', `✓ ZIP download started — v${manifest.version}.`, 'ok');
+		void recordDownload('zip', manifest.version);
 	} catch (err) {
 		setStatus('zipStatus', `✗ ${err.message}`, 'err');
 	}
@@ -1128,6 +1164,7 @@ window.scrollToDownload = function () {
 // ─── Init ──────────────────────────────────────────────────────────────────
 initFolderLink();
 checkForUpdates();
+loadInstallCount();
 // ─── Screenshot viewer ───────────────────────────
 (() => {
 	const dlg = document.getElementById('shotView'), img = document.getElementById('shotImg');

@@ -1,5 +1,5 @@
 // Reviews store: one Durable Object (SQLite) that holds every review.
-// It is called only by the Pages Function in functions/api/reviews.js, which checks the request first.
+// It is called by Pages Functions such as functions/api/reviews.js and functions/api/ampere-stats.js.
 // Deploy: cd workers/reviews && npx wrangler deploy      (see README.md in this folder)
 import { DurableObject } from 'cloudflare:workers';
 
@@ -35,6 +35,23 @@ export class ReviewsDO extends DurableObject {
 		if (!cols.includes('is_private')) this.sql.exec('ALTER TABLE reviews ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS voters (voter TEXT NOT NULL, at INTEGER NOT NULL)');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS voters_idx ON voters (voter, at)');
+
+		// Ampere download events and per-browser-profile installation records.
+		// Only a SHA-256 hash of the extension's random local installation ID is stored.
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS ampere_downloads (
+			event_id TEXT PRIMARY KEY,
+			method TEXT NOT NULL CHECK (method IN ('zip', 'folder')),
+			version TEXT NOT NULL,
+			created INTEGER NOT NULL
+		)`);
+		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_downloads_created_idx ON ampere_downloads (created)');
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS ampere_installs (
+			install_hash TEXT PRIMARY KEY,
+			version TEXT NOT NULL,
+			first_seen INTEGER NOT NULL,
+			last_seen INTEGER NOT NULL
+		)`);
+		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_installs_last_seen_idx ON ampere_installs (last_seen)');
 	}
 
 	async fetch(request) {
@@ -47,8 +64,54 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'PATCH' && url.pathname === '/reply') return json(this.setReply(Number(url.searchParams.get('id')), (await request.json()).text));
 			if (request.method === 'PATCH' && url.pathname === '/label') return json(this.setLabel(Number(url.searchParams.get('id')), url.searchParams.get('label') || ''));
 			if (request.method === 'PATCH' && url.pathname === '/admin') return json(this.setHidden(Number(url.searchParams.get('id')), url.searchParams.get('hidden') === '1'));
+			if (request.method === 'GET' && url.pathname === '/ampere/stats') return json(this.ampereStats());
+			if (request.method === 'POST' && url.pathname === '/ampere/download') return json(this.recordAmpereDownload(await request.json()));
+			if (request.method === 'POST' && url.pathname === '/ampere/install') return json(this.recordAmpereInstall(await request.json()));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
 		return json({ error: 'Not found' }, 404);
+	}
+
+	ampereStats() {
+		const installs = this.sql.exec('SELECT COUNT(*) AS n FROM ampere_installs').one().n;
+		const active = this.sql.exec('SELECT COUNT(*) AS n FROM ampere_installs WHERE last_seen >= ?', Date.now() - 30 * DAY).one().n;
+		const newInstalls = this.sql.exec('SELECT COUNT(*) AS n FROM ampere_installs WHERE first_seen >= ?', Date.now() - 30 * DAY).one().n;
+		const downloads = this.sql.exec(`
+			SELECT COUNT(*) AS total,
+				SUM(CASE WHEN method = 'zip' THEN 1 ELSE 0 END) AS zip,
+				SUM(CASE WHEN method = 'folder' THEN 1 ELSE 0 END) AS folder
+			FROM ampere_downloads
+		`).one();
+		return {
+			installations: Number(installs) || 0,
+			activeLast30Days: Number(active) || 0,
+			newLast30Days: Number(newInstalls) || 0,
+			downloads: Number(downloads.total) || 0,
+			zipDownloads: Number(downloads.zip) || 0,
+			folderDownloads: Number(downloads.folder) || 0
+		};
+	}
+
+	recordAmpereDownload(b) {
+		const eventId = String(b?.eventId || '');
+		const method = String(b?.method || '');
+		const version = String(b?.version || '');
+		if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) return { error: 'Invalid event ID' };
+		if (!['zip', 'folder'].includes(method)) return { error: 'Invalid method' };
+		if (version.length > 32 || !/^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
+		this.sql.exec('INSERT OR IGNORE INTO ampere_downloads (event_id, method, version, created) VALUES (?, ?, ?, ?)', eventId, method, version, Date.now());
+		return { ok: true };
+	}
+
+	recordAmpereInstall(b) {
+		const installHash = String(b?.installHash || '');
+		const version = String(b?.version || '');
+		if (!/^[0-9a-f]{64}$/i.test(installHash)) return { error: 'Invalid installation hash' };
+		if (version.length > 32 || !/^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
+		const now = Date.now();
+		this.sql.exec(`INSERT INTO ampere_installs (install_hash, version, first_seen, last_seen)
+			VALUES (?, ?, ?, ?)
+			ON CONFLICT (install_hash) DO UPDATE SET version = excluded.version, last_seen = excluded.last_seen`, installHash, version, now, now);
+		return { ok: true };
 	}
 
 	submit(b, voter) {

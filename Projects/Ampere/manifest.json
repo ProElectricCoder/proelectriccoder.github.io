@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ampere",
-  "version": "1.28.3",
+  "version": "1.28.4",
   "description": "Custom NewTab Page by ProElectricCoder",
   "permissions": [
     "favicon",
@@ -15,7 +15,8 @@
     "https://api.bing.com/osjson.aspx*",
     "https://duckduckgo.com/ac/*",
     "https://search.brave.com/api/suggest*",
-    "https://en.wikipedia.org/w/api.php*"
+    "https://en.wikipedia.org/w/api.php*",
+    "https://proelectriccoder.pages.dev/*"
   ],
   "background": {
     "service_worker": "background.js"
