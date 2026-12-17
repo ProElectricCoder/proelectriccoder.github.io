@@ -43,3 +43,21 @@ Optional, from a terminal: a `REVIEWS_ADMIN_KEY` secret still works as `Authoriz
 Remove a review:
 
     curl -X DELETE -H "Authorization: Bearer $KEY" "https://proelectriccoder.pages.dev/api/reviews?id=12"
+
+
+## Ampere installation and download counts
+
+Ampere's public page also uses this same `REVIEWS_DO` Durable Object; no second namespace or binding is needed.
+The Pages Function `functions/api/ampere-stats.js` talks to the existing object ID named `reviews`.
+It stores aggregate download events and hashed per-installation IDs in separate SQLite tables, without changing
+the reviews tables or routes.
+
+After updating `workers/reviews/index.js`, redeploy the existing Worker once:
+
+```sh
+cd workers/reviews
+npx wrangler deploy
+```
+
+The Pages project already uses the `REVIEWS_DO` binding, so no additional Durable Object binding or secret is required.
+The public `GET /api/ampere-stats` route returns only aggregate installation and download totals.
