@@ -1,733 +1,743 @@
 {
-	"files": [
-		"manifest.json",
-		"NewTab.html",
-		"NewTabJS.js",
-		"background.js",
-		"popup.html",
-		"popup.js",
-		"updater.js",
-		"weather.js",
-		"liveBg.js",
-		"fonts.js",
-		"bridge.js",
-		"engines.js",
-		"suggest.js",
-		"Changelog.json",
-		"chatbg.html",
-		"chatbg.js",
-		"fsrest.js",
-		"chatbridge.js",
-		"addonCheck.js",
-		"ProElectricCoder-logo-website-1.svg",
-		"ProElectricCoder-logo-website-2.svg",
-		"Icon16.png",
-		"Icon48.png",
-		"Icon128.png"
-	],
-	"sources": {
-		"CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js",
-		"FireStorm.js": "https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js",
-		"ChatEngine.js": "https://proelectriccoder.pages.dev/Projects/Chat/engine.js",
-		"WebPushCrypto.js": "https://proelectriccoder.pages.dev/Projects/Chat/App/modules/webpush-crypto.js"
-	},
-	"releases": [
-		{
-			"version": "1.28.3",
-			"date": "2026-12-17",
-			"summary": "Search bar back to its original shape; suggestions in their own rounded box.",
-			"details": [
-				"The search bar is back to its original look: rounded corners and a straight line underneath. The new fonts stay.",
-				"The suggestions list is now its own rounded box under the bar, so its background is no longer cut off at the corners."
-			]
-		},
-		{
-			"version": "1.28.2",
-			"date": "2026-12-17",
-			"summary": "Suggestions list fits the search bar.",
-			"details": [
-				"The suggestions list is now one rounded frame with the search bar: its sides continue the bar's curve instead of a line that tapered off at the corners."
-			]
-		},
-		{
-			"version": "1.28.1",
-			"date": "2026-12-17",
-			"summary": "Suggestions on the website copy, and a nicer list.",
-			"details": [
-				"The line under the search bar now moves down below the suggestions and curves the same way as the bar.",
-				"Search suggestions also work when you open Ampere on the website (through a small relay); the installed extension still asks the search engine directly."
-			]
-		},
-		{
-			"version": "1.28.0",
-			"date": "2026-12-17",
-			"summary": "Search suggestions as you type.",
-			"details": [
-				"A rounded suggestions list appears under the search bar for Google, YouTube, Maps, Bing, DuckDuckGo, Brave and Wikipedia. Use the arrow keys and Enter, or click one. Typing a shortcut such as \"yt lofi\" suggests from that engine.",
-				"What you type is sent only to the engine you are searching with. New installs start with it on; everyone else finds it off, and can switch it on in Settings, Search engines."
-			]
-		},
-		{
-			"version": "1.27.0",
-			"date": "2026-12-17",
-			"summary": "Clock options and a welcome card for new installs.",
-			"details": [
-				"Settings, Clock: choose 12 or 24-hour time, show or hide seconds, and set the clock size. They are part of the backup file too.",
-				"A new install shows a short welcome card once, pointing to the search shortcuts, the apps button, Settings and add-ons. Updating never shows it."
-			]
-		},
-		{
-			"version": "1.26.1",
-			"date": "2026-12-16",
-			"summary": "Nicer text fields, a closer search underline, softer cards and a gentle entrance.",
-			"details": [
-				"Text fields in Settings and in the shortcut dialog are modern again: rounded, with a soft focus glow. Only the search bar keeps the pill shape.",
-				"The line under the search bar sits closer to it.",
-				"The update, weather, news and version cards use the same modern font and rounder corners; dialogs and buttons are rounder too.",
-				"The clock, date, search bar and shortcuts fade in gently, and dialogs and menus pop open. Nothing moves if your system asks for reduced motion."
-			]
-		},
-		{
-			"version": "1.26.0",
-			"date": "2026-12-16",
-			"summary": "A softer look: modern clock and search fonts, a fully rounded search bar and a curved underline.",
-			"details": [
-				"The clock, date and search bar now use your system's modern UI font instead of monospace. Anyone who picked a font in Settings keeps it, and System monospace is still there if you prefer it.",
-				"The search bar is fully rounded, and the line underneath it curves up at both ends to follow it."
-			]
-		},
-		{
-			"version": "1.25.4",
-			"date": "2026-12-16",
-			"summary": "Fixes the settings panel in 1.25.3, where the lower sections spilled onto the page.",
-			"details": [
-				"A stray closing tag ended the settings panel early, so Search engines, News, Add-ons and Backup appeared over the new tab page. Fixed."
-			]
-		},
-		{
-			"version": "1.25.3",
-			"date": "2026-12-16",
-			"summary": "Tidier Background settings: CubicGradient and FireStorm now look and behave the same.",
-			"details": [
-				"Start and End colours sit side by side, followed by Direction, then a framed group for the type you chose (CubicGradient or FireStorm), then the animated layer.",
-				"The sliders and switches are identical in both groups: label on top, slider with its value on the right, same toggle style.",
-				"Switching type no longer moves the controls around."
-			]
-		},
-		{
-			"version": "1.25.2",
-			"date": "2026-12-16",
-			"summary": "The website shortcut is now CodeQuasar with a built-in icon, and shortcut icons show on the light theme.",
-			"details": [
-				"The built-in website shortcut is named CodeQuasar and its icon is part of the page, so it shows even offline. Existing built-in shortcuts are updated.",
-				"Light theme: shortcut icons sit on dark tiles so white and cyan icons (GitHub, CodeQuasar, Add) are visible."
-			]
-		},
-		{
-			"version": "1.25.1",
-			"date": "2026-12-16",
-			"summary": "FireStorm is now the original background for everyone who has not chosen one.",
-			"details": [
-				"If you have never picked a background or theme, your new tab now shows the FireStorm look (black to deep blue). Anything you chose yourself is kept exactly as it is."
-			]
-		},
-		{
-			"version": "1.25.0",
-			"date": "2026-12-15",
-			"summary": "A FireStorm first look for new installs, a smaller grouped backup file, and more font choices.",
-			"details": [
-				"A brand new install now starts with the FireStorm background (black to deep blue). Updating never changes how your page looks.",
-				"The backup file groups related settings (background.gradient, background.fire, background.animation, font, logo, news, weather) and keeps numbers, switches and lists as real values, so it is shorter and easier to read. Older backups still import.",
-				"Settings, Fonts: new Modern, Humanist and Geometric choices that work on every computer. A font you type in is applied straight away; the Browse button is only for suggestions."
-			]
-		},
-		{
-			"version": "1.24.0",
-			"date": "2026-12-14",
-			"summary": "Big picture gallery: previews, Show more, and a private cloud source. Update files are staged without base64.",
-			"details": [
-				"Settings, Background, Picture: the gallery now loads small previews, shows 24 at a time with a Show more button, and can list pictures kept in a private cloud bucket as well as the ones in the repository.",
-				"Saving a downloaded update before installing it no longer uses base64 (some antivirus programs dislike it in updater.js); files are staged as plain text or hex."
-			]
-		},
-		{
-			"version": "1.23.0",
-			"date": "2026-12-14",
-			"summary": "Background: CubicGradient or FireStorm, with the animation on top. Apps button has Google and Microsoft tabs.",
-			"details": [
-				"Settings, Background, Type is now CubicGradient, FireStorm or Picture. The animated background is a switch of its own and is drawn above whichever type you pick. An old \"Animated\" choice turns into CubicGradient with the animation on.",
-				"With FireStorm selected, the CubicGradient settings (power and steps) are hidden. The Start and End colours and the direction stay, because FireStorm uses them.",
-				"The apps button has a Google tab and a Microsoft tab, and the middle dot of its 9-dot grid is now the logo of the tab you used last, in one colour."
-			]
-		},
-		{
-			"version": "1.22.2",
-			"date": "2026-12-14",
-			"summary": "Hardened the ChatRooms add-on.",
-			"details": [
-				"Every kind of incoming frame (not only messages) is rate limited, frames and stored copies are size and shape checked, and the lists of reactions, receipts, typing names and file notices are capped.",
-				"The linked ChatRooms tab can only send its text frames through the add-on's connection, at a limited rate; sending, reacting, editing, deleting and typing from the add-on are limited too.",
-				"The messages the add-on keeps on this computer are wiped when the add-on is switched off, ChatRooms is unlinked or another person signs in. Rooms you added with the + button are forgotten on unlink or when another person links.",
-				"Twelve rooms asking for a sign-in at the same moment share one refresh, a refreshed sign-in is only saved for the person it belongs to, and two quick room changes can no longer overwrite each other.",
-				"The ChatRooms add-on (1.5) removes its window listeners when it is turned off."
-			]
-		},
-		{
-			"version": "1.22.1",
-			"date": "2026-12-14",
-			"summary": "Removed App shortcuts from Settings.",
-			"details": [
-				"The App shortcuts section in Settings is gone. Google and Microsoft apps are in the apps button in the top right."
-			]
-		},
-		{
-			"version": "1.22.0",
-			"date": "2026-12-13",
-			"summary": "ChatRooms and Ampere now share one connection per room.",
-			"details": [
-				"Before, the ChatRooms page and this add-on each joined your rooms as a separate member of the same person. Now whichever is connected (or connecting) first keeps the room's one connection, and the other sends and receives text through it, so a chat shows the same messages in both places.",
-				"If ChatRooms holds the connection, the add-on reads and answers through it. If the add-on holds it, ChatRooms shows the chat as 'via Ampere' and has a 'Connect here instead' button in Chat Info for files and calls.",
-				"Closing the ChatRooms tab, signing out or a dropped connection hands the room back automatically. You need ChatRooms open in a tab of the same browser for the sharing to apply; otherwise nothing changes."
-			]
-		},
-		{
-			"version": "1.21.4",
-			"date": "2026-12-13",
-			"summary": "Apps button is always on; feedback email on its own line.",
-			"details": [
-				"Removed the Apps section from Settings (the apps button now always shows) and put the feedback email address on its own line so it is not split."
-			]
-		},
-		{
-			"version": "1.21.3",
-			"date": "2026-12-13",
-			"summary": "Add-on file check moved out of updater.js.",
-			"details": [
-				"The small check that runs on an add-on file before it is saved now lives in its own file, addonCheck.js, so updater.js only contains the update code."
-			]
-		},
-		{
-			"version": "1.21.2",
-			"date": "2026-12-13",
-			"summary": "Apps menu: more shortcuts, blue Bing icon.",
-			"details": [
-				"Added Google Earth, Windows and Clipchamp to the apps menu so every row is full, and switched Bing to its blue icon."
-			]
-		},
-		{
-			"version": "1.21.1",
-			"date": "2026-12-13",
-			"summary": "Google Account in the apps menu.",
-			"details": [
-				"The apps menu now starts with Google Account."
-			]
-		},
-		{
-			"version": "1.21.0",
-			"date": "2026-12-13",
-			"summary": "Apps button with Google and Microsoft shortcuts.",
-			"details": [
-				"A new button in the top right, next to Settings, opens a menu of Google (Gmail, Drive, Docs, Calendar, Maps, YouTube and more) and Microsoft (Outlook, Word, Excel, Teams, OneDrive and more) shortcuts. Turn it off in Settings → Apps. The icons load from proelectriccoder.pages.dev."
-			]
-		},
-		{
-			"version": "1.20.3",
-			"date": "2026-12-13",
-			"summary": "Connecting ChatRooms turns the add-on on.",
-			"details": [
-				"Pressing Connect in ChatRooms now also switches the ChatRooms add-on on. When the add-on opens ChatRooms to connect, a window shows the steps, or just the Connect button if you are already signed in."
-			]
-		},
-		{
-			"version": "1.20.2",
-			"date": "2026-12-13",
-			"summary": "ChatRooms add-on: Add room button.",
-			"details": [
-				"The ChatRooms add-on has a + button on its chat list. Type a room ID to join a relay room right from the add-on, and remove it again from inside that chat."
-			]
-		},
-		{
-			"version": "1.20.1",
-			"date": "2026-12-13",
-			"summary": "Add-on updates show the Updating card.",
-			"details": [
-				"Installing or updating an add-on now shows the same Updating… card as an Ampere update, with a progress bar and the steps Saving…, Checking… and Done. Reloading…, or a clear message if it fails."
-			]
-		},
-		{
-			"version": "1.20.0",
-			"date": "2026-12-12",
-			"summary": "ChatRooms add-on looks and works like the ChatRooms app.",
-			"details": [
-				"The ChatRooms add-on now has the app's look, search, grouped messages with day separators, read ticks, typing indicators, reactions, replies, editing and deleting. A new add-on setting lets you turn read receipts off."
-			]
-		},
-		{
-			"version": "1.19.0",
-			"date": "2026-12-12",
-			"summary": "New ChatRooms add-on.",
-			"details": [
-				"The ChatRooms add-on puts your ChatRooms chats in every new tab and keeps them connected in the background, so messages arrive even when no new tab is open. It is text only: files and calls open the ChatRooms app. Connect it once from ChatRooms (Settings, Connect to Ampere), then turn it on in a new tab.",
-				"Ampere now asks Chrome for one more permission, to run a hidden page that holds the chat connections. Notifications still come from ChatRooms itself, and are held back while you are reading a chat."
-			]
-		},
-		{
-			"version": "1.18.0",
-			"date": "2026-12-12",
-			"summary": "New Firestorm background.",
-			"details": [
-				"Settings → Background → Firestorm draws strips of your Start and End colours, blurred together into a flame-like backdrop (the rewritten ElectronCSS FireStorm.js). Choose how many strips and how chaotic they are, shuffle them, or use today's shared layout so everyone sees the same flames."
-			]
-		},
-		{
-			"version": "1.17.1",
-			"date": "2026-12-11",
-			"summary": "More reliable updates and installs from the website on older versions.",
-			"details": [
-				"The built-in file lists used when an update cannot read the release list were missing fonts.js, so an update that fell back to them would have left Ampere broken. Fixed, and the automatic checks now catch this.",
-				"If your Chrome only opens the toolbar popup from a click, an update or install asked for on the website now opens the same screen in a tab instead of waiting."
-			]
-		},
-		{
-			"version": "1.17.0",
-			"date": "2026-12-11",
-			"summary": "Smoother animated backgrounds and optional Google and Microsoft app shortcuts.",
-			"details": [
-				"The animated network and dot grid no longer jerk when the mouse moves: points glide towards the mouse and the animation runs at full speed while the mouse is moving.",
-				"Settings → App shortcuts adds Google (Gmail, Drive, Docs, Calendar, YouTube and more) and Microsoft (Outlook, OneDrive, Word, Excel, Teams and more) shortcuts with one press each."
-			]
-		},
-		{
-			"version": "1.16.0",
-			"date": "2026-12-11",
-			"summary": "Two font choices, including any font on your computer.",
-			"details": [
-				"Settings → Appearance now has a font for the time, date, search bar and shortcuts, and a separate font for everything else.",
-				"Either one can be a custom font: type the name of a font installed on your computer, or list your installed fonts and pick one."
-			]
-		},
-		{
-			"version": "1.15.0",
-			"date": "2026-12-11",
-			"summary": "Add-ons install from the popup, creator names and pictures, backgrounds that match for everyone.",
-			"details": [
-				"Pressing Install on the add-ons page makes Ampere's popup open and install the add-on with progress bars, the same way updates work. Nothing else needs to be opened.",
-				"News posts, add-ons and gallery backgrounds can show who made them: a GitHub username, or a name and picture for people without a GitHub profile.",
-				"The animated dot grid, network and glow now follow the real clock, so everybody sees the same animation at the same moment (only the mouse effect is personal)."
-			]
-		},
-		{
-			"version": "1.14.0",
-			"date": "2026-12-11",
-			"summary": "Fonts, animated backgrounds and a background gallery.",
-			"details": [
-				"Settings → Appearance has a Font choice for the whole page, including Electrolyte (a monospace font by ProElectricCoder).",
-				"Settings → Background has a new Animated type: a dot grid that swells in waves and around the mouse, a drifting network, or a soft glow, drawn over your gradient colours. It pauses in hidden tabs and stands still if your system asks for reduced motion.",
-				"Under Picture, an Ampere gallery shows pictures kept on the Ampere website. It stays hidden when there are none."
-			]
-		},
-		{
-			"version": "1.13.0",
-			"date": "2026-12-11",
-			"summary": "Update from the website, weather in the popup, toolbar icon, add-ons shared between browsers.",
-			"details": [
-				"The Ampere website now talks to Ampere: it shows the installed version, and the Update button makes Ampere's own popup open and install the update, with the same progress bars. No folder has to be linked on the website any more.",
-				"The popup can show the weather, and the toolbar button wears the icon of what the popup shows (an add-on or the weather).",
-				"Add-ons you install are remembered in the extension folder, so another browser using the same folder gets them too.",
-				"Prayer Times has a separate Iqamah column. The Planner's time grid no longer fights the card over scrolling. The GitHub activity add-on uses the GitHub logo, and the GitHub search icon has no border.",
-				"The progress bars are wider: full width on the website and in the popup, twice as wide on the new tab page. The website's card goes away when an install finishes.",
-				"Weather icons are drawn as SVG instead of emoji, so they look the same on every system."
-			]
-		},
-		{
-			"version": "1.12.1",
-			"date": "2026-12-10",
-			"summary": "Fixes: popup gradient, add-on install text, new tab after a reload, newer Google icon.",
-			"details": [
-				"The popup background now uses the same gradient engine as the new tab page, so smooth gradients with your power and steps settings look the same.",
-				"While an add-on installs, updates or is removed, the progress text appears under that add-on instead of under the last one in the list.",
-				"After Ampere reloads itself (an update, or installing or removing an add-on), the tab you were on shows the Ampere new tab again instead of a plain Chrome one.",
-				"The Google search icon is the newer Google logo."
-			]
-		},
-		{
-			"version": "1.12.0",
-			"date": "2026-12-10",
-			"summary": "The toolbar popup now shows the time and date.",
-			"details": [
-				"The popup's home view has the live clock and date above the search bar, in the same style as the new tab page."
-			]
-		},
-		{
-			"version": "1.11.19",
-			"date": "2026-12-10",
-			"summary": "New toolbar popup with search and shortcuts, or an add-on's card.",
-			"details": [
-				"Clicking the Ampere button in Chrome's toolbar now opens a small popup with the search bar and your shortcuts.",
-				"The gear in the popup lets you show an add-on's card instead, such as the Planner or Prayer Times.",
-				"The popup copies the look of the new tab page, so it follows your theme and colours."
-			]
-		},
-		{
-			"version": "1.11.18",
-			"date": "2026-12-09",
-			"summary": "Updates install all files at once, with cyan-blue install bars.",
-			"details": [
-				"After the download, every file is now installed at the same time instead of one by one.",
-				"The progress notice shows the installing as cyan-blue bars that start over on top of the green download bars, with the see-through average bar on top. The download page cards do the same."
-			]
-		},
-		{
-			"version": "1.11.17",
-			"date": "2026-12-09",
-			"summary": "Reminders a week ahead, notifications open the add-on, and add-ons show what they can access.",
-			"details": [
-				"Prayer Times and Planner now schedule their background reminders up to a week ahead, so they still arrive if you do not open a new tab for a few days.",
-				"Clicking a reminder notification opens Ampere and shows that add-on's card.",
-				"Each add-on now lists the permissions it uses (notifications, background reminders) and the websites it talks to. Add-ons you installed earlier keep working as before until they are updated.",
-				"New Add-ons page on the website, with a screenshot of each add-on."
-			]
-		},
-		{
-			"version": "1.11.16",
-			"date": "2026-12-09",
-			"summary": "The update progress bars are joined into one bar.",
-			"details": [
-				"The thin per-file bars in the update progress are now joined with no gaps, so they look like one bar made of parts."
-			]
-		},
-		{
-			"version": "1.11.15",
-			"date": "2026-12-09",
-			"summary": "Updates show their progress: one thin bar per file and an overall bar.",
-			"details": [
-				"While the new tab updates itself, a small \"Updating…\" notice appears at the bottom. It has one thin 100 pixel bar for each file, all downloading at the same time, and a see-through bar over them that shows the average progress.",
-				"The download page shows the same progress inside its Select a Folder, ZIP and Update cards."
-			]
-		},
-		{
-			"version": "1.11.14",
-			"date": "2026-12-08",
-			"summary": "Reminders now work in the background, and the Planner looks like a calendar.",
-			"details": [
-				"Prayer Times and Planner reminders now arrive as system notifications even when no Ampere tab is open (Chrome only has to be running). The notification has a Remind me again button. This adds a small background file to the extension and the alarms and storage permissions.",
-				"Planner 1.4: Day and Week views are now a time grid like Google Calendar. Click a time slot to add an item, drag an item to move it, drag its bottom edge to change its end time, and overlapping items sit side by side. The Month view shows item names, and the earlier list view is still there as List.",
-				"Add-ons have a new helper, api.scheduleReminders(), to use the background reminders."
-			]
-		},
-		{
-			"version": "1.11.13",
-			"date": "2026-12-08",
-			"summary": "Add-ons can require a newer Ampere; Prayer Times and Planner get many improvements.",
-			"details": [
-				"Add-ons can now say which Ampere version they need. If yours is older, Settings shows what to update instead of installing a broken add-on, and shows what's new in an add-on update.",
-				"Prayer Times 1.2: loads a whole month at once so it works offline, calls Friday's Dhuhr Jumuah, shows the time left until iqamah, lets you switch reminders off for single prayers, and has quiet hours.",
-				"Planner 1.2: edit items (including their date), drag items to another day in the week view, search every plan, move unfinished items to today, set a reminder for each item, color items, and use quiet hours."
-			]
-		},
-		{
-			"version": "1.11.12",
-			"date": "2026-12-07",
-			"summary": "Prayer and Planner reminders, and tasks with a start and end time.",
-			"details": [
-				"Prayer Times now reminds you before each adhan with a card in the bottom right and, if you allow it, a browser notification. The card shows the adhan and iqamah times and has a Remind me again button.",
-				"New Prayer Times settings: iqamah time after each adhan (Fajr 30, Dhuhr 20, Asr 20, Maghrib 15, Isha 20 minutes), remind again minutes for each prayer, and how many minutes before the adhan to remind you.",
-				"Planner items can now run from a start time to an end time, and remind you a set number of minutes before they start.",
-				"Add-on versions are now major.minor (for example 1.1). Prayer Times and Planner are 1.1.",
-				"Reminders only appear while an Ampere new tab is open. Chrome may ask to allow notifications."
-			]
-		},
-		{
-			"version": "1.11.11",
-			"date": "2026-12-07",
-			"summary": "Fixes the update notice that appeared right after an update.",
-			"details": [
-				"After updating from the download page, the new tab no longer says an update from your old version is available. Ampere now checks the version of the files in your folder, not the version Chrome loaded.",
-				"If Chrome is still running the old version after an update, the notice says so and offers a Reload extension button."
-			]
-		},
-		{
-			"version": "1.11.10",
-			"date": "2026-12-07",
-			"summary": "The update notice moves to the bottom right and keeps its buttons on one line.",
-			"details": [
-				"The update-available notice now sits in the bottom right corner, above the news card when that is showing, and its buttons stay on a single line.",
-				"The live preview of the new tab on the website no longer touches a linked extension folder."
-			]
-		},
-		{
-			"version": "1.11.9",
-			"date": "2026-12-07",
-			"summary": "A notice tells you when an update is available, even with auto-update off.",
-			"details": [
-				"A small notice at the bottom left appears when a newer version is available. Update installs it right away when your folder is linked, otherwise it opens the update page. Later hides it for a day.",
-				"The News panel has a link to the full News page on the web.",
-				"The built-in search engines moved into their own file (engines.js), so NewTabJS.js is easier to work on."
-			]
-		},
-		{
-			"version": "1.11.8",
-			"date": "2026-12-06",
-			"summary": "Ampere has a new home address, and the search engines have proper logos.",
-			"details": [
-				"Updates, add-ons and news now come from proelectriccoder.pages.dev/Projects/Ampere/. The old address keeps working for earlier versions.",
-				"Every built-in search engine now has its own crisp logo instead of a letter badge or a blurry site icon.",
-				"News has its own web page with a page for each post, tags and a feed."
-			]
-		},
-		{
-			"version": "1.11.7",
-			"date": "2026-12-05",
-			"summary": "Fixes the gradient loading error, and news about the new SEP Encryptor apps.",
-			"details": [
-				"CubicGradient.js now ships inside the Ampere folder, so a fresh install no longer fails to load it and falls back to a plain two-colour background. The updater still refreshes it from the shared ElectronCSS file.",
-				"If the file is ever missing or damaged, Ampere says so in the console, keeps a plain gradient and fetches the file again.",
-				"The Ampere web page also keeps working when the shared gradient file cannot be reached.",
-				"News: SEP Encryptor is now a native app for Windows, Linux and macOS."
-			]
-		},
-		{
-			"version": "1.11.6",
-			"date": "2026-11-03",
-			"summary": "Everything is now served from Cloudflare Pages.",
-			"details": [
-				"Updates, add-ons and the shared CubicGradient.js file are now downloaded from proelectriccoder.pages.dev instead of GitHub Pages."
-			]
-		},
-		{
-			"version": "1.11.5",
-			"date": "2026-11-03",
-			"summary": "Developer news now comes from Cloudflare Pages.",
-			"details": [
-				"Developer news is fetched directly from proelectriccoder.pages.dev instead of GitHub Pages, so new posts show up as soon as the site deploys."
-			]
-		},
-		{
-			"version": "1.11.4",
-			"date": "2026-11-03",
-			"summary": "Developer news refreshes within minutes, and a NASA wallpaper fix.",
-			"details": [
-				"Developer news is now checked every 2 minutes while a tab is open, when you return to the tab, and when you open the News panel. Before, it was checked at most once an hour, and only when a new tab opened. The open panel only redraws when something actually changed.",
-				"Background pictures from web addresses (including the Wallpapers add-on) are now shown without sending a referrer. Chrome sent one for CSS backgrounds, which can make some picture hosts show a logo instead of the picture, as seen with NASA wallpapers."
-			]
-		},
-		{
-			"version": "1.11.3",
-			"date": "2026-11-03",
-			"summary": "News pictures can choose their background.",
-			"details": [
-				"News posts and suggestion cards can set the colour behind their picture (black, white, or the default dark or light tint), which matters for pictures with transparent areas."
-			]
-		},
-		{
-			"version": "1.11.2",
-			"date": "2026-10-29",
-			"summary": "A wider settings sidebar.",
-			"details": [
-				"The settings sidebar is wider (420 px, never more than 92% of the window), so options and add-on settings fit more easily."
-			]
-		},
-		{
-			"version": "1.11.1",
-			"date": "2026-10-29",
-			"summary": "The new tab page title is \"New Tab\" again.",
-			"details": [
-				"The browser tab title is back to \"New Tab\". The extension itself is still named Ampere."
-			]
-		},
-		{
-			"version": "1.11.0",
-			"date": "2026-10-29",
-			"summary": "Three more add-ons: Exam Master, GitHub Activity and Wallpapers.",
-			"details": [
-				"Exam Master: choose exam board (Cambridge, OxfordAQA, Edexcel, AQA, OCR), level, subject, year, session and paper step by step, then open a search for that exact paper. Cambridge papers get their exact reference, like 0580/12/M/J/23.",
-				"GitHub Activity: a public profile's recent activity and repositories. Only the username is sent to GitHub.",
-				"Wallpapers: a fresh background from NASA APOD, Wikipedia's picture of the day, the Art Institute of Chicago, Picsum or Unsplash (with your own free key), changed daily or on every tab, with the picture credit shown.",
-				"Add-ons can now set the background picture."
-			]
-		},
-		{
-			"version": "1.10.0",
-			"date": "2026-10-29",
-			"summary": "Ampere: four new add-ons, developer tags on news, and add-on data in backups.",
-			"details": [
-				"The extension is now called Ampere.",
-				"New add-ons (Settings → Add-ons): Notes, To-do & Focus (pin sticky notes to the page), Planner (day, week and month), Break Reminder, and Extra Themes with eighteen colour presets.",
-				"News posts can show their developer as a tag with their GitHub username and profile picture.",
-				"Settings → Backup now includes notes, plans and other add-on data.",
-				"Community add-ons and news can be contributed on GitHub: see CONTRIBUTING.md."
-			]
-		},
-		{
-			"version": "1.9.1",
-			"date": "2026-10-28",
-			"summary": "Weather and Prayer Times buttons appear only when in use.",
-			"details": [
-				"The \"Show on page\" switches for the Weather and Prayer Times buttons are gone: the Weather button shows when Weather is on, and the Prayer Times button shows when that add-on is installed.",
-				"The highlighted next prayer now has room on both sides, so its text no longer touches the edge."
-			]
-		},
-		{
-			"version": "1.9.0",
-			"date": "2026-10-27",
-			"summary": "Add-ons, starting with Prayer Times, and news pictures that fit the card.",
-			"details": [
-				"New Add-ons section in Settings. An add-on is downloaded into an addons folder inside your extension folder only when you press Install, checked, and saved. Nothing is downloaded if you never install one.",
-				"First add-on: Prayer Times. A button next to Weather opens a card with today's prayer times, the next prayer with a countdown, and the Hijri date. Choose a city, calculation method, Asr school and 12/24-hour times in Settings.",
-				"News pictures now use the full width of the card at their natural height, and are only cropped when they are taller than the limit."
-			]
-		},
-		{
-			"version": "1.8.0",
-			"date": "2026-10-27",
-			"summary": "Safer staged updates, one shared gradient engine, default shortcuts, and a tidier weather.",
-			"details": [
-				"Updates now save the whole new version in one file (new-version.json), check it, and only then replace the installed files. If anything fails the old version stays untouched, and an interrupted update is finished the next time the page opens.",
-				"The gradient engine is now the shared ElectronCSS/CubicGradient.js: the updater copies it in, and the NewTab folder no longer keeps its own copy.",
-				"New installs start with GitHub and ProElectricCoder shortcuts. They never trigger the DeepBlue IDE suggestion; only a GitHub shortcut you add yourself does.",
-				"The weather summary in the middle of the page is gone: weather lives only in the card next to the News button.",
-				"Search engine and news icons load straight from Google's favicon service, with rounded corners and no white box.",
-				"Settings now has a Feedback line with an email address for bug reports and suggestions."
-			]
-		},
-		{
-			"version": "1.7.1",
-			"date": "2026-10-26",
-			"summary": "Weather card, search engine icons, and a scrollable engine menu.",
-			"details": [
-				"New weather button next to the News button opens a weather card: current conditions, feels-like, humidity, wind, sunrise and sunset, the next 8 hours and a 7-day forecast.",
-				"Search engines now show their site icons (a coloured letter badge appears if an icon can't load).",
-				"The search engine menu now fits the screen and scrolls instead of running off the bottom.",
-				"The engine list in Settings has the custom scrollbar too.",
-				"Show on page now has separate switches for the weather summary and the weather button."
-			]
-		},
-		{
-			"version": "1.7.0",
-			"date": "2026-10-25",
-			"summary": "Weather, more search engines, show/hide switches, settings backup and a steadier shortcuts grid.",
-			"details": [
-				"Weather widget (off by default): current conditions and a 3-day outlook from Open-Meteo, with °C/°F. Set your city in Settings → Weather.",
-				"Search engines: DuckDuckGo, YouTube, GitHub, Wikipedia, Brave, Reddit, Stack Overflow, Google Maps and Amazon join Google and Bing. Type a shortcut and a space (like “yt cats”) to use one for a single search, or add your own engines in Settings.",
-				"New Show on page switches for the logo, clock, date, weather, search bar, shortcuts and News button.",
-				"Export and import all shortcuts, settings, search engines and your chosen picture as one file (Settings → Backup).",
-				"Shortcuts grid: dragging no longer makes a scrollbar flash up, and the grid scrolls when you drag near its edge.",
-				"Slimmer custom scrollbars in Settings, News and the shortcuts grid."
-			]
-		},
-		{
-			"version": "1.6.2",
-			"date": "2026-10-25",
-			"summary": "World News topic filter, using the topics the news sites provide.",
-			"details": [
-				"World News shows topic buttons built from the categories each news site attaches to its headlines (only when the site provides them).",
-				"The News button now appears even when the dev news file can't be loaded."
-			]
-		},
-		{
-			"version": "1.6.1",
-			"date": "2026-10-25",
-			"summary": "Preset backgrounds, news source logos, and a CNN feed fix.",
-			"details": [
-				"Six built-in backgrounds drawn with CSS (Aurora, Neon night, Sunset, Ocean, Forest, Graphite) under Settings → Background → Picture.",
-				"Each news source now shows its logo next to its name in Settings and in the World News panel.",
-				"The news relay now tries several CNN feed addresses, since CNN's server sometimes closes the connection."
-			]
-		},
-		{
-			"version": "1.6.0",
-			"date": "2026-10-25",
-			"summary": "Changelog in Settings, 11 world news sources with a switch each, picture backgrounds and a light theme.",
-			"details": [
-				"Settings → About → Changelog lists every version at any time.",
-				"World News now offers BBC, CNN, Al Jazeera, Arab News, The Guardian, The New York Times, NPR, Sky News, CBS News, DW and France 24, each with its own switch (BBC, CNN and Al Jazeera start on).",
-				"Backgrounds can now be a picture: choose a file or paste an https:// address, with a dim slider to keep text readable.",
-				"New Theme setting (Dark, Light or Match system) restyles the clock, search bar, shortcuts, settings and news panels. An untouched default gradient switches to a light one in the light theme."
-			]
-		},
-		{
-			"version": "1.5.4",
-			"date": "2026-10-25",
-			"summary": "World News now loads through our own relay, fixing the CORS errors.",
-			"details": [
-				"World News headlines are fetched through proelectriccoder.pages.dev, which adds the permissions browsers require.",
-				"The extension no longer asks for permission to read the news sites directly."
-			]
-		},
-		{
-			"version": "1.5.3",
-			"date": "2026-10-25",
-			"summary": "World news from BBC, CNN and Al Jazeera; pictures in news and suggestion cards; ChatRooms renamed.",
-			"details": [
-				"News posts and suggestion cards can include an optional image (DeepBlue IDE's card now shows its preview picture).",
-				"The chat project is now called ChatRooms in news and suggestions.",
-				"New World News tab (off by default, turn on in Settings → News): headlines loaded directly from BBC News, CNN and Al Jazeera, with a filter per source.",
-				"The News panel is now split into Dev News and World News.",
-				"Adds permission to read those three news feeds (no new files)."
-			]
-		},
-		{
-			"version": "1.5.2",
-			"date": "2026-10-25",
-			"summary": "New News panel with updates from my other projects, plus project suggestions.",
-			"details": [
-				"A News button (top-left) lists the latest updates from ChatRooms and other projects.",
-				"Suggestion cards can appear based on your shortcuts, e.g. DeepBlue IDE for coding sites, ChatRooms for messaging apps and SEP Encryptor for encryption sites. Matching happens only in your browser and cards can be dismissed.",
-				"News and suggestions can be turned off under Settings → News."
-			]
-		},
-		{
-			"version": "1.5.1",
-			"date": "2026-10-22",
-			"summary": "Tab icon follows the logo colours; update notes stack per version.",
-			"details": [
-				"The browser tab icon now takes the logo's outline and fill colours.",
-				"When several updates land together, Details lists each one with its own step (e.g. v1.4.3 → v1.5.0, then v1.5.0 → v1.5.1).",
-				"Updates now read their file list from Changelog.json, so future releases can add new files safely."
-			]
-		},
-		{
-			"version": "1.5.0",
-			"date": "2026-10-21",
-			"summary": "Fixed buttons, favicon-cache icons, logo colours, changelog viewer.",
-			"details": [
-				"Fixed the search-engine dropdown, which closed itself in the same click that opened it.",
-				"Shortcut URLs typed without https:// (e.g. youtube.com) now open correctly.",
-				"Background colour pickers now preview live while you drag, instead of only when closed.",
-				"Shortcut icons now come from Chrome's own favicon cache instead of the DuckDuckGo service.",
-				"The icon URL field in the shortcut dialog is now tucked behind an \"Advanced\" button.",
-				"The logo's outline and fill colours can now be changed, or matched to the background gradient.",
-				"The update toast now shows a one-line summary with a Details button listing every change.",
-				"The \"+\" in the Add shortcut button is now exactly centred."
-			]
-		},
-		{
-			"version": "1.4.3",
-			"summary": "Background auto-update via chrome.runtime.reload() and improved link-folder UI."
-		},
-		{
-			"version": "1.4.0",
-			"summary": "File-based auto-update system using Updates.json and a stored folder handle."
-		},
-		{
-			"version": "1.3.4",
-			"summary": "Fixed the shortcuts grid not rendering; added safe JSON parsing."
-		},
-		{
-			"version": "1.3.3",
-			"summary": "Fixed shortcut menu button orientation and click propagation."
-		},
-		{
-			"version": "1.3.2",
-			"summary": "Fixed shortcut icon URL auto-populating incorrectly; added autocomplete=off."
-		},
-		{
-			"version": "1.3.1",
-			"summary": "Fixed search bar underline focus bug; separated script into NewTabJS.js."
-		},
-		{
-			"version": "1.3.0",
-			"summary": "Added gradient direction, power curve and smoothness controls."
-		}
-	]
+  "files": [
+    "manifest.json",
+    "NewTab.html",
+    "NewTabJS.js",
+    "background.js",
+    "popup.html",
+    "popup.js",
+    "updater.js",
+    "weather.js",
+    "liveBg.js",
+    "fonts.js",
+    "bridge.js",
+    "engines.js",
+    "suggest.js",
+    "Changelog.json",
+    "chatbg.html",
+    "chatbg.js",
+    "fsrest.js",
+    "chatbridge.js",
+    "addonCheck.js",
+    "ProElectricCoder-logo-website-1.svg",
+    "ProElectricCoder-logo-website-2.svg",
+    "Icon16.png",
+    "Icon48.png",
+    "Icon128.png"
+  ],
+  "sources": {
+    "CubicGradient.js": "https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js",
+    "FireStorm.js": "https://proelectriccoder.pages.dev/ElectronCSS/FireStorm.js",
+    "ChatEngine.js": "https://proelectriccoder.pages.dev/Projects/Chat/engine.js",
+    "WebPushCrypto.js": "https://proelectriccoder.pages.dev/Projects/Chat/App/modules/webpush-crypto.js"
+  },
+  "releases": [
+    {
+      "version": "1.28.4",
+      "date": "2026-12-17",
+      "summary": "Installation count and download statistics.",
+      "details": [
+        "The download page now shows the number of distinct Ampere installations that have reported in.",
+        "Ampere reports a random installation ID and version at installation and at most once per day while Chrome is running. The ID is stored locally and its SHA-256 hash is used only to deduplicate one browser-profile installation; this does not identify a person or collect browsing activity.",
+        "The download page separately counts ZIP download starts and successful folder downloads."
+      ]
+    },
+    {
+      "version": "1.28.3",
+      "date": "2026-12-17",
+      "summary": "Search bar back to its original shape; suggestions in their own rounded box.",
+      "details": [
+        "The search bar is back to its original look: rounded corners and a straight line underneath. The new fonts stay.",
+        "The suggestions list is now its own rounded box under the bar, so its background is no longer cut off at the corners."
+      ]
+    },
+    {
+      "version": "1.28.2",
+      "date": "2026-12-17",
+      "summary": "Suggestions list fits the search bar.",
+      "details": [
+        "The suggestions list is now one rounded frame with the search bar: its sides continue the bar's curve instead of a line that tapered off at the corners."
+      ]
+    },
+    {
+      "version": "1.28.1",
+      "date": "2026-12-17",
+      "summary": "Suggestions on the website copy, and a nicer list.",
+      "details": [
+        "The line under the search bar now moves down below the suggestions and curves the same way as the bar.",
+        "Search suggestions also work when you open Ampere on the website (through a small relay); the installed extension still asks the search engine directly."
+      ]
+    },
+    {
+      "version": "1.28.0",
+      "date": "2026-12-17",
+      "summary": "Search suggestions as you type.",
+      "details": [
+        "A rounded suggestions list appears under the search bar for Google, YouTube, Maps, Bing, DuckDuckGo, Brave and Wikipedia. Use the arrow keys and Enter, or click one. Typing a shortcut such as \"yt lofi\" suggests from that engine.",
+        "What you type is sent only to the engine you are searching with. New installs start with it on; everyone else finds it off, and can switch it on in Settings, Search engines."
+      ]
+    },
+    {
+      "version": "1.27.0",
+      "date": "2026-12-17",
+      "summary": "Clock options and a welcome card for new installs.",
+      "details": [
+        "Settings, Clock: choose 12 or 24-hour time, show or hide seconds, and set the clock size. They are part of the backup file too.",
+        "A new install shows a short welcome card once, pointing to the search shortcuts, the apps button, Settings and add-ons. Updating never shows it."
+      ]
+    },
+    {
+      "version": "1.26.1",
+      "date": "2026-12-16",
+      "summary": "Nicer text fields, a closer search underline, softer cards and a gentle entrance.",
+      "details": [
+        "Text fields in Settings and in the shortcut dialog are modern again: rounded, with a soft focus glow. Only the search bar keeps the pill shape.",
+        "The line under the search bar sits closer to it.",
+        "The update, weather, news and version cards use the same modern font and rounder corners; dialogs and buttons are rounder too.",
+        "The clock, date, search bar and shortcuts fade in gently, and dialogs and menus pop open. Nothing moves if your system asks for reduced motion."
+      ]
+    },
+    {
+      "version": "1.26.0",
+      "date": "2026-12-16",
+      "summary": "A softer look: modern clock and search fonts, a fully rounded search bar and a curved underline.",
+      "details": [
+        "The clock, date and search bar now use your system's modern UI font instead of monospace. Anyone who picked a font in Settings keeps it, and System monospace is still there if you prefer it.",
+        "The search bar is fully rounded, and the line underneath it curves up at both ends to follow it."
+      ]
+    },
+    {
+      "version": "1.25.4",
+      "date": "2026-12-16",
+      "summary": "Fixes the settings panel in 1.25.3, where the lower sections spilled onto the page.",
+      "details": [
+        "A stray closing tag ended the settings panel early, so Search engines, News, Add-ons and Backup appeared over the new tab page. Fixed."
+      ]
+    },
+    {
+      "version": "1.25.3",
+      "date": "2026-12-16",
+      "summary": "Tidier Background settings: CubicGradient and FireStorm now look and behave the same.",
+      "details": [
+        "Start and End colours sit side by side, followed by Direction, then a framed group for the type you chose (CubicGradient or FireStorm), then the animated layer.",
+        "The sliders and switches are identical in both groups: label on top, slider with its value on the right, same toggle style.",
+        "Switching type no longer moves the controls around."
+      ]
+    },
+    {
+      "version": "1.25.2",
+      "date": "2026-12-16",
+      "summary": "The website shortcut is now CodeQuasar with a built-in icon, and shortcut icons show on the light theme.",
+      "details": [
+        "The built-in website shortcut is named CodeQuasar and its icon is part of the page, so it shows even offline. Existing built-in shortcuts are updated.",
+        "Light theme: shortcut icons sit on dark tiles so white and cyan icons (GitHub, CodeQuasar, Add) are visible."
+      ]
+    },
+    {
+      "version": "1.25.1",
+      "date": "2026-12-16",
+      "summary": "FireStorm is now the original background for everyone who has not chosen one.",
+      "details": [
+        "If you have never picked a background or theme, your new tab now shows the FireStorm look (black to deep blue). Anything you chose yourself is kept exactly as it is."
+      ]
+    },
+    {
+      "version": "1.25.0",
+      "date": "2026-12-15",
+      "summary": "A FireStorm first look for new installs, a smaller grouped backup file, and more font choices.",
+      "details": [
+        "A brand new install now starts with the FireStorm background (black to deep blue). Updating never changes how your page looks.",
+        "The backup file groups related settings (background.gradient, background.fire, background.animation, font, logo, news, weather) and keeps numbers, switches and lists as real values, so it is shorter and easier to read. Older backups still import.",
+        "Settings, Fonts: new Modern, Humanist and Geometric choices that work on every computer. A font you type in is applied straight away; the Browse button is only for suggestions."
+      ]
+    },
+    {
+      "version": "1.24.0",
+      "date": "2026-12-14",
+      "summary": "Big picture gallery: previews, Show more, and a private cloud source. Update files are staged without base64.",
+      "details": [
+        "Settings, Background, Picture: the gallery now loads small previews, shows 24 at a time with a Show more button, and can list pictures kept in a private cloud bucket as well as the ones in the repository.",
+        "Saving a downloaded update before installing it no longer uses base64 (some antivirus programs dislike it in updater.js); files are staged as plain text or hex."
+      ]
+    },
+    {
+      "version": "1.23.0",
+      "date": "2026-12-14",
+      "summary": "Background: CubicGradient or FireStorm, with the animation on top. Apps button has Google and Microsoft tabs.",
+      "details": [
+        "Settings, Background, Type is now CubicGradient, FireStorm or Picture. The animated background is a switch of its own and is drawn above whichever type you pick. An old \"Animated\" choice turns into CubicGradient with the animation on.",
+        "With FireStorm selected, the CubicGradient settings (power and steps) are hidden. The Start and End colours and the direction stay, because FireStorm uses them.",
+        "The apps button has a Google tab and a Microsoft tab, and the middle dot of its 9-dot grid is now the logo of the tab you used last, in one colour."
+      ]
+    },
+    {
+      "version": "1.22.2",
+      "date": "2026-12-14",
+      "summary": "Hardened the ChatRooms add-on.",
+      "details": [
+        "Every kind of incoming frame (not only messages) is rate limited, frames and stored copies are size and shape checked, and the lists of reactions, receipts, typing names and file notices are capped.",
+        "The linked ChatRooms tab can only send its text frames through the add-on's connection, at a limited rate; sending, reacting, editing, deleting and typing from the add-on are limited too.",
+        "The messages the add-on keeps on this computer are wiped when the add-on is switched off, ChatRooms is unlinked or another person signs in. Rooms you added with the + button are forgotten on unlink or when another person links.",
+        "Twelve rooms asking for a sign-in at the same moment share one refresh, a refreshed sign-in is only saved for the person it belongs to, and two quick room changes can no longer overwrite each other.",
+        "The ChatRooms add-on (1.5) removes its window listeners when it is turned off."
+      ]
+    },
+    {
+      "version": "1.22.1",
+      "date": "2026-12-14",
+      "summary": "Removed App shortcuts from Settings.",
+      "details": [
+        "The App shortcuts section in Settings is gone. Google and Microsoft apps are in the apps button in the top right."
+      ]
+    },
+    {
+      "version": "1.22.0",
+      "date": "2026-12-13",
+      "summary": "ChatRooms and Ampere now share one connection per room.",
+      "details": [
+        "Before, the ChatRooms page and this add-on each joined your rooms as a separate member of the same person. Now whichever is connected (or connecting) first keeps the room's one connection, and the other sends and receives text through it, so a chat shows the same messages in both places.",
+        "If ChatRooms holds the connection, the add-on reads and answers through it. If the add-on holds it, ChatRooms shows the chat as 'via Ampere' and has a 'Connect here instead' button in Chat Info for files and calls.",
+        "Closing the ChatRooms tab, signing out or a dropped connection hands the room back automatically. You need ChatRooms open in a tab of the same browser for the sharing to apply; otherwise nothing changes."
+      ]
+    },
+    {
+      "version": "1.21.4",
+      "date": "2026-12-13",
+      "summary": "Apps button is always on; feedback email on its own line.",
+      "details": [
+        "Removed the Apps section from Settings (the apps button now always shows) and put the feedback email address on its own line so it is not split."
+      ]
+    },
+    {
+      "version": "1.21.3",
+      "date": "2026-12-13",
+      "summary": "Add-on file check moved out of updater.js.",
+      "details": [
+        "The small check that runs on an add-on file before it is saved now lives in its own file, addonCheck.js, so updater.js only contains the update code."
+      ]
+    },
+    {
+      "version": "1.21.2",
+      "date": "2026-12-13",
+      "summary": "Apps menu: more shortcuts, blue Bing icon.",
+      "details": [
+        "Added Google Earth, Windows and Clipchamp to the apps menu so every row is full, and switched Bing to its blue icon."
+      ]
+    },
+    {
+      "version": "1.21.1",
+      "date": "2026-12-13",
+      "summary": "Google Account in the apps menu.",
+      "details": [
+        "The apps menu now starts with Google Account."
+      ]
+    },
+    {
+      "version": "1.21.0",
+      "date": "2026-12-13",
+      "summary": "Apps button with Google and Microsoft shortcuts.",
+      "details": [
+        "A new button in the top right, next to Settings, opens a menu of Google (Gmail, Drive, Docs, Calendar, Maps, YouTube and more) and Microsoft (Outlook, Word, Excel, Teams, OneDrive and more) shortcuts. Turn it off in Settings → Apps. The icons load from proelectriccoder.pages.dev."
+      ]
+    },
+    {
+      "version": "1.20.3",
+      "date": "2026-12-13",
+      "summary": "Connecting ChatRooms turns the add-on on.",
+      "details": [
+        "Pressing Connect in ChatRooms now also switches the ChatRooms add-on on. When the add-on opens ChatRooms to connect, a window shows the steps, or just the Connect button if you are already signed in."
+      ]
+    },
+    {
+      "version": "1.20.2",
+      "date": "2026-12-13",
+      "summary": "ChatRooms add-on: Add room button.",
+      "details": [
+        "The ChatRooms add-on has a + button on its chat list. Type a room ID to join a relay room right from the add-on, and remove it again from inside that chat."
+      ]
+    },
+    {
+      "version": "1.20.1",
+      "date": "2026-12-13",
+      "summary": "Add-on updates show the Updating card.",
+      "details": [
+        "Installing or updating an add-on now shows the same Updating… card as an Ampere update, with a progress bar and the steps Saving…, Checking… and Done. Reloading…, or a clear message if it fails."
+      ]
+    },
+    {
+      "version": "1.20.0",
+      "date": "2026-12-12",
+      "summary": "ChatRooms add-on looks and works like the ChatRooms app.",
+      "details": [
+        "The ChatRooms add-on now has the app's look, search, grouped messages with day separators, read ticks, typing indicators, reactions, replies, editing and deleting. A new add-on setting lets you turn read receipts off."
+      ]
+    },
+    {
+      "version": "1.19.0",
+      "date": "2026-12-12",
+      "summary": "New ChatRooms add-on.",
+      "details": [
+        "The ChatRooms add-on puts your ChatRooms chats in every new tab and keeps them connected in the background, so messages arrive even when no new tab is open. It is text only: files and calls open the ChatRooms app. Connect it once from ChatRooms (Settings, Connect to Ampere), then turn it on in a new tab.",
+        "Ampere now asks Chrome for one more permission, to run a hidden page that holds the chat connections. Notifications still come from ChatRooms itself, and are held back while you are reading a chat."
+      ]
+    },
+    {
+      "version": "1.18.0",
+      "date": "2026-12-12",
+      "summary": "New Firestorm background.",
+      "details": [
+        "Settings → Background → Firestorm draws strips of your Start and End colours, blurred together into a flame-like backdrop (the rewritten ElectronCSS FireStorm.js). Choose how many strips and how chaotic they are, shuffle them, or use today's shared layout so everyone sees the same flames."
+      ]
+    },
+    {
+      "version": "1.17.1",
+      "date": "2026-12-11",
+      "summary": "More reliable updates and installs from the website on older versions.",
+      "details": [
+        "The built-in file lists used when an update cannot read the release list were missing fonts.js, so an update that fell back to them would have left Ampere broken. Fixed, and the automatic checks now catch this.",
+        "If your Chrome only opens the toolbar popup from a click, an update or install asked for on the website now opens the same screen in a tab instead of waiting."
+      ]
+    },
+    {
+      "version": "1.17.0",
+      "date": "2026-12-11",
+      "summary": "Smoother animated backgrounds and optional Google and Microsoft app shortcuts.",
+      "details": [
+        "The animated network and dot grid no longer jerk when the mouse moves: points glide towards the mouse and the animation runs at full speed while the mouse is moving.",
+        "Settings → App shortcuts adds Google (Gmail, Drive, Docs, Calendar, YouTube and more) and Microsoft (Outlook, OneDrive, Word, Excel, Teams and more) shortcuts with one press each."
+      ]
+    },
+    {
+      "version": "1.16.0",
+      "date": "2026-12-11",
+      "summary": "Two font choices, including any font on your computer.",
+      "details": [
+        "Settings → Appearance now has a font for the time, date, search bar and shortcuts, and a separate font for everything else.",
+        "Either one can be a custom font: type the name of a font installed on your computer, or list your installed fonts and pick one."
+      ]
+    },
+    {
+      "version": "1.15.0",
+      "date": "2026-12-11",
+      "summary": "Add-ons install from the popup, creator names and pictures, backgrounds that match for everyone.",
+      "details": [
+        "Pressing Install on the add-ons page makes Ampere's popup open and install the add-on with progress bars, the same way updates work. Nothing else needs to be opened.",
+        "News posts, add-ons and gallery backgrounds can show who made them: a GitHub username, or a name and picture for people without a GitHub profile.",
+        "The animated dot grid, network and glow now follow the real clock, so everybody sees the same animation at the same moment (only the mouse effect is personal)."
+      ]
+    },
+    {
+      "version": "1.14.0",
+      "date": "2026-12-11",
+      "summary": "Fonts, animated backgrounds and a background gallery.",
+      "details": [
+        "Settings → Appearance has a Font choice for the whole page, including Electrolyte (a monospace font by ProElectricCoder).",
+        "Settings → Background has a new Animated type: a dot grid that swells in waves and around the mouse, a drifting network, or a soft glow, drawn over your gradient colours. It pauses in hidden tabs and stands still if your system asks for reduced motion.",
+        "Under Picture, an Ampere gallery shows pictures kept on the Ampere website. It stays hidden when there are none."
+      ]
+    },
+    {
+      "version": "1.13.0",
+      "date": "2026-12-11",
+      "summary": "Update from the website, weather in the popup, toolbar icon, add-ons shared between browsers.",
+      "details": [
+        "The Ampere website now talks to Ampere: it shows the installed version, and the Update button makes Ampere's own popup open and install the update, with the same progress bars. No folder has to be linked on the website any more.",
+        "The popup can show the weather, and the toolbar button wears the icon of what the popup shows (an add-on or the weather).",
+        "Add-ons you install are remembered in the extension folder, so another browser using the same folder gets them too.",
+        "Prayer Times has a separate Iqamah column. The Planner's time grid no longer fights the card over scrolling. The GitHub activity add-on uses the GitHub logo, and the GitHub search icon has no border.",
+        "The progress bars are wider: full width on the website and in the popup, twice as wide on the new tab page. The website's card goes away when an install finishes.",
+        "Weather icons are drawn as SVG instead of emoji, so they look the same on every system."
+      ]
+    },
+    {
+      "version": "1.12.1",
+      "date": "2026-12-10",
+      "summary": "Fixes: popup gradient, add-on install text, new tab after a reload, newer Google icon.",
+      "details": [
+        "The popup background now uses the same gradient engine as the new tab page, so smooth gradients with your power and steps settings look the same.",
+        "While an add-on installs, updates or is removed, the progress text appears under that add-on instead of under the last one in the list.",
+        "After Ampere reloads itself (an update, or installing or removing an add-on), the tab you were on shows the Ampere new tab again instead of a plain Chrome one.",
+        "The Google search icon is the newer Google logo."
+      ]
+    },
+    {
+      "version": "1.12.0",
+      "date": "2026-12-10",
+      "summary": "The toolbar popup now shows the time and date.",
+      "details": [
+        "The popup's home view has the live clock and date above the search bar, in the same style as the new tab page."
+      ]
+    },
+    {
+      "version": "1.11.19",
+      "date": "2026-12-10",
+      "summary": "New toolbar popup with search and shortcuts, or an add-on's card.",
+      "details": [
+        "Clicking the Ampere button in Chrome's toolbar now opens a small popup with the search bar and your shortcuts.",
+        "The gear in the popup lets you show an add-on's card instead, such as the Planner or Prayer Times.",
+        "The popup copies the look of the new tab page, so it follows your theme and colours."
+      ]
+    },
+    {
+      "version": "1.11.18",
+      "date": "2026-12-09",
+      "summary": "Updates install all files at once, with cyan-blue install bars.",
+      "details": [
+        "After the download, every file is now installed at the same time instead of one by one.",
+        "The progress notice shows the installing as cyan-blue bars that start over on top of the green download bars, with the see-through average bar on top. The download page cards do the same."
+      ]
+    },
+    {
+      "version": "1.11.17",
+      "date": "2026-12-09",
+      "summary": "Reminders a week ahead, notifications open the add-on, and add-ons show what they can access.",
+      "details": [
+        "Prayer Times and Planner now schedule their background reminders up to a week ahead, so they still arrive if you do not open a new tab for a few days.",
+        "Clicking a reminder notification opens Ampere and shows that add-on's card.",
+        "Each add-on now lists the permissions it uses (notifications, background reminders) and the websites it talks to. Add-ons you installed earlier keep working as before until they are updated.",
+        "New Add-ons page on the website, with a screenshot of each add-on."
+      ]
+    },
+    {
+      "version": "1.11.16",
+      "date": "2026-12-09",
+      "summary": "The update progress bars are joined into one bar.",
+      "details": [
+        "The thin per-file bars in the update progress are now joined with no gaps, so they look like one bar made of parts."
+      ]
+    },
+    {
+      "version": "1.11.15",
+      "date": "2026-12-09",
+      "summary": "Updates show their progress: one thin bar per file and an overall bar.",
+      "details": [
+        "While the new tab updates itself, a small \"Updating…\" notice appears at the bottom. It has one thin 100 pixel bar for each file, all downloading at the same time, and a see-through bar over them that shows the average progress.",
+        "The download page shows the same progress inside its Select a Folder, ZIP and Update cards."
+      ]
+    },
+    {
+      "version": "1.11.14",
+      "date": "2026-12-08",
+      "summary": "Reminders now work in the background, and the Planner looks like a calendar.",
+      "details": [
+        "Prayer Times and Planner reminders now arrive as system notifications even when no Ampere tab is open (Chrome only has to be running). The notification has a Remind me again button. This adds a small background file to the extension and the alarms and storage permissions.",
+        "Planner 1.4: Day and Week views are now a time grid like Google Calendar. Click a time slot to add an item, drag an item to move it, drag its bottom edge to change its end time, and overlapping items sit side by side. The Month view shows item names, and the earlier list view is still there as List.",
+        "Add-ons have a new helper, api.scheduleReminders(), to use the background reminders."
+      ]
+    },
+    {
+      "version": "1.11.13",
+      "date": "2026-12-08",
+      "summary": "Add-ons can require a newer Ampere; Prayer Times and Planner get many improvements.",
+      "details": [
+        "Add-ons can now say which Ampere version they need. If yours is older, Settings shows what to update instead of installing a broken add-on, and shows what's new in an add-on update.",
+        "Prayer Times 1.2: loads a whole month at once so it works offline, calls Friday's Dhuhr Jumuah, shows the time left until iqamah, lets you switch reminders off for single prayers, and has quiet hours.",
+        "Planner 1.2: edit items (including their date), drag items to another day in the week view, search every plan, move unfinished items to today, set a reminder for each item, color items, and use quiet hours."
+      ]
+    },
+    {
+      "version": "1.11.12",
+      "date": "2026-12-07",
+      "summary": "Prayer and Planner reminders, and tasks with a start and end time.",
+      "details": [
+        "Prayer Times now reminds you before each adhan with a card in the bottom right and, if you allow it, a browser notification. The card shows the adhan and iqamah times and has a Remind me again button.",
+        "New Prayer Times settings: iqamah time after each adhan (Fajr 30, Dhuhr 20, Asr 20, Maghrib 15, Isha 20 minutes), remind again minutes for each prayer, and how many minutes before the adhan to remind you.",
+        "Planner items can now run from a start time to an end time, and remind you a set number of minutes before they start.",
+        "Add-on versions are now major.minor (for example 1.1). Prayer Times and Planner are 1.1.",
+        "Reminders only appear while an Ampere new tab is open. Chrome may ask to allow notifications."
+      ]
+    },
+    {
+      "version": "1.11.11",
+      "date": "2026-12-07",
+      "summary": "Fixes the update notice that appeared right after an update.",
+      "details": [
+        "After updating from the download page, the new tab no longer says an update from your old version is available. Ampere now checks the version of the files in your folder, not the version Chrome loaded.",
+        "If Chrome is still running the old version after an update, the notice says so and offers a Reload extension button."
+      ]
+    },
+    {
+      "version": "1.11.10",
+      "date": "2026-12-07",
+      "summary": "The update notice moves to the bottom right and keeps its buttons on one line.",
+      "details": [
+        "The update-available notice now sits in the bottom right corner, above the news card when that is showing, and its buttons stay on a single line.",
+        "The live preview of the new tab on the website no longer touches a linked extension folder."
+      ]
+    },
+    {
+      "version": "1.11.9",
+      "date": "2026-12-07",
+      "summary": "A notice tells you when an update is available, even with auto-update off.",
+      "details": [
+        "A small notice at the bottom left appears when a newer version is available. Update installs it right away when your folder is linked, otherwise it opens the update page. Later hides it for a day.",
+        "The News panel has a link to the full News page on the web.",
+        "The built-in search engines moved into their own file (engines.js), so NewTabJS.js is easier to work on."
+      ]
+    },
+    {
+      "version": "1.11.8",
+      "date": "2026-12-06",
+      "summary": "Ampere has a new home address, and the search engines have proper logos.",
+      "details": [
+        "Updates, add-ons and news now come from proelectriccoder.pages.dev/Projects/Ampere/. The old address keeps working for earlier versions.",
+        "Every built-in search engine now has its own crisp logo instead of a letter badge or a blurry site icon.",
+        "News has its own web page with a page for each post, tags and a feed."
+      ]
+    },
+    {
+      "version": "1.11.7",
+      "date": "2026-12-05",
+      "summary": "Fixes the gradient loading error, and news about the new SEP Encryptor apps.",
+      "details": [
+        "CubicGradient.js now ships inside the Ampere folder, so a fresh install no longer fails to load it and falls back to a plain two-colour background. The updater still refreshes it from the shared ElectronCSS file.",
+        "If the file is ever missing or damaged, Ampere says so in the console, keeps a plain gradient and fetches the file again.",
+        "The Ampere web page also keeps working when the shared gradient file cannot be reached.",
+        "News: SEP Encryptor is now a native app for Windows, Linux and macOS."
+      ]
+    },
+    {
+      "version": "1.11.6",
+      "date": "2026-11-03",
+      "summary": "Everything is now served from Cloudflare Pages.",
+      "details": [
+        "Updates, add-ons and the shared CubicGradient.js file are now downloaded from proelectriccoder.pages.dev instead of GitHub Pages."
+      ]
+    },
+    {
+      "version": "1.11.5",
+      "date": "2026-11-03",
+      "summary": "Developer news now comes from Cloudflare Pages.",
+      "details": [
+        "Developer news is fetched directly from proelectriccoder.pages.dev instead of GitHub Pages, so new posts show up as soon as the site deploys."
+      ]
+    },
+    {
+      "version": "1.11.4",
+      "date": "2026-11-03",
+      "summary": "Developer news refreshes within minutes, and a NASA wallpaper fix.",
+      "details": [
+        "Developer news is now checked every 2 minutes while a tab is open, when you return to the tab, and when you open the News panel. Before, it was checked at most once an hour, and only when a new tab opened. The open panel only redraws when something actually changed.",
+        "Background pictures from web addresses (including the Wallpapers add-on) are now shown without sending a referrer. Chrome sent one for CSS backgrounds, which can make some picture hosts show a logo instead of the picture, as seen with NASA wallpapers."
+      ]
+    },
+    {
+      "version": "1.11.3",
+      "date": "2026-11-03",
+      "summary": "News pictures can choose their background.",
+      "details": [
+        "News posts and suggestion cards can set the colour behind their picture (black, white, or the default dark or light tint), which matters for pictures with transparent areas."
+      ]
+    },
+    {
+      "version": "1.11.2",
+      "date": "2026-10-29",
+      "summary": "A wider settings sidebar.",
+      "details": [
+        "The settings sidebar is wider (420 px, never more than 92% of the window), so options and add-on settings fit more easily."
+      ]
+    },
+    {
+      "version": "1.11.1",
+      "date": "2026-10-29",
+      "summary": "The new tab page title is \"New Tab\" again.",
+      "details": [
+        "The browser tab title is back to \"New Tab\". The extension itself is still named Ampere."
+      ]
+    },
+    {
+      "version": "1.11.0",
+      "date": "2026-10-29",
+      "summary": "Three more add-ons: Exam Master, GitHub Activity and Wallpapers.",
+      "details": [
+        "Exam Master: choose exam board (Cambridge, OxfordAQA, Edexcel, AQA, OCR), level, subject, year, session and paper step by step, then open a search for that exact paper. Cambridge papers get their exact reference, like 0580/12/M/J/23.",
+        "GitHub Activity: a public profile's recent activity and repositories. Only the username is sent to GitHub.",
+        "Wallpapers: a fresh background from NASA APOD, Wikipedia's picture of the day, the Art Institute of Chicago, Picsum or Unsplash (with your own free key), changed daily or on every tab, with the picture credit shown.",
+        "Add-ons can now set the background picture."
+      ]
+    },
+    {
+      "version": "1.10.0",
+      "date": "2026-10-29",
+      "summary": "Ampere: four new add-ons, developer tags on news, and add-on data in backups.",
+      "details": [
+        "The extension is now called Ampere.",
+        "New add-ons (Settings → Add-ons): Notes, To-do & Focus (pin sticky notes to the page), Planner (day, week and month), Break Reminder, and Extra Themes with eighteen colour presets.",
+        "News posts can show their developer as a tag with their GitHub username and profile picture.",
+        "Settings → Backup now includes notes, plans and other add-on data.",
+        "Community add-ons and news can be contributed on GitHub: see CONTRIBUTING.md."
+      ]
+    },
+    {
+      "version": "1.9.1",
+      "date": "2026-10-28",
+      "summary": "Weather and Prayer Times buttons appear only when in use.",
+      "details": [
+        "The \"Show on page\" switches for the Weather and Prayer Times buttons are gone: the Weather button shows when Weather is on, and the Prayer Times button shows when that add-on is installed.",
+        "The highlighted next prayer now has room on both sides, so its text no longer touches the edge."
+      ]
+    },
+    {
+      "version": "1.9.0",
+      "date": "2026-10-27",
+      "summary": "Add-ons, starting with Prayer Times, and news pictures that fit the card.",
+      "details": [
+        "New Add-ons section in Settings. An add-on is downloaded into an addons folder inside your extension folder only when you press Install, checked, and saved. Nothing is downloaded if you never install one.",
+        "First add-on: Prayer Times. A button next to Weather opens a card with today's prayer times, the next prayer with a countdown, and the Hijri date. Choose a city, calculation method, Asr school and 12/24-hour times in Settings.",
+        "News pictures now use the full width of the card at their natural height, and are only cropped when they are taller than the limit."
+      ]
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-10-27",
+      "summary": "Safer staged updates, one shared gradient engine, default shortcuts, and a tidier weather.",
+      "details": [
+        "Updates now save the whole new version in one file (new-version.json), check it, and only then replace the installed files. If anything fails the old version stays untouched, and an interrupted update is finished the next time the page opens.",
+        "The gradient engine is now the shared ElectronCSS/CubicGradient.js: the updater copies it in, and the NewTab folder no longer keeps its own copy.",
+        "New installs start with GitHub and ProElectricCoder shortcuts. They never trigger the DeepBlue IDE suggestion; only a GitHub shortcut you add yourself does.",
+        "The weather summary in the middle of the page is gone: weather lives only in the card next to the News button.",
+        "Search engine and news icons load straight from Google's favicon service, with rounded corners and no white box.",
+        "Settings now has a Feedback line with an email address for bug reports and suggestions."
+      ]
+    },
+    {
+      "version": "1.7.1",
+      "date": "2026-10-26",
+      "summary": "Weather card, search engine icons, and a scrollable engine menu.",
+      "details": [
+        "New weather button next to the News button opens a weather card: current conditions, feels-like, humidity, wind, sunrise and sunset, the next 8 hours and a 7-day forecast.",
+        "Search engines now show their site icons (a coloured letter badge appears if an icon can't load).",
+        "The search engine menu now fits the screen and scrolls instead of running off the bottom.",
+        "The engine list in Settings has the custom scrollbar too.",
+        "Show on page now has separate switches for the weather summary and the weather button."
+      ]
+    },
+    {
+      "version": "1.7.0",
+      "date": "2026-10-25",
+      "summary": "Weather, more search engines, show/hide switches, settings backup and a steadier shortcuts grid.",
+      "details": [
+        "Weather widget (off by default): current conditions and a 3-day outlook from Open-Meteo, with °C/°F. Set your city in Settings → Weather.",
+        "Search engines: DuckDuckGo, YouTube, GitHub, Wikipedia, Brave, Reddit, Stack Overflow, Google Maps and Amazon join Google and Bing. Type a shortcut and a space (like “yt cats”) to use one for a single search, or add your own engines in Settings.",
+        "New Show on page switches for the logo, clock, date, weather, search bar, shortcuts and News button.",
+        "Export and import all shortcuts, settings, search engines and your chosen picture as one file (Settings → Backup).",
+        "Shortcuts grid: dragging no longer makes a scrollbar flash up, and the grid scrolls when you drag near its edge.",
+        "Slimmer custom scrollbars in Settings, News and the shortcuts grid."
+      ]
+    },
+    {
+      "version": "1.6.2",
+      "date": "2026-10-25",
+      "summary": "World News topic filter, using the topics the news sites provide.",
+      "details": [
+        "World News shows topic buttons built from the categories each news site attaches to its headlines (only when the site provides them).",
+        "The News button now appears even when the dev news file can't be loaded."
+      ]
+    },
+    {
+      "version": "1.6.1",
+      "date": "2026-10-25",
+      "summary": "Preset backgrounds, news source logos, and a CNN feed fix.",
+      "details": [
+        "Six built-in backgrounds drawn with CSS (Aurora, Neon night, Sunset, Ocean, Forest, Graphite) under Settings → Background → Picture.",
+        "Each news source now shows its logo next to its name in Settings and in the World News panel.",
+        "The news relay now tries several CNN feed addresses, since CNN's server sometimes closes the connection."
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-10-25",
+      "summary": "Changelog in Settings, 11 world news sources with a switch each, picture backgrounds and a light theme.",
+      "details": [
+        "Settings → About → Changelog lists every version at any time.",
+        "World News now offers BBC, CNN, Al Jazeera, Arab News, The Guardian, The New York Times, NPR, Sky News, CBS News, DW and France 24, each with its own switch (BBC, CNN and Al Jazeera start on).",
+        "Backgrounds can now be a picture: choose a file or paste an https:// address, with a dim slider to keep text readable.",
+        "New Theme setting (Dark, Light or Match system) restyles the clock, search bar, shortcuts, settings and news panels. An untouched default gradient switches to a light one in the light theme."
+      ]
+    },
+    {
+      "version": "1.5.4",
+      "date": "2026-10-25",
+      "summary": "World News now loads through our own relay, fixing the CORS errors.",
+      "details": [
+        "World News headlines are fetched through proelectriccoder.pages.dev, which adds the permissions browsers require.",
+        "The extension no longer asks for permission to read the news sites directly."
+      ]
+    },
+    {
+      "version": "1.5.3",
+      "date": "2026-10-25",
+      "summary": "World news from BBC, CNN and Al Jazeera; pictures in news and suggestion cards; ChatRooms renamed.",
+      "details": [
+        "News posts and suggestion cards can include an optional image (DeepBlue IDE's card now shows its preview picture).",
+        "The chat project is now called ChatRooms in news and suggestions.",
+        "New World News tab (off by default, turn on in Settings → News): headlines loaded directly from BBC News, CNN and Al Jazeera, with a filter per source.",
+        "The News panel is now split into Dev News and World News.",
+        "Adds permission to read those three news feeds (no new files)."
+      ]
+    },
+    {
+      "version": "1.5.2",
+      "date": "2026-10-25",
+      "summary": "New News panel with updates from my other projects, plus project suggestions.",
+      "details": [
+        "A News button (top-left) lists the latest updates from ChatRooms and other projects.",
+        "Suggestion cards can appear based on your shortcuts, e.g. DeepBlue IDE for coding sites, ChatRooms for messaging apps and SEP Encryptor for encryption sites. Matching happens only in your browser and cards can be dismissed.",
+        "News and suggestions can be turned off under Settings → News."
+      ]
+    },
+    {
+      "version": "1.5.1",
+      "date": "2026-10-22",
+      "summary": "Tab icon follows the logo colours; update notes stack per version.",
+      "details": [
+        "The browser tab icon now takes the logo's outline and fill colours.",
+        "When several updates land together, Details lists each one with its own step (e.g. v1.4.3 → v1.5.0, then v1.5.0 → v1.5.1).",
+        "Updates now read their file list from Changelog.json, so future releases can add new files safely."
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-10-21",
+      "summary": "Fixed buttons, favicon-cache icons, logo colours, changelog viewer.",
+      "details": [
+        "Fixed the search-engine dropdown, which closed itself in the same click that opened it.",
+        "Shortcut URLs typed without https:// (e.g. youtube.com) now open correctly.",
+        "Background colour pickers now preview live while you drag, instead of only when closed.",
+        "Shortcut icons now come from Chrome's own favicon cache instead of the DuckDuckGo service.",
+        "The icon URL field in the shortcut dialog is now tucked behind an \"Advanced\" button.",
+        "The logo's outline and fill colours can now be changed, or matched to the background gradient.",
+        "The update toast now shows a one-line summary with a Details button listing every change.",
+        "The \"+\" in the Add shortcut button is now exactly centred."
+      ]
+    },
+    {
+      "version": "1.4.3",
+      "summary": "Background auto-update via chrome.runtime.reload() and improved link-folder UI."
+    },
+    {
+      "version": "1.4.0",
+      "summary": "File-based auto-update system using Updates.json and a stored folder handle."
+    },
+    {
+      "version": "1.3.4",
+      "summary": "Fixed the shortcuts grid not rendering; added safe JSON parsing."
+    },
+    {
+      "version": "1.3.3",
+      "summary": "Fixed shortcut menu button orientation and click propagation."
+    },
+    {
+      "version": "1.3.2",
+      "summary": "Fixed shortcut icon URL auto-populating incorrectly; added autocomplete=off."
+    },
+    {
+      "version": "1.3.1",
+      "summary": "Fixed search bar underline focus bug; separated script into NewTabJS.js."
+    },
+    {
+      "version": "1.3.0",
+      "summary": "Added gradient direction, power curve and smoothness controls."
+    }
+  ]
 }
