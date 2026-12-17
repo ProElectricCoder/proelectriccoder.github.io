@@ -1,0 +1,91 @@
+// Ampere download and installation statistics, stored in the existing ReviewsDO.
+// GET  /api/ampere-stats -> public aggregate counts only
+// POST { type: "download", eventId, method, version } -> website download action
+// POST { type: "install", installId, version }          -> extension installation heartbeat
+//
+// installId is a random UUID persisted in chrome.storage.local. Only its SHA-256
+// hash is stored in the Durable Object. It identifies one extension installation
+// profile, not a person; clearing extension data or reinstalling can create a new ID.
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+const reply = (body, status = 200, extra = {}) => new Response(
+  typeof body === "string" ? body : JSON.stringify(body),
+  { status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", ...extra } }
+);
+
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const VERSION = /^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i;
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function onRequest({ request, env }) {
+  if (request.method === "OPTIONS") return reply(null, 204);
+  if (!env.REVIEWS_DO) return reply({ error: "Statistics storage is not configured." }, 503);
+
+  const stub = env.REVIEWS_DO.get(env.REVIEWS_DO.idFromName("reviews"));
+
+  if (request.method === "GET") {
+    const result = await stub.fetch("https://do/ampere/stats");
+    return reply(await result.json(), result.status, { "Cache-Control": "public, max-age=60" });
+  }
+
+  if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+
+  // The download page is same-origin; extension service workers use a chrome-extension:// origin.
+  // Browsers without an Origin header are also accepted because extension requests are permission-gated.
+  const origin = request.headers.get("Origin");
+  const ownOrigin = new URL(request.url).origin;
+  if (origin && origin !== ownOrigin && !origin.startsWith("chrome-extension://")) {
+    return reply({ error: "Origin not allowed." }, 403);
+  }
+
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 2048) return reply({ error: "Request too large." }, 413);
+
+  let body;
+  try { body = await request.json(); }
+  catch { return reply({ error: "Send JSON." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Send JSON." }, 400);
+
+  const version = typeof body.version === "string" ? body.version : "";
+  if (version.length > 32 || !VERSION.test(version)) return reply({ error: "Invalid version." }, 400);
+
+  if (body.type === "download") {
+    const eventId = typeof body.eventId === "string" ? body.eventId : "";
+    const method = body.method;
+    if (!UUID_V4.test(eventId)) return reply({ error: "Invalid event ID." }, 400);
+    if (method !== "zip" && method !== "folder") return reply({ error: "Invalid download method." }, 400);
+
+    const result = await stub.fetch("https://do/ampere/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eventId, method, version }),
+    });
+    return reply(await result.json(), result.status);
+  }
+
+  if (body.type === "install") {
+    const installId = typeof body.installId === "string" ? body.installId : "";
+    if (!UUID_V4.test(installId)) return reply({ error: "Invalid installation ID." }, 400);
+
+    const installHash = await sha256("ampere-install|" + installId);
+    const result = await stub.fetch("https://do/ampere/install", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ installHash, version }),
+    });
+    return reply(await result.json(), result.status);
+  }
+
+  return reply({ error: "Unknown event type." }, 400);
+}
