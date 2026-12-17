@@ -15,7 +15,8 @@
     "https://api.bing.com/osjson.aspx*",
     "https://duckduckgo.com/ac/*",
     "https://search.brave.com/api/suggest*",
-    "https://en.wikipedia.org/w/api.php*"
+    "https://en.wikipedia.org/w/api.php*",
+    "https://proelectriccoder.pages.dev/*"
   ],
   "background": {
     "service_worker": "background.js"
