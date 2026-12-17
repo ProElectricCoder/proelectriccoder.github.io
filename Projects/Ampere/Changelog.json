@@ -33,6 +33,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.28.1",
+			"date": "2026-12-17",
+			"summary": "Suggestions on the website copy, and a nicer list.",
+			"details": [
+				"The line under the search bar now moves down below the suggestions and curves the same way as the bar.",
+				"Search suggestions also work when you open Ampere on the website (through a small relay); the installed extension still asks the search engine directly."
+			]
+		},
+		{
 			"version": "1.28.0",
 			"date": "2026-12-17",
 			"summary": "Search suggestions as you type.",

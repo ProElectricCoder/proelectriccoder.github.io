@@ -297,6 +297,10 @@
 			"version": "1.28.0",
 			"note": "Search suggestions as you type (off until you switch them on, unless this is a new install)."
 		}
+		,{
+			"version": "1.28.1",
+			"note": "The line under the search bar moves below the suggestions; suggestions also work on the website copy."
+		}
 	],
 	"notify": null
 }

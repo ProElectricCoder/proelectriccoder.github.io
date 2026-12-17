@@ -224,6 +224,7 @@ input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
 .input-group { width: 100%; display: flex; flex-direction: column; position: relative; }
 
 #userQuery {
+	position: relative; z-index: 2;
 	width: 100%; background: transparent;
 	border: 2px solid rgba(255, 255, 255, 0.5);
 	border-radius: 999px; box-sizing: border-box; color: white;
@@ -232,28 +233,30 @@ input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
 	transition: border-color 0.3s ease;
 }
 
-/* the line under the search bar follows its rounded ends */
+/* the line under the search bar has the same curve as the bar; when suggestions open it moves down under them */
 .input-underline {
-	height: 7px; width: 100%; box-sizing: border-box;
+	height: 23px; width: 100%; box-sizing: border-box; pointer-events: none;
 	border-bottom: 2px solid rgba(255, 255, 255, 0.5);
-	border-radius: 0 0 26px 26px / 0 0 7px 7px;
-	margin-top: -3px; transition: border-color 0.3s ease;
+	border-radius: 0 0 23px 23px;
+	margin-top: -20px; transform: translateY(var(--sg-h, 0px));
+	transition: border-color 0.3s ease, transform 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 #userQuery:focus { border-color: #ffffff; }
 #userQuery:focus ~ .input-underline { border-bottom-color: #ffffff; }
 #userQuery::placeholder { color: rgba(255, 255, 255, 0.3); }
 button[type="submit"] { display: none; }
 
-/* search suggestions */
-.suggest-menu { position: absolute; top: 56px; left: 10px; right: 10px; z-index: 120; display: flex; flex-direction: column; padding: 6px; border-radius: 18px; text-align: left;
-	background: rgba(8, 12, 28, 0.92); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(0,0,0,0.5); animation: ampere-pop 0.12s ease-out; transform-origin: top; }
+/* search suggestions: they open between the bar and the line, which moves down to close them */
+.suggest-menu { position: absolute; top: 46px; left: 0; right: 0; z-index: 1; display: flex; flex-direction: column; padding: 10px 10px 18px; border-radius: 0 0 23px 23px; overflow: hidden; text-align: left;
+	background: rgba(5, 10, 30, 0.55); backdrop-filter: blur(10px); animation: ampere-drop 0.22s cubic-bezier(0.3, 0.7, 0.2, 1) both; transform-origin: top; }
 .suggest-menu[hidden] { display: none; }
+@keyframes ampere-drop { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 .suggest-item { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; cursor: pointer; font-size: 0.95rem; color: rgba(255,255,255,0.85); font-family: var(--ui-font); }
 .suggest-item svg { flex: none; width: 16px; height: 16px; opacity: 0.5; }
 .suggest-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-item b { color: #fff; font-weight: 600; }
 .suggest-item:hover, .suggest-item.on { background: rgba(255,255,255,0.12); color: #fff; }
-html[data-theme="light"] .suggest-menu { background: rgba(255,255,255,0.94); border-color: rgba(0,0,0,0.14); box-shadow: 0 14px 40px rgba(0,0,0,0.18); }
+html[data-theme="light"] .suggest-menu { background: rgba(255,255,255,0.9); }
 html[data-theme="light"] .suggest-item { color: rgba(0,0,0,0.75); }
 html[data-theme="light"] .suggest-item b { color: #000; }
 html[data-theme="light"] .suggest-item:hover, html[data-theme="light"] .suggest-item.on { background: rgba(0,0,0,0.08); color: #000; }
