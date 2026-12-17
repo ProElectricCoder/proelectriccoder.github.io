@@ -1,6 +1,6 @@
 # Ampere
 
-A fast, customisable new tab page for Chrome. It replaces the blank new tab with a clock, a search bar, your shortcuts and whatever extras you switch on, with **no sign-in or extension telemetry**. The download page anonymously counts ZIP download starts and successful folder installs.
+A fast, customisable new tab page for Chrome. It replaces the blank new tab with a clock, a search bar, your shortcuts and whatever extras you switch on, with **no sign-in or browsing-activity tracking**. Ampere reports a random installation ID and version for an aggregate installation count.
 
 Made by [ProElectricCoder](https://proelectriccoder.pages.dev/Projects/Ampere/). Website, downloads and live preview: <https://proelectriccoder.pages.dev/Projects/Ampere/>
 
@@ -67,9 +67,11 @@ Open **Settings → Auto-Updates** and link the same folder you loaded Ampere fr
 
 ## Your data and privacy
 
-Shortcuts, settings, notes and plans are stored **in your browser** and are never uploaded. The extension itself sends no telemetry and has no account system.
+Shortcuts, settings, notes and plans are stored **in your browser** and are never uploaded. Ampere has no account system and does not collect browsing activity.
 
-The download page has a small anonymous counter so the project can measure downloads. It records the selected method (`zip` or `folder`), Ampere version, timestamp and a random one-time event ID used only to prevent duplicate submissions. The counter database does not store IP addresses, cookies or a persistent visitor/install ID. ZIP events are recorded when the browser download is triggered (the page cannot tell whether the user later cancels it); folder events are recorded only after all files have been written successfully. These are download actions, **not unique people or confirmed Chrome activations**.
+**Installation counting:** Ampere creates a random installation ID and stores it in `chrome.storage.local`. On first installation, and at most once per day when Chrome starts, it sends that ID and the installed Ampere version to the project server. The server stores a SHA-256 hash of the ID, the version, and first/last-seen timestamps. This lets the project count distinct browser-profile installations and recognise repeat reports from the same installation. It does **not** identify a real person: separate browser profiles or devices count separately, and clearing extension data or reinstalling can create a new installation ID. No browsing history, searches, shortcuts, notes or other extension activity is sent.
+
+**Download counting:** the website records the selected method (`zip` or `folder`), Ampere version, timestamp and a random one-time event ID used only to prevent duplicate submissions. ZIP events are recorded when the browser download is triggered (the page cannot tell whether the user later cancels it); folder events are recorded after all files have been written successfully. These download actions are counted separately from confirmed extension installations.
 
 Some features contact other websites to work, and each is explained in Settings next to its switch:
 
