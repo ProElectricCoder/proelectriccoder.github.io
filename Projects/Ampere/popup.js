@@ -327,39 +327,11 @@ async function takeCommand() {
 	return (cmd.type === 'update' || (cmd.type === 'install-addon' && isAddonId(cmd.id))) && Date.now() - cmd.at < 5 * 60 * 1000 ? cmd : null;
 }
 async function runUpdate(stage) {
-	document.documentElement.classList.add('wide');
-	const say = (text, state) => { const p = el('p', 'pop-empty', text); stage.replaceChildren(p); publish({ state, text }); return p; };
-	let last = 0, lastSnap = null;
-	const publish = (snap) => { lastSnap = { ...snap, at: Date.now() }; chrome.storage.local.set({ [PROGRESS_KEY]: lastSnap }).catch(() => {}); };
-	const handle = await getFolder(stage, say, publish);
-	if (!handle) return;
-	stage.replaceChildren(); stage.appendChild(el('p', 'pop-empty', 'Checking for a new version…'));
-	try {
-		const remote = await (await fetch(REMOTE_BASE + 'manifest.json?_=' + Date.now())).json();
-		const local = JSON.parse(await (await (await handle.getFileHandle('manifest.json')).getFile()).text());
-		if (compareVersions(remote.version, local.version) <= 0) { say(`Ampere v${local.version} is already the newest version.`, 'done'); return; }
-		stage.replaceChildren();
-		const card = el('div'); card.style.padding = '8px 0'; stage.appendChild(card);
-		const progress = createUpdateProgress({ mount: card, onChange: (s) => { const now = Date.now(); if (now - last > 120 || s.pct >= 100) { last = now; publish({ state: 'running', ...s }); } } });
-		let data; try { data = JSON.parse(await (await (await handle.getFileHandle('Updates.json')).getFile()).text()); } catch { data = { autoUpdate: false, log: [], notify: null }; }
-		const writeData = async () => { const w = await (await handle.getFileHandle('Updates.json', { create: true })).createWritable(); await w.write(JSON.stringify(data, null, '\t')); await w.close(); };
-		let files;
-		try {
-			files = await downloadRelease(REMOTE_BASE, (ev) => progress.handle(ev));
-			await installRelease(handle, files, remote.version, {
-				onStage: (m) => progress.stage(m), onFile: (ev) => progress.handle(ev),
-				setState: async (st) => { data.pending = st ? { from: local.version, to: remote.version, stage: st } : null; await writeData(); }
-			});
-		} catch (e) { progress.fail('Update failed. Nothing was changed.'); publish({ state: 'error', text: 'Update failed. Nothing was changed. ' + String(e.message).slice(0, 120) }); return; }
-		progress.stage('Done. Reloading…');
-		data.log = Array.isArray(data.log) ? data.log : [];
-		data.log.push({ timestamp: new Date().toLocaleString(), from: local.version, to: remote.version, note: 'Updated from the Ampere website' });
-		const pendingFrom = data.notify && typeof data.notify === 'object' ? data.notify.from : '';
-		data.notify = { from: pendingFrom || local.version, to: remote.version }; data.pending = null;
-		await writeData();
-		publish({ state: 'done', text: `Updated to v${remote.version}. Ampere is reloading.`, version: remote.version });
-		setTimeout(() => chrome.runtime.reload(), 900);
-	} catch (e) { say('Could not update: ' + String(e.message).slice(0, 140), 'error'); }
+	// The Updates page does the update (and shows What's new); this popup only opens it
+	stage.replaceChildren(el('p', 'pop-empty', 'Opening the Ampere updates page…'));
+	chrome.storage.local.set({ [PROGRESS_KEY]: { state: 'waiting', text: 'Opened the Ampere updates page', at: Date.now() } }).catch(() => {});
+	await chrome.tabs.create({ url: chrome.runtime.getURL('Updates.html?update=1&site=1') });
+	window.close();
 }
 
 // The extension folder the person linked once. Chrome only asks for folder access after a click, so a button is shown when needed.

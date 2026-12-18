@@ -317,6 +317,10 @@
 			"version": "1.28.7",
 			"note": "The underline moves below the suggestions again, with no border around the list."
 		}
+		,{
+			"version": "1.29.0",
+			"note": "New Updates page with What's new and Check for Updates."
+		}
 	],
 	"notify": null
 }

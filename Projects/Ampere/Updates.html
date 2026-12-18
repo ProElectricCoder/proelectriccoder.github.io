@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>Ampere updates</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<style>
+		:root { --bg1: #02040c; --bg2: #061a4a; --card: rgba(8, 14, 36, 0.78); --line: rgba(255,255,255,0.14); --text: #fff; --dim: rgba(255,255,255,0.62); --faint: rgba(255,255,255,0.4); --accent: #2ecc71; --blue: #3d6eff; --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+		:root[data-theme="light"] { --bg1: #f1f4fb; --bg2: #d9e2f7; --card: rgba(255,255,255,0.82); --line: rgba(0,0,0,0.14); --text: #0b1220; --dim: rgba(11,18,32,0.7); --faint: rgba(11,18,32,0.45); --accent: #168a4a; }
+		* { box-sizing: border-box; margin: 0; }
+		html, body { min-height: 100%; }
+		body { background: linear-gradient(to bottom, var(--bg1), var(--bg2)) fixed; color: var(--text); font-family: var(--ui-font); padding: 40px 16px 80px; }
+		[hidden] { display: none !important; }
+		main { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+		h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; }
+		h2 { font-size: 1.05rem; font-weight: 650; margin-bottom: 12px; }
+		.sub { color: var(--dim); font-size: 0.92rem; margin-top: 4px; }
+		.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; backdrop-filter: blur(12px); }
+		.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+		.status { font-size: 0.95rem; line-height: 1.5; }
+		.status b { color: var(--accent); }
+		.status.bad b { color: #e5534b; }
+		.hint { font-size: 0.8rem; color: var(--faint); margin-top: 6px; line-height: 1.5; }
+		button.btn { font: inherit; font-size: 0.88rem; font-weight: 600; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; transition: background 0.15s; }
+		button.btn:hover { background: rgba(127,127,127,0.18); }
+		button.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+		button.btn.primary:hover { background: #5580ff; }
+		button.btn:disabled { opacity: 0.5; cursor: default; }
+		.toggle-row { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; cursor: pointer; }
+		.toggle-row input { width: 18px; height: 18px; accent-color: var(--blue); }
+		.rel { padding: 14px 0; border-bottom: 1px solid var(--line); }
+		.rel:first-child { padding-top: 0; } .rel:last-child { border-bottom: 0; padding-bottom: 0; }
+		.rel-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+		.rel-v { font-weight: 700; color: var(--accent); }
+		.rel-date { font-size: 0.78rem; color: var(--faint); }
+		.rel-new { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); color: #04140a; padding: 2px 8px; border-radius: 999px; }
+		.rel-sum { margin-top: 4px; font-size: 0.92rem; line-height: 1.5; }
+		.rel ul { margin: 8px 0 0; padding-left: 20px; font-size: 0.85rem; color: var(--dim); line-height: 1.6; }
+		.rel li + li { margin-top: 4px; }
+		#more { margin-top: 14px; }
+		#stage { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+		/* the same "Updating…" bars as on the new tab page */
+		.update-progress { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; background: rgba(5, 18, 8, 0.92); border: 1px solid rgba(46, 204, 113, 0.45); color: #fff; padding: 10px 18px 10px 22px; border-radius: 14px; font-size: 0.82rem; opacity: 0; transition: opacity 0.3s ease; }
+		.update-progress.show { opacity: 1; }
+		.update-progress.failed { background: rgba(24, 6, 6, 0.94); border-color: rgba(229, 83, 75, 0.55); }
+		.update-progress-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.update-progress-stack { position: relative; display: flex; flex-direction: column; width: 200px; flex: none; }
+		.update-progress-row { display: block; width: 100%; height: 1px; background: rgba(255,255,255,0.18); }
+		.update-progress-row > span { display: block; height: 1px; width: 0; background: #2ecc71; transition: width 0.2s ease; }
+		.update-progress-row > span[data-state="install"] { background: #22d3ee; }
+		.update-progress-row > span[data-state="error"] { background: #e5534b; }
+		.update-progress-avg { position: absolute; left: 0; top: -2px; bottom: -2px; width: 0; background: rgba(46, 204, 113, 0.35); transition: width 0.2s ease; pointer-events: none; }
+		.update-progress.installing .update-progress-avg { background: rgba(34, 211, 238, 0.35); }
+		.update-progress.failed .update-progress-avg { background: rgba(229, 83, 75, 0.3); }
+		@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+	</style>
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Ampere updates</h1>
+			<p class="sub" id="ver">Reading the installed version…</p>
+		</header>
+
+		<section class="card" id="checkCard">
+			<div class="row">
+				<div class="status" id="status">Press Check for Updates to see if there is a newer version.</div>
+				<button class="btn primary" id="checkBtn" type="button">Check for Updates</button>
+			</div>
+			<div id="stage"></div>
+			<p class="hint" id="checked" hidden></p>
+		</section>
+
+		<section class="card" id="incoming" hidden>
+			<h2 id="incomingTitle">Coming in this update</h2>
+			<div id="incomingList"></div>
+		</section>
+
+		<section class="card">
+			<h2 id="newTitle">What's new</h2>
+			<div id="newList"></div>
+			<button class="btn" id="more" type="button" hidden>Show older versions</button>
+		</section>
+
+		<section class="card">
+			<label class="toggle-row"><input type="checkbox" id="auto"><span>Update automatically</span></label>
+			<p class="hint">When a newer version is out, a new tab opens this page and installs it. Ampere keeps its files in the folder you linked once; nothing else is touched.</p>
+		</section>
+	</main>
+	<script type="module" src="Updates.js"></script>
+</body>
+</html>

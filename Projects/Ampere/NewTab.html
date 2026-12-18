@@ -499,18 +499,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 @media (max-width: 440px) { .update-notice-actions { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .update-notice { transition: none; } }
 
-/* ─── Changelog dialog ────────────────────────────────────────────────── */
-.changelog-modal { width: 440px; max-width: 92vw; }
-.changelog-body { max-height: 50vh; overflow-y: auto; margin-bottom: 18px; padding-right: 6px; }
-.cl-release { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
-.cl-release:first-child { padding-top: 0; }
-.cl-release:last-child { border-bottom: none; }
-.cl-version { font-family: var(--ui-font); font-size: 0.95rem; color: #2ecc71; margin-bottom: 4px; }
-.cl-date { margin-left: 10px; font-size: 0.75rem; color: rgba(255,255,255,0.4); }
-.cl-summary { font-size: 0.85rem; color: rgba(255,255,255,0.85); line-height: 1.5; }
-.cl-list { margin: 8px 0 0 0; padding-left: 18px; font-size: 0.82rem; color: rgba(255,255,255,0.65); line-height: 1.55; }
-.cl-list li + li { margin-top: 4px; }
-
 /* ─── News ────────────────────────────────────────────────────────────── */
 [hidden] { display: none !important; }
 .news-btn {
@@ -703,7 +691,7 @@ html[data-theme="light"] .weather-card::-webkit-scrollbar-thumb, html[data-theme
 html[data-theme="light"] .weather-card .news-card-close { color: rgba(0,0,0,0.6); }
 
 /* ─── Custom scrollbars ───────────────────────────────────────────────── */
-.sidebar, .changelog-body, .shortcuts-grid, .dropdown-menu { scrollbar-gutter: auto; }
+.sidebar, .shortcuts-grid, .dropdown-menu { scrollbar-gutter: auto; }
 .sidebar::-webkit-scrollbar, .changelog-body::-webkit-scrollbar, .shortcuts-grid::-webkit-scrollbar, .dropdown-menu::-webkit-scrollbar { width: 10px; height: 10px; }
 .sidebar::-webkit-scrollbar-track, .changelog-body::-webkit-scrollbar-track, .shortcuts-grid::-webkit-scrollbar-track, .dropdown-menu::-webkit-scrollbar-track { background: transparent; }
 .sidebar::-webkit-scrollbar-thumb, .changelog-body::-webkit-scrollbar-thumb, .shortcuts-grid::-webkit-scrollbar-thumb, .dropdown-menu::-webkit-scrollbar-thumb {
@@ -1151,8 +1139,8 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 
 		<div class="setting-item">
 			<div class="setting-row">
-				<span class="setting-label">What changed in each version</span>
-				<button class="btn-link" id="viewChangelogBtn">Changelog</button>
+				<span class="setting-label">What's new, and check for updates</span>
+				<button class="btn-link" id="viewChangelogBtn">Updates</button>
 			</div>
 		</div>
 
@@ -1242,13 +1230,6 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 		</div>
 	</dialog>
 
-	<dialog id="changelogModal" class="changelog-modal">
-		<h3 class="modal-title" id="changelogTitle">What's new</h3>
-		<div class="changelog-body" id="changelogBody"></div>
-		<div class="modal-buttons">
-			<button class="btn btn-save" id="changelogCloseBtn">Close</button>
-		</div>
-	</dialog>
 
 	<script type="module" src="NewTabJS.js"></script>
 </body>

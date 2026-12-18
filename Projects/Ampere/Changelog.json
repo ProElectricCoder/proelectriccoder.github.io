@@ -3,6 +3,8 @@
 		"manifest.json",
 		"NewTab.html",
 		"NewTabJS.js",
+		"Updates.html",
+		"Updates.js",
 		"background.js",
 		"popup.html",
 		"popup.js",
@@ -32,6 +34,16 @@
 		"WebPushCrypto.js": "https://proelectriccoder.pages.dev/Projects/Chat/App/modules/webpush-crypto.js"
 	},
 	"releases": [
+		{
+			"version": "1.29.0",
+			"date": "2026-12-18",
+			"summary": "A new Updates page: What's new, Check for Updates, and one place that installs updates.",
+			"details": [
+				"Settings → About → Updates opens Ampere's own Updates page. It lists What's new for every version and has a Check for Updates button.",
+				"The Update button, auto-update and the website's Update button all open this page and install from there, with the same progress bars.",
+				"After an update the page comes back and shows what changed. The old Changelog window is gone, the Updates page replaces it."
+			]
+		},
 		{
 			"version": "1.28.7",
 			"date": "2026-12-17",

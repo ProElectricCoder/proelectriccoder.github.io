@@ -708,7 +708,13 @@ function renderShortcuts() {
 	refreshNewsCard();   // adding or removing a shortcut can make a suggestion appear or go away
 }
 
-// ─── Update toast + changelog ──────────────────────────────────────────────
+// Every updater and the "What's new" list live on Ampere's own Updates page
+function openUpdatesPage(query = '') {
+	if (typeof chrome === 'undefined' || !chrome.runtime?.id) { window.open(REMOTE_BASE + '#update', '_blank', 'noopener'); return; }
+	location.href = chrome.runtime.getURL('Updates.html' + query);
+}
+
+// ─── Update toast ──────────────────────────────────────────────
 // Toast = one line + "Details" button. Details opens a dialog listing every
 // release between the old and new version, taken from Changelog.json.
 function showUpdateToast(message, onDetails) {
@@ -754,53 +760,6 @@ function showUpdateToast(message, onDetails) {
 	document.body.appendChild(toast);
 	requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('show')));
 	timer = setTimeout(dismiss, 10000);
-}
-
-function openChangelog(releases, headline, from, showSteps = true) {
-	const modal = document.getElementById('changelogModal');
-	document.getElementById('changelogTitle').textContent = headline;
-	const body = document.getElementById('changelogBody');
-	body.replaceChildren();
-
-	// Oldest first, each release showing its own step: v1.4.3 → v1.5.0, then v1.5.0 → v1.5.1
-	let prev = showSteps && isVersionString(from) ? from : null;
-	releases.forEach((r) => {
-		const block = document.createElement('div');
-		block.className = 'cl-release';
-
-		const head = document.createElement('div');
-		head.className = 'cl-version';
-		head.textContent = prev ? `v${prev} → v${r.version}` : `v${r.version}`;
-		prev = showSteps ? r.version : null;
-		if (r.date) {
-			const date = document.createElement('span');
-			date.className = 'cl-date';
-			date.textContent = r.date;
-			head.appendChild(date);
-		}
-		block.appendChild(head);
-
-		if (r.summary) {
-			const summary = document.createElement('div');
-			summary.className = 'cl-summary';
-			summary.textContent = r.summary;
-			block.appendChild(summary);
-		}
-
-		if (Array.isArray(r.details) && r.details.length) {
-			const list = document.createElement('ul');
-			list.className = 'cl-list';
-			r.details.forEach((d) => {
-				const li = document.createElement('li');
-				li.textContent = d;
-				list.appendChild(li);
-			});
-			block.appendChild(list);
-		}
-		body.appendChild(block);
-	});
-
-	modal.showModal();
 }
 
 const isVersionString = (v) => /^\d+(\.\d+)*$/.test(v || '');
@@ -860,7 +819,7 @@ async function showUpdateNotification(notify) {
 	const summary = latest.summary || (Array.isArray(latest.details) && latest.details[0]) || '';
 	let line = summary ? `${headline} · ${summary}` : headline;
 	if (releases.length > 1) line += ` (+${releases.length - 1} more)`;
-	showUpdateToast(line, () => openChangelog(releases, headline, n.from));
+	showUpdateToast(line, () => openUpdatesPage());
 }
 
 // ─── "Update available" notice (bottom right) ──────────────────────────────
@@ -991,20 +950,8 @@ async function showUpdateAvailable(installed, latest, data) {
 	const latestRelease = releases.find((r) => r.version === latest);
 	const n = createNotice('Update available', `v${latest} is ready, you have v${installed}.` + (latestRelease && latestRelease.summary ? ' ' + latestRelease.summary : ''), 'update-' + latest);
 
-	const updateBtn = n.button(extDirHandle ? 'Update' : 'Open update page', 'primary', async () => {
-		if (!extDirHandle) { window.open(REMOTE_BASE + '#update', '_blank', 'noopener'); return; }
-		n.actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-		n.title.textContent = 'Updating…';
-		try { await performSilentUpdate(installed, latest, data || await readUpdatesJson()); }   // reloads the extension when done
-		catch (e) {
-			console.warn('[NewTab] Update from the notice failed:', e.message);
-			n.title.textContent = 'Update failed';
-			n.text.textContent = e.message;
-			n.actions.querySelectorAll('button').forEach((b) => { b.disabled = false; });
-			updateBtn.textContent = 'Try again';
-		}
-	});
-	if (releases.length) n.button("What's new", '', () => openChangelog(releases, `v${installed} → v${latest}`, installed));
+	n.button('Update', 'primary', () => openUpdatesPage('?update=1'));
+	n.button("What's new", '', () => openUpdatesPage());
 	n.button('Later', '', n.later);
 	n.mount();
 }
@@ -1100,30 +1047,16 @@ async function silentUpdateCheck() {
 
 		if (compareVersions(remoteMf.version, localMf.version) <= 0) return; // Already up to date
 
-		// Newer version found — download and install silently
-		await performSilentUpdate(localMf.version, remoteMf.version, data);
+		// Newer version found: the Updates page installs it (tried at most once an hour, so a failure cannot loop)
+		let last = 0; try { last = Number(localStorage.getItem('ampere-auto-try')) || 0; } catch { /* no storage */ }
+		if (Date.now() - last < 60 * 60 * 1000) return;
+		try { localStorage.setItem('ampere-auto-try', String(Date.now())); } catch { /* no storage */ }
+		openUpdatesPage('?update=1&auto=1');
 
 	} catch (e) {
 		// Silent — don't bother the user if the check fails (offline, server down, etc.)
 		console.warn('[NewTab] Auto-update check failed:', e.message);
 	}
-}
-
-async function performSilentUpdate(fromVersion, toVersion, updatesData) {
-	const progress = createUpdateProgress();
-	let files;
-	try {
-		files = await downloadRelease(REMOTE_BASE, (ev) => progress.handle(ev));
-		await installRelease(extDirHandle, files, toVersion, {
-			onStage: (m) => progress.stage(m),
-			onFile: (ev) => progress.handle(ev),
-			// Progress is recorded in Updates.json so an interrupted update can be finished the next time the page opens
-			setState: async (stage) => { updatesData.pending = stage ? { from: fromVersion, to: toVersion, stage } : null; await writeUpdatesJson(updatesData); }
-		});
-	} catch (e) { progress.fail('Update failed. Nothing was changed.'); throw e; }
-	progress.stage('Done. Reloading…');
-	await finishUpdate(updatesData, fromVersion, toVersion, 'Auto-updated by NewTab');
-	progress.close(1500);
 }
 
 // Bookkeeping once the new files are in place: log it, queue the "what's new" toast, reload the extension
@@ -2746,24 +2679,8 @@ document.querySelector('.btn-save').onclick = () => {
 	document.getElementById('addShortcutModal').close();
 };
 
-// Changelog dialog (also reachable any time from Settings → About)
-document.getElementById('viewChangelogBtn').onclick = async () => {
-	let releases = [];
-	try {   // this page's own copy first (works offline), then the server's
-		const res = await fetch('Changelog.json');
-		if (res.ok) releases = (await res.json()).releases || [];
-	} catch { /* fall through */ }
-	if (!releases.length) releases = await readChangelog(false);
-	const sorted = releases.filter((r) => r && isVersionString(r.version)).sort((a, b) => compareVersions(b.version, a.version));   // newest first
-	openChangelog(sorted, 'Changelog', null, false);
-};
-document.getElementById('changelogCloseBtn').onclick = () => document.getElementById('changelogModal').close();
-document.getElementById('changelogModal').addEventListener('click', (e) => {
-	const modal = e.currentTarget;
-	const r = modal.getBoundingClientRect();
-	const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-	if (!inside) modal.close();   // click on the backdrop
-});
+// What's new + Check for Updates live on the Updates page (reachable any time from Settings → About)
+document.getElementById('viewChangelogBtn').onclick = () => openUpdatesPage();
 
 // News panel, settings toggle and keyboard
 newsEls.btn.onclick = () => (newsEls.panel.classList.contains('open') ? closeNews() : openNews());

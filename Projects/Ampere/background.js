@@ -154,7 +154,7 @@ async function reopenAfterReload() {
 	await chrome.storage.local.remove(REOPEN);
 	if (!(Date.now() - r.at < 60000)) return;   // an old note from a reload that never happened
 	if (Number.isInteger(r.tabId)) {
-		try { await chrome.tabs.get(r.tabId); await chrome.tabs.update(r.tabId, { url: 'chrome://newtab/' }); return; } catch { /* the tab is gone */ }
+		try { await chrome.tabs.get(r.tabId); await chrome.tabs.update(r.tabId, { url: typeof r.url === 'string' && r.url.startsWith(chrome.runtime.getURL('')) ? r.url : 'chrome://newtab/' }); return; } catch { /* the tab is gone */ }
 	}
 	await chrome.tabs.create({});
 }
