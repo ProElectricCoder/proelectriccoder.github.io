@@ -70,7 +70,11 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .section-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
 .section-title { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.025em; margin-bottom: 16px; }
 .section-sub { font-size: 0.95rem; color: var(--text-dim); line-height: 1.65; max-width: 500px; margin-bottom: 56px; }
-.install-count { margin: -38px 0 42px; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; letter-spacing: 0.02em; }
+.install-count { margin: -38px 0 42px; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; min-height: 1.3em; }
+.install-count .ic-n { display: inline-block; font-weight: 700; }
+.install-count.pop .ic-n { animation: ic-pop 0.5s ease-out 1.1s both; }
+@keyframes ic-pop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .install-count.pop .ic-n { animation: none; } }
 
 .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .feature-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: background 0.25s, border-color 0.25s, transform 0.25s; }
@@ -247,7 +251,7 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<p class="section-label reveal">Get it</p>
 	<h2 class="section-title reveal">Download</h2>
 	<p class="section-sub reveal">Choose how you'd like to receive the extension files.</p>
-	<p class="install-count" id="installCount" aria-live="polite">Loading installation count…</p>
+	<p class="install-count reveal" id="installCount" aria-live="polite">&nbsp;</p>
 	<div class="download-cards reveal">
 		<div class="dl-card recommended">
 			<div class="dl-card-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg></div>
@@ -838,13 +842,42 @@ async function loadInstallCount() {
     const response = await fetch('/api/ampere-stats', { cache: 'no-store' });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const stats = await response.json();
-    const count = Number(stats.installations);
+    // "users" = installs that checked in on at least two different days in the last 30 days (older servers only send "installations")
+    const count = Number('users' in stats ? stats.users : stats.installations);
     if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid count');
-    target.textContent = count.toLocaleString() + ' total installations';
+    showInstallCount(target, count);
   } catch (error) {
-    target.textContent = 'Installation count unavailable';
-    console.warn('[Ampere] Could not load installation count:', error);
+    target.textContent = 'User count unavailable';
+    target.classList.add('visible');
+    console.warn('[Ampere] Could not load user count:', error);
   }
+}
+
+// The sentence fades in with the rest of the section, then its number counts up from 0 (no motion when the person prefers less).
+function showInstallCount(target, count) {
+  const sentence = (n) => n === 1 ? ['1', ' person uses Ampere'] : [n.toLocaleString(), ' people use Ampere'];
+  const [shown, tail] = sentence(count);
+  target.title = 'Counted from installs that checked in on at least two different days in the last 30 days. One-off and test installs are not included.';
+  target.setAttribute('aria-label', shown + tail);
+  const num = document.createElement('span'); num.className = 'ic-n'; num.setAttribute('aria-hidden', 'true');
+  const rest = document.createElement('span'); rest.setAttribute('aria-hidden', 'true'); rest.textContent = tail;
+  target.replaceChildren(num, rest);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || count < 2) { num.textContent = shown; target.classList.add('visible'); return; }
+  num.textContent = '0';
+  const run = () => {
+    target.classList.add('visible', 'pop');
+    const start = performance.now(), ms = Math.min(1600, 700 + String(count).length * 220);
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / ms), eased = 1 - Math.pow(1 - t, 3);
+      num.textContent = Math.round(count * eased).toLocaleString();
+      if (t < 1) requestAnimationFrame(step); else num.textContent = shown;
+    };
+    requestAnimationFrame(step);
+  };
+  // start when the sentence scrolls into view (it may already be there)
+  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); run(); } }, { threshold: 0.6 });
+  io.observe(target);
 }
 
 // ─── Download: Folder ─────────────────────────────────────────────────────

@@ -6,6 +6,8 @@ import { DurableObject } from 'cloudflare:workers';
 const MAX_TEXT = 1000;
 const MAX_REPLY = 500;
 const PER_VOTER_PER_DAY = 5;
+const CONFIRM_DAYS = 2;                // check-ins on this many different days make an Ampere install count as a user
+const NEW_IDS_PER_VOTER_PER_DAY = 5;   // new Ampere install IDs one address may start per day
 const DAY = 24 * 60 * 60 * 1000;
 const PRODUCT = /^[a-z0-9-]{1,40}$/;
 const LABELS = ['', 'bug', 'fixed'];   // set by the admin only; '' means no label
@@ -52,6 +54,18 @@ export class ReviewsDO extends DurableObject {
 			last_seen INTEGER NOT NULL
 		)`);
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_installs_last_seen_idx ON ampere_installs (last_seen)');
+		// How many different days an install has checked in on. One check-in is not yet a user: test copies, reinstalls that were
+		// removed again and made-up IDs all stop at one day, so only installs that come back are counted (see ampereStats).
+		const icols = this.sql.exec('PRAGMA table_info(ampere_installs)').toArray().map((c) => c.name);
+		if (!icols.includes('days_seen')) {
+			this.sql.exec('ALTER TABLE ampere_installs ADD COLUMN days_seen INTEGER NOT NULL DEFAULT 1');
+			this.sql.exec('ALTER TABLE ampere_installs ADD COLUMN last_day INTEGER NOT NULL DEFAULT 0');
+			// installs recorded before this change: one day, or two when they were seen again more than a day after the first time
+			this.sql.exec('UPDATE ampere_installs SET last_day = CAST(last_seen / ? AS INTEGER), days_seen = CASE WHEN last_seen - first_seen >= ? THEN 2 ELSE 1 END', DAY, DAY);
+		}
+		// New install IDs per visitor (a hash of the address), so a script cannot invent users
+		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_new (voter TEXT NOT NULL, at INTEGER NOT NULL)');
+		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_new_idx ON ampere_new (voter, at)');
 	}
 
 	async fetch(request) {
@@ -66,15 +80,21 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'PATCH' && url.pathname === '/admin') return json(this.setHidden(Number(url.searchParams.get('id')), url.searchParams.get('hidden') === '1'));
 			if (request.method === 'GET' && url.pathname === '/ampere/stats') return json(this.ampereStats());
 			if (request.method === 'POST' && url.pathname === '/ampere/download') return json(this.recordAmpereDownload(await request.json()));
-			if (request.method === 'POST' && url.pathname === '/ampere/install') return json(this.recordAmpereInstall(await request.json()));
+			if (request.method === 'POST' && url.pathname === '/ampere/install') return json(this.recordAmpereInstall(await request.json(), request.headers.get('x-voter') || ''));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
 		return json({ error: 'Not found' }, 404);
 	}
 
+	// "users" is the number shown on the Ampere page: installs that checked in on at least two different days and were seen in the
+	// last 30 days. "installations" is every ID ever seen, kept for older pages. "pending" are new IDs that have not come back yet.
 	ampereStats() {
-		const installs = this.sql.exec('SELECT COUNT(*) AS n FROM ampere_installs').one().n;
-		const active = this.sql.exec('SELECT COUNT(*) AS n FROM ampere_installs WHERE last_seen >= ?', Date.now() - 30 * DAY).one().n;
-		const newInstalls = this.sql.exec('SELECT COUNT(*) AS n FROM ampere_installs WHERE first_seen >= ?', Date.now() - 30 * DAY).one().n;
+		const now = Date.now(), recent = now - 30 * DAY;
+		const one = (q, ...a) => Number(this.sql.exec(q, ...a).one().n) || 0;
+		const installs = one('SELECT COUNT(*) AS n FROM ampere_installs');
+		const active = one('SELECT COUNT(*) AS n FROM ampere_installs WHERE last_seen >= ?', recent);
+		const users = one('SELECT COUNT(*) AS n FROM ampere_installs WHERE last_seen >= ? AND days_seen >= ?', recent, CONFIRM_DAYS);
+		const pending = one('SELECT COUNT(*) AS n FROM ampere_installs WHERE last_seen >= ? AND days_seen < ?', recent, CONFIRM_DAYS);
+		const newInstalls = one('SELECT COUNT(*) AS n FROM ampere_installs WHERE first_seen >= ? AND days_seen >= ?', recent, CONFIRM_DAYS);
 		const downloads = this.sql.exec(`
 			SELECT COUNT(*) AS total,
 				SUM(CASE WHEN method = 'zip' THEN 1 ELSE 0 END) AS zip,
@@ -82,9 +102,11 @@ export class ReviewsDO extends DurableObject {
 			FROM ampere_downloads
 		`).one();
 		return {
-			installations: Number(installs) || 0,
-			activeLast30Days: Number(active) || 0,
-			newLast30Days: Number(newInstalls) || 0,
+			users,
+			pending,
+			installations: installs,
+			activeLast30Days: active,
+			newLast30Days: newInstalls,
 			downloads: Number(downloads.total) || 0,
 			zipDownloads: Number(downloads.zip) || 0,
 			folderDownloads: Number(downloads.folder) || 0
@@ -102,16 +124,30 @@ export class ReviewsDO extends DurableObject {
 		return { ok: true };
 	}
 
-	recordAmpereInstall(b) {
+	recordAmpereInstall(b, voter = '') {
 		const installHash = String(b?.installHash || '');
 		const version = String(b?.version || '');
 		if (!/^[0-9a-f]{64}$/i.test(installHash)) return { error: 'Invalid installation hash' };
 		if (version.length > 32 || !/^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
-		const now = Date.now();
-		this.sql.exec(`INSERT INTO ampere_installs (install_hash, version, first_seen, last_seen)
-			VALUES (?, ?, ?, ?)
-			ON CONFLICT (install_hash) DO UPDATE SET version = excluded.version, last_seen = excluded.last_seen`, installHash, version, now, now);
+		const now = Date.now(), day = Math.floor(now / DAY);
+		const known = this.sql.exec('SELECT last_day FROM ampere_installs WHERE install_hash = ?', installHash).toArray()[0];
+		if (!known) {
+			// a new ID: one address may start only a few per day, which covers a family or an office but not a script
+			this.sql.exec('DELETE FROM ampere_new WHERE at < ?', now - DAY);
+			if (voter && Number(this.sql.exec('SELECT COUNT(*) AS n FROM ampere_new WHERE voter = ?', voter).one().n) >= NEW_IDS_PER_VOTER_PER_DAY) return { ok: true, ignored: true };
+			if (voter) this.sql.exec('INSERT INTO ampere_new (voter, at) VALUES (?, ?)', voter, now);
+			this.sql.exec('INSERT INTO ampere_installs (install_hash, version, first_seen, last_seen, days_seen, last_day) VALUES (?, ?, ?, ?, 1, ?)', installHash, version, now, now, day);
+			this.pruneAmpereInstalls(now);
+			return { ok: true };
+		}
+		// a known ID: a check-in on a new calendar day (UTC) adds a day; several on the same day change nothing but the version and time
+		this.sql.exec('UPDATE ampere_installs SET version = ?, last_seen = ?, days_seen = days_seen + ?, last_day = ? WHERE install_hash = ?', version, now, known.last_day === day ? 0 : 1, day, installHash);
 		return { ok: true };
+	}
+
+	// IDs that never came back after a week, and IDs silent for half a year, are forgotten, so made-up or abandoned IDs do not pile up
+	pruneAmpereInstalls(now) {
+		this.sql.exec('DELETE FROM ampere_installs WHERE (days_seen < ? AND last_seen < ?) OR last_seen < ?', CONFIRM_DAYS, now - 7 * DAY, now - 180 * DAY);
 	}
 
 	submit(b, voter) {

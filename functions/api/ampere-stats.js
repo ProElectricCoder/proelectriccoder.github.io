@@ -36,7 +36,7 @@ export async function onRequest({ request, env }) {
 
   if (request.method === "GET") {
     const result = await stub.fetch("https://do/ampere/stats");
-    return reply(await result.json(), result.status, { "Cache-Control": "public, max-age=60" });
+    return reply(await result.json(), result.status, { "Cache-Control": "public, max-age=300" });
   }
 
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
@@ -79,9 +79,10 @@ export async function onRequest({ request, env }) {
     if (!UUID_V4.test(installId)) return reply({ error: "Invalid installation ID." }, 400);
 
     const installHash = await sha256("ampere-install|" + installId);
+    const voter = await sha256("ampere-voter|" + (request.headers.get("CF-Connecting-IP") || "unknown"));   // only a hash of the address, used to limit new IDs per day
     const result = await stub.fetch("https://do/ampere/install", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-voter": voter },
       body: JSON.stringify({ installHash, version }),
     });
     return reply(await result.json(), result.status);

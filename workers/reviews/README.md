@@ -61,3 +61,10 @@ npx wrangler deploy
 
 The Pages project already uses the `REVIEWS_DO` binding, so no additional Durable Object binding or secret is required.
 The public `GET /api/ampere-stats` route returns only aggregate installation and download totals.
+
+### How users are counted
+- `users` (the number shown on the Ampere page) is installs that checked in on **at least two different days** (UTC) and were seen in the last 30 days. `pending` is new IDs that have not come back yet. `installations`, `activeLast30Days` and `newLast30Days` are kept for older pages.
+- An ID that never comes back within 7 days is deleted, and so is any ID silent for 180 days.
+- One visitor (a hash of the address, never stored with the ID) may start at most 5 new IDs a day. Extra ones are ignored without an error.
+- The first deploy of this version upgrades the table by itself: an install seen on two days becomes a user, one seen once is pending. The shown number will drop compared with the old "total installations", because it no longer counts dead, one-off or duplicate installs.
+- Tests: `node --no-warnings workers/reviews/tests/ampere-stats.test.mjs`.
