@@ -1,6 +1,6 @@
 // Ampere's Updates page: What's new, Check for Updates, and the one place that installs an update.
 // Every updater (the Update button, auto-update, the website's Update button) opens this page with ?update=1.
-import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle, saveHandle } from './updater.js';
+import { REMOTE_BASE, REPORT_OFF_KEY, compareVersions, downloadRelease, installRelease, restoreBackup, createUpdateProgress, getHandle, saveHandle, reportUpdateError, flushErrorReports } from './updater.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -87,6 +87,7 @@ async function reloadBack(url) {
 async function install(remoteVersion) {
 	if (busy) return; busy = true;
 	$('checkBtn').disabled = true;
+	let stage = 'download';
 	try {
 		const handle = await getFolder();
 		if (!handle) { say([t('Folder access was not allowed, so nothing was changed.')], true); publish({ state: 'error', text: 'Folder access was not allowed, so nothing was changed.' }); return; }
@@ -94,27 +95,76 @@ async function install(remoteVersion) {
 		const data = await readData(handle);
 		say([t('Updating to '), b('v' + remoteVersion), t('…')]);
 		let last = 0;
-		const progress = createUpdateProgress({ mount: stageEl, onChange: (s) => { const now = Date.now(); if (now - last > 120 || s.pct >= 100) { last = now; publish({ state: 'running', ...s }); } } });
+		const progress = createUpdateProgress({ mount: stageEl, onChange: (s) => { stage = s.step || stage; const now = Date.now(); if (now - last > 120 || s.pct >= 100) { last = now; publish({ state: 'running', ...s }); } } });
+		let backup;
 		try {
 			const files = await downloadRelease(REMOTE_BASE, (ev) => progress.handle(ev));
-			await installRelease(handle, files, remoteVersion, {
+			stage = 'save';
+			backup = await installRelease(handle, files, remoteVersion, {
 				onStage: (m) => progress.stage(m), onFile: (ev) => progress.handle(ev),
 				setState: async (st) => { data.pending = st ? { from, to: remoteVersion, stage: st } : null; await writeData(handle, data); }
 			});
 		} catch (e) {
-			progress.fail('Update failed. Nothing was changed.');
-			say([t('Update failed: ' + String(e.message).slice(0, 160) + ' Nothing was changed.')], true);
-			publish({ state: 'error', text: 'Update failed. Nothing was changed. ' + String(e.message).slice(0, 120) });
+			const msg = String(e.message).slice(0, 220);
+			progress.fail(e.restored ? 'Update failed. The previous version was put back.' : 'Update failed. Nothing was changed.');
+			say([t('Update failed: ' + msg + (e.restored ? '' : ' Nothing else was changed.'))], true);
+			publish({ state: 'error', text: 'Update failed. ' + msg.slice(0, 120) });
+			await reportUpdateError({ kind: 'update', stage: e.stage || stage, message: msg, file: e.file || '', to: remoteVersion });
 			return;
 		}
 		progress.stage('Done. Reloading…');
 		data.log = Array.isArray(data.log) ? data.log : [];
 		data.log.push({ timestamp: new Date().toLocaleString(), from, to: remoteVersion, note: params.get('auto') ? 'Auto-updated from the updates page' : 'Updated from the updates page' });
-		data.notify = null; data.pending = null;
+		data.notify = null; data.pending = null; delete data.skip;
 		await writeData(handle, data);
+		// The new version is on probation: if its new tab page cannot start, guard.js sends us back to the saved version
+		await chrome.storage.local.set({ 'ampere-probation': { version: remoteVersion, from, at: Date.now() }, 'ampere-backup': { from: backup.from, to: remoteVersion, at: Date.now() } });
+		await chrome.storage.local.remove('ampere-skip');
 		publish({ state: 'done', text: `Updated to v${remoteVersion}. Ampere is reloading.`, version: remoteVersion });
 		say([t('Updated to '), b('v' + remoteVersion), t('. Ampere is reloading…')]);
 		setTimeout(() => reloadBack(chrome.runtime.getURL('Updates.html?updated=' + encodeURIComponent(from))), 900);
+	} catch (e) {
+		say([t('Update failed: ' + String(e.message).slice(0, 160))], true);
+		publish({ state: 'error', text: 'Update failed. ' + String(e.message).slice(0, 120) });
+		await reportUpdateError({ kind: 'update', stage, message: String(e.message) });
+	} finally { busy = false; $('checkBtn').disabled = false; }
+}
+
+// ─── Go back to the saved version (by hand, or automatically when the new version cannot start) ───
+async function revert({ auto = false, reason = '' } = {}) {
+	if (busy) return; busy = true;
+	$('checkBtn').disabled = true;
+	try {
+		const meta = (await chrome.storage.local.get('ampere-backup'))['ampere-backup'] || {};
+		const handle = await getFolder();
+		if (!handle) { say([t('Folder access was not allowed, so nothing was changed.')], true); return; }
+		say(meta.from ? [t((auto ? 'Ampere v' + installed + ' could not start, so Ampere is going back to ' : 'Going back to ')), b('v' + meta.from), t('…')] : [t('Going back…')]);
+		const progress = createUpdateProgress({ mount: stageEl });
+		let res;
+		try { res = await restoreBackup(handle, (ev) => progress.handle(ev)); }
+		catch (e) {
+			progress.fail('Could not go back.');
+			say([t('Could not go back: ' + String(e.message).slice(0, 200))], true);
+			await reportUpdateError({ kind: 'revert', stage: 'revert', message: e.message });
+			return;
+		}
+		const bad = res.from || meta.to || installed;
+		const data = await readData(handle);
+		data.log = Array.isArray(data.log) ? data.log : [];
+		data.log.push({ timestamp: new Date().toLocaleString(), from: bad, to: res.version, note: auto ? 'Went back automatically: ' + String(reason).slice(0, 160) : 'Went back by hand' });
+		data.skip = bad; data.pending = null; data.notify = null;
+		await writeData(handle, data);
+		await chrome.storage.local.set({ 'ampere-skip': bad });
+		await chrome.storage.local.remove(['ampere-probation', 'ampere-backup', 'ampere-revert-request']);
+		if (auto) await reportUpdateError({ kind: 'boot', stage: 'health', message: reason, to: res.version });
+		progress.stage('Done. Reloading…');
+		say([t('Went back to '), b('v' + res.version), t('. Ampere is reloading…')]);
+		// If the version we left added this page itself, it is gone now: go to the new tab instead
+		const target = res.added.includes('Updates.html') ? 'chrome://newtab/' : chrome.runtime.getURL('Updates.html?reverted=' + encodeURIComponent(bad));
+		setTimeout(() => reloadBack(target), 900);
+	} catch (e) {
+		say([t('Could not go back: ' + String(e.message).slice(0, 160))], true);
+		await reportUpdateError({ kind: 'revert', stage: 'revert', message: e.message });
 	} finally { busy = false; $('checkBtn').disabled = false; }
 }
 
@@ -142,6 +192,15 @@ async function check(andInstall) {
 		publish({ state: 'done', text: `Ampere v${installed} is already the newest version.` });
 		return;
 	}
+	const skipped = (await chrome.storage.local.get('ampere-skip'))['ampere-skip'] === remote;
+	if (skipped && !andInstall) {
+		say([b('Version ' + remote + ' is skipped. '), t('You went back from it, so Ampere will not install it by itself.')]);
+		const again = el('button', 'btn', 'Try v' + remote + ' again'); again.type = 'button';
+		again.onclick = async () => { await chrome.storage.local.remove('ampere-skip'); check(false); };
+		stageEl.replaceChildren(again);
+		return;
+	}
+	if (skipped) await chrome.storage.local.remove('ampere-skip');   // asked for from the website or a button: you want it
 	say([b('Version ' + remote + ' is available. '), t('You have v' + installed + '.')]);
 	const rels = (await readReleases(REMOTE_BASE + 'Changelog.json?_=' + Date.now())).filter((r) => compareVersions(r.version, installed) > 0 && compareVersions(r.version, remote) <= 0);
 	if (rels.length) { $('incoming').hidden = false; $('incomingTitle').textContent = `Coming in v${remote}`; renderReleases($('incomingList'), rels, installed); }
@@ -189,6 +248,24 @@ async function init() {
 	};
 
 	$('checkBtn').onclick = () => check(false);
+	// Go back: the card, the automatic request from guard.js, and the report switch
+	const meta = (await chrome.storage.local.get('ampere-backup'))['ampere-backup'];
+	if (meta && meta.to === installed && isVer(meta.from)) {
+		$('revertCard').hidden = false;
+		$('revertText').textContent = `You updated from v${meta.from} to v${installed}. If something is wrong with this version you can go back to v${meta.from}.`;
+		$('revertBtn').textContent = 'Go back to v' + meta.from;
+		$('revertBtn').onclick = () => { if (confirm(`Go back to v${meta.from}? Ampere will skip v${installed} until you ask for it again.`)) revert({}); };
+	}
+	const off = (await chrome.storage.local.get(REPORT_OFF_KEY))[REPORT_OFF_KEY];
+	$('reports').checked = !off;
+	$('reports').onchange = () => { if ($('reports').checked) chrome.storage.local.remove(REPORT_OFF_KEY); else chrome.storage.local.set({ [REPORT_OFF_KEY]: true }); };
+	flushErrorReports();
+	const was = params.get('reverted');
+	if (isVer(was)) say([b('Went back. '), t('v' + was + ' had a problem here and is skipped; Ampere will not install it by itself.')]);
+	if (params.get('revert') === 'auto') {
+		const req = (await chrome.storage.local.get('ampere-revert-request'))['ampere-revert-request'] || {};
+		return revert({ auto: true, reason: req.reason || 'The new version could not start.' });
+	}
 	if (params.get('update') === '1' && compareVersions(installed, running) <= 0) check(true);
 }
 init();

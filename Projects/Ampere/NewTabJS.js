@@ -3,7 +3,7 @@ import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocode
 import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
 import { suggest, canSuggest } from './suggest.js';
 import { FONT_CHOICES, applyFonts, cleanFontName, installedFonts } from './fonts.js';
-import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
+import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, reportUpdateError, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
 import { validateAddonText } from './addonCheck.js';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
 // (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
@@ -850,6 +850,11 @@ async function readInstalledVersion() {
 	return null;
 }
 
+// A version Ampere went back from (set by the Updates page; cleared when you choose to try it again or a newer one installs)
+async function isSkippedVersion(v) {
+	try { return (await chrome.storage.local.get('ampere-skip'))['ampere-skip'] === v; } catch { return false; }
+}
+
 async function checkUpdateNotice() {
 	const running = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : null;
 	if (!isVersionString(running)) return;
@@ -878,6 +883,7 @@ async function checkUpdateNotice() {
 		writeNoticeState(state);
 	}
 	if (compareVersions(latest, installed) <= 0) return;
+	if (await isSkippedVersion(latest)) return;
 	if (snoozed('update-' + latest)) return;
 	await showUpdateAvailable(installed, latest, data);
 }
@@ -1046,6 +1052,7 @@ async function silentUpdateCheck() {
 		const localMf = JSON.parse(await (await localMfh.getFile()).text());
 
 		if (compareVersions(remoteMf.version, localMf.version) <= 0) return; // Already up to date
+		if (await isSkippedVersion(remoteMf.version)) return;   // went back from this one; it is not installed again by itself
 
 		// Newer version found: the Updates page installs it (tried at most once an hour, so a failure cannot loop)
 		let last = 0; try { last = Number(localStorage.getItem('ampere-auto-try')) || 0; } catch { /* no storage */ }
@@ -2090,6 +2097,7 @@ async function installAddon(entry) {
 		setTimeout(reloadExtension, 600);
 	} catch (e) {
 		if (progress) progress.fail('Update failed. Nothing was changed.');
+		if (!(e && e.name === 'SecurityError')) reportUpdateError({ kind: 'addon', stage: 'install', message: `${entry.name}: ${e.message}`, file: entry.file });
 		if (dir) { try { await dir.removeEntry(ADDON_STAGE); } catch { /* nothing staged */ } }
 		const nodes = [document.createTextNode(`Could not install ${entry.name}: ${e.message}`)];
 		if (e && (e.name === 'SecurityError' || /security|abort/i.test(String(e.message)))) {
@@ -2744,3 +2752,6 @@ document.getElementById('searchForm').onsubmit = (e) => {
 	const { engine, query } = resolveSearch(raw);
 	window.location.href = engine.url.split('%s').join(encodeURIComponent(query));
 };
+
+// Tells guard.js this page finished starting (after an update, a page that never gets here is rolled back)
+window.__ampereReady = true;

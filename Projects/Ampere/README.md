@@ -65,6 +65,10 @@ Add-ons run with the same permissions as the extension itself, so only install a
 
 Open **Settings → Auto-Updates** and link the same folder you loaded Ampere from. After that Ampere checks for new versions in the background, downloads every file of the new version, **checks them all**, and only then installs them. If anything looks wrong, nothing is changed and your current version keeps working. The *Updating…* card shows progress. After an update, reload Ampere on the `chrome://extensions` page if Chrome asks.
 
+### Going back, and update errors
+
+Before an update replaces anything, Ampere saves the version you have (`previous-version.json` in your folder) and reads the copy back to be sure it is complete. If writing the new files fails, the saved version is put back at once. If the new version cannot start its new tab page after an update, Ampere goes back to the saved version by itself and does not install that version again automatically. You can also go back by hand from **Settings → About → Updates**. If an update, install or going back fails, Ampere sends a short error report (see *Your data and privacy*); the switch is on the same page.
+
 ## Your data and privacy
 
 Shortcuts, settings, notes and plans are stored **in your browser** and are never uploaded. Ampere has no account system and does not collect browsing activity.
@@ -72,6 +76,8 @@ Shortcuts, settings, notes and plans are stored **in your browser** and are neve
 **Installation counting:** Ampere creates a random installation ID and stores it in `chrome.storage.local`. On first installation, and at most once per day while Chrome is running, it sends that ID and the installed Ampere version to the project server. The server stores a SHA-256 hash of the ID, the version, and first/last-seen timestamps. The server also keeps how many different days the ID has checked in on. The number on the Ampere page counts an installation as a **user** only once it has checked in on at least two different days and was seen in the last 30 days, so one-off installs, test copies and made-up IDs are not counted; an ID that never comes back within a week is deleted, and no address can start more than 5 new IDs a day (the limit uses a hash of the address, which is not stored with the ID). It does **not** identify a real person: separate browser profiles or devices count separately, and clearing extension data or reinstalling can still create a new installation ID, which counts once it has been in use on two days. No browsing history, searches, shortcuts, notes or other extension activity is sent.
 
 **Download counting:** the website records the selected method (`zip` or `folder`), Ampere version, timestamp and a random one-time event ID used only to prevent duplicate submissions. ZIP events are recorded when the browser download is triggered (the page cannot tell whether the user later cancels it); folder events are recorded after all files have been written successfully. These download actions are counted separately from confirmed extension installations.
+
+**Error reports:** if an update, add-on install or going back fails, Ampere sends one short report: the step that failed, the Ampere version(s), an error message with file paths removed, a file name, and the same random installation ID (stored hashed). Nothing about your settings, searches, shortcuts, notes or files is sent. Reports are limited to 30 a day per address and only the newest 1,000 are kept. Turn them off with **Report update errors** on the Updates page.
 
 Some features contact other websites to work, and each is explained in Settings next to its switch:
 

@@ -88,6 +88,10 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 	<div id="stats"></div>
 	<div class="filters" id="filters" hidden></div>
 	<div id="list"></div>
+	<div class="card" id="errCard" style="margin-top:16px">
+		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Ampere update errors</strong><button type="button" id="errLoad">Load</button><button type="button" id="errClear" hidden>Clear all</button></div>
+		<div id="errOut" style="color:var(--dim);font-size:.85rem">Reports Ampere sends when an update, install or revert fails.</div>
+	</div>
 </main>
 
 <script type="module">
@@ -215,6 +219,20 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 	paintAlerts();
 	{ const q = new URLSearchParams(location.search).get('product'); if (q && /^[a-z0-9-]{1,40}$/.test(q)) $('product').value = q; }
 	$('form').addEventListener('submit', (e) => { e.preventDefault(); load(); });
+	// Ampere update errors (sent by Ampere itself when an update, install or revert fails)
+	$('errLoad').onclick = async () => {
+		const out = $('errOut'); out.textContent = 'Loading…';
+		try {
+			const r = await fetch('/api/ampere-stats?errors=1', { headers: { 'X-Reviewer': '1' } });
+			const d = await r.json().catch(() => ({}));
+			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
+			out.replaceChildren();
+			out.append(el('div', '', d.total + ' report' + (d.total === 1 ? '' : 's') + (d.byStage.length ? ' · by step: ' + d.byStage.map((s) => s.stage + ' ' + s.n).join(', ') : '') + (d.byVersion.length ? ' · by version: ' + d.byVersion.slice(0, 6).map((s) => 'v' + s.version + ' ' + s.n).join(', ') : '')));
+			for (const e of d.errors) { const row = el('div', '', new Date(e.created).toLocaleString() + ' · ' + e.kind + ' / ' + e.stage + ' · v' + e.version + (e.toVersion ? ' → v' + e.toVersion : '') + (e.file ? ' · ' + e.file : '') + ' — ' + e.message); row.style.cssText = 'margin-top:8px;word-break:break-word'; out.append(row); }
+			$('errClear').hidden = !d.total;
+		} catch (e) { out.textContent = e.message; }
+	};
+	$('errClear').onclick = async () => { if (!confirm('Delete all Ampere error reports?')) return; await fetch('/api/ampere-stats?errors=1', { method: 'DELETE', headers: { 'X-Reviewer': '1' } }); $('errLoad').click(); };
 	$('out').onclick = async () => { try { await fetch('/api/reviews?login=1', { method: 'DELETE' }); } catch { /* offline */ } try { sessionStorage.setItem('rvTry', String(Date.now() + 600000)); } catch { /* blocked */ } location.reload(); };   // no auto sign-in for 10 minutes
 	load();
 })();

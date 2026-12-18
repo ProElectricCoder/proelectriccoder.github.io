@@ -82,9 +82,20 @@
 			<button class="btn" id="more" type="button" hidden>Show older versions</button>
 		</section>
 
+		<section class="card" id="revertCard" hidden>
+			<h2>Go back</h2>
+			<p class="status" id="revertText"></p>
+			<div style="margin-top:12px"><button class="btn" id="revertBtn" type="button">Go back</button></div>
+			<p class="hint">Before an update replaces anything, Ampere saves the version you have. If the new version cannot start, Ampere goes back to it by itself. A version you went back from is not installed again automatically.</p>
+		</section>
+
 		<section class="card">
 			<label class="toggle-row"><input type="checkbox" id="auto"><span>Update automatically</span></label>
 			<p class="hint">When a newer version is out, a new tab opens this page and installs it. Ampere keeps its files in the folder you linked once; nothing else is touched.</p>
+		</section>
+		<section class="card">
+			<label class="toggle-row"><input type="checkbox" id="reports"><span>Report update errors</span></label>
+			<p class="hint">If an update, install or going back fails, Ampere sends a short report: the step, the Ampere version(s), an error message with file paths removed, and the random install ID it already uses for the user count. Nothing about your settings, searches, shortcuts or files is sent.</p>
 		</section>
 	</main>
 	<script type="module" src="Updates.js"></script>

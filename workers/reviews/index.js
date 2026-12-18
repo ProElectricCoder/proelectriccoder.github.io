@@ -9,6 +9,8 @@ const PER_VOTER_PER_DAY = 5;
 const CONFIRM_DAYS = 2;                // check-ins on this many different days make an Ampere install count as a user
 const NEW_IDS_PER_VOTER_PER_DAY = 5;   // new Ampere install IDs one address may start per day
 const DAY = 24 * 60 * 60 * 1000;
+const ERRORS_PER_VOTER_PER_DAY = 30;   // error reports one address may send per day
+const MAX_ERRORS = 1000;               // how many reports are kept
 const PRODUCT = /^[a-z0-9-]{1,40}$/;
 const LABELS = ['', 'bug', 'fixed'];   // set by the admin only; '' means no label
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
@@ -64,6 +66,12 @@ export class ReviewsDO extends DurableObject {
 			this.sql.exec('UPDATE ampere_installs SET last_day = CAST(last_seen / ? AS INTEGER), days_seen = CASE WHEN last_seen - first_seen >= ? THEN 2 ELSE 1 END', DAY, DAY);
 		}
 		// New install IDs per visitor (a hash of the address), so a script cannot invent users
+		// Errors during an update, install or revert, reported by Ampere itself: what step, which versions, a short message. No account, no address.
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS ampere_errors (
+			id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL, kind TEXT NOT NULL, stage TEXT NOT NULL,
+			version TEXT NOT NULL, to_version TEXT NOT NULL DEFAULT '', message TEXT NOT NULL, file TEXT NOT NULL DEFAULT '',
+			install_hash TEXT NOT NULL DEFAULT '', voter TEXT NOT NULL DEFAULT '')`);
+		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_errors_created_idx ON ampere_errors (created)');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_new (voter TEXT NOT NULL, at INTEGER NOT NULL)');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_new_idx ON ampere_new (voter, at)');
 	}
@@ -80,6 +88,9 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'PATCH' && url.pathname === '/admin') return json(this.setHidden(Number(url.searchParams.get('id')), url.searchParams.get('hidden') === '1'));
 			if (request.method === 'GET' && url.pathname === '/ampere/stats') return json(this.ampereStats());
 			if (request.method === 'POST' && url.pathname === '/ampere/download') return json(this.recordAmpereDownload(await request.json()));
+			if (request.method === 'POST' && url.pathname === '/ampere/error') return json(this.recordAmpereError(await request.json(), request.headers.get('x-voter') || ''));
+			if (request.method === 'GET' && url.pathname === '/ampere/errors') return json(this.ampereErrors());
+			if (request.method === 'DELETE' && url.pathname === '/ampere/errors') return json(this.clearAmpereErrors(Number(url.searchParams.get('id')) || 0));
 			if (request.method === 'POST' && url.pathname === '/ampere/install') return json(this.recordAmpereInstall(await request.json(), request.headers.get('x-voter') || ''));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
 		return json({ error: 'Not found' }, 404);
@@ -111,6 +122,40 @@ export class ReviewsDO extends DurableObject {
 			zipDownloads: Number(downloads.zip) || 0,
 			folderDownloads: Number(downloads.folder) || 0
 		};
+	}
+
+	static ERROR_KINDS = ['update', 'install', 'addon', 'revert', 'boot'];
+	static ERROR_STAGES = ['download', 'save', 'check', 'backup', 'install', 'verify', 'reload', 'health', 'revert', 'folder', 'other'];
+	recordAmpereError(b, voter = '') {
+		const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
+		const kind = clean(b?.kind, 16), stage = clean(b?.stage, 16);
+		const version = clean(b?.version, 32), toVersion = clean(b?.to, 32);
+		const VER = /^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i;
+		if (!ReviewsDO.ERROR_KINDS.includes(kind)) return { error: 'Invalid kind' };
+		if (!ReviewsDO.ERROR_STAGES.includes(stage)) return { error: 'Invalid stage' };
+		if (!VER.test(version) || (toVersion && !VER.test(toVersion))) return { error: 'Invalid version' };
+		const message = clean(b?.message, 300);
+		if (!message) return { error: 'Empty message' };
+		const file = clean(b?.file, 80).replace(/[^\w.\- ]/g, '');
+		const installHash = /^[0-9a-f]{64}$/i.test(String(b?.installHash || '')) ? String(b.installHash).toLowerCase() : '';
+		const now = Date.now();
+		if (voter && Number(this.sql.exec('SELECT COUNT(*) AS n FROM ampere_errors WHERE voter = ? AND created > ?', voter, now - DAY).one().n) >= ERRORS_PER_VOTER_PER_DAY) return { ok: true, ignored: true };
+		this.sql.exec('INSERT INTO ampere_errors (created, kind, stage, version, to_version, message, file, install_hash, voter) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', now, kind, stage, version, toVersion, message, file, installHash, voter);
+		this.sql.exec('DELETE FROM ampere_errors WHERE id <= (SELECT MAX(id) FROM ampere_errors) - ?', MAX_ERRORS);   // only the newest ones are kept
+		return { ok: true };
+	}
+
+	// For the admin only (the Pages function checks that): the newest errors, plus counts by stage and by version
+	ampereErrors() {
+		const rows = this.sql.exec('SELECT id, created, kind, stage, version, to_version AS toVersion, message, file FROM ampere_errors ORDER BY id DESC LIMIT 200').toArray();
+		const byStage = this.sql.exec('SELECT stage, COUNT(*) AS n FROM ampere_errors GROUP BY stage ORDER BY n DESC').toArray();
+		const byVersion = this.sql.exec("SELECT CASE WHEN to_version = '' THEN version ELSE to_version END AS version, COUNT(*) AS n FROM ampere_errors GROUP BY 1 ORDER BY n DESC LIMIT 20").toArray();
+		const total = Number(this.sql.exec('SELECT COUNT(*) AS n FROM ampere_errors').one().n) || 0;
+		return { total, byStage, byVersion, errors: rows };
+	}
+	clearAmpereErrors(id) {
+		if (id > 0) this.sql.exec('DELETE FROM ampere_errors WHERE id = ?', id); else this.sql.exec('DELETE FROM ampere_errors');
+		return { ok: true };
 	}
 
 	recordAmpereDownload(b) {

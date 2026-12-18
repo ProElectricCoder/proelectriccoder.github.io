@@ -51,5 +51,18 @@ const mk = (db = new DatabaseSync(':memory:')) => ({ db, o: new ReviewsDO({ stor
 	ok(s.users === 1 && s.pending === 1 && s.installations === 2, 'an older table is upgraded: the install seen on two days is a user, the other is pending');
 	ok(typeof s.downloads === 'number' && 'zipDownloads' in s, 'the download numbers are still there');
 }
+{ // error reports from Ampere
+	const { o } = mk();
+	const e = { kind: 'update', stage: 'install', version: '1.29.4', to: '1.30.0', message: 'NewTabJS.js was not written correctly', file: 'NewTabJS.js' };
+	ok(o.recordAmpereError(e, 'a').ok === true, 'a valid error report is stored');
+	ok(o.recordAmpereError({ ...e, kind: 'hack' }, 'a').error && o.recordAmpereError({ ...e, stage: 'x' }, 'a').error, 'unknown kinds and stages are refused');
+	ok(o.recordAmpereError({ ...e, version: 'abc' }, 'a').error && o.recordAmpereError({ ...e, message: '  ' }, 'a').error, 'bad versions and empty messages are refused');
+	const long = o.recordAmpereError({ ...e, message: 'x'.repeat(1000), file: '../../etc/passwd' }, 'a'); const r = o.ampereErrors().errors[0];
+	ok(long.ok && r.message.length === 300 && !/[\/]/.test(r.file), 'messages are cut to 300 characters and file names are cleaned');
+	for (let i = 0; i < 40; i++) o.recordAmpereError(e, 'spam');
+	ok(Number(o.sql.exec("SELECT COUNT(*) AS n FROM ampere_errors WHERE voter = 'spam'").one().n) === 30, 'one address may send 30 error reports a day');
+	const s = o.ampereErrors(); ok(s.total >= 31 && s.byStage[0].stage === 'install' && s.byVersion[0].version === '1.30.0', 'the admin list counts by stage and by version');
+	o.clearAmpereErrors(0); ok(o.ampereErrors().total === 0, 'the admin can clear the list');
+}
 Date.now = realNow;
 console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); process.exit(bad ? 1 : 0);

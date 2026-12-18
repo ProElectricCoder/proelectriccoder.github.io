@@ -341,6 +341,10 @@
 			"version": "1.29.5",
 			"note": "Update progress rows are half as tall."
 		}
+		,{
+			"version": "1.30.0",
+			"note": "Go back to the previous version, and error reports for failed updates."
+		}
 	],
 	"notify": null
 }

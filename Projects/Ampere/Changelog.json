@@ -5,6 +5,7 @@
 		"NewTabJS.js",
 		"Updates.html",
 		"Updates.js",
+		"guard.js",
 		"background.js",
 		"popup.html",
 		"popup.js",
@@ -34,6 +35,17 @@
 		"WebPushCrypto.js": "https://proelectriccoder.pages.dev/Projects/Chat/App/modules/webpush-crypto.js"
 	},
 	"releases": [
+		{
+			"version": "1.30.0",
+			"date": "2026-12-18",
+			"summary": "Go back to the previous version, and automatic error reports for failed updates.",
+			"details": [
+				"Before an update replaces anything, Ampere saves the version you have and checks the copy. If writing the new files fails, the saved version is put back at once.",
+				"If a new version cannot start its new tab page, Ampere goes back to the saved version by itself and does not install that version automatically again.",
+				"You can go back by hand from the Updates page (Settings → About → Updates). A new Backup bar shows in the update card.",
+				"If an update, install or going back fails, Ampere sends a short anonymous error report (step, versions, message without file paths). Turn it off with Report update errors on the Updates page."
+			]
+		},
 		{
 			"version": "1.29.5",
 			"date": "2026-12-18",

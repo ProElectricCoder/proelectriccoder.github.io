@@ -2,15 +2,19 @@
 // GET  /api/ampere-stats -> public aggregate counts only
 // POST { type: "download", eventId, method, version } -> website download action
 // POST { type: "install", installId, version }          -> extension installation heartbeat
+// POST { type: "error", kind, stage, version, to?, message, file?, installId? } -> Ampere reports a failed update or install (see Updates page)
+// GET  /api/ampere-stats?errors=1 / DELETE ?errors=1[&id=] -> the admin reads / clears those reports (same sign-in as the reviews admin)
 //
 // installId is a random UUID persisted in chrome.storage.local. Only its SHA-256
 // hash is stored in the Durable Object. It identifies one extension installation
 // profile, not a person; clearing extension data or reinstalling can create a new ID.
 
+import { adminConfigured, hooks, isAdmin, cookieToken } from "../_lib/admin.js";
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Reviewer",
   "Access-Control-Max-Age": "86400",
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
@@ -28,11 +32,28 @@ async function sha256(value) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Same admin check as /api/reviews: a Firebase ID token as Bearer, or the sign-in cookie with the X-Reviewer header
+async function isAdminRequest(request, env) {
+  if (!adminConfigured(env)) return false;
+  const bearer = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (bearer.split(".").length === 3) return isAdmin(await hooks.verify(bearer), env);
+  const t = cookieToken(request);
+  return !!t && request.headers.get("X-Reviewer") === "1" && isAdmin(await hooks.verify(t), env);
+}
+
 export async function onRequest({ request, env }) {
   if (request.method === "OPTIONS") return reply(null, 204);
   if (!env.REVIEWS_DO) return reply({ error: "Statistics storage is not configured." }, 503);
 
   const stub = env.REVIEWS_DO.get(env.REVIEWS_DO.idFromName("reviews"));
+
+  const wantsErrors = new URL(request.url).searchParams.get("errors") === "1";
+  if (wantsErrors && (request.method === "GET" || request.method === "DELETE")) {
+    if (!(await isAdminRequest(request, env))) return reply({ error: "Admin only." }, 403);
+    const id = new URL(request.url).searchParams.get("id") || "";
+    const result = await stub.fetch(request.method === "GET" ? "https://do/ampere/errors" : "https://do/ampere/errors" + (id ? "?id=" + encodeURIComponent(id) : ""), { method: request.method });
+    return reply(await result.json(), result.status);
+  }
 
   if (request.method === "GET") {
     const result = await stub.fetch("https://do/ampere/stats");
@@ -70,6 +91,19 @@ export async function onRequest({ request, env }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eventId, method, version }),
+    });
+    return reply(await result.json(), result.status);
+  }
+
+  if (body.type === "error") {
+    // The same hashed address limit as installs keeps one source from flooding the list (the Durable Object enforces it)
+    const installId = typeof body.installId === "string" && UUID_V4.test(body.installId) ? body.installId : "";
+    const installHash = installId ? await sha256("ampere-install|" + installId) : "";
+    const voter = await sha256("ampere-voter|" + (request.headers.get("CF-Connecting-IP") || "unknown"));
+    const result = await stub.fetch("https://do/ampere/error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-voter": voter },
+      body: JSON.stringify({ kind: body.kind, stage: body.stage, version, to: typeof body.to === "string" ? body.to : "", message: body.message, file: body.file, installHash }),
     });
     return reply(await result.json(), result.status);
   }
