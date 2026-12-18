@@ -35,6 +35,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.29.3",
+			"date": "2026-12-18",
+			"summary": "Update bars are one-line rows with no gaps.",
+			"details": [
+				"Each file's bar in the update card is a single 1px row, and the rows touch with no space between them."
+			]
+		},
+		{
 			"version": "1.29.2",
 			"date": "2026-12-18",
 			"summary": "Each update step shows a bar for every file.",

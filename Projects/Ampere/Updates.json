@@ -329,6 +329,10 @@
 			"version": "1.29.2",
 			"note": "Each update step shows a bar for every file."
 		}
+		,{
+			"version": "1.29.3",
+			"note": "Update bars are one-line rows with no gaps."
+		}
 	],
 	"notify": null
 }
