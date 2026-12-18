@@ -47,9 +47,9 @@
 		.update-progress-stack { position: relative; display: flex; flex-direction: column; gap: 6px; width: 250px; flex: none; }
 		.update-progress-col { display: flex; align-items: center; gap: 10px; }
 		.update-progress-label { width: 66px; flex: none; font-size: 0.68rem; letter-spacing: 0.04em; color: rgba(255,255,255,0.6); white-space: nowrap; }
-		.update-progress-bars { display: flex; flex-direction: column; gap: 0; flex: 1; min-width: 0; }
-		.update-progress-bar { display: block; height: 1px; background: rgba(255,255,255,0.16); overflow: hidden; }
-		.update-progress-bar > span { display: block; height: 1px; width: 0; background: #2ecc71; transition: width 0.2s ease; }
+		.update-progress-bars { display: flex; flex-direction: column; gap: 0; flex: 1; min-width: 0; height: 14px; }
+		.update-progress-bar { display: block; flex: 1 1 0; min-height: 0; background: rgba(255,255,255,0.16); overflow: hidden; }
+		.update-progress-bar > span { display: block; height: 100%; width: 0; background: #2ecc71; transition: width 0.2s ease; }
 		.update-progress-bar > span[data-state="install"] { background: #22d3ee; }
 		.update-progress-bar > span[data-state="error"] { background: #e5534b; }
 		@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -35,6 +35,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.29.5",
+			"date": "2026-12-18",
+			"summary": "Update progress rows are half as tall.",
+			"details": [
+				"Each step's block of per-file lines is now 14px tall, however many files there are."
+			]
+		},
+		{
 			"version": "1.29.4",
 			"date": "2026-12-18",
 			"summary": "Update progress: a labelled row per step, one line per file.",

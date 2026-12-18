@@ -337,6 +337,10 @@
 			"version": "1.29.4",
 			"note": "Update progress: a labelled row per step, one line per file."
 		}
+		,{
+			"version": "1.29.5",
+			"note": "Update progress rows are half as tall."
+		}
 	],
 	"notify": null
 }
