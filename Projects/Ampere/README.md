@@ -101,6 +101,8 @@ Some features contact other websites to work, and each is explained in Settings 
 
 ## Contributing
 
+The full release history is on the [changelog page](https://proelectriccoder.pages.dev/Projects/Ampere/changelog/). It is built from `Changelog.json` (`node tools/build-changelog-page.js`; a workflow rebuilds it when that file changes).
+
 News posts and add-ons from the community are welcome, and using AI to help is fine. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Feedback

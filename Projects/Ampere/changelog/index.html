@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Changelog - Ampere</title>
+	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.0: Go back to the previous version, and automatic error reports for failed updates.">
+	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/changelog/">
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="Ampere changelog">
+	<meta property="og:description" content="What changed in each Ampere release.">
+	<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/Ampere/changelog/">
+	<meta property="og:image" content="https://proelectriccoder.pages.dev/Projects/Ampere/Preview.jpg">
+	<link rel="icon" href="/Favicon.svg">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+	<style>
+		:root { --bg:#02030a; --card:rgba(255,255,255,0.035); --border:rgba(255,255,255,0.1); --text:#fff; --dim:rgba(255,255,255,0.64); --faint:rgba(255,255,255,0.4); --accent:#6f93ff; }
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+		body { background: var(--bg); color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; line-height: 1.6; }
+		nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); }
+		nav a { color: var(--text); text-decoration: none; }
+		.nav-left { display: flex; align-items: center; gap: 10px; font-family: 'Syne', sans-serif; font-weight: 700; }
+		.nav-left img { width: 28px; height: auto; }
+		.nav-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; }
+		.nav-right { display: flex; gap: 6px 16px; flex-wrap: wrap; justify-content: flex-end; } .nav-right a { color: var(--dim); font-size: 0.9rem; white-space: nowrap; } .nav-right a:hover { color: var(--text); }
+		main { max-width: 760px; margin: 0 auto; padding: 40px 24px 72px; }
+		h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 5vw, 2.6rem); letter-spacing: -0.02em; margin-bottom: 8px; }
+		.lead { color: var(--dim); margin-bottom: 22px; }
+		.lead b { color: var(--text); font-weight: 500; }
+		.tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
+		.tools input { flex: 1 1 220px; max-width: 340px; font: inherit; font-size: 0.9rem; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+		.tools input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+		.rel { position: relative; padding: 0 0 26px 26px; border-left: 1px solid var(--border); margin-left: 6px; }
+		.rel::before { content: ''; position: absolute; left: -5px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(111,147,255,0.18); }
+		.rel header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+		.rel h3 { font-family: 'Syne', sans-serif; font-size: 1.25rem; } .rel h3 a { color: var(--text); text-decoration: none; } .rel h3 a:hover { color: var(--accent); }
+		.rel:target h3 a { color: var(--accent); }
+		time { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--faint); }
+		.sum { margin-top: 4px; color: var(--text); }
+		.rel ul { margin: 8px 0 0 18px; color: var(--dim); font-size: 0.93rem; } .rel li { margin-bottom: 5px; }
+		details.old { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 18px; }
+		details.old summary { cursor: pointer; color: var(--accent); font-size: 0.92rem; margin-bottom: 18px; }
+		.none { color: var(--dim); padding: 20px 0; }
+		.foot { margin-top: 36px; font-size: 0.82rem; color: var(--faint); }
+		.foot a { color: var(--dim); }
+		@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+	</style>
+</head>
+<body>
+<nav>
+	<a class="nav-left" href="../index.html"><img src="../ProElectricCoder-logo-website-1.svg" alt="" onerror="this.style.display='none'"><span>Ampere</span><span class="nav-tag">Changelog</span></a>
+	<div class="nav-right"><a href="../index.html">Home</a><a href="../news/">News</a><a href="../add-ons/">Add-ons</a></div>
+</nav>
+<main>
+	<h1>Changelog</h1>
+	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.0</b>, released 18 December 2026. Ampere also shows these notes before it installs an update.</p>
+	<div class="tools"><input type="search" id="q" placeholder="Search releases, for example &quot;weather&quot; or &quot;1.29&quot;" aria-label="Search the changelog" autocomplete="off"></div>
+	<div id="list">
+
+		<article class="rel" id="v1-30-0" data-text="1.30.0 go back to the previous version, and automatic error reports for failed updates. before an update replaces anything, ampere saves the version you have and checks the copy. if writing the new files fails, the saved version is put back at once. if a new version cannot start its new tab page, ampere goes back to the saved version by itself and does not install that version automatically again. you can go back by hand from the updates page (settings → about → updates). a new backup bar shows in the update card. if an update, install or going back fails, ampere sends a short anonymous error report (step, versions, message without file paths). turn it off with report update errors on the updates page.">
+			<header><h3><a href="#v1-30-0">1.30.0</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">Go back to the previous version, and automatic error reports for failed updates.</p>
+			<ul><li>Before an update replaces anything, Ampere saves the version you have and checks the copy. If writing the new files fails, the saved version is put back at once.</li><li>If a new version cannot start its new tab page, Ampere goes back to the saved version by itself and does not install that version automatically again.</li><li>You can go back by hand from the Updates page (Settings → About → Updates). A new Backup bar shows in the update card.</li><li>If an update, install or going back fails, Ampere sends a short anonymous error report (step, versions, message without file paths). Turn it off with Report update errors on the Updates page.</li></ul>
+		</article>
+		<article class="rel" id="v1-29-5" data-text="1.29.5 update progress rows are half as tall. each step&#39;s block of per-file lines is now 14px tall, however many files there are.">
+			<header><h3><a href="#v1-29-5">1.29.5</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">Update progress rows are half as tall.</p>
+			<ul><li>Each step&#39;s block of per-file lines is now 14px tall, however many files there are.</li></ul>
+		</article>
+		<article class="rel" id="v1-29-4" data-text="1.29.4 update progress: a labelled row per step, one line per file. download, saving, checking and installing are stacked rows with their name on the left, and each row has one 1px line for every file.">
+			<header><h3><a href="#v1-29-4">1.29.4</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">Update progress: a labelled row per step, one line per file.</p>
+			<ul><li>Download, Saving, Checking and Installing are stacked rows with their name on the left, and each row has one 1px line for every file.</li></ul>
+		</article>
+		<article class="rel" id="v1-29-3" data-text="1.29.3 update bars are one-line rows with no gaps. each file&#39;s bar in the update card is a single 1px row, and the rows touch with no space between them.">
+			<header><h3><a href="#v1-29-3">1.29.3</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">Update bars are one-line rows with no gaps.</p>
+			<ul><li>Each file&#39;s bar in the update card is a single 1px row, and the rows touch with no space between them.</li></ul>
+		</article>
+		<article class="rel" id="v1-29-2" data-text="1.29.2 each update step shows a bar for every file. the update card has a column for each step (download, saving, checking, installing), and each column has one thin bar per file.">
+			<header><h3><a href="#v1-29-2">1.29.2</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">Each update step shows a bar for every file.</p>
+			<ul><li>The update card has a column for each step (Download, Saving, Checking, Installing), and each column has one thin bar per file.</li></ul>
+		</article>
+		<article class="rel" id="v1-29-1" data-text="1.29.1 update progress has a bar for each step. updating now shows separate bars for download, saving, checking and installing, and each fills only as far as that step is really done. installing no longer sits at 90%. installing no longer computes each file&#39;s checksum twice.">
+			<header><h3><a href="#v1-29-1">1.29.1</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">Update progress has a bar for each step.</p>
+			<ul><li>Updating now shows separate bars for Download, Saving, Checking and Installing, and each fills only as far as that step is really done. Installing no longer sits at 90%.</li><li>Installing no longer computes each file&#39;s checksum twice.</li></ul>
+		</article>
+		<article class="rel" id="v1-29-0" data-text="1.29.0 a new updates page: what&#39;s new, check for updates, and one place that installs updates. settings → about → updates opens ampere&#39;s own updates page. it lists what&#39;s new for every version and has a check for updates button. the update button, auto-update and the website&#39;s update button all open this page and install from there, with the same progress bars. after an update the page comes back and shows what changed. the old changelog window is gone, the updates page replaces it.">
+			<header><h3><a href="#v1-29-0">1.29.0</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">A new Updates page: What&#39;s new, Check for Updates, and one place that installs updates.</p>
+			<ul><li>Settings → About → Updates opens Ampere&#39;s own Updates page. It lists What&#39;s new for every version and has a Check for Updates button.</li><li>The Update button, auto-update and the website&#39;s Update button all open this page and install from there, with the same progress bars.</li><li>After an update the page comes back and shows what changed. The old Changelog window is gone, the Updates page replaces it.</li></ul>
+		</article>
+		<article class="rel" id="v1-28-7" data-text="1.28.7 underline moves below the suggestions again. no border around the suggestions. the line under the search bar moves down below the list with the bar&#39;s curve, and the fill reaches the bar&#39;s corners.">
+			<header><h3><a href="#v1-28-7">1.28.7</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Underline moves below the suggestions again.</p>
+			<ul><li>No border around the suggestions. The line under the search bar moves down below the list with the bar&#39;s curve, and the fill reaches the bar&#39;s corners.</li></ul>
+		</article>
+		<article class="rel" id="v1-28-6" data-text="1.28.6 suggestions fill reaches the bar&#39;s corners. the suggestions frame includes the search bar again, so the fill covers its rounded corners and the line under the bar hides while the list is open.">
+			<header><h3><a href="#v1-28-6">1.28.6</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Suggestions fill reaches the bar&#39;s corners.</p>
+			<ul><li>The suggestions frame includes the search bar again, so the fill covers its rounded corners and the line under the bar hides while the list is open.</li></ul>
+		</article>
+		<article class="rel" id="v1-28-5" data-text="1.28.5 restored the search bar styling and underline behaviour. restored the intended search bar shape and the underline styling and behaviour after an accidental change.">
+			<header><h3><a href="#v1-28-5">1.28.5</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Restored the search bar styling and underline behaviour.</p>
+			<ul><li>Restored the intended search bar shape and the underline styling and behaviour after an accidental change.</li></ul>
+		</article>
+		<article class="rel" id="v1-28-4" data-text="1.28.4 installation count and download statistics. the download page now shows the number of distinct ampere installations that have reported in. ampere reports a random installation id and version at installation and at most once per day while chrome is running. the id is stored locally and its sha-256 hash is used only to deduplicate one browser-profile installation; this does not identify a person or collect browsing activity. the download page separately counts zip download starts and successful folder downloads.">
+			<header><h3><a href="#v1-28-4">1.28.4</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Installation count and download statistics.</p>
+			<ul><li>The download page now shows the number of distinct Ampere installations that have reported in.</li><li>Ampere reports a random installation ID and version at installation and at most once per day while Chrome is running. The ID is stored locally and its SHA-256 hash is used only to deduplicate one browser-profile installation; this does not identify a person or collect browsing activity.</li><li>The download page separately counts ZIP download starts and successful folder downloads.</li></ul>
+		</article>
+		<article class="rel" id="v1-28-3" data-text="1.28.3 search bar back to its original shape; suggestions in their own rounded box. the search bar is back to its original look: rounded corners and a straight line underneath. the new fonts stay. the suggestions list is now its own rounded box under the bar, so its background is no longer cut off at the corners.">
+			<header><h3><a href="#v1-28-3">1.28.3</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Search bar back to its original shape; suggestions in their own rounded box.</p>
+			<ul><li>The search bar is back to its original look: rounded corners and a straight line underneath. The new fonts stay.</li><li>The suggestions list is now its own rounded box under the bar, so its background is no longer cut off at the corners.</li></ul>
+		</article>
+
+		<details class="old" id="oldBox"><summary>Older releases (76)</summary>
+
+		<article class="rel" id="v1-28-2" data-text="1.28.2 suggestions list fits the search bar. the suggestions list is now one rounded frame with the search bar: its sides continue the bar&#39;s curve instead of a line that tapered off at the corners.">
+			<header><h3><a href="#v1-28-2">1.28.2</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Suggestions list fits the search bar.</p>
+			<ul><li>The suggestions list is now one rounded frame with the search bar: its sides continue the bar&#39;s curve instead of a line that tapered off at the corners.</li></ul>
+		</article>
+		<article class="rel" id="v1-28-1" data-text="1.28.1 suggestions on the website copy, and a nicer list. the line under the search bar now moves down below the suggestions and curves the same way as the bar. search suggestions also work when you open ampere on the website (through a small relay); the installed extension still asks the search engine directly.">
+			<header><h3><a href="#v1-28-1">1.28.1</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Suggestions on the website copy, and a nicer list.</p>
+			<ul><li>The line under the search bar now moves down below the suggestions and curves the same way as the bar.</li><li>Search suggestions also work when you open Ampere on the website (through a small relay); the installed extension still asks the search engine directly.</li></ul>
+		</article>
+		<article class="rel" id="v1-28-0" data-text="1.28.0 search suggestions as you type. a rounded suggestions list appears under the search bar for google, youtube, maps, bing, duckduckgo, brave and wikipedia. use the arrow keys and enter, or click one. typing a shortcut such as &quot;yt lofi&quot; suggests from that engine. what you type is sent only to the engine you are searching with. new installs start with it on; everyone else finds it off, and can switch it on in settings, search engines.">
+			<header><h3><a href="#v1-28-0">1.28.0</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Search suggestions as you type.</p>
+			<ul><li>A rounded suggestions list appears under the search bar for Google, YouTube, Maps, Bing, DuckDuckGo, Brave and Wikipedia. Use the arrow keys and Enter, or click one. Typing a shortcut such as &quot;yt lofi&quot; suggests from that engine.</li><li>What you type is sent only to the engine you are searching with. New installs start with it on; everyone else finds it off, and can switch it on in Settings, Search engines.</li></ul>
+		</article>
+		<article class="rel" id="v1-27-0" data-text="1.27.0 clock options and a welcome card for new installs. settings, clock: choose 12 or 24-hour time, show or hide seconds, and set the clock size. they are part of the backup file too. a new install shows a short welcome card once, pointing to the search shortcuts, the apps button, settings and add-ons. updating never shows it.">
+			<header><h3><a href="#v1-27-0">1.27.0</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
+			<p class="sum">Clock options and a welcome card for new installs.</p>
+			<ul><li>Settings, Clock: choose 12 or 24-hour time, show or hide seconds, and set the clock size. They are part of the backup file too.</li><li>A new install shows a short welcome card once, pointing to the search shortcuts, the apps button, Settings and add-ons. Updating never shows it.</li></ul>
+		</article>
+		<article class="rel" id="v1-26-1" data-text="1.26.1 nicer text fields, a closer search underline, softer cards and a gentle entrance. text fields in settings and in the shortcut dialog are modern again: rounded, with a soft focus glow. only the search bar keeps the pill shape. the line under the search bar sits closer to it. the update, weather, news and version cards use the same modern font and rounder corners; dialogs and buttons are rounder too. the clock, date, search bar and shortcuts fade in gently, and dialogs and menus pop open. nothing moves if your system asks for reduced motion.">
+			<header><h3><a href="#v1-26-1">1.26.1</a></h3><time datetime="2026-12-16">16 December 2026</time></header>
+			<p class="sum">Nicer text fields, a closer search underline, softer cards and a gentle entrance.</p>
+			<ul><li>Text fields in Settings and in the shortcut dialog are modern again: rounded, with a soft focus glow. Only the search bar keeps the pill shape.</li><li>The line under the search bar sits closer to it.</li><li>The update, weather, news and version cards use the same modern font and rounder corners; dialogs and buttons are rounder too.</li><li>The clock, date, search bar and shortcuts fade in gently, and dialogs and menus pop open. Nothing moves if your system asks for reduced motion.</li></ul>
+		</article>
+		<article class="rel" id="v1-26-0" data-text="1.26.0 a softer look: modern clock and search fonts, a fully rounded search bar and a curved underline. the clock, date and search bar now use your system&#39;s modern ui font instead of monospace. anyone who picked a font in settings keeps it, and system monospace is still there if you prefer it. the search bar is fully rounded, and the line underneath it curves up at both ends to follow it.">
+			<header><h3><a href="#v1-26-0">1.26.0</a></h3><time datetime="2026-12-16">16 December 2026</time></header>
+			<p class="sum">A softer look: modern clock and search fonts, a fully rounded search bar and a curved underline.</p>
+			<ul><li>The clock, date and search bar now use your system&#39;s modern UI font instead of monospace. Anyone who picked a font in Settings keeps it, and System monospace is still there if you prefer it.</li><li>The search bar is fully rounded, and the line underneath it curves up at both ends to follow it.</li></ul>
+		</article>
+		<article class="rel" id="v1-25-4" data-text="1.25.4 fixes the settings panel in 1.25.3, where the lower sections spilled onto the page. a stray closing tag ended the settings panel early, so search engines, news, add-ons and backup appeared over the new tab page. fixed.">
+			<header><h3><a href="#v1-25-4">1.25.4</a></h3><time datetime="2026-12-16">16 December 2026</time></header>
+			<p class="sum">Fixes the settings panel in 1.25.3, where the lower sections spilled onto the page.</p>
+			<ul><li>A stray closing tag ended the settings panel early, so Search engines, News, Add-ons and Backup appeared over the new tab page. Fixed.</li></ul>
+		</article>
+		<article class="rel" id="v1-25-3" data-text="1.25.3 tidier background settings: cubicgradient and firestorm now look and behave the same. start and end colours sit side by side, followed by direction, then a framed group for the type you chose (cubicgradient or firestorm), then the animated layer. the sliders and switches are identical in both groups: label on top, slider with its value on the right, same toggle style. switching type no longer moves the controls around.">
+			<header><h3><a href="#v1-25-3">1.25.3</a></h3><time datetime="2026-12-16">16 December 2026</time></header>
+			<p class="sum">Tidier Background settings: CubicGradient and FireStorm now look and behave the same.</p>
+			<ul><li>Start and End colours sit side by side, followed by Direction, then a framed group for the type you chose (CubicGradient or FireStorm), then the animated layer.</li><li>The sliders and switches are identical in both groups: label on top, slider with its value on the right, same toggle style.</li><li>Switching type no longer moves the controls around.</li></ul>
+		</article>
+		<article class="rel" id="v1-25-2" data-text="1.25.2 the website shortcut is now codequasar with a built-in icon, and shortcut icons show on the light theme. the built-in website shortcut is named codequasar and its icon is part of the page, so it shows even offline. existing built-in shortcuts are updated. light theme: shortcut icons sit on dark tiles so white and cyan icons (github, codequasar, add) are visible.">
+			<header><h3><a href="#v1-25-2">1.25.2</a></h3><time datetime="2026-12-16">16 December 2026</time></header>
+			<p class="sum">The website shortcut is now CodeQuasar with a built-in icon, and shortcut icons show on the light theme.</p>
+			<ul><li>The built-in website shortcut is named CodeQuasar and its icon is part of the page, so it shows even offline. Existing built-in shortcuts are updated.</li><li>Light theme: shortcut icons sit on dark tiles so white and cyan icons (GitHub, CodeQuasar, Add) are visible.</li></ul>
+		</article>
+		<article class="rel" id="v1-25-1" data-text="1.25.1 firestorm is now the original background for everyone who has not chosen one. if you have never picked a background or theme, your new tab now shows the firestorm look (black to deep blue). anything you chose yourself is kept exactly as it is.">
+			<header><h3><a href="#v1-25-1">1.25.1</a></h3><time datetime="2026-12-16">16 December 2026</time></header>
+			<p class="sum">FireStorm is now the original background for everyone who has not chosen one.</p>
+			<ul><li>If you have never picked a background or theme, your new tab now shows the FireStorm look (black to deep blue). Anything you chose yourself is kept exactly as it is.</li></ul>
+		</article>
+		<article class="rel" id="v1-25-0" data-text="1.25.0 a firestorm first look for new installs, a smaller grouped backup file, and more font choices. a brand new install now starts with the firestorm background (black to deep blue). updating never changes how your page looks. the backup file groups related settings (background.gradient, background.fire, background.animation, font, logo, news, weather) and keeps numbers, switches and lists as real values, so it is shorter and easier to read. older backups still import. settings, fonts: new modern, humanist and geometric choices that work on every computer. a font you type in is applied straight away; the browse button is only for suggestions.">
+			<header><h3><a href="#v1-25-0">1.25.0</a></h3><time datetime="2026-12-15">15 December 2026</time></header>
+			<p class="sum">A FireStorm first look for new installs, a smaller grouped backup file, and more font choices.</p>
+			<ul><li>A brand new install now starts with the FireStorm background (black to deep blue). Updating never changes how your page looks.</li><li>The backup file groups related settings (background.gradient, background.fire, background.animation, font, logo, news, weather) and keeps numbers, switches and lists as real values, so it is shorter and easier to read. Older backups still import.</li><li>Settings, Fonts: new Modern, Humanist and Geometric choices that work on every computer. A font you type in is applied straight away; the Browse button is only for suggestions.</li></ul>
+		</article>
+		<article class="rel" id="v1-24-0" data-text="1.24.0 big picture gallery: previews, show more, and a private cloud source. update files are staged without base64. settings, background, picture: the gallery now loads small previews, shows 24 at a time with a show more button, and can list pictures kept in a private cloud bucket as well as the ones in the repository. saving a downloaded update before installing it no longer uses base64 (some antivirus programs dislike it in updater.js); files are staged as plain text or hex.">
+			<header><h3><a href="#v1-24-0">1.24.0</a></h3><time datetime="2026-12-14">14 December 2026</time></header>
+			<p class="sum">Big picture gallery: previews, Show more, and a private cloud source. Update files are staged without base64.</p>
+			<ul><li>Settings, Background, Picture: the gallery now loads small previews, shows 24 at a time with a Show more button, and can list pictures kept in a private cloud bucket as well as the ones in the repository.</li><li>Saving a downloaded update before installing it no longer uses base64 (some antivirus programs dislike it in updater.js); files are staged as plain text or hex.</li></ul>
+		</article>
+		<article class="rel" id="v1-23-0" data-text="1.23.0 background: cubicgradient or firestorm, with the animation on top. apps button has google and microsoft tabs. settings, background, type is now cubicgradient, firestorm or picture. the animated background is a switch of its own and is drawn above whichever type you pick. an old &quot;animated&quot; choice turns into cubicgradient with the animation on. with firestorm selected, the cubicgradient settings (power and steps) are hidden. the start and end colours and the direction stay, because firestorm uses them. the apps button has a google tab and a microsoft tab, and the middle dot of its 9-dot grid is now the logo of the tab you used last, in one colour.">
+			<header><h3><a href="#v1-23-0">1.23.0</a></h3><time datetime="2026-12-14">14 December 2026</time></header>
+			<p class="sum">Background: CubicGradient or FireStorm, with the animation on top. Apps button has Google and Microsoft tabs.</p>
+			<ul><li>Settings, Background, Type is now CubicGradient, FireStorm or Picture. The animated background is a switch of its own and is drawn above whichever type you pick. An old &quot;Animated&quot; choice turns into CubicGradient with the animation on.</li><li>With FireStorm selected, the CubicGradient settings (power and steps) are hidden. The Start and End colours and the direction stay, because FireStorm uses them.</li><li>The apps button has a Google tab and a Microsoft tab, and the middle dot of its 9-dot grid is now the logo of the tab you used last, in one colour.</li></ul>
+		</article>
+		<article class="rel" id="v1-22-2" data-text="1.22.2 hardened the chatrooms add-on. every kind of incoming frame (not only messages) is rate limited, frames and stored copies are size and shape checked, and the lists of reactions, receipts, typing names and file notices are capped. the linked chatrooms tab can only send its text frames through the add-on&#39;s connection, at a limited rate; sending, reacting, editing, deleting and typing from the add-on are limited too. the messages the add-on keeps on this computer are wiped when the add-on is switched off, chatrooms is unlinked or another person signs in. rooms you added with the + button are forgotten on unlink or when another person links. twelve rooms asking for a sign-in at the same moment share one refresh, a refreshed sign-in is only saved for the person it belongs to, and two quick room changes can no longer overwrite each other. the chatrooms add-on (1.5) removes its window listeners when it is turned off.">
+			<header><h3><a href="#v1-22-2">1.22.2</a></h3><time datetime="2026-12-14">14 December 2026</time></header>
+			<p class="sum">Hardened the ChatRooms add-on.</p>
+			<ul><li>Every kind of incoming frame (not only messages) is rate limited, frames and stored copies are size and shape checked, and the lists of reactions, receipts, typing names and file notices are capped.</li><li>The linked ChatRooms tab can only send its text frames through the add-on&#39;s connection, at a limited rate; sending, reacting, editing, deleting and typing from the add-on are limited too.</li><li>The messages the add-on keeps on this computer are wiped when the add-on is switched off, ChatRooms is unlinked or another person signs in. Rooms you added with the + button are forgotten on unlink or when another person links.</li><li>Twelve rooms asking for a sign-in at the same moment share one refresh, a refreshed sign-in is only saved for the person it belongs to, and two quick room changes can no longer overwrite each other.</li><li>The ChatRooms add-on (1.5) removes its window listeners when it is turned off.</li></ul>
+		</article>
+		<article class="rel" id="v1-22-1" data-text="1.22.1 removed app shortcuts from settings. the app shortcuts section in settings is gone. google and microsoft apps are in the apps button in the top right.">
+			<header><h3><a href="#v1-22-1">1.22.1</a></h3><time datetime="2026-12-14">14 December 2026</time></header>
+			<p class="sum">Removed App shortcuts from Settings.</p>
+			<ul><li>The App shortcuts section in Settings is gone. Google and Microsoft apps are in the apps button in the top right.</li></ul>
+		</article>
+		<article class="rel" id="v1-22-0" data-text="1.22.0 chatrooms and ampere now share one connection per room. before, the chatrooms page and this add-on each joined your rooms as a separate member of the same person. now whichever is connected (or connecting) first keeps the room&#39;s one connection, and the other sends and receives text through it, so a chat shows the same messages in both places. if chatrooms holds the connection, the add-on reads and answers through it. if the add-on holds it, chatrooms shows the chat as &#39;via ampere&#39; and has a &#39;connect here instead&#39; button in chat info for files and calls. closing the chatrooms tab, signing out or a dropped connection hands the room back automatically. you need chatrooms open in a tab of the same browser for the sharing to apply; otherwise nothing changes.">
+			<header><h3><a href="#v1-22-0">1.22.0</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">ChatRooms and Ampere now share one connection per room.</p>
+			<ul><li>Before, the ChatRooms page and this add-on each joined your rooms as a separate member of the same person. Now whichever is connected (or connecting) first keeps the room&#39;s one connection, and the other sends and receives text through it, so a chat shows the same messages in both places.</li><li>If ChatRooms holds the connection, the add-on reads and answers through it. If the add-on holds it, ChatRooms shows the chat as &#39;via Ampere&#39; and has a &#39;Connect here instead&#39; button in Chat Info for files and calls.</li><li>Closing the ChatRooms tab, signing out or a dropped connection hands the room back automatically. You need ChatRooms open in a tab of the same browser for the sharing to apply; otherwise nothing changes.</li></ul>
+		</article>
+		<article class="rel" id="v1-21-4" data-text="1.21.4 apps button is always on; feedback email on its own line. removed the apps section from settings (the apps button now always shows) and put the feedback email address on its own line so it is not split.">
+			<header><h3><a href="#v1-21-4">1.21.4</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">Apps button is always on; feedback email on its own line.</p>
+			<ul><li>Removed the Apps section from Settings (the apps button now always shows) and put the feedback email address on its own line so it is not split.</li></ul>
+		</article>
+		<article class="rel" id="v1-21-3" data-text="1.21.3 add-on file check moved out of updater.js. the small check that runs on an add-on file before it is saved now lives in its own file, addoncheck.js, so updater.js only contains the update code.">
+			<header><h3><a href="#v1-21-3">1.21.3</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">Add-on file check moved out of updater.js.</p>
+			<ul><li>The small check that runs on an add-on file before it is saved now lives in its own file, addonCheck.js, so updater.js only contains the update code.</li></ul>
+		</article>
+		<article class="rel" id="v1-21-2" data-text="1.21.2 apps menu: more shortcuts, blue bing icon. added google earth, windows and clipchamp to the apps menu so every row is full, and switched bing to its blue icon.">
+			<header><h3><a href="#v1-21-2">1.21.2</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">Apps menu: more shortcuts, blue Bing icon.</p>
+			<ul><li>Added Google Earth, Windows and Clipchamp to the apps menu so every row is full, and switched Bing to its blue icon.</li></ul>
+		</article>
+		<article class="rel" id="v1-21-1" data-text="1.21.1 google account in the apps menu. the apps menu now starts with google account.">
+			<header><h3><a href="#v1-21-1">1.21.1</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">Google Account in the apps menu.</p>
+			<ul><li>The apps menu now starts with Google Account.</li></ul>
+		</article>
+		<article class="rel" id="v1-21-0" data-text="1.21.0 apps button with google and microsoft shortcuts. a new button in the top right, next to settings, opens a menu of google (gmail, drive, docs, calendar, maps, youtube and more) and microsoft (outlook, word, excel, teams, onedrive and more) shortcuts. turn it off in settings → apps. the icons load from proelectriccoder.pages.dev.">
+			<header><h3><a href="#v1-21-0">1.21.0</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">Apps button with Google and Microsoft shortcuts.</p>
+			<ul><li>A new button in the top right, next to Settings, opens a menu of Google (Gmail, Drive, Docs, Calendar, Maps, YouTube and more) and Microsoft (Outlook, Word, Excel, Teams, OneDrive and more) shortcuts. Turn it off in Settings → Apps. The icons load from proelectriccoder.pages.dev.</li></ul>
+		</article>
+		<article class="rel" id="v1-20-3" data-text="1.20.3 connecting chatrooms turns the add-on on. pressing connect in chatrooms now also switches the chatrooms add-on on. when the add-on opens chatrooms to connect, a window shows the steps, or just the connect button if you are already signed in.">
+			<header><h3><a href="#v1-20-3">1.20.3</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">Connecting ChatRooms turns the add-on on.</p>
+			<ul><li>Pressing Connect in ChatRooms now also switches the ChatRooms add-on on. When the add-on opens ChatRooms to connect, a window shows the steps, or just the Connect button if you are already signed in.</li></ul>
+		</article>
+		<article class="rel" id="v1-20-2" data-text="1.20.2 chatrooms add-on: add room button. the chatrooms add-on has a + button on its chat list. type a room id to join a relay room right from the add-on, and remove it again from inside that chat.">
+			<header><h3><a href="#v1-20-2">1.20.2</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">ChatRooms add-on: Add room button.</p>
+			<ul><li>The ChatRooms add-on has a + button on its chat list. Type a room ID to join a relay room right from the add-on, and remove it again from inside that chat.</li></ul>
+		</article>
+		<article class="rel" id="v1-20-1" data-text="1.20.1 add-on updates show the updating card. installing or updating an add-on now shows the same updating… card as an ampere update, with a progress bar and the steps saving…, checking… and done. reloading…, or a clear message if it fails.">
+			<header><h3><a href="#v1-20-1">1.20.1</a></h3><time datetime="2026-12-13">13 December 2026</time></header>
+			<p class="sum">Add-on updates show the Updating card.</p>
+			<ul><li>Installing or updating an add-on now shows the same Updating… card as an Ampere update, with a progress bar and the steps Saving…, Checking… and Done. Reloading…, or a clear message if it fails.</li></ul>
+		</article>
+		<article class="rel" id="v1-20-0" data-text="1.20.0 chatrooms add-on looks and works like the chatrooms app. the chatrooms add-on now has the app&#39;s look, search, grouped messages with day separators, read ticks, typing indicators, reactions, replies, editing and deleting. a new add-on setting lets you turn read receipts off.">
+			<header><h3><a href="#v1-20-0">1.20.0</a></h3><time datetime="2026-12-12">12 December 2026</time></header>
+			<p class="sum">ChatRooms add-on looks and works like the ChatRooms app.</p>
+			<ul><li>The ChatRooms add-on now has the app&#39;s look, search, grouped messages with day separators, read ticks, typing indicators, reactions, replies, editing and deleting. A new add-on setting lets you turn read receipts off.</li></ul>
+		</article>
+		<article class="rel" id="v1-19-0" data-text="1.19.0 new chatrooms add-on. the chatrooms add-on puts your chatrooms chats in every new tab and keeps them connected in the background, so messages arrive even when no new tab is open. it is text only: files and calls open the chatrooms app. connect it once from chatrooms (settings, connect to ampere), then turn it on in a new tab. ampere now asks chrome for one more permission, to run a hidden page that holds the chat connections. notifications still come from chatrooms itself, and are held back while you are reading a chat.">
+			<header><h3><a href="#v1-19-0">1.19.0</a></h3><time datetime="2026-12-12">12 December 2026</time></header>
+			<p class="sum">New ChatRooms add-on.</p>
+			<ul><li>The ChatRooms add-on puts your ChatRooms chats in every new tab and keeps them connected in the background, so messages arrive even when no new tab is open. It is text only: files and calls open the ChatRooms app. Connect it once from ChatRooms (Settings, Connect to Ampere), then turn it on in a new tab.</li><li>Ampere now asks Chrome for one more permission, to run a hidden page that holds the chat connections. Notifications still come from ChatRooms itself, and are held back while you are reading a chat.</li></ul>
+		</article>
+		<article class="rel" id="v1-18-0" data-text="1.18.0 new firestorm background. settings → background → firestorm draws strips of your start and end colours, blurred together into a flame-like backdrop (the rewritten electroncss firestorm.js). choose how many strips and how chaotic they are, shuffle them, or use today&#39;s shared layout so everyone sees the same flames.">
+			<header><h3><a href="#v1-18-0">1.18.0</a></h3><time datetime="2026-12-12">12 December 2026</time></header>
+			<p class="sum">New Firestorm background.</p>
+			<ul><li>Settings → Background → Firestorm draws strips of your Start and End colours, blurred together into a flame-like backdrop (the rewritten ElectronCSS FireStorm.js). Choose how many strips and how chaotic they are, shuffle them, or use today&#39;s shared layout so everyone sees the same flames.</li></ul>
+		</article>
+		<article class="rel" id="v1-17-1" data-text="1.17.1 more reliable updates and installs from the website on older versions. the built-in file lists used when an update cannot read the release list were missing fonts.js, so an update that fell back to them would have left ampere broken. fixed, and the automatic checks now catch this. if your chrome only opens the toolbar popup from a click, an update or install asked for on the website now opens the same screen in a tab instead of waiting.">
+			<header><h3><a href="#v1-17-1">1.17.1</a></h3><time datetime="2026-12-11">11 December 2026</time></header>
+			<p class="sum">More reliable updates and installs from the website on older versions.</p>
+			<ul><li>The built-in file lists used when an update cannot read the release list were missing fonts.js, so an update that fell back to them would have left Ampere broken. Fixed, and the automatic checks now catch this.</li><li>If your Chrome only opens the toolbar popup from a click, an update or install asked for on the website now opens the same screen in a tab instead of waiting.</li></ul>
+		</article>
+		<article class="rel" id="v1-17-0" data-text="1.17.0 smoother animated backgrounds and optional google and microsoft app shortcuts. the animated network and dot grid no longer jerk when the mouse moves: points glide towards the mouse and the animation runs at full speed while the mouse is moving. settings → app shortcuts adds google (gmail, drive, docs, calendar, youtube and more) and microsoft (outlook, onedrive, word, excel, teams and more) shortcuts with one press each.">
+			<header><h3><a href="#v1-17-0">1.17.0</a></h3><time datetime="2026-12-11">11 December 2026</time></header>
+			<p class="sum">Smoother animated backgrounds and optional Google and Microsoft app shortcuts.</p>
+			<ul><li>The animated network and dot grid no longer jerk when the mouse moves: points glide towards the mouse and the animation runs at full speed while the mouse is moving.</li><li>Settings → App shortcuts adds Google (Gmail, Drive, Docs, Calendar, YouTube and more) and Microsoft (Outlook, OneDrive, Word, Excel, Teams and more) shortcuts with one press each.</li></ul>
+		</article>
+		<article class="rel" id="v1-16-0" data-text="1.16.0 two font choices, including any font on your computer. settings → appearance now has a font for the time, date, search bar and shortcuts, and a separate font for everything else. either one can be a custom font: type the name of a font installed on your computer, or list your installed fonts and pick one.">
+			<header><h3><a href="#v1-16-0">1.16.0</a></h3><time datetime="2026-12-11">11 December 2026</time></header>
+			<p class="sum">Two font choices, including any font on your computer.</p>
+			<ul><li>Settings → Appearance now has a font for the time, date, search bar and shortcuts, and a separate font for everything else.</li><li>Either one can be a custom font: type the name of a font installed on your computer, or list your installed fonts and pick one.</li></ul>
+		</article>
+		<article class="rel" id="v1-15-0" data-text="1.15.0 add-ons install from the popup, creator names and pictures, backgrounds that match for everyone. pressing install on the add-ons page makes ampere&#39;s popup open and install the add-on with progress bars, the same way updates work. nothing else needs to be opened. news posts, add-ons and gallery backgrounds can show who made them: a github username, or a name and picture for people without a github profile. the animated dot grid, network and glow now follow the real clock, so everybody sees the same animation at the same moment (only the mouse effect is personal).">
+			<header><h3><a href="#v1-15-0">1.15.0</a></h3><time datetime="2026-12-11">11 December 2026</time></header>
+			<p class="sum">Add-ons install from the popup, creator names and pictures, backgrounds that match for everyone.</p>
+			<ul><li>Pressing Install on the add-ons page makes Ampere&#39;s popup open and install the add-on with progress bars, the same way updates work. Nothing else needs to be opened.</li><li>News posts, add-ons and gallery backgrounds can show who made them: a GitHub username, or a name and picture for people without a GitHub profile.</li><li>The animated dot grid, network and glow now follow the real clock, so everybody sees the same animation at the same moment (only the mouse effect is personal).</li></ul>
+		</article>
+		<article class="rel" id="v1-14-0" data-text="1.14.0 fonts, animated backgrounds and a background gallery. settings → appearance has a font choice for the whole page, including electrolyte (a monospace font by proelectriccoder). settings → background has a new animated type: a dot grid that swells in waves and around the mouse, a drifting network, or a soft glow, drawn over your gradient colours. it pauses in hidden tabs and stands still if your system asks for reduced motion. under picture, an ampere gallery shows pictures kept on the ampere website. it stays hidden when there are none.">
+			<header><h3><a href="#v1-14-0">1.14.0</a></h3><time datetime="2026-12-11">11 December 2026</time></header>
+			<p class="sum">Fonts, animated backgrounds and a background gallery.</p>
+			<ul><li>Settings → Appearance has a Font choice for the whole page, including Electrolyte (a monospace font by ProElectricCoder).</li><li>Settings → Background has a new Animated type: a dot grid that swells in waves and around the mouse, a drifting network, or a soft glow, drawn over your gradient colours. It pauses in hidden tabs and stands still if your system asks for reduced motion.</li><li>Under Picture, an Ampere gallery shows pictures kept on the Ampere website. It stays hidden when there are none.</li></ul>
+		</article>
+		<article class="rel" id="v1-13-0" data-text="1.13.0 update from the website, weather in the popup, toolbar icon, add-ons shared between browsers. the ampere website now talks to ampere: it shows the installed version, and the update button makes ampere&#39;s own popup open and install the update, with the same progress bars. no folder has to be linked on the website any more. the popup can show the weather, and the toolbar button wears the icon of what the popup shows (an add-on or the weather). add-ons you install are remembered in the extension folder, so another browser using the same folder gets them too. prayer times has a separate iqamah column. the planner&#39;s time grid no longer fights the card over scrolling. the github activity add-on uses the github logo, and the github search icon has no border. the progress bars are wider: full width on the website and in the popup, twice as wide on the new tab page. the website&#39;s card goes away when an install finishes. weather icons are drawn as svg instead of emoji, so they look the same on every system.">
+			<header><h3><a href="#v1-13-0">1.13.0</a></h3><time datetime="2026-12-11">11 December 2026</time></header>
+			<p class="sum">Update from the website, weather in the popup, toolbar icon, add-ons shared between browsers.</p>
+			<ul><li>The Ampere website now talks to Ampere: it shows the installed version, and the Update button makes Ampere&#39;s own popup open and install the update, with the same progress bars. No folder has to be linked on the website any more.</li><li>The popup can show the weather, and the toolbar button wears the icon of what the popup shows (an add-on or the weather).</li><li>Add-ons you install are remembered in the extension folder, so another browser using the same folder gets them too.</li><li>Prayer Times has a separate Iqamah column. The Planner&#39;s time grid no longer fights the card over scrolling. The GitHub activity add-on uses the GitHub logo, and the GitHub search icon has no border.</li><li>The progress bars are wider: full width on the website and in the popup, twice as wide on the new tab page. The website&#39;s card goes away when an install finishes.</li><li>Weather icons are drawn as SVG instead of emoji, so they look the same on every system.</li></ul>
+		</article>
+		<article class="rel" id="v1-12-1" data-text="1.12.1 fixes: popup gradient, add-on install text, new tab after a reload, newer google icon. the popup background now uses the same gradient engine as the new tab page, so smooth gradients with your power and steps settings look the same. while an add-on installs, updates or is removed, the progress text appears under that add-on instead of under the last one in the list. after ampere reloads itself (an update, or installing or removing an add-on), the tab you were on shows the ampere new tab again instead of a plain chrome one. the google search icon is the newer google logo.">
+			<header><h3><a href="#v1-12-1">1.12.1</a></h3><time datetime="2026-12-10">10 December 2026</time></header>
+			<p class="sum">Fixes: popup gradient, add-on install text, new tab after a reload, newer Google icon.</p>
+			<ul><li>The popup background now uses the same gradient engine as the new tab page, so smooth gradients with your power and steps settings look the same.</li><li>While an add-on installs, updates or is removed, the progress text appears under that add-on instead of under the last one in the list.</li><li>After Ampere reloads itself (an update, or installing or removing an add-on), the tab you were on shows the Ampere new tab again instead of a plain Chrome one.</li><li>The Google search icon is the newer Google logo.</li></ul>
+		</article>
+		<article class="rel" id="v1-12-0" data-text="1.12.0 the toolbar popup now shows the time and date. the popup&#39;s home view has the live clock and date above the search bar, in the same style as the new tab page.">
+			<header><h3><a href="#v1-12-0">1.12.0</a></h3><time datetime="2026-12-10">10 December 2026</time></header>
+			<p class="sum">The toolbar popup now shows the time and date.</p>
+			<ul><li>The popup&#39;s home view has the live clock and date above the search bar, in the same style as the new tab page.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-19" data-text="1.11.19 new toolbar popup with search and shortcuts, or an add-on&#39;s card. clicking the ampere button in chrome&#39;s toolbar now opens a small popup with the search bar and your shortcuts. the gear in the popup lets you show an add-on&#39;s card instead, such as the planner or prayer times. the popup copies the look of the new tab page, so it follows your theme and colours.">
+			<header><h3><a href="#v1-11-19">1.11.19</a></h3><time datetime="2026-12-10">10 December 2026</time></header>
+			<p class="sum">New toolbar popup with search and shortcuts, or an add-on&#39;s card.</p>
+			<ul><li>Clicking the Ampere button in Chrome&#39;s toolbar now opens a small popup with the search bar and your shortcuts.</li><li>The gear in the popup lets you show an add-on&#39;s card instead, such as the Planner or Prayer Times.</li><li>The popup copies the look of the new tab page, so it follows your theme and colours.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-18" data-text="1.11.18 updates install all files at once, with cyan-blue install bars. after the download, every file is now installed at the same time instead of one by one. the progress notice shows the installing as cyan-blue bars that start over on top of the green download bars, with the see-through average bar on top. the download page cards do the same.">
+			<header><h3><a href="#v1-11-18">1.11.18</a></h3><time datetime="2026-12-09">9 December 2026</time></header>
+			<p class="sum">Updates install all files at once, with cyan-blue install bars.</p>
+			<ul><li>After the download, every file is now installed at the same time instead of one by one.</li><li>The progress notice shows the installing as cyan-blue bars that start over on top of the green download bars, with the see-through average bar on top. The download page cards do the same.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-17" data-text="1.11.17 reminders a week ahead, notifications open the add-on, and add-ons show what they can access. prayer times and planner now schedule their background reminders up to a week ahead, so they still arrive if you do not open a new tab for a few days. clicking a reminder notification opens ampere and shows that add-on&#39;s card. each add-on now lists the permissions it uses (notifications, background reminders) and the websites it talks to. add-ons you installed earlier keep working as before until they are updated. new add-ons page on the website, with a screenshot of each add-on.">
+			<header><h3><a href="#v1-11-17">1.11.17</a></h3><time datetime="2026-12-09">9 December 2026</time></header>
+			<p class="sum">Reminders a week ahead, notifications open the add-on, and add-ons show what they can access.</p>
+			<ul><li>Prayer Times and Planner now schedule their background reminders up to a week ahead, so they still arrive if you do not open a new tab for a few days.</li><li>Clicking a reminder notification opens Ampere and shows that add-on&#39;s card.</li><li>Each add-on now lists the permissions it uses (notifications, background reminders) and the websites it talks to. Add-ons you installed earlier keep working as before until they are updated.</li><li>New Add-ons page on the website, with a screenshot of each add-on.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-16" data-text="1.11.16 the update progress bars are joined into one bar. the thin per-file bars in the update progress are now joined with no gaps, so they look like one bar made of parts.">
+			<header><h3><a href="#v1-11-16">1.11.16</a></h3><time datetime="2026-12-09">9 December 2026</time></header>
+			<p class="sum">The update progress bars are joined into one bar.</p>
+			<ul><li>The thin per-file bars in the update progress are now joined with no gaps, so they look like one bar made of parts.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-15" data-text="1.11.15 updates show their progress: one thin bar per file and an overall bar. while the new tab updates itself, a small &quot;updating…&quot; notice appears at the bottom. it has one thin 100 pixel bar for each file, all downloading at the same time, and a see-through bar over them that shows the average progress. the download page shows the same progress inside its select a folder, zip and update cards.">
+			<header><h3><a href="#v1-11-15">1.11.15</a></h3><time datetime="2026-12-09">9 December 2026</time></header>
+			<p class="sum">Updates show their progress: one thin bar per file and an overall bar.</p>
+			<ul><li>While the new tab updates itself, a small &quot;Updating…&quot; notice appears at the bottom. It has one thin 100 pixel bar for each file, all downloading at the same time, and a see-through bar over them that shows the average progress.</li><li>The download page shows the same progress inside its Select a Folder, ZIP and Update cards.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-14" data-text="1.11.14 reminders now work in the background, and the planner looks like a calendar. prayer times and planner reminders now arrive as system notifications even when no ampere tab is open (chrome only has to be running). the notification has a remind me again button. this adds a small background file to the extension and the alarms and storage permissions. planner 1.4: day and week views are now a time grid like google calendar. click a time slot to add an item, drag an item to move it, drag its bottom edge to change its end time, and overlapping items sit side by side. the month view shows item names, and the earlier list view is still there as list. add-ons have a new helper, api.schedulereminders(), to use the background reminders.">
+			<header><h3><a href="#v1-11-14">1.11.14</a></h3><time datetime="2026-12-08">8 December 2026</time></header>
+			<p class="sum">Reminders now work in the background, and the Planner looks like a calendar.</p>
+			<ul><li>Prayer Times and Planner reminders now arrive as system notifications even when no Ampere tab is open (Chrome only has to be running). The notification has a Remind me again button. This adds a small background file to the extension and the alarms and storage permissions.</li><li>Planner 1.4: Day and Week views are now a time grid like Google Calendar. Click a time slot to add an item, drag an item to move it, drag its bottom edge to change its end time, and overlapping items sit side by side. The Month view shows item names, and the earlier list view is still there as List.</li><li>Add-ons have a new helper, api.scheduleReminders(), to use the background reminders.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-13" data-text="1.11.13 add-ons can require a newer ampere; prayer times and planner get many improvements. add-ons can now say which ampere version they need. if yours is older, settings shows what to update instead of installing a broken add-on, and shows what&#39;s new in an add-on update. prayer times 1.2: loads a whole month at once so it works offline, calls friday&#39;s dhuhr jumuah, shows the time left until iqamah, lets you switch reminders off for single prayers, and has quiet hours. planner 1.2: edit items (including their date), drag items to another day in the week view, search every plan, move unfinished items to today, set a reminder for each item, color items, and use quiet hours.">
+			<header><h3><a href="#v1-11-13">1.11.13</a></h3><time datetime="2026-12-08">8 December 2026</time></header>
+			<p class="sum">Add-ons can require a newer Ampere; Prayer Times and Planner get many improvements.</p>
+			<ul><li>Add-ons can now say which Ampere version they need. If yours is older, Settings shows what to update instead of installing a broken add-on, and shows what&#39;s new in an add-on update.</li><li>Prayer Times 1.2: loads a whole month at once so it works offline, calls Friday&#39;s Dhuhr Jumuah, shows the time left until iqamah, lets you switch reminders off for single prayers, and has quiet hours.</li><li>Planner 1.2: edit items (including their date), drag items to another day in the week view, search every plan, move unfinished items to today, set a reminder for each item, color items, and use quiet hours.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-12" data-text="1.11.12 prayer and planner reminders, and tasks with a start and end time. prayer times now reminds you before each adhan with a card in the bottom right and, if you allow it, a browser notification. the card shows the adhan and iqamah times and has a remind me again button. new prayer times settings: iqamah time after each adhan (fajr 30, dhuhr 20, asr 20, maghrib 15, isha 20 minutes), remind again minutes for each prayer, and how many minutes before the adhan to remind you. planner items can now run from a start time to an end time, and remind you a set number of minutes before they start. add-on versions are now major.minor (for example 1.1). prayer times and planner are 1.1. reminders only appear while an ampere new tab is open. chrome may ask to allow notifications.">
+			<header><h3><a href="#v1-11-12">1.11.12</a></h3><time datetime="2026-12-07">7 December 2026</time></header>
+			<p class="sum">Prayer and Planner reminders, and tasks with a start and end time.</p>
+			<ul><li>Prayer Times now reminds you before each adhan with a card in the bottom right and, if you allow it, a browser notification. The card shows the adhan and iqamah times and has a Remind me again button.</li><li>New Prayer Times settings: iqamah time after each adhan (Fajr 30, Dhuhr 20, Asr 20, Maghrib 15, Isha 20 minutes), remind again minutes for each prayer, and how many minutes before the adhan to remind you.</li><li>Planner items can now run from a start time to an end time, and remind you a set number of minutes before they start.</li><li>Add-on versions are now major.minor (for example 1.1). Prayer Times and Planner are 1.1.</li><li>Reminders only appear while an Ampere new tab is open. Chrome may ask to allow notifications.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-11" data-text="1.11.11 fixes the update notice that appeared right after an update. after updating from the download page, the new tab no longer says an update from your old version is available. ampere now checks the version of the files in your folder, not the version chrome loaded. if chrome is still running the old version after an update, the notice says so and offers a reload extension button.">
+			<header><h3><a href="#v1-11-11">1.11.11</a></h3><time datetime="2026-12-07">7 December 2026</time></header>
+			<p class="sum">Fixes the update notice that appeared right after an update.</p>
+			<ul><li>After updating from the download page, the new tab no longer says an update from your old version is available. Ampere now checks the version of the files in your folder, not the version Chrome loaded.</li><li>If Chrome is still running the old version after an update, the notice says so and offers a Reload extension button.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-10" data-text="1.11.10 the update notice moves to the bottom right and keeps its buttons on one line. the update-available notice now sits in the bottom right corner, above the news card when that is showing, and its buttons stay on a single line. the live preview of the new tab on the website no longer touches a linked extension folder.">
+			<header><h3><a href="#v1-11-10">1.11.10</a></h3><time datetime="2026-12-07">7 December 2026</time></header>
+			<p class="sum">The update notice moves to the bottom right and keeps its buttons on one line.</p>
+			<ul><li>The update-available notice now sits in the bottom right corner, above the news card when that is showing, and its buttons stay on a single line.</li><li>The live preview of the new tab on the website no longer touches a linked extension folder.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-9" data-text="1.11.9 a notice tells you when an update is available, even with auto-update off. a small notice at the bottom left appears when a newer version is available. update installs it right away when your folder is linked, otherwise it opens the update page. later hides it for a day. the news panel has a link to the full news page on the web. the built-in search engines moved into their own file (engines.js), so newtabjs.js is easier to work on.">
+			<header><h3><a href="#v1-11-9">1.11.9</a></h3><time datetime="2026-12-07">7 December 2026</time></header>
+			<p class="sum">A notice tells you when an update is available, even with auto-update off.</p>
+			<ul><li>A small notice at the bottom left appears when a newer version is available. Update installs it right away when your folder is linked, otherwise it opens the update page. Later hides it for a day.</li><li>The News panel has a link to the full News page on the web.</li><li>The built-in search engines moved into their own file (engines.js), so NewTabJS.js is easier to work on.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-8" data-text="1.11.8 ampere has a new home address, and the search engines have proper logos. updates, add-ons and news now come from proelectriccoder.pages.dev/projects/ampere/. the old address keeps working for earlier versions. every built-in search engine now has its own crisp logo instead of a letter badge or a blurry site icon. news has its own web page with a page for each post, tags and a feed.">
+			<header><h3><a href="#v1-11-8">1.11.8</a></h3><time datetime="2026-12-06">6 December 2026</time></header>
+			<p class="sum">Ampere has a new home address, and the search engines have proper logos.</p>
+			<ul><li>Updates, add-ons and news now come from proelectriccoder.pages.dev/Projects/Ampere/. The old address keeps working for earlier versions.</li><li>Every built-in search engine now has its own crisp logo instead of a letter badge or a blurry site icon.</li><li>News has its own web page with a page for each post, tags and a feed.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-7" data-text="1.11.7 fixes the gradient loading error, and news about the new sep encryptor apps. cubicgradient.js now ships inside the ampere folder, so a fresh install no longer fails to load it and falls back to a plain two-colour background. the updater still refreshes it from the shared electroncss file. if the file is ever missing or damaged, ampere says so in the console, keeps a plain gradient and fetches the file again. the ampere web page also keeps working when the shared gradient file cannot be reached. news: sep encryptor is now a native app for windows, linux and macos.">
+			<header><h3><a href="#v1-11-7">1.11.7</a></h3><time datetime="2026-12-05">5 December 2026</time></header>
+			<p class="sum">Fixes the gradient loading error, and news about the new SEP Encryptor apps.</p>
+			<ul><li>CubicGradient.js now ships inside the Ampere folder, so a fresh install no longer fails to load it and falls back to a plain two-colour background. The updater still refreshes it from the shared ElectronCSS file.</li><li>If the file is ever missing or damaged, Ampere says so in the console, keeps a plain gradient and fetches the file again.</li><li>The Ampere web page also keeps working when the shared gradient file cannot be reached.</li><li>News: SEP Encryptor is now a native app for Windows, Linux and macOS.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-6" data-text="1.11.6 everything is now served from cloudflare pages. updates, add-ons and the shared cubicgradient.js file are now downloaded from proelectriccoder.pages.dev instead of github pages.">
+			<header><h3><a href="#v1-11-6">1.11.6</a></h3><time datetime="2026-11-03">3 November 2026</time></header>
+			<p class="sum">Everything is now served from Cloudflare Pages.</p>
+			<ul><li>Updates, add-ons and the shared CubicGradient.js file are now downloaded from proelectriccoder.pages.dev instead of GitHub Pages.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-5" data-text="1.11.5 developer news now comes from cloudflare pages. developer news is fetched directly from proelectriccoder.pages.dev instead of github pages, so new posts show up as soon as the site deploys.">
+			<header><h3><a href="#v1-11-5">1.11.5</a></h3><time datetime="2026-11-03">3 November 2026</time></header>
+			<p class="sum">Developer news now comes from Cloudflare Pages.</p>
+			<ul><li>Developer news is fetched directly from proelectriccoder.pages.dev instead of GitHub Pages, so new posts show up as soon as the site deploys.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-4" data-text="1.11.4 developer news refreshes within minutes, and a nasa wallpaper fix. developer news is now checked every 2 minutes while a tab is open, when you return to the tab, and when you open the news panel. before, it was checked at most once an hour, and only when a new tab opened. the open panel only redraws when something actually changed. background pictures from web addresses (including the wallpapers add-on) are now shown without sending a referrer. chrome sent one for css backgrounds, which can make some picture hosts show a logo instead of the picture, as seen with nasa wallpapers.">
+			<header><h3><a href="#v1-11-4">1.11.4</a></h3><time datetime="2026-11-03">3 November 2026</time></header>
+			<p class="sum">Developer news refreshes within minutes, and a NASA wallpaper fix.</p>
+			<ul><li>Developer news is now checked every 2 minutes while a tab is open, when you return to the tab, and when you open the News panel. Before, it was checked at most once an hour, and only when a new tab opened. The open panel only redraws when something actually changed.</li><li>Background pictures from web addresses (including the Wallpapers add-on) are now shown without sending a referrer. Chrome sent one for CSS backgrounds, which can make some picture hosts show a logo instead of the picture, as seen with NASA wallpapers.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-3" data-text="1.11.3 news pictures can choose their background. news posts and suggestion cards can set the colour behind their picture (black, white, or the default dark or light tint), which matters for pictures with transparent areas.">
+			<header><h3><a href="#v1-11-3">1.11.3</a></h3><time datetime="2026-11-03">3 November 2026</time></header>
+			<p class="sum">News pictures can choose their background.</p>
+			<ul><li>News posts and suggestion cards can set the colour behind their picture (black, white, or the default dark or light tint), which matters for pictures with transparent areas.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-2" data-text="1.11.2 a wider settings sidebar. the settings sidebar is wider (420 px, never more than 92% of the window), so options and add-on settings fit more easily.">
+			<header><h3><a href="#v1-11-2">1.11.2</a></h3><time datetime="2026-10-29">29 October 2026</time></header>
+			<p class="sum">A wider settings sidebar.</p>
+			<ul><li>The settings sidebar is wider (420 px, never more than 92% of the window), so options and add-on settings fit more easily.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-1" data-text="1.11.1 the new tab page title is &quot;new tab&quot; again. the browser tab title is back to &quot;new tab&quot;. the extension itself is still named ampere.">
+			<header><h3><a href="#v1-11-1">1.11.1</a></h3><time datetime="2026-10-29">29 October 2026</time></header>
+			<p class="sum">The new tab page title is &quot;New Tab&quot; again.</p>
+			<ul><li>The browser tab title is back to &quot;New Tab&quot;. The extension itself is still named Ampere.</li></ul>
+		</article>
+		<article class="rel" id="v1-11-0" data-text="1.11.0 three more add-ons: exam master, github activity and wallpapers. exam master: choose exam board (cambridge, oxfordaqa, edexcel, aqa, ocr), level, subject, year, session and paper step by step, then open a search for that exact paper. cambridge papers get their exact reference, like 0580/12/m/j/23. github activity: a public profile&#39;s recent activity and repositories. only the username is sent to github. wallpapers: a fresh background from nasa apod, wikipedia&#39;s picture of the day, the art institute of chicago, picsum or unsplash (with your own free key), changed daily or on every tab, with the picture credit shown. add-ons can now set the background picture.">
+			<header><h3><a href="#v1-11-0">1.11.0</a></h3><time datetime="2026-10-29">29 October 2026</time></header>
+			<p class="sum">Three more add-ons: Exam Master, GitHub Activity and Wallpapers.</p>
+			<ul><li>Exam Master: choose exam board (Cambridge, OxfordAQA, Edexcel, AQA, OCR), level, subject, year, session and paper step by step, then open a search for that exact paper. Cambridge papers get their exact reference, like 0580/12/M/J/23.</li><li>GitHub Activity: a public profile&#39;s recent activity and repositories. Only the username is sent to GitHub.</li><li>Wallpapers: a fresh background from NASA APOD, Wikipedia&#39;s picture of the day, the Art Institute of Chicago, Picsum or Unsplash (with your own free key), changed daily or on every tab, with the picture credit shown.</li><li>Add-ons can now set the background picture.</li></ul>
+		</article>
+		<article class="rel" id="v1-10-0" data-text="1.10.0 ampere: four new add-ons, developer tags on news, and add-on data in backups. the extension is now called ampere. new add-ons (settings → add-ons): notes, to-do &amp; focus (pin sticky notes to the page), planner (day, week and month), break reminder, and extra themes with eighteen colour presets. news posts can show their developer as a tag with their github username and profile picture. settings → backup now includes notes, plans and other add-on data. community add-ons and news can be contributed on github: see contributing.md.">
+			<header><h3><a href="#v1-10-0">1.10.0</a></h3><time datetime="2026-10-29">29 October 2026</time></header>
+			<p class="sum">Ampere: four new add-ons, developer tags on news, and add-on data in backups.</p>
+			<ul><li>The extension is now called Ampere.</li><li>New add-ons (Settings → Add-ons): Notes, To-do &amp; Focus (pin sticky notes to the page), Planner (day, week and month), Break Reminder, and Extra Themes with eighteen colour presets.</li><li>News posts can show their developer as a tag with their GitHub username and profile picture.</li><li>Settings → Backup now includes notes, plans and other add-on data.</li><li>Community add-ons and news can be contributed on GitHub: see CONTRIBUTING.md.</li></ul>
+		</article>
+		<article class="rel" id="v1-9-1" data-text="1.9.1 weather and prayer times buttons appear only when in use. the &quot;show on page&quot; switches for the weather and prayer times buttons are gone: the weather button shows when weather is on, and the prayer times button shows when that add-on is installed. the highlighted next prayer now has room on both sides, so its text no longer touches the edge.">
+			<header><h3><a href="#v1-9-1">1.9.1</a></h3><time datetime="2026-10-28">28 October 2026</time></header>
+			<p class="sum">Weather and Prayer Times buttons appear only when in use.</p>
+			<ul><li>The &quot;Show on page&quot; switches for the Weather and Prayer Times buttons are gone: the Weather button shows when Weather is on, and the Prayer Times button shows when that add-on is installed.</li><li>The highlighted next prayer now has room on both sides, so its text no longer touches the edge.</li></ul>
+		</article>
+		<article class="rel" id="v1-9-0" data-text="1.9.0 add-ons, starting with prayer times, and news pictures that fit the card. new add-ons section in settings. an add-on is downloaded into an addons folder inside your extension folder only when you press install, checked, and saved. nothing is downloaded if you never install one. first add-on: prayer times. a button next to weather opens a card with today&#39;s prayer times, the next prayer with a countdown, and the hijri date. choose a city, calculation method, asr school and 12/24-hour times in settings. news pictures now use the full width of the card at their natural height, and are only cropped when they are taller than the limit.">
+			<header><h3><a href="#v1-9-0">1.9.0</a></h3><time datetime="2026-10-27">27 October 2026</time></header>
+			<p class="sum">Add-ons, starting with Prayer Times, and news pictures that fit the card.</p>
+			<ul><li>New Add-ons section in Settings. An add-on is downloaded into an addons folder inside your extension folder only when you press Install, checked, and saved. Nothing is downloaded if you never install one.</li><li>First add-on: Prayer Times. A button next to Weather opens a card with today&#39;s prayer times, the next prayer with a countdown, and the Hijri date. Choose a city, calculation method, Asr school and 12/24-hour times in Settings.</li><li>News pictures now use the full width of the card at their natural height, and are only cropped when they are taller than the limit.</li></ul>
+		</article>
+		<article class="rel" id="v1-8-0" data-text="1.8.0 safer staged updates, one shared gradient engine, default shortcuts, and a tidier weather. updates now save the whole new version in one file (new-version.json), check it, and only then replace the installed files. if anything fails the old version stays untouched, and an interrupted update is finished the next time the page opens. the gradient engine is now the shared electroncss/cubicgradient.js: the updater copies it in, and the newtab folder no longer keeps its own copy. new installs start with github and proelectriccoder shortcuts. they never trigger the deepblue ide suggestion; only a github shortcut you add yourself does. the weather summary in the middle of the page is gone: weather lives only in the card next to the news button. search engine and news icons load straight from google&#39;s favicon service, with rounded corners and no white box. settings now has a feedback line with an email address for bug reports and suggestions.">
+			<header><h3><a href="#v1-8-0">1.8.0</a></h3><time datetime="2026-10-27">27 October 2026</time></header>
+			<p class="sum">Safer staged updates, one shared gradient engine, default shortcuts, and a tidier weather.</p>
+			<ul><li>Updates now save the whole new version in one file (new-version.json), check it, and only then replace the installed files. If anything fails the old version stays untouched, and an interrupted update is finished the next time the page opens.</li><li>The gradient engine is now the shared ElectronCSS/CubicGradient.js: the updater copies it in, and the NewTab folder no longer keeps its own copy.</li><li>New installs start with GitHub and ProElectricCoder shortcuts. They never trigger the DeepBlue IDE suggestion; only a GitHub shortcut you add yourself does.</li><li>The weather summary in the middle of the page is gone: weather lives only in the card next to the News button.</li><li>Search engine and news icons load straight from Google&#39;s favicon service, with rounded corners and no white box.</li><li>Settings now has a Feedback line with an email address for bug reports and suggestions.</li></ul>
+		</article>
+		<article class="rel" id="v1-7-1" data-text="1.7.1 weather card, search engine icons, and a scrollable engine menu. new weather button next to the news button opens a weather card: current conditions, feels-like, humidity, wind, sunrise and sunset, the next 8 hours and a 7-day forecast. search engines now show their site icons (a coloured letter badge appears if an icon can&#39;t load). the search engine menu now fits the screen and scrolls instead of running off the bottom. the engine list in settings has the custom scrollbar too. show on page now has separate switches for the weather summary and the weather button.">
+			<header><h3><a href="#v1-7-1">1.7.1</a></h3><time datetime="2026-10-26">26 October 2026</time></header>
+			<p class="sum">Weather card, search engine icons, and a scrollable engine menu.</p>
+			<ul><li>New weather button next to the News button opens a weather card: current conditions, feels-like, humidity, wind, sunrise and sunset, the next 8 hours and a 7-day forecast.</li><li>Search engines now show their site icons (a coloured letter badge appears if an icon can&#39;t load).</li><li>The search engine menu now fits the screen and scrolls instead of running off the bottom.</li><li>The engine list in Settings has the custom scrollbar too.</li><li>Show on page now has separate switches for the weather summary and the weather button.</li></ul>
+		</article>
+		<article class="rel" id="v1-7-0" data-text="1.7.0 weather, more search engines, show/hide switches, settings backup and a steadier shortcuts grid. weather widget (off by default): current conditions and a 3-day outlook from open-meteo, with °c/°f. set your city in settings → weather. search engines: duckduckgo, youtube, github, wikipedia, brave, reddit, stack overflow, google maps and amazon join google and bing. type a shortcut and a space (like “yt cats”) to use one for a single search, or add your own engines in settings. new show on page switches for the logo, clock, date, weather, search bar, shortcuts and news button. export and import all shortcuts, settings, search engines and your chosen picture as one file (settings → backup). shortcuts grid: dragging no longer makes a scrollbar flash up, and the grid scrolls when you drag near its edge. slimmer custom scrollbars in settings, news and the shortcuts grid.">
+			<header><h3><a href="#v1-7-0">1.7.0</a></h3><time datetime="2026-10-25">25 October 2026</time></header>
+			<p class="sum">Weather, more search engines, show/hide switches, settings backup and a steadier shortcuts grid.</p>
+			<ul><li>Weather widget (off by default): current conditions and a 3-day outlook from Open-Meteo, with °C/°F. Set your city in Settings → Weather.</li><li>Search engines: DuckDuckGo, YouTube, GitHub, Wikipedia, Brave, Reddit, Stack Overflow, Google Maps and Amazon join Google and Bing. Type a shortcut and a space (like “yt cats”) to use one for a single search, or add your own engines in Settings.</li><li>New Show on page switches for the logo, clock, date, weather, search bar, shortcuts and News button.</li><li>Export and import all shortcuts, settings, search engines and your chosen picture as one file (Settings → Backup).</li><li>Shortcuts grid: dragging no longer makes a scrollbar flash up, and the grid scrolls when you drag near its edge.</li><li>Slimmer custom scrollbars in Settings, News and the shortcuts grid.</li></ul>
+		</article>
+		<article class="rel" id="v1-6-2" data-text="1.6.2 world news topic filter, using the topics the news sites provide. world news shows topic buttons built from the categories each news site attaches to its headlines (only when the site provides them). the news button now appears even when the dev news file can&#39;t be loaded.">
+			<header><h3><a href="#v1-6-2">1.6.2</a></h3><time datetime="2026-10-25">25 October 2026</time></header>
+			<p class="sum">World News topic filter, using the topics the news sites provide.</p>
+			<ul><li>World News shows topic buttons built from the categories each news site attaches to its headlines (only when the site provides them).</li><li>The News button now appears even when the dev news file can&#39;t be loaded.</li></ul>
+		</article>
+		<article class="rel" id="v1-6-1" data-text="1.6.1 preset backgrounds, news source logos, and a cnn feed fix. six built-in backgrounds drawn with css (aurora, neon night, sunset, ocean, forest, graphite) under settings → background → picture. each news source now shows its logo next to its name in settings and in the world news panel. the news relay now tries several cnn feed addresses, since cnn&#39;s server sometimes closes the connection.">
+			<header><h3><a href="#v1-6-1">1.6.1</a></h3><time datetime="2026-10-25">25 October 2026</time></header>
+			<p class="sum">Preset backgrounds, news source logos, and a CNN feed fix.</p>
+			<ul><li>Six built-in backgrounds drawn with CSS (Aurora, Neon night, Sunset, Ocean, Forest, Graphite) under Settings → Background → Picture.</li><li>Each news source now shows its logo next to its name in Settings and in the World News panel.</li><li>The news relay now tries several CNN feed addresses, since CNN&#39;s server sometimes closes the connection.</li></ul>
+		</article>
+		<article class="rel" id="v1-6-0" data-text="1.6.0 changelog in settings, 11 world news sources with a switch each, picture backgrounds and a light theme. settings → about → changelog lists every version at any time. world news now offers bbc, cnn, al jazeera, arab news, the guardian, the new york times, npr, sky news, cbs news, dw and france 24, each with its own switch (bbc, cnn and al jazeera start on). backgrounds can now be a picture: choose a file or paste an https:// address, with a dim slider to keep text readable. new theme setting (dark, light or match system) restyles the clock, search bar, shortcuts, settings and news panels. an untouched default gradient switches to a light one in the light theme.">
+			<header><h3><a href="#v1-6-0">1.6.0</a></h3><time datetime="2026-10-25">25 October 2026</time></header>
+			<p class="sum">Changelog in Settings, 11 world news sources with a switch each, picture backgrounds and a light theme.</p>
+			<ul><li>Settings → About → Changelog lists every version at any time.</li><li>World News now offers BBC, CNN, Al Jazeera, Arab News, The Guardian, The New York Times, NPR, Sky News, CBS News, DW and France 24, each with its own switch (BBC, CNN and Al Jazeera start on).</li><li>Backgrounds can now be a picture: choose a file or paste an https:// address, with a dim slider to keep text readable.</li><li>New Theme setting (Dark, Light or Match system) restyles the clock, search bar, shortcuts, settings and news panels. An untouched default gradient switches to a light one in the light theme.</li></ul>
+		</article>
+		<article class="rel" id="v1-5-4" data-text="1.5.4 world news now loads through our own relay, fixing the cors errors. world news headlines are fetched through proelectriccoder.pages.dev, which adds the permissions browsers require. the extension no longer asks for permission to read the news sites directly.">
+			<header><h3><a href="#v1-5-4">1.5.4</a></h3><time datetime="2026-10-25">25 October 2026</time></header>
+			<p class="sum">World News now loads through our own relay, fixing the CORS errors.</p>
+			<ul><li>World News headlines are fetched through proelectriccoder.pages.dev, which adds the permissions browsers require.</li><li>The extension no longer asks for permission to read the news sites directly.</li></ul>
+		</article>
+		<article class="rel" id="v1-5-3" data-text="1.5.3 world news from bbc, cnn and al jazeera; pictures in news and suggestion cards; chatrooms renamed. news posts and suggestion cards can include an optional image (deepblue ide&#39;s card now shows its preview picture). the chat project is now called chatrooms in news and suggestions. new world news tab (off by default, turn on in settings → news): headlines loaded directly from bbc news, cnn and al jazeera, with a filter per source. the news panel is now split into dev news and world news. adds permission to read those three news feeds (no new files).">
+			<header><h3><a href="#v1-5-3">1.5.3</a></h3><time datetime="2026-10-25">25 October 2026</time></header>
+			<p class="sum">World news from BBC, CNN and Al Jazeera; pictures in news and suggestion cards; ChatRooms renamed.</p>
+			<ul><li>News posts and suggestion cards can include an optional image (DeepBlue IDE&#39;s card now shows its preview picture).</li><li>The chat project is now called ChatRooms in news and suggestions.</li><li>New World News tab (off by default, turn on in Settings → News): headlines loaded directly from BBC News, CNN and Al Jazeera, with a filter per source.</li><li>The News panel is now split into Dev News and World News.</li><li>Adds permission to read those three news feeds (no new files).</li></ul>
+		</article>
+		<article class="rel" id="v1-5-2" data-text="1.5.2 new news panel with updates from my other projects, plus project suggestions. a news button (top-left) lists the latest updates from chatrooms and other projects. suggestion cards can appear based on your shortcuts, e.g. deepblue ide for coding sites, chatrooms for messaging apps and sep encryptor for encryption sites. matching happens only in your browser and cards can be dismissed. news and suggestions can be turned off under settings → news.">
+			<header><h3><a href="#v1-5-2">1.5.2</a></h3><time datetime="2026-10-25">25 October 2026</time></header>
+			<p class="sum">New News panel with updates from my other projects, plus project suggestions.</p>
+			<ul><li>A News button (top-left) lists the latest updates from ChatRooms and other projects.</li><li>Suggestion cards can appear based on your shortcuts, e.g. DeepBlue IDE for coding sites, ChatRooms for messaging apps and SEP Encryptor for encryption sites. Matching happens only in your browser and cards can be dismissed.</li><li>News and suggestions can be turned off under Settings → News.</li></ul>
+		</article>
+		<article class="rel" id="v1-5-1" data-text="1.5.1 tab icon follows the logo colours; update notes stack per version. the browser tab icon now takes the logo&#39;s outline and fill colours. when several updates land together, details lists each one with its own step (e.g. v1.4.3 → v1.5.0, then v1.5.0 → v1.5.1). updates now read their file list from changelog.json, so future releases can add new files safely.">
+			<header><h3><a href="#v1-5-1">1.5.1</a></h3><time datetime="2026-10-22">22 October 2026</time></header>
+			<p class="sum">Tab icon follows the logo colours; update notes stack per version.</p>
+			<ul><li>The browser tab icon now takes the logo&#39;s outline and fill colours.</li><li>When several updates land together, Details lists each one with its own step (e.g. v1.4.3 → v1.5.0, then v1.5.0 → v1.5.1).</li><li>Updates now read their file list from Changelog.json, so future releases can add new files safely.</li></ul>
+		</article>
+		<article class="rel" id="v1-5-0" data-text="1.5.0 fixed buttons, favicon-cache icons, logo colours, changelog viewer. fixed the search-engine dropdown, which closed itself in the same click that opened it. shortcut urls typed without https:// (e.g. youtube.com) now open correctly. background colour pickers now preview live while you drag, instead of only when closed. shortcut icons now come from chrome&#39;s own favicon cache instead of the duckduckgo service. the icon url field in the shortcut dialog is now tucked behind an &quot;advanced&quot; button. the logo&#39;s outline and fill colours can now be changed, or matched to the background gradient. the update toast now shows a one-line summary with a details button listing every change. the &quot;+&quot; in the add shortcut button is now exactly centred.">
+			<header><h3><a href="#v1-5-0">1.5.0</a></h3><time datetime="2026-10-21">21 October 2026</time></header>
+			<p class="sum">Fixed buttons, favicon-cache icons, logo colours, changelog viewer.</p>
+			<ul><li>Fixed the search-engine dropdown, which closed itself in the same click that opened it.</li><li>Shortcut URLs typed without https:// (e.g. youtube.com) now open correctly.</li><li>Background colour pickers now preview live while you drag, instead of only when closed.</li><li>Shortcut icons now come from Chrome&#39;s own favicon cache instead of the DuckDuckGo service.</li><li>The icon URL field in the shortcut dialog is now tucked behind an &quot;Advanced&quot; button.</li><li>The logo&#39;s outline and fill colours can now be changed, or matched to the background gradient.</li><li>The update toast now shows a one-line summary with a Details button listing every change.</li><li>The &quot;+&quot; in the Add shortcut button is now exactly centred.</li></ul>
+		</article>
+		<article class="rel" id="v1-4-3" data-text="1.4.3 background auto-update via chrome.runtime.reload() and improved link-folder ui. ">
+			<header><h3><a href="#v1-4-3">1.4.3</a></h3></header>
+			<p class="sum">Background auto-update via chrome.runtime.reload() and improved link-folder UI.</p>
+			
+		</article>
+		<article class="rel" id="v1-4-0" data-text="1.4.0 file-based auto-update system using updates.json and a stored folder handle. ">
+			<header><h3><a href="#v1-4-0">1.4.0</a></h3></header>
+			<p class="sum">File-based auto-update system using Updates.json and a stored folder handle.</p>
+			
+		</article>
+		<article class="rel" id="v1-3-4" data-text="1.3.4 fixed the shortcuts grid not rendering; added safe json parsing. ">
+			<header><h3><a href="#v1-3-4">1.3.4</a></h3></header>
+			<p class="sum">Fixed the shortcuts grid not rendering; added safe JSON parsing.</p>
+			
+		</article>
+		<article class="rel" id="v1-3-3" data-text="1.3.3 fixed shortcut menu button orientation and click propagation. ">
+			<header><h3><a href="#v1-3-3">1.3.3</a></h3></header>
+			<p class="sum">Fixed shortcut menu button orientation and click propagation.</p>
+			
+		</article>
+		<article class="rel" id="v1-3-2" data-text="1.3.2 fixed shortcut icon url auto-populating incorrectly; added autocomplete=off. ">
+			<header><h3><a href="#v1-3-2">1.3.2</a></h3></header>
+			<p class="sum">Fixed shortcut icon URL auto-populating incorrectly; added autocomplete=off.</p>
+			
+		</article>
+		<article class="rel" id="v1-3-1" data-text="1.3.1 fixed search bar underline focus bug; separated script into newtabjs.js. ">
+			<header><h3><a href="#v1-3-1">1.3.1</a></h3></header>
+			<p class="sum">Fixed search bar underline focus bug; separated script into NewTabJS.js.</p>
+			
+		</article>
+		<article class="rel" id="v1-3-0" data-text="1.3.0 added gradient direction, power curve and smoothness controls. ">
+			<header><h3><a href="#v1-3-0">1.3.0</a></h3></header>
+			<p class="sum">Added gradient direction, power curve and smoothness controls.</p>
+			
+		</article>
+		</details>
+	</div>
+	<p class="none" id="none" hidden>No release matches that.</p>
+	<p class="foot">This page is built from <a href="../Changelog.json">Changelog.json</a>, the same file the extension reads. <a href="https://github.com/ProElectricCoder/proelectriccoder.github.io/tree/main/Projects/Ampere" target="_blank" rel="noopener noreferrer">Source on GitHub</a>.</p>
+</main>
+<script>
+(() => {
+	const q = document.getElementById('q'), rels = [...document.querySelectorAll('.rel')], none = document.getElementById('none'), old = document.getElementById('oldBox');
+	// A link to an old release opens the closed section first
+	function openTarget() { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t && old && old.contains(t)) { old.open = true; t.scrollIntoView(); } }
+	addEventListener('hashchange', openTarget); openTarget();
+	q.addEventListener('input', () => {
+		const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+		let shown = 0;
+		for (const r of rels) { const ok = words.every((w) => r.dataset.text.includes(w)); r.hidden = !ok; if (ok) shown++; }
+		if (old) { old.open = words.length > 0 || old.open; old.hidden = words.length > 0 && !rels.some((r) => !r.hidden && old.contains(r)); }
+		none.hidden = shown > 0;
+	});
+})();
+</script>
+</body>
+</html>

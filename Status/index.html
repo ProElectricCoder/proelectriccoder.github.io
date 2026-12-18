@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Status - ProElectricCoder</title>
+<meta name="description" content="Live check of the ProElectricCoder services: ChatRooms, reviews, push notifications, link previews and Ampere updates.">
+<link rel="canonical" href="https://proelectriccoder.pages.dev/Status/">
+<link rel="icon" href="/Favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+	:root { --cyan: #00ffff; --text: #e8edf8; --dim: rgba(232,237,248,.64); --faint: rgba(232,237,248,.4); --border: rgba(0,255,255,.16); --line: rgba(255,255,255,.09); --green: #00ff99; --yellow: #ffd24a; --red: #ff6b7a; }
+	*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+	html { background: #0d1117; }
+	body { min-height: 100vh; color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; overflow-x: hidden; line-height: 1.5; }
+	#bg { position: fixed; inset: 0; z-index: -1; background: linear-gradient(135deg, #0d1117, #12004d); }
+	#bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,8,20,.78), rgba(5,8,20,.5) 60%, rgba(5,8,20,.62)); }
+	main { max-width: 760px; margin: 0 auto; padding: 40px 16px 72px; }
+	.eyebrow { font: 500 .7rem 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
+	h1 { font: 800 clamp(1.7rem, 5vw, 2.2rem)/1.1 Syne, sans-serif; background: linear-gradient(135deg, #fff 30%, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 18px; }
+	.banner { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 16px; background: rgba(6,10,24,.62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); margin-bottom: 14px; }
+	.banner .dot { width: 14px; height: 14px; }
+	.banner strong { display: block; font: 700 1.1rem Syne, sans-serif; }
+	.banner span.s { color: var(--dim); font-size: .88rem; }
+	.banner button { margin-left: auto; }
+	.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; background: var(--faint); }
+	.dot.ok { background: var(--green); box-shadow: 0 0 10px rgba(0,255,153,.6); } .dot.slow { background: var(--yellow); box-shadow: 0 0 10px rgba(255,210,74,.5); } .dot.down { background: var(--red); box-shadow: 0 0 10px rgba(255,107,122,.6); }
+	.dot.run { animation: pulse 1s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .35; } }
+	ul { list-style: none; border: 1px solid var(--border); border-radius: 16px; background: rgba(6,10,24,.62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); overflow: hidden; }
+	li { display: flex; align-items: center; gap: 14px; padding: 14px 18px; } li + li { border-top: 1px solid var(--line); }
+	.what { flex: 1; min-width: 0; } .what b { font-weight: 500; display: block; } .what small { color: var(--dim); font-size: .82rem; display: block; overflow-wrap: anywhere; }
+	.res { text-align: right; font: 500 .78rem 'JetBrains Mono', monospace; white-space: nowrap; } .res i { display: block; font-style: normal; color: var(--faint); font-weight: 400; font-size: .7rem; }
+	.res.ok { color: var(--green); } .res.slow { color: var(--yellow); } .res.down { color: var(--red); }
+	button { font: 500 .86rem 'DM Sans', sans-serif; color: var(--cyan); background: rgba(0,255,255,.14); border: 1px solid rgba(0,255,255,.4); border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+	button:hover:not(:disabled), button:focus-visible { box-shadow: 0 0 14px rgba(0,255,255,.25); outline: none; } button:disabled { opacity: .5; cursor: default; }
+	.note { margin-top: 18px; color: var(--faint); font-size: .82rem; } .note a { color: var(--dim); }
+	@media (max-width: 520px) { .banner { flex-wrap: wrap; } .banner button { margin-left: 0; width: 100%; } li { padding: 12px 14px; gap: 11px; } }
+	@media (prefers-reduced-motion: reduce) { .dot.run { animation: none; } }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<main>
+	<div class="eyebrow">ProElectricCoder</div>
+	<h1>Status</h1>
+	<div class="banner" role="status" aria-live="polite"><span class="dot run" id="allDot"></span><div><strong id="allTxt">Checking…</strong><span class="s" id="allSub">Asking each service, right from your browser.</span></div><button type="button" id="again" disabled>Check again</button></div>
+	<ul id="list"></ul>
+	<p class="note">These checks run in your browser, so they show what works for you right now. Nothing is stored. The page checks again every minute while it is open. A service marked <b>slow</b> answered, but took more than 1.5 seconds.</p>
+</main>
+
+<script type="module">
+	import { fireStorm } from '/ElectronCSS/FireStorm.js';
+	import { getIceConfig } from '/Projects/Chat/engine.js';
+	try { fireStorm({ from: '#00e5ff', to: '#12004d', direction: 'to bottom right', steps: 16, chaos: 0.7, smoothing: 24, seed: 'status', target: document.getElementById('bg') }); } catch (e) { /* the gradient stays */ }
+
+	const SLOW = 1500, LIMIT = 8000;
+	// Each check resolves to { state: 'ok' | 'down' | 'warn', detail }. Speed decides ok or slow; an error or a timeout is down.
+	async function http(url, accept, init) {
+		const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), LIMIT);
+		try {
+			const r = await fetch(url, { cache: 'no-store', signal: ctl.signal, ...init });
+			if (!accept(r)) return { state: 'down', detail: 'Answered with ' + r.status };
+			return { state: 'ok', response: r };
+		} catch (e) { return { state: 'down', detail: e.name === 'AbortError' ? 'No answer in ' + LIMIT / 1000 + ' seconds' : 'Could not connect' }; }
+		finally { clearTimeout(t); }
+	}
+	const json = async (r) => { try { return await r.json(); } catch { return null; } };
+
+	// Gathers ICE candidates against the same servers ChatRooms uses; a server counts as working when it hands back a candidate of that kind.
+	function ice(servers, kind) {
+		return new Promise((resolve) => {
+			let pc, done = false;
+			const finish = (res) => { if (done) return; done = true; clearTimeout(timer); try { pc.close(); } catch { /* closed */ } resolve(res); };
+			const timer = setTimeout(() => finish({ state: 'down', detail: 'No ' + kind + ' address came back in ' + LIMIT / 1000 + ' seconds' }), LIMIT);
+			try {
+				pc = new RTCPeerConnection({ iceServers: servers });
+				pc.createDataChannel('s');
+				pc.onicecandidate = (e) => { if (e.candidate && e.candidate.candidate.includes(' typ ' + kind)) finish({ state: 'ok' }); };
+				pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') finish({ state: 'down', detail: 'Reachable, but no ' + kind + ' address was given' }); };
+				pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(() => finish({ state: 'down', detail: 'This browser could not start a test connection' }));
+			} catch { finish({ state: 'down', detail: 'This browser does not support WebRTC' }); }
+		});
+	}
+	const servers = getIceConfig().iceServers;
+	const stun = servers.filter((s) => [].concat(s.urls).every((u) => u.startsWith('stun:')));
+	const turn = servers.filter((s) => s.credential);
+
+	const CHECKS = [
+		['Website', 'Pages and files', () => http('/Favicon.svg?_=' + Date.now(), (r) => r.ok)],
+		['ChatRooms connection', 'The signaling server that sets up chats and calls', () => http('/api/ChatRooms/status-check', (r) => r.status === 401 || r.status === 426)],   // no token: it must say "unauthorized", which proves the function is running
+		['Push notifications', 'Chat and review alerts', async () => { const r = await http('/api/push/config', (x) => x.ok); if (r.state !== 'ok') return r; const j = await json(r.response); return j && j.publicKey ? { state: 'ok' } : { state: 'warn', detail: 'Running, but push keys are not set up' }; }],
+		['Reviews', 'Reading and writing reviews', async () => { const r = await http('/api/reviews?product=ampere', (x) => x.ok); if (r.state !== 'ok') return r; const j = await json(r.response); return j && typeof j.count === 'number' ? { state: 'ok', detail: j.count + ' public reviews' } : { state: 'down', detail: 'Unexpected answer' }; }],
+		['Ampere user count', 'The install and download numbers', async () => { const r = await http('/api/ampere-stats', (x) => x.ok); if (r.state !== 'ok') return r; const j = await json(r.response); return j && (j.users != null || j.installations != null) ? { state: 'ok' } : { state: 'down', detail: 'Unexpected answer' }; }],
+		['Ampere updates', 'The release list the extension reads', async () => { const r = await http('/Projects/Ampere/Changelog.json', (x) => x.ok); if (r.state !== 'ok') return r; const j = await json(r.response); return j && Array.isArray(j.releases) && j.releases[0] ? { state: 'ok', detail: 'Latest is ' + j.releases[0].version } : { state: 'down', detail: 'Unexpected answer' }; }],
+		['Link previews', 'Titles and pictures for links in chat', () => http('/api/og?url=', (r) => r.status < 500)],
+		['STUN servers', 'Finds the direct path between two people', () => ice(stun, 'srflx')],
+		['TURN relay', 'The fallback when no direct path works', () => ice(turn, 'relay')]
+	];
+
+	const $ = (id) => document.getElementById(id), list = $('list');
+	const rows = CHECKS.map(([name, about]) => {
+		const li = document.createElement('li'), dot = document.createElement('span'), what = document.createElement('div'), res = document.createElement('div');
+		dot.className = 'dot'; what.className = 'what'; res.className = 'res';
+		const b = document.createElement('b'), s = document.createElement('small'); b.textContent = name; s.textContent = about; what.append(b, s);
+		li.append(dot, what, res); list.appendChild(li);
+		return { dot, res, s, about };
+	});
+	const LABEL = { ok: 'Working', slow: 'Slow', down: 'Not working', warn: 'Needs attention' };
+	const CLASS = { ok: 'ok', slow: 'slow', down: 'down', warn: 'slow' };
+
+	let running = false;
+	async function run() {
+		if (running) return; running = true; $('again').disabled = true;
+		$('allDot').className = 'dot run'; $('allTxt').textContent = 'Checking…';
+		for (const r of rows) { r.dot.className = 'dot run'; r.res.className = 'res'; r.res.textContent = ''; }
+		const out = await Promise.all(CHECKS.map(async ([, , fn], i) => {
+			const t0 = performance.now(); let o;
+			try { o = await fn(); } catch { o = { state: 'down', detail: 'The check failed' }; }
+			const ms = Math.round(performance.now() - t0), r = rows[i];
+			if (o.state === 'ok' && ms >= SLOW) o.state = 'slow';
+			r.dot.className = 'dot ' + CLASS[o.state]; r.res.className = 'res ' + CLASS[o.state];
+			r.res.textContent = LABEL[o.state]; const i2 = document.createElement('i'); i2.textContent = o.state === 'down' && o.detail ? o.detail : (o.state === 'warn' && o.detail ? o.detail : ms + ' ms' + (o.detail ? ' · ' + o.detail : '')); r.res.appendChild(i2);
+			return o.state;
+		}));
+		const bad = out.filter((s) => s === 'down').length, soft = out.filter((s) => s === 'slow' || s === 'warn').length;
+		$('allDot').className = 'dot ' + (bad ? 'down' : soft ? 'slow' : 'ok');
+		$('allTxt').textContent = bad ? (bad === 1 ? 'One service is not working' : bad + ' services are not working') : soft ? 'Working, with something to look at' : 'Everything is working';
+		$('allSub').textContent = 'Checked at ' + new Date().toLocaleTimeString() + '.';
+		running = false; $('again').disabled = false;
+	}
+	$('again').onclick = run;
+	setInterval(() => { if (!document.hidden) run(); }, 60000);
+	run();
+</script>
+</body>
+</html>
