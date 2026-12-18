@@ -31,6 +31,15 @@
 /Projects/IDE/js/vendor/*
   Cache-Control: public, max-age=604800
 
+# Icons (site icons, the IDE's, and the P2P Chat app's): a week, then refreshed in the background for another day.
+# The file names have no version in them, so they are not marked immutable; a changed icon shows up within a week.
+/Projects/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/Projects/IDE/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/Projects/Chat/App/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 # IDE: only this site may embed it (clickjacking). There is deliberately no script-src or connect-src policy here:
 # the preview runs user code in blob/srcdoc frames, which inherit the page's policy, so a strict one would break
 # every inline script in a preview. A full CSP needs previews served from a separate origin first.
