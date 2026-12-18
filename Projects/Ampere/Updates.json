@@ -321,6 +321,10 @@
 			"version": "1.29.0",
 			"note": "New Updates page with What's new and Check for Updates."
 		}
+		,{
+			"version": "1.29.1",
+			"note": "Update progress shows a bar for each step."
+		}
 	],
 	"notify": null
 }

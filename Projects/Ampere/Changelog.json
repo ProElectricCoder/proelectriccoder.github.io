@@ -35,6 +35,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.29.1",
+			"date": "2026-12-18",
+			"summary": "Update progress has a bar for each step.",
+			"details": [
+				"Updating now shows separate bars for Download, Saving, Checking and Installing, and each fills only as far as that step is really done. Installing no longer sits at 90%.",
+				"Installing no longer computes each file's checksum twice."
+			]
+		},
+		{
 			"version": "1.29.0",
 			"date": "2026-12-18",
 			"summary": "A new Updates page: What's new, Check for Updates, and one place that installs updates.",

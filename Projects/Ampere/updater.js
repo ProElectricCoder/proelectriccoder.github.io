@@ -97,9 +97,11 @@ export async function downloadRelease(baseUrl, onProgress = () => {}) {
 	return files;
 }
 
-export async function packRelease(files, version) {
+export async function packRelease(files, version, onPct = null) {
 	const pack = { format: 1, version, created: new Date().toISOString(), files: {} };
+	let done = 0; const total = Object.keys(files).length || 1;
 	for (const [name, bytes] of Object.entries(files)) {
+		onPct?.(done++ / total * 100);
 		const entry = { size: bytes.length, sha256: await sha256Hex(bytes) };
 		if (isTextFile(name)) {   // readable text where it round-trips exactly, hex otherwise
 			try {
@@ -113,9 +115,12 @@ export async function packRelease(files, version) {
 	return pack;
 }
 
-export async function unpackRelease(pack) {
+export async function unpackRelease(pack, onPct = null) {
 	const files = {}, problems = [];
-	for (const [name, entry] of Object.entries(pack.files || {})) {
+	const entries = Object.entries(pack.files || {});
+	let done = 0;
+	for (const [name, entry] of entries) {
+		onPct?.(done++ / (entries.length || 1) * 100);
 		if (!isSafeFileName(name) || !entry || typeof entry !== 'object') { problems.push(`unexpected entry "${name}"`); continue; }
 		let bytes;
 		try { bytes = typeof entry.text === 'string' ? new TextEncoder().encode(entry.text) : hexToBytes(String(entry.hex)); }
@@ -176,50 +181,64 @@ export const folderHas = (dir) => async (n) => { try { await dir.getFileHandle(n
 export async function discardStage(dir) { try { await dir.removeEntry(STAGE_FILE); } catch { /* nothing staged */ } }
 
 // Reads new-version.json back from the folder and validates what is on disk, not what is in memory
-export async function checkStaged(dir, expectedVersion) {
+export async function checkStaged(dir, expectedVersion, onPct = () => {}) {
 	let pack;
+	onPct(0);
 	try { pack = JSON.parse(new TextDecoder().decode(await readBytesFrom(dir, STAGE_FILE))); }
 	catch { return { problems: [`${STAGE_FILE} cannot be read`], files: {} }; }
 	if (!pack || pack.format !== 1 || typeof pack.files !== 'object' || pack.files === null) return { problems: [`${STAGE_FILE} is not a valid update file`], files: {} };
-	const { files, problems } = await unpackRelease(pack);
+	onPct(20);
+	const { files, problems } = await unpackRelease(pack, (p) => onPct(20 + p * 0.4));
 	if (expectedVersion && pack.version !== expectedVersion) problems.push(`the saved update is v${pack.version}, expected v${expectedVersion}`);
+	onPct(60);
 	if (!problems.length) problems.push(...await validateRelease(files, pack.version, folderHas(dir)));
+	onPct(100);
 	return { problems, files, version: pack.version };
 }
 
 // Replaces the installed files, all at the same time. Each is written in pieces (so progress can be shown), then read back and
 // compared. If this is interrupted, the saved new-version.json lets the next start finish the job, so the order does not matter.
-export async function writeFileChunked(dir, name, data, onPct) {
+export async function writeFileChunked(dir, name, data, onPct, maxPct = 70) {
 	const fh = await dir.getFileHandle(name, { create: true });
 	const wr = await fh.createWritable();   // changes only land when close() succeeds
-	const CHUNK = 16384;
+	const CHUNK = 65536;
 	for (let i = 0; i < data.length; i += CHUNK) {
 		await wr.write(data.subarray(i, i + CHUNK));
-		onPct(Math.min(90, i + CHUNK >= data.length ? 90 : (i + CHUNK) / data.length * 90));
+		onPct(Math.min(maxPct, (i + CHUNK) / data.length * maxPct));
 	}
 	await wr.close();
 }
+// Each file: write (to 70%), saved when closed (85%), read back and compared (100%). The bars only fill as far as the work is really done.
 export async function applyRelease(dir, files, onStage = () => {}, onFile = null) {
 	const names = Object.keys(files);
 	if (onFile) onFile({ type: 'install-start', names });
 	else onStage(`Installing ${names.length} files…`);
 	await Promise.all(names.map(async (name) => {
 		try {
+			const want = await sha256Hex(files[name]);
 			await writeFileChunked(dir, name, files[name], (pct) => onFile?.({ type: 'install', name, pct }));
-			if (await sha256Hex(await readBytesFrom(dir, name)) !== await sha256Hex(files[name])) throw new Error(`${name} was not written correctly`);
+			onFile?.({ type: 'install', name, pct: 85 });
+			if (await sha256Hex(await readBytesFrom(dir, name)) !== want) throw new Error(`${name} was not written correctly`);
 			onFile?.({ type: 'install', name, pct: 100 });
 		} catch (e) { onFile?.({ type: 'install-error', name }); throw e; }
 	}));
 }
 
 // Stage → check → apply. setState(stage) lets the caller record progress: 'writing', 'applying', then null when done.
+// onFile also gets { type: 'step', step: 'save' | 'check', pct } so each step can have its own bar.
 export async function installRelease(dir, files, version, { onStage = () => {}, setState = async () => {}, onFile = null } = {}) {
+	const step = (name, pct) => onFile?.({ type: 'step', step: name, pct });
 	onStage('Saving the new version…');
 	await setState('writing');
-	try { await writeFileTo(dir, STAGE_FILE, JSON.stringify(await packRelease(files, version))); }
-	catch (e) { await discardStage(dir); await setState(null); throw new Error(`Could not save ${STAGE_FILE}: ${e.message}`); }
+	step('save', 0);
+	try {
+		const pack = await packRelease(files, version, (p) => step('save', p * 0.3));
+		await writeFileChunked(dir, STAGE_FILE, new TextEncoder().encode(JSON.stringify(pack)), (p) => step('save', 30 + p * 0.7), 99);
+		step('save', 100);
+	} catch (e) { await discardStage(dir); await setState(null); throw new Error(`Could not save ${STAGE_FILE}: ${e.message}`); }
 	onStage('Checking the new version…');
-	const check = await checkStaged(dir, version);
+	step('check', 0);
+	const check = await checkStaged(dir, version, (p) => step('check', p));
 	if (check.problems.length) {
 		await discardStage(dir);
 		await setState(null);
@@ -231,8 +250,11 @@ export async function installRelease(dir, files, version, { onStage = () => {}, 
 	await setState(null);
 }
 
-// ─── "Updating…" card: one 100 × 1 px bar per file, stacked, with a see-through bar for the average ───
+// ─── "Updating…" card: one bar for each step (Download, Saving, Checking, Installing) ───
 // mount: put the card inside this element (the popup) instead of floating over the page. onChange(snapshot) is told about every change.
+// A step's bar appears when that step starts and only fills as far as the work is really done.
+// The snapshot still carries one entry per file in `files` (the Ampere website draws those).
+const STEP_LABELS = { download: 'Download', save: 'Saving', check: 'Checking', install: 'Installing' };
 export function createUpdateProgress({ mount = null, onChange = null } = {}) {
 	if (!mount) document.querySelector('.update-progress')?.remove();
 	const box = document.createElement('div');
@@ -240,48 +262,57 @@ export function createUpdateProgress({ mount = null, onChange = null } = {}) {
 	box.setAttribute('role', 'status');
 	const title = document.createElement('span'); title.className = 'update-progress-title'; title.textContent = 'Updating…';
 	const stack = document.createElement('span'); stack.className = 'update-progress-stack';
-	const avg = document.createElement('span'); avg.className = 'update-progress-avg';
-	stack.appendChild(avg);
 	box.append(title, stack);
-	const fills = new Map();
 	(mount || document.body).appendChild(box);
 	requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('show')));
-	let closeTimer = null, stageText = '', mode = 'Updating…';
+
+	const steps = {};   // name -> { row, bar, pct }
+	const order = Object.keys(STEP_LABELS);
+	const fills = new Map();   // per file: { pct, state }
+	let closeTimer = null, stageText = '', current = 'download', installing = false;
 	const close = (ms) => { clearTimeout(closeTimer); closeTimer = setTimeout(() => { box.classList.remove('show'); setTimeout(() => box.remove(), 400); }, ms); };
-	const refresh = () => {
-		const all = [...fills.values()];
-		const pct = all.length ? all.reduce((sum, f) => sum + f.pct, 0) / all.length : 0;
-		avg.style.width = pct + '%';
-		title.textContent = stageText || `${mode} ${Math.floor(pct)}%`;
-		if (onChange) onChange({ mode, text: title.textContent, pct, failed: box.classList.contains('failed'), files: Object.fromEntries([...fills].map(([n, f]) => [n, { pct: f.pct, state: f.bar.dataset.state || 'load' }])) });
+	const ensure = (name) => {
+		if (steps[name]) return steps[name];
+		const row = document.createElement('span'); row.className = 'update-progress-row';
+		const label = document.createElement('span'); label.className = 'update-progress-label'; label.textContent = STEP_LABELS[name];
+		const track = document.createElement('span'); track.className = 'update-progress-track';
+		const bar = document.createElement('span'); bar.dataset.state = name === 'download' ? 'load' : 'install'; track.appendChild(bar);
+		row.append(label, track);
+		const after = order.slice(order.indexOf(name) + 1).map((n) => steps[n]).find(Boolean);   // keep the steps in order
+		stack.insertBefore(row, after ? after.row : null);
+		return (steps[name] = { row, bar, pct: 0 });
 	};
-	const set = (name, pct, state) => {
-		const f = fills.get(name); if (!f) return;
-		f.pct = Math.max(0, Math.min(100, pct));
-		f.bar.style.width = f.pct + '%';
-		f.bar.dataset.state = state;
+	const fileAvg = () => { const all = [...fills.values()]; return all.length ? all.reduce((sum, f) => sum + f.pct, 0) / all.length : 0; };
+	const refresh = () => {
+		const cur = ensure(current);
+		const pct = cur.pct;
+		title.textContent = stageText || `${STEP_LABELS[current]} ${Math.floor(pct)}%`;
+		if (onChange) onChange({ mode: installing ? 'Installing…' : 'Updating…', text: title.textContent, pct: installing ? cur.pct : fileAvg(), step: current, steps: Object.fromEntries(Object.entries(steps).map(([n, s]) => [n, s.pct])), failed: box.classList.contains('failed'), files: Object.fromEntries([...fills].map(([n, f]) => [n, { pct: f.pct, state: f.state }])) });
+	};
+	const setStep = (name, pct) => {
+		const s = ensure(name);
+		current = name; stageText = '';
+		s.pct = Math.max(0, Math.min(100, pct));
+		s.bar.style.width = s.pct + '%';
 		refresh();
+	};
+	const setFile = (name, pct, state) => {
+		const f = fills.get(name); if (!f) return;
+		f.pct = Math.max(0, Math.min(100, pct)); f.state = state;
+		setStep(installing ? 'install' : 'download', fileAvg());
 	};
 	return {
 		handle(ev) {
-			if (ev.type === 'start') {
-				for (const name of ev.names) {
-					const row = document.createElement('span'); row.className = 'update-progress-row'; row.title = name;
-					const bar = document.createElement('span'); row.appendChild(bar);
-					stack.insertBefore(row, avg);
-					fills.set(name, { bar, pct: 0 });
-				}
-				refresh();
-			} else if (ev.type === 'file') set(ev.name, ev.total ? Math.min(99, ev.loaded / ev.total * 100) : 40, 'load');
-			else if (ev.type === 'done') set(ev.name, 100, 'done');
-			else if (ev.type === 'error') set(ev.name, 100, 'error');
-			else if (ev.type === 'install-start') {   // the cyan-blue "installing" bars start over on top of the finished green ones
-				mode = 'Installing…'; stageText = ''; box.classList.add('installing');
-				for (const name of fills.keys()) set(name, 0, 'install');
-			} else if (ev.type === 'install') set(ev.name, ev.pct, 'install');
-			else if (ev.type === 'install-error') set(ev.name, 100, 'error');
+			if (ev.type === 'start') { for (const name of ev.names) fills.set(name, { pct: 0, state: 'load' }); setStep('download', 0); }
+			else if (ev.type === 'file') setFile(ev.name, ev.total ? Math.min(99, ev.loaded / ev.total * 100) : 40, 'load');
+			else if (ev.type === 'done') setFile(ev.name, 100, 'done');
+			else if (ev.type === 'error') { const s = ensure(current); s.bar.dataset.state = 'error'; setFile(ev.name, 100, 'error'); }
+			else if (ev.type === 'step') setStep(ev.step, ev.pct);
+			else if (ev.type === 'install-start') { installing = true; for (const f of fills.values()) { f.pct = 0; f.state = 'install'; } setStep('install', 0); }
+			else if (ev.type === 'install') setFile(ev.name, ev.pct, 'install');
+			else if (ev.type === 'install-error') { ensure('install').bar.dataset.state = 'error'; setFile(ev.name, 100, 'error'); }
 		},
-		// after the download: "Saving…", "Installing…" (shown instead of the percentage)
+		// "Done. Reloading…" and similar: shown instead of the percentage
 		stage(text) { stageText = text; refresh(); },
 		fail(message) { stageText = message; box.classList.add('failed'); refresh(); close(8000); },
 		close
