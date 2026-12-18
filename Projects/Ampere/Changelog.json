@@ -35,6 +35,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.29.4",
+			"date": "2026-12-18",
+			"summary": "Update progress: a labelled row per step, one line per file.",
+			"details": [
+				"Download, Saving, Checking and Installing are stacked rows with their name on the left, and each row has one 1px line for every file."
+			]
+		},
+		{
 			"version": "1.29.3",
 			"date": "2026-12-18",
 			"summary": "Update bars are one-line rows with no gaps.",

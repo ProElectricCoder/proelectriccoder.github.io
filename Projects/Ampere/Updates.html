@@ -44,10 +44,10 @@
 		.update-progress.show { opacity: 1; }
 		.update-progress.failed { background: rgba(24, 6, 6, 0.94); border-color: rgba(229, 83, 75, 0.55); }
 		.update-progress-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-		.update-progress-stack { position: relative; display: flex; gap: 4px; flex: none; }
-		.update-progress-col { display: flex; flex-direction: column; gap: 4px; width: 66px; }
-		.update-progress-label { font-size: 0.64rem; letter-spacing: 0.04em; color: rgba(255,255,255,0.6); white-space: nowrap; }
-		.update-progress-bars { display: flex; flex-direction: column; gap: 0; }
+		.update-progress-stack { position: relative; display: flex; flex-direction: column; gap: 6px; width: 250px; flex: none; }
+		.update-progress-col { display: flex; align-items: center; gap: 10px; }
+		.update-progress-label { width: 66px; flex: none; font-size: 0.68rem; letter-spacing: 0.04em; color: rgba(255,255,255,0.6); white-space: nowrap; }
+		.update-progress-bars { display: flex; flex-direction: column; gap: 0; flex: 1; min-width: 0; }
 		.update-progress-bar { display: block; height: 1px; background: rgba(255,255,255,0.16); overflow: hidden; }
 		.update-progress-bar > span { display: block; height: 1px; width: 0; background: #2ecc71; transition: width 0.2s ease; }
 		.update-progress-bar > span[data-state="install"] { background: #22d3ee; }
