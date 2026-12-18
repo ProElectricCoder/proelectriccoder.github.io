@@ -35,6 +35,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.29.2",
+			"date": "2026-12-18",
+			"summary": "Each update step shows a bar for every file.",
+			"details": [
+				"The update card has a column for each step (Download, Saving, Checking, Installing), and each column has one thin bar per file."
+			]
+		},
+		{
 			"version": "1.29.1",
 			"date": "2026-12-18",
 			"summary": "Update progress has a bar for each step.",
