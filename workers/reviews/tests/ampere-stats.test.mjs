@@ -64,5 +64,17 @@ const mk = (db = new DatabaseSync(':memory:')) => ({ db, o: new ReviewsDO({ stor
 	const s = o.ampereErrors(); ok(s.total >= 31 && s.byStage[0].stage === 'install' && s.byVersion[0].version === '1.30.0', 'the admin list counts by stage and by version');
 	o.clearAmpereErrors(0); ok(o.ampereErrors().total === 0, 'the admin can clear the list');
 }
+{ // "why did you remove Ampere?" answers
+	const { o } = mk();
+	ok(o.recordAmpereFeedback({ reason: 'bug', text: 'it crashed', email: 'a@b.co', version: '1.30.0', days: 4 }, 'v').ok === true, 'an answer is stored');
+	ok(o.recordAmpereFeedback({ reason: 'nope' }, 'v').error && o.recordAmpereFeedback({ reason: 'bug', email: 'not-an-email' }, 'v').error, 'unknown reasons and bad emails are refused');
+	ok(o.recordAmpereFeedback({ reason: 'slow', text: 'y'.repeat(900), version: 'zzz', days: -5 }, 'v2').ok, 'long notes, bad versions and bad day counts are tolerated');
+	const rows = o.ampereFeedback(); const long = rows.feedback.find((r) => r.reason === 'slow');
+	ok(long.text.length === 600 && long.version === '' && long.days === -1, 'notes are cut to 600 characters and bad values dropped');
+	for (let i = 0; i < 6; i++) o.recordAmpereFeedback({ reason: 'other' }, 'spam');
+	ok(Number(o.sql.exec("SELECT COUNT(*) AS n FROM ampere_feedback WHERE voter = 'spam'").one().n) === 3, 'one address may send 3 answers a day');
+	const s = o.ampereFeedback(); ok(s.byReason[0].reason === 'other' && s.averageDays === 4, 'the admin summary counts reasons and averages the days');
+	o.clearAmpereFeedback(0); ok(o.ampereFeedback().total === 0, 'the admin can clear them');
+}
 Date.now = realNow;
 console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); process.exit(bad ? 1 : 0);

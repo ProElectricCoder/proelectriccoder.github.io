@@ -3,6 +3,7 @@
 // POST { type: "download", eventId, method, version } -> website download action
 // POST { type: "install", installId, version }          -> extension installation heartbeat
 // POST { type: "error", kind, stage, version, to?, message, file?, installId? } -> Ampere reports a failed update or install (see Updates page)
+// POST { type: "uninstall", reason, text?, email?, version?, days? } -> the page Chrome opens after Ampere is removed
 // GET  /api/ampere-stats?errors=1 / DELETE ?errors=1[&id=] -> the admin reads / clears those reports (same sign-in as the reviews admin)
 //
 // installId is a random UUID persisted in chrome.storage.local. Only its SHA-256
@@ -47,11 +48,12 @@ export async function onRequest({ request, env }) {
 
   const stub = env.REVIEWS_DO.get(env.REVIEWS_DO.idFromName("reviews"));
 
-  const wantsErrors = new URL(request.url).searchParams.get("errors") === "1";
-  if (wantsErrors && (request.method === "GET" || request.method === "DELETE")) {
+  const q = new URL(request.url).searchParams;
+  const admin = q.get("errors") === "1" ? "errors" : q.get("feedback") === "1" ? "feedback" : "";
+  if (admin && (request.method === "GET" || request.method === "DELETE")) {
     if (!(await isAdminRequest(request, env))) return reply({ error: "Admin only." }, 403);
-    const id = new URL(request.url).searchParams.get("id") || "";
-    const result = await stub.fetch(request.method === "GET" ? "https://do/ampere/errors" : "https://do/ampere/errors" + (id ? "?id=" + encodeURIComponent(id) : ""), { method: request.method });
+    const id = q.get("id") || "";
+    const result = await stub.fetch("https://do/ampere/" + admin + (request.method === "DELETE" && id ? "?id=" + encodeURIComponent(id) : ""), { method: request.method });
     return reply(await result.json(), result.status);
   }
 
@@ -71,12 +73,23 @@ export async function onRequest({ request, env }) {
   }
 
   const length = Number(request.headers.get("Content-Length") || 0);
-  if (length > 2048) return reply({ error: "Request too large." }, 413);
+  if (length > 4096) return reply({ error: "Request too large." }, 413);
 
   let body;
   try { body = await request.json(); }
   catch { return reply({ error: "Send JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Send JSON." }, 400);
+
+  // The removal page is opened by Chrome, so it is on our own origin and may not know the version
+  if (body.type === "uninstall") {
+    const voter = await sha256("ampere-voter|" + (request.headers.get("CF-Connecting-IP") || "unknown"));
+    const result = await stub.fetch("https://do/ampere/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-voter": voter },
+      body: JSON.stringify({ reason: body.reason, text: body.text, email: body.email, version: body.version, days: body.days }),
+    });
+    return reply(await result.json(), result.status);
+  }
 
   const version = typeof body.version === "string" ? body.version : "";
   if (version.length > 32 || !VERSION.test(version)) return reply({ error: "Invalid version." }, 400);

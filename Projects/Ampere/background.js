@@ -103,12 +103,26 @@ const update = () => serial(run);
 chrome.alarms.onAlarm.addListener(update);
 chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === TICK) void reportInstallation(); });
 chrome.runtime.onStartup.addListener(() => { update(); void reportInstallation(); });
-chrome.runtime.onInstalled.addListener((d) => {
+// When Ampere is removed, Chrome opens a short "what made you remove it?" page (see Goodbye/). The link carries only the Ampere
+// version and the day it was installed (as a day number), so the page can say how long it was used. Nothing else.
+const INSTALLED_AT_KEY = 'ampere-installed-at';
+const GOODBYE_URL = 'https://proelectriccoder.pages.dev/Projects/Ampere/Goodbye/';
+async function setGoodbyeLink() {
+	try {
+		const at = Number((await chrome.storage.local.get(INSTALLED_AT_KEY))[INSTALLED_AT_KEY]);
+		const q = new URLSearchParams({ v: chrome.runtime.getManifest().version });
+		if (at > 0) q.set('i', String(Math.floor(at / 86400000)));
+		await chrome.runtime.setUninstallURL(GOODBYE_URL + '?' + q);
+	} catch { /* the page just does not open */ }
+}
+chrome.runtime.onInstalled.addListener(async (d) => {
 	if (d && d.reason === 'install') {
-		chrome.storage.local.set({ welcome: 1 });   // the new tab page shows its welcome card once
+		await chrome.storage.local.set({ welcome: 1, [INSTALLED_AT_KEY]: Date.now() });   // the new tab page shows its welcome card once
 		void reportInstallation();
 	}
+	setGoodbyeLink();
 });
+setGoodbyeLink();
 chrome.runtime.onInstalled.addListener(update);
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && (changes[REMINDERS] || changes[SNOOZES])) update(); });
 

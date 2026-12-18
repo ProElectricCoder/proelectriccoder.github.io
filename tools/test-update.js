@@ -69,7 +69,10 @@ const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 		await new Promise((ok) => setTimeout(ok, 150));   // a little delay so the progress card can be seen
 		route.fulfill({ body: fs.readFileSync(local), contentType: MIME[path.extname(local)] || 'application/octet-stream' });
 	});
-	await page.addInitScript((v) => { window.chrome = { runtime: { id: "test-extension", getURL: (p) => p, sendMessage() {}, onMessage: { addListener() {} }, reload() { window.__reloaded = true; }, getManifest: () => ({ version: v }) } }; }, oldVersion);
+	await page.addInitScript((v) => { window.chrome = { runtime: { id: "test-extension", getURL: (p) => p, sendMessage() {}, onMessage: { addListener() {} }, reload() { window.__reloaded = true; }, getManifest: () => ({ version: v }) },
+		// the Updates page keeps a few flags here; localStorage lets them survive the move from the new tab to that page
+		storage: { local: { get: async (k) => { const all = JSON.parse(localStorage.getItem('__fake_chrome') || '{}'); const keys = typeof k === 'string' ? [k] : Array.isArray(k) ? k : Object.keys(all); return Object.fromEntries(keys.filter((x) => x in all).map((x) => [x, all[x]])); }, set: async (o) => { const all = JSON.parse(localStorage.getItem('__fake_chrome') || '{}'); localStorage.setItem('__fake_chrome', JSON.stringify({ ...all, ...o })); }, remove: async (k) => { const all = JSON.parse(localStorage.getItem('__fake_chrome') || '{}'); for (const x of [].concat(k)) delete all[x]; localStorage.setItem('__fake_chrome', JSON.stringify(all)); } } },
+		tabs: { getCurrent: async () => ({ id: 1 }), update() {}, create() {} } }; }, oldVersion);
 
 	// slow the writes a little so the installing bars can be seen
 	await page.addInitScript(() => { const w = FileSystemWritableFileStream.prototype.write; FileSystemWritableFileStream.prototype.write = async function (...a) { await new Promise((ok) => setTimeout(ok, 120)); return w.apply(this, a); }; });

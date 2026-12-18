@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sorry to see Ampere go</title>
+<link rel="icon" href="/Favicon.svg">
+<meta name="color-scheme" content="dark">
+<style>
+:root { --text: #e8edf8; --dim: rgba(232,237,248,.66); --faint: rgba(232,237,248,.4); --line: rgba(255,255,255,.14); --accent: #2ecc71; --blue: #3d6eff; --card: rgba(8,14,36,.78); --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { min-height: 100vh; color: var(--text); font-family: var(--ui); background: linear-gradient(to bottom, #02040c, #061a4a) fixed; padding: 48px 16px 80px; }
+main { max-width: 600px; margin: 0 auto; }
+h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -.01em; }
+.sub { color: var(--dim); margin: 8px 0 24px; line-height: 1.55; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+h2 { font-size: 1.02rem; font-weight: 650; margin-bottom: 12px; }
+.reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 520px) { .reasons { grid-template-columns: 1fr; } }
+.reason { position: relative; }
+.reason input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.reason span { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 14px; font-size: .9rem; transition: background .15s, border-color .15s; }
+.reason svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--dim); }
+.reason:hover span { background: rgba(255,255,255,.06); }
+.reason input:checked + span { border-color: var(--blue); background: rgba(61,110,255,.18); }
+.reason input:checked + span svg { color: #fff; }
+.reason input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+label.f { display: block; margin-top: 18px; font-size: .85rem; color: var(--dim); }
+textarea, input[type=email] { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: .92rem; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+textarea { min-height: 90px; resize: vertical; }
+textarea:focus, input[type=email]:focus { outline: none; border-color: var(--blue); }
+.hint { font-size: .78rem; color: var(--faint); margin-top: 14px; line-height: 1.5; }
+.actions { display: flex; gap: 10px; align-items: center; margin-top: 22px; flex-wrap: wrap; }
+.btn { font: inherit; font-size: .9rem; font-weight: 600; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; display: inline-block; }
+.btn:hover { background: rgba(255,255,255,.08); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.primary:hover { background: #5580ff; }
+.btn:disabled { opacity: .5; cursor: default; }
+#msg { margin-top: 12px; font-size: .85rem; color: #ff8d86; min-height: 1.2em; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.done svg { width: 40px; height: 40px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Sorry to see Ampere go</h1>
+	<p class="sub" id="sub">Ampere has been removed from your browser. One quick question, and you can skip it: it helps make Ampere better for the next person.</p>
+
+	<form class="card" id="form" novalidate>
+		<h2>What made you remove it?</h2>
+		<div class="reasons" id="reasons"></div>
+		<label class="f">Anything else we should know? <span style="color:var(--faint)">(optional)</span>
+			<textarea id="text" maxlength="600" placeholder="What happened, or what would have kept you?"></textarea>
+		</label>
+		<label class="f">Your email, only if you would like an answer <span style="color:var(--faint)">(optional)</span>
+			<input type="email" id="email" maxlength="120" autocomplete="email" placeholder="you@example.com">
+		</label>
+		<input class="hp" type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+		<p class="hint">Only your answer, the note and the email you type are sent, plus the Ampere version and how many days it was installed. Nothing from your browser or your Ampere settings.</p>
+		<div id="msg" role="status"></div>
+		<div class="actions">
+			<button class="btn primary" type="submit" id="send">Send</button>
+			<a class="btn" href="/Projects/Ampere/" id="skip">Skip</a>
+		</div>
+	</form>
+
+	<section class="card done" id="done" hidden>
+		<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12.5 3 3 6-7"/></svg>
+		<h2>Thank you</h2>
+		<p class="sub" style="margin-bottom:16px">Your answer was sent. If you left an email and it needs a reply, you will hear back.</p>
+		<div class="actions" style="margin-top:0">
+			<a class="btn primary" href="/Projects/Ampere/">Get Ampere again</a>
+			<a class="btn" href="/Projects/Ampere/#reviews">Leave a public review</a>
+		</div>
+	</section>
+</main>
+<script>
+(() => {
+	const REASONS = [
+		['bug', 'It had a bug or did not work', '<circle cx="12" cy="13.5" r="5.5"/><path d="M12 8V4m-4 3 1.8 2M16 7l-1.8 2M3.5 13H7m10 0h3.5M5 19l2.4-2M19 19l-2.4-2"/>'],
+		['slow', 'It was slow or heavy', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+		['missing', 'A feature I wanted was missing', '<path d="M12 5v14M5 12h14"/>'],
+		['look', 'I did not like how it looks', '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>'],
+		['privacy', 'Privacy or permissions', '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'],
+		['update', 'Installing or updating was hard', '<path d="M20 11a8 8 0 0 0-14-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14 4.5M20 20v-3.5h-3.5"/>'],
+		['better', 'I found something I like better', '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8Z"/>'],
+		['testing', 'I was only trying it', '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/>'],
+		['other', 'Something else', '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>']
+	];
+	const $ = (id) => document.getElementById(id);
+	const NS = 'http://www.w3.org/2000/svg';
+	const q = new URLSearchParams(location.search);
+	const version = /^\d+\.\d+\.\d+$/.test(q.get('v') || '') ? q.get('v') : '';
+	const day0 = Number(q.get('i'));
+	const days = day0 > 0 ? Math.max(0, Math.floor(Date.now() / 86400000) - day0) : -1;
+	if (days >= 0 && days < 5000) $('sub').textContent = `Ampere has been removed from your browser after ${days} day${days === 1 ? '' : 's'}. One quick question, and you can skip it: it helps make Ampere better for the next person.`;
+
+	for (const [id, label, svg] of REASONS) {
+		const wrap = document.createElement('label'); wrap.className = 'reason';
+		const input = document.createElement('input'); input.type = 'radio'; input.name = 'reason'; input.value = id;
+		const span = document.createElement('span');
+		const icon = document.createElementNS(NS, 'svg'); icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true'); icon.innerHTML = svg;
+		span.append(icon, document.createTextNode(label));
+		wrap.append(input, span); $('reasons').append(wrap);
+	}
+
+	$('reasons').addEventListener('change', () => { $('msg').textContent = ''; });
+	$('form').addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const reason = (document.querySelector('input[name=reason]:checked') || {}).value;
+		if (!reason) { $('msg').textContent = 'Pick the closest reason first.'; return; }
+		if ($('website').value) { $('form').hidden = true; $('done').hidden = false; return; }   // a bot filled the hidden field
+		$('send').disabled = true; $('msg').textContent = '';
+		try {
+			const res = await fetch('/api/ampere-stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'uninstall', reason, text: $('text').value, email: $('email').value.trim(), version, days }) });
+			const out = await res.json().catch(() => ({}));
+			if (!res.ok || out.error) throw new Error(out.error || 'Could not send. Try again in a moment.');
+			$('form').hidden = true; $('done').hidden = false; scrollTo(0, 0);
+		} catch (err) { $('msg').textContent = err.message; $('send').disabled = false; }
+	});
+})();
+</script>
+</body>
+</html>

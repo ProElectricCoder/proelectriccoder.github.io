@@ -10,7 +10,9 @@ const CONFIRM_DAYS = 2;                // check-ins on this many different days 
 const NEW_IDS_PER_VOTER_PER_DAY = 5;   // new Ampere install IDs one address may start per day
 const DAY = 24 * 60 * 60 * 1000;
 const ERRORS_PER_VOTER_PER_DAY = 30;   // error reports one address may send per day
-const MAX_ERRORS = 1000;               // how many reports are kept
+const MAX_ERRORS = 1000;
+const FEEDBACK_PER_VOTER_PER_DAY = 3;  // uninstall answers one address may send per day
+const MAX_FEEDBACK = 2000;             // how many are kept               // how many reports are kept
 const PRODUCT = /^[a-z0-9-]{1,40}$/;
 const LABELS = ['', 'bug', 'fixed'];   // set by the admin only; '' means no label
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
@@ -72,6 +74,11 @@ export class ReviewsDO extends DurableObject {
 			version TEXT NOT NULL, to_version TEXT NOT NULL DEFAULT '', message TEXT NOT NULL, file TEXT NOT NULL DEFAULT '',
 			install_hash TEXT NOT NULL DEFAULT '', voter TEXT NOT NULL DEFAULT '')`);
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_errors_created_idx ON ampere_errors (created)');
+		// "Why did you remove Ampere?" answers from the page Chrome opens after uninstalling. Reason, optional note and email; no install ID.
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS ampere_feedback (
+			id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL, reason TEXT NOT NULL, text TEXT NOT NULL DEFAULT '',
+			email TEXT NOT NULL DEFAULT '', version TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT -1, voter TEXT NOT NULL DEFAULT '')`);
+		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_feedback_created_idx ON ampere_feedback (created)');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_new (voter TEXT NOT NULL, at INTEGER NOT NULL)');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_new_idx ON ampere_new (voter, at)');
 	}
@@ -91,6 +98,9 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'POST' && url.pathname === '/ampere/error') return json(this.recordAmpereError(await request.json(), request.headers.get('x-voter') || ''));
 			if (request.method === 'GET' && url.pathname === '/ampere/errors') return json(this.ampereErrors());
 			if (request.method === 'DELETE' && url.pathname === '/ampere/errors') return json(this.clearAmpereErrors(Number(url.searchParams.get('id')) || 0));
+			if (request.method === 'POST' && url.pathname === '/ampere/feedback') return json(this.recordAmpereFeedback(await request.json(), request.headers.get('x-voter') || ''));
+			if (request.method === 'GET' && url.pathname === '/ampere/feedback') return json(this.ampereFeedback());
+			if (request.method === 'DELETE' && url.pathname === '/ampere/feedback') return json(this.clearAmpereFeedback(Number(url.searchParams.get('id')) || 0));
 			if (request.method === 'POST' && url.pathname === '/ampere/install') return json(this.recordAmpereInstall(await request.json(), request.headers.get('x-voter') || ''));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
 		return json({ error: 'Not found' }, 404);
@@ -122,6 +132,33 @@ export class ReviewsDO extends DurableObject {
 			zipDownloads: Number(downloads.zip) || 0,
 			folderDownloads: Number(downloads.folder) || 0
 		};
+	}
+
+	static FEEDBACK_REASONS = ['bug', 'slow', 'missing', 'look', 'privacy', 'update', 'better', 'testing', 'other'];
+	recordAmpereFeedback(b, voter = '') {
+		const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, n);
+		const reason = clean(b?.reason, 16);
+		if (!ReviewsDO.FEEDBACK_REASONS.includes(reason)) return { error: 'Invalid reason' };
+		const text = clean(b?.text, 600), email = clean(b?.email, 120);
+		if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'That email does not look right' };
+		const version = /^\d+\.\d+\.\d+$/.test(String(b?.version || '')) ? String(b.version) : '';
+		const d = Math.floor(Number(b?.days)); const days = Number.isFinite(d) && d >= 0 && d < 5000 ? d : -1;
+		const now = Date.now();
+		if (voter && Number(this.sql.exec('SELECT COUNT(*) AS n FROM ampere_feedback WHERE voter = ? AND created > ?', voter, now - DAY).one().n) >= FEEDBACK_PER_VOTER_PER_DAY) return { ok: true, ignored: true };
+		this.sql.exec('INSERT INTO ampere_feedback (created, reason, text, email, version, days, voter) VALUES (?, ?, ?, ?, ?, ?, ?)', now, reason, text, email, version, days, voter);
+		this.sql.exec('DELETE FROM ampere_feedback WHERE id <= (SELECT MAX(id) FROM ampere_feedback) - ?', MAX_FEEDBACK);
+		return { ok: true };
+	}
+	ampereFeedback() {
+		const rows = this.sql.exec('SELECT id, created, reason, text, email, version, days FROM ampere_feedback ORDER BY id DESC LIMIT 200').toArray();
+		const byReason = this.sql.exec('SELECT reason, COUNT(*) AS n FROM ampere_feedback GROUP BY reason ORDER BY n DESC').toArray();
+		const total = Number(this.sql.exec('SELECT COUNT(*) AS n FROM ampere_feedback').one().n) || 0;
+		const avgDays = this.sql.exec('SELECT AVG(days) AS d FROM ampere_feedback WHERE days >= 0').toArray()[0]?.d;
+		return { total, byReason, averageDays: avgDays == null ? null : Math.round(Number(avgDays) * 10) / 10, feedback: rows };
+	}
+	clearAmpereFeedback(id) {
+		if (id > 0) this.sql.exec('DELETE FROM ampere_feedback WHERE id = ?', id); else this.sql.exec('DELETE FROM ampere_feedback');
+		return { ok: true };
 	}
 
 	static ERROR_KINDS = ['update', 'install', 'addon', 'revert', 'boot'];

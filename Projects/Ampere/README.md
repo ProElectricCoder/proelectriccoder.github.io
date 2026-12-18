@@ -79,6 +79,8 @@ Shortcuts, settings, notes and plans are stored **in your browser** and are neve
 
 **Error reports:** if an update, add-on install or going back fails, Ampere sends one short report: the step that failed, the Ampere version(s), an error message with file paths removed, a file name, and the same random installation ID (stored hashed). Nothing about your settings, searches, shortcuts, notes or files is sent. Reports are limited to 30 a day per address and only the newest 1,000 are kept. Turn them off with **Report update errors** on the Updates page.
 
+**Removal feedback:** when Ampere is removed, Chrome opens a short page asking what made you remove it. Ampere only gives Chrome a link containing its version and the day it was installed. Nothing is sent unless you answer; then the reason you pick, the optional note, the optional email you type, the version and the number of days are stored (no installation ID). Skip it and nothing is sent.
+
 Some features contact other websites to work, and each is explained in Settings next to its switch:
 
 - search suggestions, when you turn them on (they are on for a new install): what you type goes to the engine you are searching with, and to nobody else;

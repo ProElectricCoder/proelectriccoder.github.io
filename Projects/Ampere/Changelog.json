@@ -36,6 +36,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.1",
+			"date": "2026-12-18",
+			"summary": "A short question when Ampere is removed.",
+			"details": [
+				"When you remove Ampere, Chrome opens a one-question page asking what made you remove it. It is optional; nothing is sent unless you answer. Only the Ampere version and the day it was installed are in the link."
+			]
+		},
+		{
 			"version": "1.30.0",
 			"date": "2026-12-18",
 			"summary": "Go back to the previous version, and automatic error reports for failed updates.",
