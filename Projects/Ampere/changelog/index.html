@@ -4,7 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Changelog - Ampere</title>
-	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.0: Go back to the previous version, and automatic error reports for failed updates.">
+	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.3: The picture gallery now loads from plain static files.">
 	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/changelog/">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere changelog">
@@ -55,10 +55,25 @@
 </nav>
 <main>
 	<h1>Changelog</h1>
-	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.0</b>, released 18 December 2026. Ampere also shows these notes before it installs an update.</p>
+	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.3</b>, released 19 December 2026. Ampere also shows these notes before it installs an update.</p>
 	<div class="tools"><input type="search" id="q" placeholder="Search releases, for example &quot;weather&quot; or &quot;1.29&quot;" aria-label="Search the changelog" autocomplete="off"></div>
 	<div id="list">
 
+		<article class="rel" id="v1-30-3" data-text="1.30.3 the picture gallery now loads from plain static files. the big background picture gallery is served as static files from the ampere site instead of a storage bucket. nothing changes in how it looks.">
+			<header><h3><a href="#v1-30-3">1.30.3</a></h3><time datetime="2026-12-19">19 December 2026</time></header>
+			<p class="sum">The picture gallery now loads from plain static files.</p>
+			<ul><li>The big background picture gallery is served as static files from the Ampere site instead of a storage bucket. Nothing changes in how it looks.</li></ul>
+		</article>
+		<article class="rel" id="v1-30-2" data-text="1.30.2 behind the scenes: the updater is split into smaller parts. the backup and go-back code and the error reports moved out of updater.js into their own files (safe-update.js and report.js). nothing changes in how updating works.">
+			<header><h3><a href="#v1-30-2">1.30.2</a></h3><time datetime="2026-12-19">19 December 2026</time></header>
+			<p class="sum">Behind the scenes: the updater is split into smaller parts.</p>
+			<ul><li>The backup and go-back code and the error reports moved out of updater.js into their own files (safe-update.js and report.js). Nothing changes in how updating works.</li></ul>
+		</article>
+		<article class="rel" id="v1-30-1" data-text="1.30.1 a short question when ampere is removed. when you remove ampere, chrome opens a one-question page asking what made you remove it. it is optional; nothing is sent unless you answer. only the ampere version and the day it was installed are in the link.">
+			<header><h3><a href="#v1-30-1">1.30.1</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
+			<p class="sum">A short question when Ampere is removed.</p>
+			<ul><li>When you remove Ampere, Chrome opens a one-question page asking what made you remove it. It is optional; nothing is sent unless you answer. Only the Ampere version and the day it was installed are in the link.</li></ul>
+		</article>
 		<article class="rel" id="v1-30-0" data-text="1.30.0 go back to the previous version, and automatic error reports for failed updates. before an update replaces anything, ampere saves the version you have and checks the copy. if writing the new files fails, the saved version is put back at once. if a new version cannot start its new tab page, ampere goes back to the saved version by itself and does not install that version automatically again. you can go back by hand from the updates page (settings → about → updates). a new backup bar shows in the update card. if an update, install or going back fails, ampere sends a short anonymous error report (step, versions, message without file paths). turn it off with report update errors on the updates page.">
 			<header><h3><a href="#v1-30-0">1.30.0</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
 			<p class="sum">Go back to the previous version, and automatic error reports for failed updates.</p>
@@ -104,6 +119,9 @@
 			<p class="sum">Suggestions fill reaches the bar&#39;s corners.</p>
 			<ul><li>The suggestions frame includes the search bar again, so the fill covers its rounded corners and the line under the bar hides while the list is open.</li></ul>
 		</article>
+
+		<details class="old" id="oldBox"><summary>Older releases (79)</summary>
+
 		<article class="rel" id="v1-28-5" data-text="1.28.5 restored the search bar styling and underline behaviour. restored the intended search bar shape and the underline styling and behaviour after an accidental change.">
 			<header><h3><a href="#v1-28-5">1.28.5</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
 			<p class="sum">Restored the search bar styling and underline behaviour.</p>
@@ -119,9 +137,6 @@
 			<p class="sum">Search bar back to its original shape; suggestions in their own rounded box.</p>
 			<ul><li>The search bar is back to its original look: rounded corners and a straight line underneath. The new fonts stay.</li><li>The suggestions list is now its own rounded box under the bar, so its background is no longer cut off at the corners.</li></ul>
 		</article>
-
-		<details class="old" id="oldBox"><summary>Older releases (76)</summary>
-
 		<article class="rel" id="v1-28-2" data-text="1.28.2 suggestions list fits the search bar. the suggestions list is now one rounded frame with the search bar: its sides continue the bar&#39;s curve instead of a line that tapered off at the corners.">
 			<header><h3><a href="#v1-28-2">1.28.2</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
 			<p class="sum">Suggestions list fits the search bar.</p>
