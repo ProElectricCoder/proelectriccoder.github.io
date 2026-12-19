@@ -230,6 +230,7 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 		try {
 			const r = await fetch('/api/ampere-stats?feedback=1', { headers: { 'X-Reviewer': '1' } });
 			const d = await r.json().catch(() => ({}));
+			if (r.status === 404 || (!r.ok && d.error === 'Not found')) throw new Error('The reviews worker on Cloudflare is older than this page and does not have this feature yet. Deploy it: cd workers/reviews && npx wrangler deploy');
 			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
 			out.replaceChildren();
 			out.append(el('div', '', d.total + ' answer' + (d.total === 1 ? '' : 's') + (d.averageDays != null ? ' · installed for ' + d.averageDays + ' days on average' : '') + (d.byReason.length ? ' · ' + d.byReason.map((s) => (REASON[s.reason] || s.reason) + ' ' + s.n).join(', ') : '')));
@@ -244,6 +245,7 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 		try {
 			const r = await fetch('/api/ampere-stats?errors=1', { headers: { 'X-Reviewer': '1' } });
 			const d = await r.json().catch(() => ({}));
+			if (r.status === 404 || (!r.ok && d.error === 'Not found')) throw new Error('The reviews worker on Cloudflare is older than this page and does not have this feature yet. Deploy it: cd workers/reviews && npx wrangler deploy');
 			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
 			out.replaceChildren();
 			out.append(el('div', '', d.total + ' report' + (d.total === 1 ? '' : 's') + (d.byStage.length ? ' · by step: ' + d.byStage.map((s) => s.stage + ' ' + s.n).join(', ') : '') + (d.byVersion.length ? ' · by version: ' + d.byVersion.slice(0, 6).map((s) => 'v' + s.version + ' ' + s.n).join(', ') : '')));
