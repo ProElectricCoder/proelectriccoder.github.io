@@ -23,6 +23,6 @@ export async function onRequest({ request, next }) {
 		.on('meta[property="og:title"]', set(title))
 		.on('meta[property="og:description"]', set('Open the link to see and edit it in the FireStorm and CubicGradient playground.'))
 		.on('meta[property="og:url"]', set(url.toString()))
-		.on('head', { element(e) { e.append(`<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${image.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`, { html: true }); } })
+		.on('head', { element(e) { e.append(`<meta property="og:image:type" content="image/png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${image.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`, { html: true }); } })
 		.transform(res);
 }

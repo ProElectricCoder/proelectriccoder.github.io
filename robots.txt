@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /api/gradient-image
 Disallow: /api/
 Disallow: /tools/
 Disallow: /Projects/og/
