@@ -4,7 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Changelog - Ampere</title>
-	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.4: The picture gallery has its own private worker.">
+	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.5: A failed update now says which file was blocked.">
 	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/changelog/">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere changelog">
@@ -55,10 +55,15 @@
 </nav>
 <main>
 	<h1>Changelog</h1>
-	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.4</b>, released 19 December 2026. Ampere also shows these notes before it installs an update.</p>
+	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.5</b>, released 19 December 2026. Ampere also shows these notes before it installs an update.</p>
 	<div class="tools"><input type="search" id="q" placeholder="Search releases, for example &quot;weather&quot; or &quot;1.29&quot;" aria-label="Search the changelog" autocomplete="off"></div>
 	<div id="list">
 
+		<article class="rel" id="v1-30-5" data-text="1.30.5 a failed update now says which file was blocked. if the computer refuses to write a file during an update (for example an antivirus), the error names the file and suggests allowing the ampere folder. the error report includes the file name too.">
+			<header><h3><a href="#v1-30-5">1.30.5</a></h3><time datetime="2026-12-19">19 December 2026</time></header>
+			<p class="sum">A failed update now says which file was blocked.</p>
+			<ul><li>If the computer refuses to write a file during an update (for example an antivirus), the error names the file and suggests allowing the Ampere folder. The error report includes the file name too.</li></ul>
+		</article>
 		<article class="rel" id="v1-30-4" data-text="1.30.4 the picture gallery has its own private worker. the big background gallery is served by a separate worker that only answers ampere, instead of public files. it stays hidden until the worker is set up.">
 			<header><h3><a href="#v1-30-4">1.30.4</a></h3><time datetime="2026-12-19">19 December 2026</time></header>
 			<p class="sum">The picture gallery has its own private worker.</p>
@@ -114,14 +119,14 @@
 			<p class="sum">A new Updates page: What&#39;s new, Check for Updates, and one place that installs updates.</p>
 			<ul><li>Settings → About → Updates opens Ampere&#39;s own Updates page. It lists What&#39;s new for every version and has a Check for Updates button.</li><li>The Update button, auto-update and the website&#39;s Update button all open this page and install from there, with the same progress bars.</li><li>After an update the page comes back and shows what changed. The old Changelog window is gone, the Updates page replaces it.</li></ul>
 		</article>
+
+		<details class="old" id="oldBox"><summary>Older releases (81)</summary>
+
 		<article class="rel" id="v1-28-7" data-text="1.28.7 underline moves below the suggestions again. no border around the suggestions. the line under the search bar moves down below the list with the bar&#39;s curve, and the fill reaches the bar&#39;s corners.">
 			<header><h3><a href="#v1-28-7">1.28.7</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
 			<p class="sum">Underline moves below the suggestions again.</p>
 			<ul><li>No border around the suggestions. The line under the search bar moves down below the list with the bar&#39;s curve, and the fill reaches the bar&#39;s corners.</li></ul>
 		</article>
-
-		<details class="old" id="oldBox"><summary>Older releases (80)</summary>
-
 		<article class="rel" id="v1-28-6" data-text="1.28.6 suggestions fill reaches the bar&#39;s corners. the suggestions frame includes the search bar again, so the fill covers its rounded corners and the line under the bar hides while the list is open.">
 			<header><h3><a href="#v1-28-6">1.28.6</a></h3><time datetime="2026-12-17">17 December 2026</time></header>
 			<p class="sum">Suggestions fill reaches the bar&#39;s corners.</p>
