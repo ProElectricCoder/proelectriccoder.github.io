@@ -1,6 +1,8 @@
+// Everything that writes to the Ampere folder: save, check and install steps, folder helpers, the "Updating…" card and the remembered folder.
+// (updater.js only downloads and checks; nothing in it touches the disk.)
 // The newer update steps: saving, checking and writing the files with per-file progress, and the "Updating…" card.
 // updater.js (downloading and the folder helpers) is kept as it was before the Updates page; these replace its older versions.
-import { STAGE_FILE, sha256Hex, bytesToHex, hexToBytes, isSafeFileName, isTextFile, validateRelease, folderHas, readBytesFrom, writeFileTo } from './updater.js';
+import { STAGE_FILE, sha256Hex, bytesToHex, hexToBytes, isSafeFileName, isTextFile, validateRelease } from './updater.js';
 export * from './updater.js';
 
 export async function packRelease(files, version, onPct = null) {
@@ -169,4 +171,47 @@ export function createUpdateProgress({ mount = null, onChange = null } = {}) {
 		fail(message) { stageText = message; box.classList.add('failed'); refresh(); close(8000); },
 		close
 	};
+}
+
+// ─── Reading and writing the Ampere folder ───
+export async function writeFileTo(dir, name, data) {
+	const fh = await dir.getFileHandle(name, { create: true });
+	const wr = await fh.createWritable();   // changes only land when close() succeeds
+	await wr.write(data);
+	await wr.close();
+}
+export async function readBytesFrom(dir, name) { return new Uint8Array(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer()); }
+export const folderHas = (dir) => async (n) => { try { await dir.getFileHandle(n); return true; } catch { return false; } };
+export async function discardStage(dir) { try { await dir.removeEntry(STAGE_FILE); } catch { /* nothing staged */ } }
+
+// ─── IndexedDB for folder handle ──────────────────────────────────────────
+export const DB_NAME = 'NewTabExtDB';
+export const STORE_NAME = 'handles';
+
+export function initDB() {
+	return new Promise((resolve, reject) => {
+		const req = indexedDB.open(DB_NAME, 1);
+		req.onupgradeneeded = (e) => e.target.result.createObjectStore(STORE_NAME);
+		req.onsuccess = () => resolve(req.result);
+		req.onerror = () => reject(req.error);
+	});
+}
+
+export async function saveHandle(handle) {
+	const db = await initDB();
+	return new Promise((resolve) => {
+		const tx = db.transaction(STORE_NAME, 'readwrite');
+		tx.objectStore(STORE_NAME).put(handle, 'extFolder');
+		tx.oncomplete = resolve;
+	});
+}
+
+export async function getHandle() {
+	const db = await initDB();
+	return new Promise((resolve) => {
+		const tx = db.transaction(STORE_NAME, 'readonly');
+		const req = tx.objectStore(STORE_NAME).get('extFolder');
+		req.onsuccess = () => resolve(req.result || null);
+		req.onerror = () => resolve(null);
+	});
 }

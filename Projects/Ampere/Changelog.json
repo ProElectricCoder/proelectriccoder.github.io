@@ -39,6 +39,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.8",
+			"date": "2026-12-19",
+			"summary": "Downloading and installing are now in separate files.",
+			"details": [
+				"updater.js now only downloads and checks an update and never touches your files. Everything that writes to the Ampere folder is in update-steps.js. This is meant to stop antivirus programs from wrongly flagging updater.js."
+			]
+		},
+		{
 			"version": "1.30.7",
 			"date": "2026-12-19",
 			"summary": "updater.js is back to its older, unflagged form.",

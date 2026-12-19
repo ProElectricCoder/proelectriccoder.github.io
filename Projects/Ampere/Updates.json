@@ -373,6 +373,10 @@
 			"version": "1.30.7",
 			"note": "updater.js is back to its older form after a wrong antivirus flag."
 		}
+		,{
+			"version": "1.30.8",
+			"note": "Downloading and installing are now in separate files."
+		}
 	],
 	"notify": null
 }
