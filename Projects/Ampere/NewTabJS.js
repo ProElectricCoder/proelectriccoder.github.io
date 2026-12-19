@@ -3,7 +3,7 @@ import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocode
 import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
 import { suggest, canSuggest } from './suggest.js';
 import { FONT_CHOICES, applyFonts, cleanFontName, installedFonts } from './fonts.js';
-import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './updater.js';
+import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, installRelease, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './update-steps.js';
 import { reportUpdateError } from './report.js';
 import { validateAddonText } from './addonCheck.js';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder

@@ -7,6 +7,7 @@
 		"Updates.js",
 		"guard.js",
 		"safe-update.js",
+		"update-steps.js",
 		"report.js",
 		"background.js",
 		"popup.html",
@@ -37,6 +38,14 @@
 		"WebPushCrypto.js": "https://proelectriccoder.pages.dev/Projects/Chat/App/modules/webpush-crypto.js"
 	},
 	"releases": [
+		{
+			"version": "1.30.7",
+			"date": "2026-12-19",
+			"summary": "updater.js is back to its older, unflagged form.",
+			"details": [
+				"Windows Defender wrongly flagged updater.js, so it is now the same as before the Updates page. The newer save, check and install steps moved to a new file, update-steps.js."
+			]
+		},
 		{
 			"version": "1.30.6",
 			"date": "2026-12-19",

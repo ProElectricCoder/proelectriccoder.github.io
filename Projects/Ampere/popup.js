@@ -2,7 +2,7 @@
 // It shows the time, date, search bar and shortcuts, or (Settings → "Show") one add-on's own interface.
 // Styles are copied from NewTab.html, so the popup always looks like the new tab page.
 import { BUILTIN_ENGINES } from './engines.js';
-import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle, packRelease, unpackRelease, readBytesFrom, writeFileTo, sha256Hex } from './updater.js';
+import { REMOTE_BASE, compareVersions, downloadRelease, installRelease, createUpdateProgress, getHandle, packRelease, unpackRelease, readBytesFrom, writeFileTo, sha256Hex } from './update-steps.js';
 import { reportUpdateError } from './report.js';
 import { validateAddonText } from './addonCheck.js';
 import { applyFonts } from './fonts.js';

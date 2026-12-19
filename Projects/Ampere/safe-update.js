@@ -1,6 +1,6 @@
 // Safer updates: the version you have is saved before anything is replaced, and put back if the new files fail to write.
 // (Kept apart from updater.js, which only downloads, stages, checks and writes.)
-import { STAGE_FILE, packRelease, unpackRelease, readBytesFrom, writeFileChunked, applyRelease, checkStaged, discardStage, isSafeFileName } from './updater.js';
+import { STAGE_FILE, packRelease, unpackRelease, readBytesFrom, writeFileChunked, applyRelease, checkStaged, discardStage, isSafeFileName } from './update-steps.js';
 
 export const BACKUP_FILE = 'previous-version.json';   // the version you updated from, kept so you (or Ampere) can go back
 

@@ -1,6 +1,6 @@
 // Ampere's Updates page: What's new, Check for Updates, and the one place that installs an update.
 // Every updater (the Update button, auto-update, the website's Update button) opens this page with ?update=1.
-import { REMOTE_BASE, compareVersions, downloadRelease, createUpdateProgress, getHandle, saveHandle } from './updater.js';
+import { REMOTE_BASE, compareVersions, downloadRelease, createUpdateProgress, getHandle, saveHandle } from './update-steps.js';
 import { installRelease, restoreBackup } from './safe-update.js';
 import { REPORT_OFF_KEY, reportUpdateError, flushErrorReports } from './report.js';
 
