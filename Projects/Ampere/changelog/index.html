@@ -4,7 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Changelog - Ampere</title>
-	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.7: updater.js is back to its older, unflagged form.">
+	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.8: Downloading and installing are now in separate files.">
 	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/changelog/">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere changelog">
@@ -55,10 +55,15 @@
 </nav>
 <main>
 	<h1>Changelog</h1>
-	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.7</b>, released 19 December 2026. Ampere also shows these notes before it installs an update.</p>
+	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.8</b>, released 19 December 2026. Ampere also shows these notes before it installs an update.</p>
 	<div class="tools"><input type="search" id="q" placeholder="Search releases, for example &quot;weather&quot; or &quot;1.29&quot;" aria-label="Search the changelog" autocomplete="off"></div>
 	<div id="list">
 
+		<article class="rel" id="v1-30-8" data-text="1.30.8 downloading and installing are now in separate files. updater.js now only downloads and checks an update and never touches your files. everything that writes to the ampere folder is in update-steps.js. this is meant to stop antivirus programs from wrongly flagging updater.js.">
+			<header><h3><a href="#v1-30-8">1.30.8</a></h3><time datetime="2026-12-19">19 December 2026</time></header>
+			<p class="sum">Downloading and installing are now in separate files.</p>
+			<ul><li>updater.js now only downloads and checks an update and never touches your files. Everything that writes to the Ampere folder is in update-steps.js. This is meant to stop antivirus programs from wrongly flagging updater.js.</li></ul>
+		</article>
 		<article class="rel" id="v1-30-7" data-text="1.30.7 updater.js is back to its older, unflagged form. windows defender wrongly flagged updater.js, so it is now the same as before the updates page. the newer save, check and install steps moved to a new file, update-steps.js.">
 			<header><h3><a href="#v1-30-7">1.30.7</a></h3><time datetime="2026-12-19">19 December 2026</time></header>
 			<p class="sum">updater.js is back to its older, unflagged form.</p>
@@ -114,14 +119,14 @@
 			<p class="sum">Update bars are one-line rows with no gaps.</p>
 			<ul><li>Each file&#39;s bar in the update card is a single 1px row, and the rows touch with no space between them.</li></ul>
 		</article>
+
+		<details class="old" id="oldBox"><summary>Older releases (84)</summary>
+
 		<article class="rel" id="v1-29-2" data-text="1.29.2 each update step shows a bar for every file. the update card has a column for each step (download, saving, checking, installing), and each column has one thin bar per file.">
 			<header><h3><a href="#v1-29-2">1.29.2</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
 			<p class="sum">Each update step shows a bar for every file.</p>
 			<ul><li>The update card has a column for each step (Download, Saving, Checking, Installing), and each column has one thin bar per file.</li></ul>
 		</article>
-
-		<details class="old" id="oldBox"><summary>Older releases (83)</summary>
-
 		<article class="rel" id="v1-29-1" data-text="1.29.1 update progress has a bar for each step. updating now shows separate bars for download, saving, checking and installing, and each fills only as far as that step is really done. installing no longer sits at 90%. installing no longer computes each file&#39;s checksum twice.">
 			<header><h3><a href="#v1-29-1">1.29.1</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
 			<p class="sum">Update progress has a bar for each step.</p>
