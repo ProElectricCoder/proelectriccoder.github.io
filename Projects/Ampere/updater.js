@@ -22,11 +22,10 @@ export const REMOTE_BASE = 'https://proelectriccoder.pages.dev/Projects/Ampere/'
 //   3. only then are the installed files replaced from it, with manifest.json last
 // If anything goes wrong before step 3, the installed extension is exactly as it was.
 export const STAGE_FILE = 'new-version.json';
-export const BACKUP_FILE = 'previous-version.json';   // the version you updated from, kept so you (or Ampere) can go back
 export const SOURCE_ORIGIN = 'https://proelectriccoder.pages.dev/';   // shared files (like CubicGradient.js) may only come from here
-export const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'suggest.js', 'Updates.html', 'Updates.js', 'guard.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json', 'chatbg.html', 'chatbg.js', 'fsrest.js', 'chatbridge.js', 'addonCheck.js'];
+export const REQUIRED_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'suggest.js', 'Updates.html', 'Updates.js', 'guard.js', 'safe-update.js', 'report.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json', 'chatbg.html', 'chatbg.js', 'fsrest.js', 'chatbridge.js', 'addonCheck.js'];
 export const APPLY_LAST = ['NewTab.html', 'NewTabJS.js', 'manifest.json'];   // replaced in this order, after every other file
-export const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'suggest.js', 'Updates.html', 'Updates.js', 'guard.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json', 'chatbg.html', 'chatbg.js', 'fsrest.js', 'chatbridge.js', 'addonCheck.js',
+export const FALLBACK_FILES = ['manifest.json', 'NewTab.html', 'NewTabJS.js', 'engines.js', 'suggest.js', 'Updates.html', 'Updates.js', 'guard.js', 'safe-update.js', 'report.js', 'background.js', 'popup.html', 'popup.js', 'updater.js', 'weather.js', 'liveBg.js', 'fonts.js', 'bridge.js', 'Changelog.json', 'chatbg.html', 'chatbg.js', 'fsrest.js', 'chatbridge.js', 'addonCheck.js',
 	'ProElectricCoder-logo-website-1.svg', 'ProElectricCoder-logo-website-2.svg', 'Icon16.png', 'Icon48.png', 'Icon128.png'];
 export const FALLBACK_SOURCES = { 'CubicGradient.js': SOURCE_ORIGIN + 'ElectronCSS/CubicGradient.js', 'FireStorm.js': SOURCE_ORIGIN + 'ElectronCSS/FireStorm.js',
 	'ChatEngine.js': SOURCE_ORIGIN + 'Projects/Chat/engine.js', 'WebPushCrypto.js': SOURCE_ORIGIN + 'Projects/Chat/App/modules/webpush-crypto.js' };
@@ -229,121 +228,34 @@ export async function applyRelease(dir, files, onStage = () => {}, onFile = null
 	}));
 }
 
-// Before anything is replaced, the files about to change are saved (and read back) in BACKUP_FILE. Files the new version adds are listed
-// in "added", so going back can remove them again.
-export async function createBackup(dir, names, toVersion, onFile = null) {
-	const existing = {}, added = [];
-	for (const n of names) { try { existing[n] = await readBytesFrom(dir, n); } catch { added.push(n); } }
-	let from = '';
-	try { from = JSON.parse(new TextDecoder().decode(existing['manifest.json'])).version; } catch { /* checked below */ }
-	if (!from) throw new Error('the installed version could not be read, so it cannot be saved first');
-	const step = (pct) => onFile?.({ type: 'step', step: 'backup', pct });
-	step(0);
-	const pack = await packRelease(existing, from, (p, n) => { step(p * 0.4); onFile?.({ type: 'step-file', step: 'backup', name: n, pct: 40 }); });
-	pack.added = added; pack.to = toVersion;
-	await writeFileChunked(dir, BACKUP_FILE, new TextEncoder().encode(JSON.stringify(pack)), (p) => { step(40 + p * 0.4); for (const n of Object.keys(existing)) onFile?.({ type: 'step-file', step: 'backup', name: n, pct: 40 + p * 0.4 }); }, 99);
-	let back;
-	try { back = JSON.parse(new TextDecoder().decode(await readBytesFrom(dir, BACKUP_FILE))); } catch { throw new Error(`${BACKUP_FILE} cannot be read back`); }
-	const { problems } = await unpackRelease(back);
-	if (problems.length) throw new Error(`${BACKUP_FILE} did not pass its checks: ${problems.join('; ')}`);
-	step(100); for (const n of Object.keys(existing)) onFile?.({ type: 'step-file', step: 'backup', name: n, pct: 100 });
-	return { from, to: toVersion, added };
-}
-
-// Puts the saved version back (and removes the files the newer version added). Returns { version, added }.
-export async function restoreBackup(dir, onFile = null) {
-	let pack;
-	try { pack = JSON.parse(new TextDecoder().decode(await readBytesFrom(dir, BACKUP_FILE))); }
-	catch { throw new Error('There is no saved previous version in this folder.'); }
-	if (!pack || pack.format !== 1 || typeof pack.files !== 'object' || pack.files === null) throw new Error('The saved previous version is not a valid file.');
-	const { files, problems } = await unpackRelease(pack);
-	if (problems.length) throw new Error('The saved previous version is damaged: ' + problems.join('; '));
-	let mf; try { mf = JSON.parse(new TextDecoder().decode(files['manifest.json'])); } catch { mf = null; }
-	if (!mf || mf.manifest_version !== 3 || mf.version !== pack.version) throw new Error('The saved previous version has no valid manifest.json.');
-	await applyRelease(dir, files, () => {}, onFile);
-	const added = Array.isArray(pack.added) ? pack.added.filter(isSafeFileName) : [];
-	for (const n of added) { try { await dir.removeEntry(n); } catch { /* already gone */ } }
-	return { version: pack.version, from: pack.to || '', added };
-}
-
-// Stage → check → back up → apply. setState(stage) lets the caller record progress: 'writing', 'applying', then null when done.
-// onFile also gets { type: 'step' | 'step-file', step: 'save' | 'check' | 'backup', ... } so each step can have its own bars.
-// If writing the new files goes wrong, the saved version is put back at once. Errors carry .stage (and .restored when that worked).
+// Stage → check → apply. setState(stage) lets the caller record progress: 'writing', 'applying', then null when done.
+// onFile also gets { type: 'step', step: 'save' | 'check', pct } so each step can have its own bar.
 export async function installRelease(dir, files, version, { onStage = () => {}, setState = async () => {}, onFile = null } = {}) {
 	const step = (name, pct) => onFile?.({ type: 'step', step: name, pct });
 	const stepFile = (name, file, pct) => onFile?.({ type: 'step-file', step: name, name: file, pct });
 	const names = Object.keys(files);
-	const fail = (stage, message, extra = {}) => Object.assign(new Error(message), { stage }, extra);
 	onStage('Saving the new version…');
 	await setState('writing');
 	step('save', 0);
-	for (const n of names) { stepFile('save', n, 0); stepFile('check', n, 0); stepFile('backup', n, 0); }
+	for (const n of names) { stepFile('save', n, 0); stepFile('check', n, 0); }
 	try {
 		const pack = await packRelease(files, version, (p, n) => { step('save', p * 0.3); stepFile('save', n, 50); });
 		await writeFileChunked(dir, STAGE_FILE, new TextEncoder().encode(JSON.stringify(pack)), (p) => { step('save', 30 + p * 0.7); for (const n of names) stepFile('save', n, 50 + p / 2); }, 99);
 		step('save', 100); for (const n of names) stepFile('save', n, 100);
-	} catch (e) { await discardStage(dir); await setState(null); throw fail('save', `Could not save ${STAGE_FILE}: ${e.message}`); }
+	} catch (e) { await discardStage(dir); await setState(null); throw new Error(`Could not save ${STAGE_FILE}: ${e.message}`); }
 	onStage('Checking the new version…');
 	step('check', 0);
 	const check = await checkStaged(dir, version, (p) => step('check', p), (n, p) => stepFile('check', n, p));
 	if (check.problems.length) {
 		await discardStage(dir);
 		await setState(null);
-		throw fail('check', 'The downloaded update did not pass its checks, so nothing was changed: ' + check.problems.join('; '));
+		throw new Error('The downloaded update did not pass its checks, so nothing was changed: ' + check.problems.join('; '));
 	}
 	step('check', 100);
-	onStage('Saving the current version…');
-	let backup;
-	try { backup = await createBackup(dir, Object.keys(check.files), version, onFile); }
-	catch (e) { await discardStage(dir); await setState(null); throw fail('backup', `Nothing was changed, because the current version could not be saved first: ${e.message}`); }
 	await setState('applying');
-	try { await applyRelease(dir, check.files, onStage, onFile); }
-	catch (e) {
-		let restored = false, why = '';
-		try { await restoreBackup(dir); restored = true; } catch (r) { why = r.message; }
-		await discardStage(dir); await setState(null);
-		throw fail(e.stage || 'install', `${e.message}. ` + (restored ? `The previous version (v${backup.from}) was put back.` : `Putting the previous version back also failed (${why}).`), { restored, file: e.file });
-	}
+	await applyRelease(dir, check.files, onStage, onFile);
 	await discardStage(dir);
 	await setState(null);
-	return backup;
-}
-
-// ─── Error reports: when an update, install or revert fails, Ampere sends a short anonymous report so it can be fixed ───
-// Sent: kind, step, Ampere version(s), a short message (paths removed), a file name, and the random install ID (hashed on the server).
-// Never sent: your settings, shortcuts, searches, files' contents, or anything else. Off with the switch on the Updates page.
-export const REPORT_URL = 'https://proelectriccoder.pages.dev/api/ampere-stats';
-export const REPORT_OFF_KEY = 'ampere-no-error-reports';
-const REPORT_QUEUE_KEY = 'ampere-error-queue';
-const scrubMessage = (m) => String(m ?? '').replace(/chrome-extension:\/\/[a-z]{32}/g, 'ext:/').replace(/[A-Za-z]:\\[^\s'"]*/g, '<path>').replace(/\/(?:home|Users|root)\/[^\s'"]*/g, '<path>').replace(/\s+/g, ' ').trim().slice(0, 300);
-async function sendReport(item) {
-	const res = await fetch(REPORT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item), signal: AbortSignal.timeout(8000) });
-	return res.ok;
-}
-export async function reportUpdateError({ kind = 'update', stage = 'other', message = '', file = '', to = '' } = {}) {
-	try {
-		const st = await chrome.storage.local.get([REPORT_OFF_KEY, 'ampere-install-id', REPORT_QUEUE_KEY]);
-		if (st[REPORT_OFF_KEY]) return false;
-		const item = { type: 'error', kind, stage, version: chrome.runtime.getManifest().version, message: scrubMessage(message) || 'unknown error' };
-		if (/^\d+\.\d+\.\d+$/.test(to)) item.to = to;
-		if (file) item.file = String(file).slice(0, 80);
-		if (/^[0-9a-f-]{36}$/i.test(st['ampere-install-id'] || '')) item.installId = st['ampere-install-id'];
-		try { if (await sendReport(item)) return true; } catch { /* offline: keep it for later */ }
-		const queue = Array.isArray(st[REPORT_QUEUE_KEY]) ? st[REPORT_QUEUE_KEY] : [];
-		queue.push(item); await chrome.storage.local.set({ [REPORT_QUEUE_KEY]: queue.slice(-10) });
-	} catch { /* reporting must never cause another error */ }
-	return false;
-}
-export async function flushErrorReports() {
-	try {
-		const st = await chrome.storage.local.get([REPORT_OFF_KEY, REPORT_QUEUE_KEY]);
-		const queue = Array.isArray(st[REPORT_QUEUE_KEY]) ? st[REPORT_QUEUE_KEY] : [];
-		if (!queue.length) return;
-		if (st[REPORT_OFF_KEY]) { await chrome.storage.local.remove(REPORT_QUEUE_KEY); return; }
-		const left = [];
-		for (const item of queue) { try { if (!(await sendReport(item))) left.push(item); } catch { left.push(item); } }
-		await chrome.storage.local.set({ [REPORT_QUEUE_KEY]: left });
-	} catch { /* try again next time */ }
 }
 
 // ─── "Updating…" card: for each step (Download, Saving, Checking, Installing) a column with one thin bar per file ───
