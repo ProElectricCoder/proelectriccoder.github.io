@@ -14,7 +14,7 @@ export async function onRequest({ request, next }) {
 	if (fsOk) good.set('fs', fs); else if (cgOk && HEX6.test(cgOk.start) && HEX6.test(cgOk.end)) good.set('cg', cg);
 	if (![...good].length) return res;
 	const title = good.has('fs') ? 'A FireStorm gradient made with ElectronCSS' : 'A CubicGradient made with ElectronCSS';
-	const image = new URL('/api/gradient-image?' + good, url).toString();
+	const image = new URL('/ElectronCSS/share.png?' + good, url).toString();
 	const set = (value) => ({ element(e) { e.setAttribute('content', value); } });
 	const rewritten = new HTMLRewriter()
 		.on('meta[property="og:image"]', set(image))
