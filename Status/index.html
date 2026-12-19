@@ -30,12 +30,16 @@
 	.dot.ok { background: var(--green); box-shadow: 0 0 10px rgba(0,255,153,.6); } .dot.slow { background: var(--yellow); box-shadow: 0 0 10px rgba(255,210,74,.5); } .dot.down { background: var(--red); box-shadow: 0 0 10px rgba(255,107,122,.6); }
 	.dot.run { animation: pulse 1s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .35; } }
 	ul { list-style: none; border: 1px solid var(--border); border-radius: 16px; background: rgba(6,10,24,.62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); overflow: hidden; }
-	li { display: flex; align-items: center; gap: 14px; padding: 14px 18px; } li + li { border-top: 1px solid var(--line); }
-	.what { flex: 1; min-width: 0; } .what b { font-weight: 500; display: block; } .what small { color: var(--dim); font-size: .82rem; display: block; overflow-wrap: anywhere; }
-	.res { text-align: right; font: 500 .78rem 'JetBrains Mono', monospace; white-space: nowrap; } .res i { display: block; font-style: normal; color: var(--faint); font-weight: 400; font-size: .7rem; }
+	li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 18px; } li + li { border-top: 1px solid var(--line); }
+	.what { flex: 1 1 150px; min-width: 0; } .what b { font-weight: 500; display: block; } .what small { color: var(--dim); font-size: .82rem; display: block; overflow-wrap: anywhere; }
+	.res { text-align: right; font: 500 .78rem 'JetBrains Mono', monospace; max-width: 52%; overflow-wrap: anywhere; } .res i { display: block; font-style: normal; color: var(--faint); font-weight: 400; font-size: .7rem; }
 	.res.ok { color: var(--green); } .res.slow { color: var(--yellow); } .res.down { color: var(--red); }
 	button { font: 500 .86rem 'DM Sans', sans-serif; color: var(--cyan); background: rgba(0,255,255,.14); border: 1px solid rgba(0,255,255,.4); border-radius: 10px; padding: 9px 14px; cursor: pointer; }
 	button:hover:not(:disabled), button:focus-visible { box-shadow: 0 0 14px rgba(0,255,255,.25); outline: none; } button:disabled { opacity: .5; cursor: default; }
+	.hist { flex: 1 1 100%; display: none; } .hist.on { display: block; }
+	.bars { display: flex; gap: 2px; height: 20px; } .bars span { flex: 1; border-radius: 2px; background: rgba(255,255,255,.12); min-width: 0; } .bars .ok { background: var(--green); opacity: .8; } .bars .soft { background: var(--yellow); } .bars .bad { background: var(--red); }
+	.hist small { display: flex; justify-content: space-between; margin-top: 4px; color: var(--faint); font: 400 .68rem 'JetBrains Mono', monospace; }
+	h2 { font: 700 1.05rem Syne, sans-serif; margin: 26px 0 10px; } .out { font-size: .9rem; color: var(--dim); } .out li { padding: 10px 16px; gap: 4px 12px; } .out b { color: var(--red); font-weight: 500; } .out time { font: 400 .76rem 'JetBrains Mono', monospace; color: var(--faint); margin-left: auto; }
 	.note { margin-top: 18px; color: var(--faint); font-size: .82rem; } .note a { color: var(--dim); }
 	@media (max-width: 520px) { .banner { flex-wrap: wrap; } .banner button { margin-left: 0; width: 100%; } li { padding: 12px 14px; gap: 11px; } }
 	@media (prefers-reduced-motion: reduce) { .dot.run { animation: none; } }
@@ -48,7 +52,8 @@
 	<h1>Status</h1>
 	<div class="banner" role="status" aria-live="polite"><span class="dot run" id="allDot"></span><div><strong id="allTxt">Checking…</strong><span class="s" id="allSub">Asking each service, right from your browser.</span></div><button type="button" id="again" disabled>Check again</button></div>
 	<ul id="list"></ul>
-	<p class="note">These checks run in your browser, so they show what works for you right now. Nothing is stored. The page checks again every minute while it is open. A service marked <b>slow</b> answered, but took more than 1.5 seconds.</p>
+	<section id="past" hidden><h2>Recent outages</h2><ul class="out" id="out"></ul></section>
+	<p class="note">The status above is checked in your browser, so it shows what works for you right now. The bars are the history of the last 30 days, checked from our servers every 5 minutes (green: fine, yellow: some slow answers, red: failures, grey: no data). The two connection tests (STUN and TURN) can only be checked from a browser, so they have no history. The page checks again every minute while it is open. A service marked <b>slow</b> answered, but took more than 1.5 seconds.</p>
 </main>
 
 <script type="module">
@@ -101,12 +106,14 @@
 	];
 
 	const $ = (id) => document.getElementById(id), list = $('list');
+	const KEYS = { 'Website': 'site', 'ChatRooms connection': 'chat', 'Push notifications': 'push', 'Reviews': 'reviews', 'Ampere user count': 'stats', 'Ampere updates': 'updates', 'Link previews': 'og' };
 	const rows = CHECKS.map(([name, about]) => {
 		const li = document.createElement('li'), dot = document.createElement('span'), what = document.createElement('div'), res = document.createElement('div');
 		dot.className = 'dot'; what.className = 'what'; res.className = 'res';
 		const b = document.createElement('b'), s = document.createElement('small'); b.textContent = name; s.textContent = about; what.append(b, s);
-		li.append(dot, what, res); list.appendChild(li);
-		return { dot, res, s, about };
+		const hist = document.createElement('div'); hist.className = 'hist';
+		li.append(dot, what, res, hist); list.appendChild(li);
+		return { dot, res, s, about, hist, key: KEYS[name] };
 	});
 	const LABEL = { ok: 'Working', slow: 'Slow', down: 'Not working', warn: 'Needs attention' };
 	const CLASS = { ok: 'ok', slow: 'slow', down: 'down', warn: 'slow' };
@@ -131,9 +138,34 @@
 		$('allSub').textContent = 'Checked at ' + new Date().toLocaleTimeString() + '.';
 		running = false; $('again').disabled = false;
 	}
+	// The history comes from our servers (the checks run there every five minutes), so it is drawn once and independent of the live checks
+	const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+	const when = (t) => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+	async function history() {
+		try {
+			const r = await fetch('/api/status-history', { cache: 'no-store' }); if (!r.ok) return;
+			const h = await r.json(); if (!h || !h.checks) return;
+			for (const row of rows) {
+				const c = row.key && h.checks[row.key]; if (!c || !c.days.some((d) => d.total)) continue;
+				const bars = node('div', 'bars');
+				for (const d of c.days) {
+					const bar = node('span', !d.total ? '' : d.down / d.total >= 0.02 ? 'bad' : d.down || d.soft / d.total >= 0.1 ? 'soft' : 'ok');
+					bar.title = new Date(d.day + 'T12:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' }) + ': ' + (d.total ? (100 * (d.total - d.down) / d.total).toFixed(2) + '% up (' + d.total + ' checks' + (d.down ? ', ' + d.down + ' failed' : '') + ')' : 'no data');
+					bars.append(bar);
+				}
+				const note = node('small'); note.append(node('span', '', '30 days ago'), node('span', '', (c.uptime30d != null ? c.uptime30d + '% up' : 'no data yet') + (c.uptime24h != null ? ' · last 24 hours ' + c.uptime24h + '%' : '')), node('span', '', 'today'));
+				row.hist.replaceChildren(bars, note); row.hist.classList.add('on');
+			}
+			const names = Object.fromEntries(Object.entries(KEYS).map(([n, k]) => [k, n]));
+			$('out').replaceChildren(...(h.incidents.length ? h.incidents.map((i) => { const li = node('li'); li.append(node('b', '', names[i.key] || i.key), node('span', '', i.ongoing ? 'is not answering' : 'was not answering for about ' + Math.max(1, Math.round((i.to - i.from) / 60000)) + ' minutes'), node('time', '', when(i.from))); return li; }) : [(() => { const li = node('li'); li.append(node('span', '', 'No outages in the last 3 days.')); return li; })()]));
+			$('past').hidden = false;
+		} catch { /* no history: the live checks above still work */ }
+	}
 	$('again').onclick = run;
 	setInterval(() => { if (!document.hidden) run(); }, 60000);
 	run();
+	history();
+	setInterval(() => { if (!document.hidden) history(); }, 300000);
 </script>
 </body>
 </html>

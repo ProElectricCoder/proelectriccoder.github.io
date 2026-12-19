@@ -17,6 +17,25 @@ const PRODUCT = /^[a-z0-9-]{1,40}$/;
 const LABELS = ['', 'bug', 'fixed'];   // set by the admin only; '' means no label
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 
+// ---- Status history: every 5 minutes the object asks the public services how they are, and keeps the answers ----
+const STATUS_EVERY = 5 * 60 * 1000;    // how often the checks run (a Durable Object alarm)
+const STATUS_RAW_DAYS = 3;             // single check results are kept this long (for incidents); one summary row per service and day is kept for STATUS_DAYS
+const STATUS_DAYS = 35;
+const STATUS_SLOW_MS = 1500;
+const STATUS_LIMIT_MS = 8000;
+const STATUS_BASE = 'https://proelectriccoder.pages.dev';
+const jsonOf = async (r) => { try { return await r.json(); } catch { return null; } };
+// What each check asks for, and what a good answer looks like. 'ok' / 'warn' / 'down'; speed turns ok into 'slow'.
+const STATUS_CHECKS = [
+	{ key: 'site', path: '/Favicon.svg', judge: (r) => r.ok ? 'ok' : 'down' },
+	{ key: 'chat', path: '/api/ChatRooms/status-check', judge: (r) => r.status === 401 || r.status === 426 ? 'ok' : 'down' },   // no token: "unauthorized" proves the function runs
+	{ key: 'push', path: '/api/push/config', judge: async (r) => { if (!r.ok) return 'down'; const j = await jsonOf(r); return j && j.publicKey ? 'ok' : 'warn'; } },
+	{ key: 'reviews', path: '/api/reviews?product=ampere', judge: async (r) => { if (!r.ok) return 'down'; const j = await jsonOf(r); return j && typeof j.count === 'number' ? 'ok' : 'down'; } },
+	{ key: 'stats', path: '/api/ampere-stats', judge: async (r) => { if (!r.ok) return 'down'; const j = await jsonOf(r); return j && (j.users != null || j.installations != null) ? 'ok' : 'down'; } },
+	{ key: 'updates', path: '/Projects/Ampere/Changelog.json', judge: async (r) => { if (!r.ok) return 'down'; const j = await jsonOf(r); return j && Array.isArray(j.releases) && j.releases[0] ? 'ok' : 'down'; } },
+	{ key: 'og', path: '/api/og?url=', judge: (r) => r.status < 500 ? 'ok' : 'down' }
+];
+
 export class ReviewsDO extends DurableObject {
 	constructor(ctx, env) {
 		super(ctx, env);
@@ -80,11 +99,15 @@ export class ReviewsDO extends DurableObject {
 			email TEXT NOT NULL DEFAULT '', version TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT -1, voter TEXT NOT NULL DEFAULT '')`);
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_feedback_created_idx ON ampere_feedback (created)');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_new (voter TEXT NOT NULL, at INTEGER NOT NULL)');
+		this.sql.exec('CREATE TABLE IF NOT EXISTS status_checks (at INTEGER NOT NULL, key TEXT NOT NULL, state TEXT NOT NULL, ms INTEGER NOT NULL)');
+		this.sql.exec('CREATE INDEX IF NOT EXISTS status_checks_at ON status_checks (at)');
+		this.sql.exec('CREATE TABLE IF NOT EXISTS status_days (day INTEGER NOT NULL, key TEXT NOT NULL, total INTEGER NOT NULL, down INTEGER NOT NULL, soft INTEGER NOT NULL, PRIMARY KEY (day, key))');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_new_idx ON ampere_new (voter, at)');
 	}
 
 	async fetch(request) {
 		const url = new URL(request.url);
+		await this.armStatusAlarm();
 		try {
 			if (request.method === 'POST' && url.pathname === '/submit') return json(this.submit(await request.json(), request.headers.get('x-voter') || ''));
 			if (request.method === 'GET' && url.pathname === '/list') return json(this.list(url.searchParams.get('product') || '', false));
@@ -93,6 +116,7 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'PATCH' && url.pathname === '/reply') return json(this.setReply(Number(url.searchParams.get('id')), (await request.json()).text));
 			if (request.method === 'PATCH' && url.pathname === '/label') return json(this.setLabel(Number(url.searchParams.get('id')), url.searchParams.get('label') || ''));
 			if (request.method === 'PATCH' && url.pathname === '/admin') return json(this.setHidden(Number(url.searchParams.get('id')), url.searchParams.get('hidden') === '1'));
+			if (request.method === 'GET' && url.pathname === '/status/history') return json(this.statusHistory());
 			if (request.method === 'GET' && url.pathname === '/ampere/stats') return json(this.ampereStats());
 			if (request.method === 'POST' && url.pathname === '/ampere/download') return json(this.recordAmpereDownload(await request.json()));
 			if (request.method === 'POST' && url.pathname === '/ampere/error') return json(this.recordAmpereError(await request.json(), request.headers.get('x-voter') || ''));
@@ -104,6 +128,74 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'POST' && url.pathname === '/ampere/install') return json(this.recordAmpereInstall(await request.json(), request.headers.get('x-voter') || ''));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
 		return json({ error: 'Not found' }, 404);
+	}
+
+	// ---- status history ----
+	// The checks run from an alarm. Any request to this object makes sure the alarm is set, so it starts by itself after a deploy.
+	async armStatusAlarm() {
+		if (this.statusArmed) return;
+		this.statusArmed = true;
+		try { if ((await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(Date.now() + 20000); } catch { this.statusArmed = false; }
+	}
+
+	async alarm() {
+		try { await this.runStatusChecks(); } catch { /* a failed round is simply missing from the history */ }
+		finally { await this.ctx.storage.setAlarm(Date.now() + STATUS_EVERY); }
+	}
+
+	async runStatusChecks() {
+		const base = (this.env && this.env.STATUS_BASE) || STATUS_BASE, now = Date.now();
+		const results = await Promise.all(STATUS_CHECKS.map(async (c) => {
+			const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), STATUS_LIMIT_MS), t0 = Date.now();
+			let state = 'down';
+			try { const r = await fetch(base + c.path + (c.path.includes('?') ? '' : '?_=' + now), { signal: ctl.signal, headers: { 'User-Agent': 'proelectriccoder-status-probe' }, redirect: 'follow' }); state = await c.judge(r); }
+			catch { state = 'down'; }
+			finally { clearTimeout(timer); }
+			const ms = Date.now() - t0;
+			return { key: c.key, state: state === 'ok' && ms >= STATUS_SLOW_MS ? 'slow' : state, ms };
+		}));
+		this.recordStatus(now, results);
+		return results;
+	}
+
+	recordStatus(now, results) {
+		const day = Math.floor(now / DAY);
+		for (const r of results) {
+			this.sql.exec('INSERT INTO status_checks (at, key, state, ms) VALUES (?, ?, ?, ?)', now, r.key, r.state, r.ms);
+			this.sql.exec(`INSERT INTO status_days (day, key, total, down, soft) VALUES (?, ?, 1, ?, ?)
+				ON CONFLICT (day, key) DO UPDATE SET total = total + 1, down = down + excluded.down, soft = soft + excluded.soft`, day, r.key, r.state === 'down' ? 1 : 0, r.state === 'slow' || r.state === 'warn' ? 1 : 0);
+		}
+		this.sql.exec('DELETE FROM status_checks WHERE at < ?', now - STATUS_RAW_DAYS * DAY);
+		this.sql.exec('DELETE FROM status_days WHERE day < ?', day - STATUS_DAYS);
+	}
+
+	// Per service: the latest answer, uptime over 24 hours, 7 days and 30 days, one summary per day for the last 30 days, and the outages
+	// of the last few days (two or more failed checks in a row, so a single hiccup is not an outage).
+	statusHistory() {
+		const now = Date.now(), today = Math.floor(now / DAY), checks = {};
+		for (const c of STATUS_CHECKS) checks[c.key] = { current: null, uptime24h: null, uptime7d: null, uptime30d: null, days: [] };
+		const days = this.sql.exec('SELECT day, key, total, down, soft FROM status_days WHERE day > ? ORDER BY day', today - 30).toArray();
+		for (const key of Object.keys(checks)) {
+			const mine = days.filter((d) => d.key === key), by = new Map(mine.map((d) => [Number(d.day), d]));
+			for (let d = today - 29; d <= today; d++) { const r = by.get(d); checks[key].days.push({ day: new Date(d * DAY).toISOString().slice(0, 10), total: r ? Number(r.total) : 0, down: r ? Number(r.down) : 0, soft: r ? Number(r.soft) : 0 }); }
+			const upto = (n) => { let t = 0, dn = 0; for (const r of mine) if (Number(r.day) > today - n) { t += Number(r.total); dn += Number(r.down); } return t ? +((100 * (t - dn)) / t).toFixed(2) : null; };
+			checks[key].uptime7d = upto(7); checks[key].uptime30d = upto(30);
+		}
+		const raw = this.sql.exec('SELECT at, key, state, ms FROM status_checks WHERE at >= ? ORDER BY at', now - STATUS_RAW_DAYS * DAY).toArray();
+		const incidents = [], open = {};
+		const last24 = {};
+		for (const r of raw) {
+			const c = checks[r.key]; if (!c) continue;
+			c.current = { state: r.state, ms: Number(r.ms), at: Number(r.at) };
+			if (Number(r.at) >= now - DAY) { const l = last24[r.key] || (last24[r.key] = { t: 0, d: 0 }); l.t++; if (r.state === 'down') l.d++; }
+			const o = open[r.key];
+			if (r.state === 'down') { if (o) { o.count++; o.to = Number(r.at); } else open[r.key] = { key: r.key, from: Number(r.at), to: Number(r.at), count: 1 }; }
+			else if (o) { if (o.count >= 2) incidents.push({ key: o.key, from: o.from, to: Number(r.at), ongoing: false }); delete open[r.key]; }
+		}
+		for (const o of Object.values(open)) if (o.count >= 2) incidents.push({ key: o.key, from: o.from, to: null, ongoing: true });
+		for (const [key, l] of Object.entries(last24)) checks[key].uptime24h = +((100 * (l.t - l.d)) / l.t).toFixed(2);
+		incidents.sort((a, b) => b.from - a.from);
+		return { now, everySeconds: STATUS_EVERY / 1000, checks, incidents: incidents.slice(0, 10) };
 	}
 
 	// "users" is the number shown on the Ampere page: installs that checked in on at least two different days and were seen in the
