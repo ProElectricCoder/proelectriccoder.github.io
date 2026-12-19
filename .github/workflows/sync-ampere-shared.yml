@@ -27,12 +27,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
+          # SYNC_TOKEN can push to main past the branch protection (github.token cannot)
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
       - name: Copy the files and commit
         run: |
           for f in CubicGradient.js FireStorm.js; do cp "ElectronCSS/$f" "Projects/Ampere/$f"; done
           if [ -z "$(git status --porcelain Projects/Ampere)" ]; then echo "Already up to date"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "ProElectricCoder"
+          git config user.email "268768570+ProElectricCoder@users.noreply.github.com"
           git add Projects/Ampere/CubicGradient.js Projects/Ampere/FireStorm.js
           git commit -m "Sync CubicGradient.js and FireStorm.js into Ampere"
           git pull --rebase origin main
