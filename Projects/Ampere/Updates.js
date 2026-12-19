@@ -109,7 +109,8 @@ async function install(remoteVersion) {
 		} catch (e) {
 			const msg = String(e.message).slice(0, 220);
 			progress.fail(e.restored ? 'Update failed. The previous version was put back.' : 'Update failed. Nothing was changed.');
-			say([t('Update failed: ' + msg + (e.restored ? '' : ' Nothing else was changed.'))], true);
+			const alt = document.createElement('a'); alt.href = 'https://proelectriccoder.pages.dev/Projects/Ampere/#download'; alt.target = '_blank'; alt.rel = 'noopener'; alt.textContent = 'download the new version as a ZIP';
+			say([t('Update failed: ' + msg + (e.restored ? '' : ' Nothing else was changed.') + ' If it keeps failing, you can '), alt, t(' and unzip it over your Ampere folder.')], true);
 			publish({ state: 'error', text: 'Update failed. ' + msg.slice(0, 120) });
 			await reportUpdateError({ kind: 'update', stage: e.stage || stage, message: msg, file: e.file || '', to: remoteVersion });
 			return;

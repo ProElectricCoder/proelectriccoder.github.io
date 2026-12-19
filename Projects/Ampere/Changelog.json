@@ -38,6 +38,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.6",
+			"date": "2026-12-19",
+			"summary": "A failed update offers the ZIP download as a way around.",
+			"details": [
+				"When an update cannot be written (for example an antivirus blocks a file), the Updates page now links to the ZIP download so you can unzip the new version over your Ampere folder yourself."
+			]
+		},
+		{
 			"version": "1.30.5",
 			"date": "2026-12-19",
 			"summary": "A failed update now says which file was blocked.",

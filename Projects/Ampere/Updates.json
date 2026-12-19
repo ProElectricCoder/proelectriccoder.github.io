@@ -365,6 +365,10 @@
 			"version": "1.30.5",
 			"note": "A failed update now says which file was blocked."
 		}
+		,{
+			"version": "1.30.6",
+			"note": "A failed update offers the ZIP download as a way around."
+		}
 	],
 	"notify": null
 }
