@@ -361,6 +361,10 @@
 			"version": "1.30.4",
 			"note": "The picture gallery has its own private worker."
 		}
+		,{
+			"version": "1.30.5",
+			"note": "A failed update now says which file was blocked."
+		}
 	],
 	"notify": null
 }

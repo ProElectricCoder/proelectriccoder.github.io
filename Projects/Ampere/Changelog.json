@@ -38,6 +38,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.5",
+			"date": "2026-12-19",
+			"summary": "A failed update now says which file was blocked.",
+			"details": [
+				"If the computer refuses to write a file during an update (for example an antivirus), the error names the file and suggests allowing the Ampere folder. The error report includes the file name too."
+			]
+		},
+		{
 			"version": "1.30.4",
 			"date": "2026-12-19",
 			"summary": "The picture gallery has its own private worker.",

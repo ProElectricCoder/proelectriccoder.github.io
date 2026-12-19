@@ -224,7 +224,13 @@ export async function applyRelease(dir, files, onStage = () => {}, onFile = null
 			onFile?.({ type: 'install', name, pct: 85 });
 			if (await sha256Hex(await readBytesFrom(dir, name)) !== want) throw Object.assign(new Error(`${name} was not written correctly`), { stage: 'verify', file: name });
 			onFile?.({ type: 'install', name, pct: 100 });
-		} catch (e) { onFile?.({ type: 'install-error', name }); throw e; }
+		} catch (e) {
+			onFile?.({ type: 'install-error', name });
+			if (e && e.file) throw e;
+			// Say which file, and point at the antivirus when the computer refused the write ("Aborted due to security policy")
+			const av = /security policy|virus|malware|blocked|denied|not allowed/i.test(String(e?.message)) ? ' Your antivirus or Windows may be blocking it: allow the Ampere folder in it, then try again.' : '';
+			throw Object.assign(new Error(`${name} could not be written: ${e?.message || e}.${av}`), { stage: e?.stage || 'install', file: name });
+		}
 	}));
 }
 
