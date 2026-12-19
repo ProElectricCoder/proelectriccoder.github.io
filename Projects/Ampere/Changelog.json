@@ -38,6 +38,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.3",
+			"date": "2026-12-19",
+			"summary": "The picture gallery now loads from plain static files.",
+			"details": [
+				"The big background picture gallery is served as static files from the Ampere site instead of a storage bucket. Nothing changes in how it looks."
+			]
+		},
+		{
 			"version": "1.30.2",
 			"date": "2026-12-19",
 			"summary": "Behind the scenes: the updater is split into smaller parts.",

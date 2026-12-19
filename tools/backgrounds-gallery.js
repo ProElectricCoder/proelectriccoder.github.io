@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// Turns a folder of pictures into what Ampere's cloud gallery needs, and (optionally) uploads it to the private R2 bucket.
+// Turns a folder of pictures into Ampere's big picture gallery, as plain static files served by Cloudflare Pages
+// (no R2 bucket, no payment card: static files cost nothing, however often they are downloaded).
 //
-//   node tools/backgrounds-cloud.js <folder> [--out <folder>] [--upload] [--bucket <name>]
+//   node tools/backgrounds-gallery.js <folder> [--out <folder>]
 //
 // <folder>      your pictures (.jpg .jpeg .png .webp .avif) and an optional credits.json
-// --out         where the result goes (default: ./backgrounds-out, next to where you run this)
-// --upload      send new files to R2 with wrangler (run `npx wrangler login` once first)
-// --bucket      the R2 bucket name (default: ampere-backgrounds)
+// --out         where the result goes (default: Projects/Ampere/Gallery in this repository). Commit and push it.
 //
 // Needs the "sharp" package once:  npm install --no-save sharp
 //
@@ -21,15 +20,13 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawnSync } = require('child_process');
 const { creator, ownerCreator } = require('./creator.js');
 
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
-const src = args.find((a, i) => !a.startsWith('--') && !(i > 0 && ['--out', '--bucket'].includes(args[i - 1])));
-if (!src || !fs.existsSync(src) || !fs.statSync(src).isDirectory()) { console.error('Usage: node tools/backgrounds-cloud.js <folder of pictures> [--out folder] [--upload] [--bucket name]'); process.exit(1); }
-const out = path.resolve(typeof flag('out') === 'string' ? flag('out') : 'backgrounds-out');
-const bucket = typeof flag('bucket') === 'string' ? flag('bucket') : 'ampere-backgrounds';
+const src = args.find((a, i) => !a.startsWith('--') && !(i > 0 && ['--out'].includes(args[i - 1])));
+if (!src || !fs.existsSync(src) || !fs.statSync(src).isDirectory()) { console.error('Usage: node tools/backgrounds-gallery.js <folder of pictures> [--out folder]'); process.exit(1); }
+const out = path.resolve(typeof flag('out') === 'string' ? flag('out') : path.join(__dirname, '..', 'Projects', 'Ampere', 'Gallery'));
 
 let sharp;
 try { sharp = require('sharp'); } catch { console.error('This needs the "sharp" package. Run:  npm install --no-save sharp'); process.exit(1); }
@@ -41,8 +38,6 @@ const slug = (f) => f.replace(/\.[^.]+$/, '').normalize('NFKD').replace(/[^\w]+/
 
 const credFile = path.join(src, 'credits.json');
 const credits = fs.existsSync(credFile) ? JSON.parse(fs.readFileSync(credFile, 'utf8')) : {};
-const state = path.join(out, '.uploaded.json');
-const done = new Set(fs.existsSync(state) ? JSON.parse(fs.readFileSync(state, 'utf8')) : []);
 
 (async () => {
 	fs.mkdirSync(path.join(out, 'f'), { recursive: true }); fs.mkdirSync(path.join(out, 't'), { recursive: true });
@@ -68,13 +63,7 @@ const done = new Set(fs.existsSync(state) ? JSON.parse(fs.readFileSync(state, 'u
 	fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ images }, null, '\t') + '\n');
 	const total = images.reduce((n, i) => n + fs.statSync(path.join(out, 'f', i.file)).size, 0);
 	console.log(`\n${images.length} pictures, ${(total / 1048576).toFixed(1)} MB of full-size files, written to ${out}`);
+	if (images.length > 15000) console.warn('Cloudflare Pages allows about 20,000 files per deployment (each picture is two files).');
 
-	if (!flag('upload')) { console.log('Not uploaded (add --upload to send them to the bucket "' + bucket + '").'); return; }
-	const put = (key, file, type) => {
-		const r = spawnSync('npx', ['wrangler', 'r2', 'object', 'put', `${bucket}/${key}`, '--file', file, '--content-type', type, '--remote'], { stdio: 'inherit', shell: process.platform === 'win32' });
-		if (r.status !== 0) { console.error('Upload failed for ' + key + '. Stopped. (Run "npx wrangler login" first if you have not.)'); process.exit(1); }
-	};
-	for (const i of images) for (const d of ['f', 't']) { const key = `${d}/${i.file}`; if (!done.has(key)) { put(key, path.join(out, d, i.file), 'image/webp'); done.add(key); fs.writeFileSync(state, JSON.stringify([...done])); } }
-	put('index.json', path.join(out, 'index.json'), 'application/json');   // last, so the list never names a picture that is not there yet
-	console.log('\nUploaded. Ampere shows the new pictures within a few minutes (the list is cached for 5 minutes).');
+	console.log('\nCommit and push Projects/Ampere/Gallery; Ampere shows the new pictures after the next deploy.');
 })().catch((e) => { console.error(e.message); process.exit(1); });
