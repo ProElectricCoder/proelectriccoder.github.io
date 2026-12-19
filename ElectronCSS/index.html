@@ -138,7 +138,7 @@ footer a:hover{color:var(--cyan)}
 				<div class="preview" id="fsPreview"></div>
 				<pre id="fsCode"></pre>
 				<button type="button" data-copy="fsCode">Copy code</button>
-				<button type="button" data-share>Copy share link</button>
+				<button type="button" data-share="fs">Copy share link</button>
 				<details class="static">
 					<summary>Export as static CSS (no JavaScript)</summary>
 					<p>The same picture as one CSS rule with an SVG background. It does not need the library and is fixed: the layout is frozen, and the blur scales with the element's size.</p>
@@ -186,7 +186,7 @@ footer a:hover{color:var(--cyan)}
 				<p class="stat" id="cgCount"></p>
 				<pre class="wrap" id="cgCode"></pre>
 				<button type="button" data-copy="cgCode">Copy CSS</button>
-				<button type="button" data-share>Copy share link</button>
+				<button type="button" data-share="cg">Copy share link</button>
 			</div>
 		</div>
 
@@ -240,6 +240,7 @@ const css = sky.css;              // use .css where a real string is required</p
 <script type="module">
 import { fireStorm } from './FireStorm.js';
 import { cubicGradient } from './CubicGradient.js';
+import { readShared, writeShared } from './share-codec.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -408,43 +409,27 @@ $('hud').addEventListener('change', (e) => {
 });
 loadGradient(CG_PRESETS[0][1]);
 
-/* ───────── Share links: the playgrounds' settings live in the address (?fs=...&cg=...) ───────── */
-const FS_DIRS = [...fsForm.elements.direction.options].map((o) => o.value);
-const num = (v, min, max, step) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n / step) * step : null; };
-const HEX6 = /^#[0-9a-f]{6}$/i, WORDS = /^[\w .,%#()-]{1,40}$/;
-function readShared(name, raw) {   // only known fields, each checked, so a link can never put anything odd into the page
-	let o; try { o = JSON.parse(raw); } catch { return null; }
-	if (!o || typeof o !== 'object') return null;
-	if (name === 'fs') {
-		const out = { from: o.from, to: o.to, direction: o.direction, steps: num(o.steps, 1, 30, 1), chaos: num(o.chaos, 0, 2, 0.1), smoothing: num(o.smoothing, 0, 40, 1) };
-		if (!HEX6.test(out.from) || !HEX6.test(out.to) || !FS_DIRS.includes(out.direction) || out.steps == null || out.chaos == null || out.smoothing == null) return null;
-		out.chaos = +out.chaos.toFixed(1);
-		return { options: out, seed: /^[\w-]{1,40}$/.test(o.seed) ? o.seed : 'shared' };
-	}
-	const out = { direction: o.direction, start: o.start, end: o.end, steps: num(o.steps, 4, 64, 1), power: num(o.power, 0.5, 10, 0.5) };
-	if (!WORDS.test(out.direction) || !WORDS.test(out.start) || !WORDS.test(out.end) || !colorOf(out.start) || !colorOf(out.end) || out.steps == null || out.power == null) return null;
-	return { options: out };
-}
+/* ───────── Share links: each playground's settings live in the address (?fs=... or ?cg=...), one playground per link ───────── */
 const fsState = () => Object.fromEntries([...fsForm.elements].filter((e) => e.name).map((e) => [e.name, e.type === 'range' ? Number(e.value) : e.value]).concat([['seed', seed]]));
 const cgState = () => { const f = cgForm.elements; return { direction: f.direction.value, start: f.start.value, end: f.end.value, steps: Number(f.steps.value), power: Number(f.power.value) }; };
-function shareUrl() { const u = new URL(location.href); u.hash = ''; u.searchParams.set('fs', JSON.stringify(fsState())); u.searchParams.set('cg', JSON.stringify(cgState())); return u.toString(); }
-let touched = false;
-const keepInAddress = () => { touched = true; try { history.replaceState(null, '', shareUrl() + location.hash); } catch { /* sandboxed frame */ } };
-fsForm.addEventListener('input', keepInAddress); cgForm.addEventListener('input', keepInAddress);
-$('reseed').addEventListener('click', keepInAddress);
+const shareUrl = (which) => { const u = new URL(location.href); u.hash = ''; u.search = ''; u.searchParams.set(which, writeShared(which, which === 'fs' ? fsState() : cgState())); return u.toString().replace(/%2B/g, '+'); };
+const keepInAddress = (which) => { try { history.replaceState(null, '', shareUrl(which) + location.hash); } catch { /* sandboxed frame */ } };   // the address follows the playground you are editing
+fsForm.addEventListener('input', () => keepInAddress('fs')); cgForm.addEventListener('input', () => keepInAddress('cg'));
+$('reseed').addEventListener('click', () => keepInAddress('fs'));
 for (const button of document.querySelectorAll('[data-share]')) {
-	const label = button.textContent;
+	const label = button.textContent, which = button.dataset.share;
 	button.addEventListener('click', async () => {
-		try { await navigator.clipboard.writeText(shareUrl()); button.textContent = 'Link copied (holds both playgrounds)'; }
-		catch { keepInAddress(); button.textContent = 'Copy the address bar instead'; }
+		try { await navigator.clipboard.writeText(shareUrl(which)); button.textContent = 'Link copied'; }
+		catch { keepInAddress(which); button.textContent = 'Copy the address bar instead'; }
 		setTimeout(() => { button.textContent = label; }, 2200);
 	});
 }
 {
 	const q = new URLSearchParams(location.search), fs = q.get('fs') && readShared('fs', q.get('fs')), cg = q.get('cg') && readShared('cg', q.get('cg'));
-	if (fs) load(fs.options, fs.seed);
-	if (cg) loadGradient(cg.options);
-	if (fs || cg) document.getElementById(fs ? 'fsPreview' : 'cgPreview').closest('section').classList.add('visible');
+	const cgOk = cg && colorOf(cg.start) && colorOf(cg.end) ? cg : null;
+	if (fs) { const { seed: shared, ...options } = fs; load(options, shared); }
+	if (cgOk) loadGradient(cgOk);
+	if (fs || cgOk) document.getElementById(fs ? 'fsPreview' : 'cgPreview').closest('section').classList.add('visible');
 }
 
 fadeBackground(); // after the page is filled, so section positions are final

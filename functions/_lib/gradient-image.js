@@ -5,28 +5,12 @@
 // and writes the PNG itself (the compression is the browser-native CompressionStream). The blur hides the cell size.
 // The strips come from fireStormLayout(), the same function the library draws with, so a seed gives the same layout.
 import { fireStormLayout } from '../../ElectronCSS/FireStorm.js';
+import { cubicGradient } from '../../ElectronCSS/CubicGradient.js';
+import { readShared } from '../../ElectronCSS/share-codec.js';
 
 export const WIDTH = 400, HEIGHT = 210;
-const HEX6 = /^#[0-9a-f]{6}$/i, WORDS = /^[\w .,%#()-]{1,40}$/;
-const DIRECTIONS = ['to right', 'to left', 'to bottom', 'to top', 'to bottom right'];
-
-const num = (v, min, max, step) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n / step) * step : null; };
-
-// The same checks the playground page makes when it reads a share link: only known fields, each within its range.
-export function readShared(name, raw) {
-	let o; try { o = JSON.parse(raw); } catch { return null; }
-	if (!o || typeof o !== 'object') return null;
-	if (name === 'fs') {
-		const out = { from: o.from, to: o.to, direction: o.direction, steps: num(o.steps, 1, 30, 1), chaos: num(o.chaos, 0, 2, 0.1), smoothing: num(o.smoothing, 0, 40, 1) };
-		if (!HEX6.test(out.from) || !HEX6.test(out.to) || !DIRECTIONS.includes(out.direction) || out.steps == null || out.chaos == null || out.smoothing == null) return null;
-		out.chaos = +out.chaos.toFixed(1);
-		out.seed = typeof o.seed === 'string' && /^[\w-]{1,40}$/.test(o.seed) ? o.seed : 'shared';
-		return out;
-	}
-	const out = { direction: o.direction, start: o.start, end: o.end, steps: num(o.steps, 4, 64, 1), power: num(o.power, 0.5, 10, 0.5) };
-	if (![out.direction, out.start, out.end].every((t) => typeof t === 'string' && WORDS.test(t)) || out.steps == null || out.power == null) return null;
-	return out;
-}
+export { readShared };
+const HEX6 = /^#[0-9a-f]{6}$/i;
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 // The direction as a start and end point in the unit square
@@ -59,6 +43,7 @@ function blurAxis(buf, w, h, radius, horizontal) {
 
 // Returns the picture as raw 8-bit RGB, WIDTH x HEIGHT
 export function drawPixels({ fs, cg }) {
+	if (!fs && cg) return drawCubic(cg);
 	const W = WIDTH, H = HEIGHT, out = new Uint8Array(W * H * 3);
 	const a = fs ? rgb(fs.from) : rgb('#00e5ff'), b = fs ? rgb(fs.to) : rgb('#12004d');
 	const blur = fs ? fs.smoothing : 0, m = blur * 3;                         // the library's gradient layer overhangs the box by three blur radii
@@ -106,13 +91,34 @@ export function drawPixels({ fs, cg }) {
 		}
 	}
 
-	// A thin band along the bottom shows the CubicGradient colours, eased (a smoothstep, like the real thing at its default)
-	if (cg && HEX6.test(cg.start) && HEX6.test(cg.end)) {
-		const s = rgb(cg.start), e = rgb(cg.end), from = Math.round(H * 0.84);
-		for (let x = 0; x < W; x++) {
-			const t = x / (W - 1), c = mix3(s, e, t * t * (3 - 2 * t));
-			for (let y = from; y < H; y++) for (let k = 0; k < 3; k++) out[(y * W + x) * 3 + k] = Math.round(c[k] * 255);
-		}
+	return out;
+}
+
+// CubicGradient: the library's own stops (so steps and power come out exactly as on the page), laid along a CSS gradient line
+function drawCubic({ direction, start, end, steps, power }) {
+	const W = WIDTH, H = HEIGHT, out = new Uint8Array(W * H * 3);
+	const { stops } = cubicGradient({ direction, start, end, steps, power }), lut = new Uint8Array(1025 * 3);
+	for (let i = 0, s = 0; i <= 1024; i++) {   // the stops are straight pieces, so any point between two is a plain mix
+		const t = i / 1024;
+		while (s < stops.length - 2 && stops[s + 1].t < t) s++;
+		const p = stops[s], q = stops[s + 1], f = q.t === p.t ? 0 : Math.min(1, Math.max(0, (t - p.t) / (q.t - p.t)));
+		for (let c = 0; c < 3; c++) lut[i * 3 + c] = Math.round(p['rgb'[c]] + (q['rgb'[c]] - p['rgb'[c]]) * f);
+	}
+	// CSS: the gradient line runs through the centre in direction d, long enough that its ends touch the corners the colours start and end at
+	const d = String(direction).trim().toLowerCase(), deg = /^(-?\d+(?:\.\d+)?)deg$/.exec(d);
+	let dx = 0, dy = 1;   // CSS's default is "to bottom"
+	if (deg) { const a = Number(deg[1]) * Math.PI / 180; dx = Math.sin(a); dy = -Math.cos(a); }
+	else if (d.startsWith('to ')) {
+		const sides = d.slice(3).split(/\s+/), right = sides.includes('right'), left = sides.includes('left'), bottom = sides.includes('bottom'), top = sides.includes('top');
+		if ((right || left) && (top || bottom)) { dx = (right ? 1 : -1) * H; dy = (bottom ? 1 : -1) * W; }   // a corner: the line is square to the box's other diagonal
+		else if (right || left) { dx = right ? 1 : -1; dy = 0; }
+		else if (top || bottom) { dx = 0; dy = bottom ? 1 : -1; }
+	}
+	const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+	const span = Math.abs(W * dx) + Math.abs(H * dy);
+	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+		const t = Math.min(1, Math.max(0, 0.5 + ((x + 0.5 - W / 2) * dx + (y + 0.5 - H / 2) * dy) / span)), i = Math.round(t * 1024) * 3, o = (y * W + x) * 3;
+		out[o] = lut[i]; out[o + 1] = lut[i + 1]; out[o + 2] = lut[i + 2];
 	}
 	return out;
 }

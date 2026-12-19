@@ -9,17 +9,18 @@ export async function onRequest({ request, next }) {
 	if (request.method !== 'GET' || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
 	const url = new URL(request.url), fs = url.searchParams.get('fs'), cg = url.searchParams.get('cg');
 	if (!fs && !cg) return res;
-	const good = new URLSearchParams();
-	if (fs && readShared('fs', fs)) good.set('fs', fs);
-	if (cg && readShared('cg', cg)) good.set('cg', cg);
+	const HEX6 = /^#[0-9a-f]{6}$/i, cgOk = cg && readShared('cg', cg), fsOk = fs && readShared('fs', fs);
+	const good = new URLSearchParams();   // one picture per link: FireStorm if the link has it, otherwise CubicGradient
+	if (fsOk) good.set('fs', fs); else if (cgOk && HEX6.test(cgOk.start) && HEX6.test(cgOk.end)) good.set('cg', cg);
 	if (![...good].length) return res;
+	const title = good.has('fs') ? 'A FireStorm gradient made with ElectronCSS' : 'A CubicGradient made with ElectronCSS';
 	const image = new URL('/api/gradient-image?' + good, url).toString();
 	const set = (value) => ({ element(e) { e.setAttribute('content', value); } });
 	return new HTMLRewriter()
 		.on('meta[property="og:image"]', set(image))
 		.on('meta[property="og:image:width"]', set('400'))
 		.on('meta[property="og:image:height"]', set('210'))
-		.on('meta[property="og:title"]', set('A gradient made with ElectronCSS'))
+		.on('meta[property="og:title"]', set(title))
 		.on('meta[property="og:description"]', set('Open the link to see and edit it in the FireStorm and CubicGradient playground.'))
 		.on('meta[property="og:url"]', set(url.toString()))
 		.on('head', { element(e) { e.append(`<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${image.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`, { html: true }); } })
