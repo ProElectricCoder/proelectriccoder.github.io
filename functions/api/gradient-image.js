@@ -1,6 +1,6 @@
 // functions/api/gradient-image.js
 // The preview picture for a shared ElectronCSS playground link.
-//   GET /api/gradient-image?fs=<json>&cg=<json>   -> a 600x315 PNG of that FireStorm layout (with the CubicGradient colours as a band)
+//   GET /api/gradient-image?fs=<json>&cg=<json>   -> a 400x210 PNG of that FireStorm layout (with the CubicGradient colours as a band)
 // The settings are checked field by field (see readShared), so the work per request is bounded. The same address always gives
 // the same picture, so it is cached for a year. If drawing fails for any reason, it sends the normal ElectronCSS preview instead.
 import { readShared, renderPng } from '../_lib/gradient-image.js';

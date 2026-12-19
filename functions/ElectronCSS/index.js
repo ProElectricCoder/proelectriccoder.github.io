@@ -17,8 +17,8 @@ export async function onRequest({ request, next }) {
 	const set = (value) => ({ element(e) { e.setAttribute('content', value); } });
 	return new HTMLRewriter()
 		.on('meta[property="og:image"]', set(image))
-		.on('meta[property="og:image:width"]', set('600'))
-		.on('meta[property="og:image:height"]', set('315'))
+		.on('meta[property="og:image:width"]', set('400'))
+		.on('meta[property="og:image:height"]', set('210'))
 		.on('meta[property="og:title"]', set('A gradient made with ElectronCSS'))
 		.on('meta[property="og:description"]', set('Open the link to see and edit it in the FireStorm and CubicGradient playground.'))
 		.on('meta[property="og:url"]', set(url.toString()))

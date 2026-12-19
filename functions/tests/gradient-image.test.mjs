@@ -16,17 +16,17 @@ ok(G.readShared('cg', JSON.stringify({ ...cgOk, start: '<b>' })) === null, 'a Cu
 const px = G.drawPixels({ fs: fsOk, cg: cgOk });
 ok(px.length === G.WIDTH * G.HEIGHT * 3, 'the picture has the right number of pixels');
 const at = (x, y) => [0, 1, 2].map((c) => px[(y * G.WIDTH + x) * 3 + c]);
-ok(at(2, 10)[2] > 150 && at(2, 10)[0] < 80, 'a seeded left edge is close to the "from" colour (cyan)');
+ok(at(1, 5)[2] > 150 && at(1, 5)[0] < 80, 'a seeded left edge is close to the "from" colour (cyan)');
 const same = G.drawPixels({ fs: fsOk }), again = G.drawPixels({ fs: fsOk });
 ok(same.every((v, i) => v === again[i]), 'the same settings always give the same picture');
 ok(G.drawPixels({ fs: { ...fsOk, seed: 'other' } }).some((v, i) => v !== same[i]), 'a different seed gives a different layout');
-ok(at(300, 310).join() === G.drawPixels({ cg: cgOk }).slice((310 * 600 + 300) * 3, (310 * 600 + 300) * 3 + 3).join(), 'the bottom band shows the CubicGradient colours');
+ok(at(200, 205).join() === G.drawPixels({ cg: cgOk }).slice((205 * 400 + 200) * 3, (205 * 400 + 200) * 3 + 3).join(), 'the bottom band shows the CubicGradient colours');
 ok(G.drawPixels({ cg: cgOk }).length === px.length, 'a link with only CubicGradient settings still draws');
 ok(G.drawPixels({ fs: { ...fsOk, smoothing: 0 } }).length === px.length, 'no blur draws too');
 
 const png = await G.renderPng({ fs: fsOk, cg: cgOk });
 ok(png[0] === 137 && String.fromCharCode(...png.slice(1, 4)) === 'PNG', 'the output starts as a PNG');
-ok(png.length < 120000, 'the PNG is small (' + png.length + ' bytes)');
+ok(png.length < 60000, 'the PNG is small (' + png.length + ' bytes)');
 
 // the API function
 const { onRequest } = await import('../api/gradient-image.js');
