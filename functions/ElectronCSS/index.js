@@ -1,0 +1,27 @@
+// functions/ElectronCSS/index.js
+// Serves the ElectronCSS page as it is, except when the address carries share-link settings (?fs=... or ?cg=...):
+// then the preview picture in the page's meta tags is swapped for one drawn from those settings, so a pasted link
+// shows the gradient it opens. Anything that does not check out leaves the page untouched.
+import { readShared } from '../_lib/gradient-image.js';
+
+export async function onRequest({ request, next }) {
+	const res = await next();
+	if (request.method !== 'GET' || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+	const url = new URL(request.url), fs = url.searchParams.get('fs'), cg = url.searchParams.get('cg');
+	if (!fs && !cg) return res;
+	const good = new URLSearchParams();
+	if (fs && readShared('fs', fs)) good.set('fs', fs);
+	if (cg && readShared('cg', cg)) good.set('cg', cg);
+	if (![...good].length) return res;
+	const image = new URL('/api/gradient-image?' + good, url).toString();
+	const set = (value) => ({ element(e) { e.setAttribute('content', value); } });
+	return new HTMLRewriter()
+		.on('meta[property="og:image"]', set(image))
+		.on('meta[property="og:image:width"]', set('600'))
+		.on('meta[property="og:image:height"]', set('315'))
+		.on('meta[property="og:title"]', set('A gradient made with ElectronCSS'))
+		.on('meta[property="og:description"]', set('Open the link to see and edit it in the FireStorm and CubicGradient playground.'))
+		.on('meta[property="og:url"]', set(url.toString()))
+		.on('head', { element(e) { e.append(`<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${image.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`, { html: true }); } })
+		.transform(res);
+}

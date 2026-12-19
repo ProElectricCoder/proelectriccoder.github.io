@@ -1,5 +1,5 @@
 /*
-ElectronCSS - FireStorm v7.0.1
+ElectronCSS - FireStorm v7.1.0
 Generates randomized trapezoidal color strips across a container to create a chaotic dynamic flame/energy backdrop.
  • One SVG of polygons with a single CSS blur (no per-strip DOM layers, no backdrop-filter).
  • Accepts any CSS color: hex, named, rgb(), hsl(), oklch(), var(--x), with alpha.
@@ -59,6 +59,43 @@ function resolveContainer(target) {
 	return { container, owned: false };
 }
 
+// The layout alone, with no DOM: one strip per step, each with its four corners (in the 0..100 viewBox the SVG uses)
+// and `mix`, how far its colour sits from `from` towards `to` (0 to 1). fireStorm() draws exactly this, and anything
+// else that needs the same layout (a server drawing a preview picture, say) can call it. The same seed gives the same strips.
+export function fireStormLayout({ direction = 'to right', steps = 8, chaos = 0.6, seed } = {}) {
+	const { vertical, reverse } = parseDirection(direction);
+	const seeded = seed != null && seed !== '';
+	const random = seeded ? seededRandom(seed) : Math.random;
+	const count = Math.max(1, Math.round(steps) || 1);
+	const mid = (count - 1) / 2;
+	// Horizontal drift of an edge over half the container, for a tilt of up to ±10° × chaos
+	const tilt = () => Math.tan((random() - 0.5) * 20 * chaos * Math.PI / 180) * 50;
+	const strips = [];
+
+	for (let i = 0; i < count; i++) {
+		// Seeded: colors run from the sides to the middle. Unseeded: random per strip.
+		const mix = seeded ? (mid ? 1 - Math.abs(i - mid) / mid : 0) : random();
+		const a = tilt();
+		const b = tilt();
+		const slot = reverse ? count - 1 - i : i;   // where the strip sits across the container
+		const width = 100 / count * (1 + random() * 0.3 * chaos); // overlap for blending
+
+		// Leading and trailing edges, tilted from top to bottom and extended past the box into the blur margin.
+		// The outermost strips reach well beyond the container so a tilt can never leave a gap at the border.
+		const tilted = (x, cross) => x + a + (b - a) * cross / 100;
+		const lead = slot === 0 ? -100 : slot / count * 100;
+		const trail = slot === count - 1 ? 200 : slot / count * 100 + width;
+		const corners = [
+			[tilted(lead, -50), -50],
+			[tilted(trail, -50), -50],
+			[tilted(trail, 150), 150],
+			[tilted(lead, 150), 150]
+		];
+		strips.push({ points: corners.map(([x, y]) => vertical ? [y, x] : [x, y]), mix });
+	}
+	return strips;
+}
+
 export function fireStorm({
 	direction = 'to right',
 	from,
@@ -108,36 +145,9 @@ export function fireStorm({
 	svg.setAttribute('preserveAspectRatio', 'none');
 	svg.style.cssText = 'display:block;width:100%;height:100%;overflow:visible';
 
-	const { vertical, reverse } = parseDirection(direction);
-	const seeded = seed != null && seed !== '';
-	const random = seeded ? seededRandom(seed) : Math.random;
-	const count = Math.max(1, Math.round(steps) || 1);
-	const mid = (count - 1) / 2;
-	// Horizontal drift of an edge over half the container, for a tilt of up to ±10° × chaos
-	const tilt = () => Math.tan((random() - 0.5) * 20 * chaos * Math.PI / 180) * 50;
-
-	for (let i = 0; i < count; i++) {
-		// Seeded: colors run from the sides to the middle. Unseeded: random per strip.
-		const mix = seeded ? (mid ? 1 - Math.abs(i - mid) / mid : 0) : random();
-		const a = tilt();
-		const b = tilt();
-		const slot = reverse ? count - 1 - i : i;   // where the strip sits across the container
-		const width = 100 / count * (1 + random() * 0.3 * chaos); // overlap for blending
-
-		// Leading and trailing edges, tilted from top to bottom and extended past the box into the blur margin.
-		// The outermost strips reach well beyond the container so a tilt can never leave a gap at the border.
-		const tilted = (x, cross) => x + a + (b - a) * cross / 100;
-		const lead = slot === 0 ? -100 : slot / count * 100;
-		const trail = slot === count - 1 ? 200 : slot / count * 100 + width;
-		const corners = [
-			[tilted(lead, -50), -50],
-			[tilted(trail, -50), -50],
-			[tilted(trail, 150), 150],
-			[tilted(lead, 150), 150]
-		];
-
+	for (const { points, mix } of fireStormLayout({ direction, steps, chaos, seed })) {
 		const strip = document.createElementNS(SVG_NS, 'polygon');
-		strip.setAttribute('points', corners.map(([x, y]) => vertical ? `${y},${x}` : `${x},${y}`).join(' '));
+		strip.setAttribute('points', points.map(([x, y]) => `${x},${y}`).join(' '));
 		strip.style.cssText = 'mix-blend-mode:screen;opacity:0.8';
 		strip.style.fill = `color-mix(in srgb, ${colorTo} ${mix * 100}%, ${colorFrom})`;
 		svg.append(strip);
