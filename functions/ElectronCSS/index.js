@@ -16,13 +16,19 @@ export async function onRequest({ request, next }) {
 	const title = good.has('fs') ? 'A FireStorm gradient made with ElectronCSS' : 'A CubicGradient made with ElectronCSS';
 	const image = new URL('/api/gradient-image?' + good, url).toString();
 	const set = (value) => ({ element(e) { e.setAttribute('content', value); } });
-	return new HTMLRewriter()
+	const rewritten = new HTMLRewriter()
 		.on('meta[property="og:image"]', set(image))
 		.on('meta[property="og:image:width"]', set('400'))
 		.on('meta[property="og:image:height"]', set('210'))
 		.on('meta[property="og:title"]', set(title))
+		.on('meta[property="og:type"]', set('website'))
 		.on('meta[property="og:description"]', set('Open the link to see and edit it in the FireStorm and CubicGradient playground.'))
 		.on('meta[property="og:url"]', set(url.toString()))
 		.on('head', { element(e) { e.append(`<meta property="og:image:type" content="image/png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${image.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`, { html: true }); } })
 		.transform(res);
+	// Sent whole, with a Content-Length: some link-preview crawlers do not cope with a chunked, streamed page
+	const html = await rewritten.text(), headers = new Headers(res.headers);
+	for (const h of ['ETag', 'Content-Length', 'Content-Encoding', 'Transfer-Encoding']) headers.delete(h);
+	headers.set('Content-Length', String(new TextEncoder().encode(html).length));
+	return new Response(html, { status: res.status, headers });
 }
