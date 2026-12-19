@@ -1,68 +1,34 @@
 // functions/Projects/Chat/App/_middleware.js
+// Serves the ChatRooms page as it is, except for an invite link (?invite=...): then the preview tags in the page's head are
+// replaced so a pasted link shows "You are invited to a chat" with the ChatRooms picture (see _lib/invite-og.js).
+// A link without a valid invite, or a response that is not the page, is passed through untouched.
+import { validInvite, inviteMeta, esc } from '../../../_lib/invite-og.js';
 
-export async function onRequest(context) {
-  const { request, next } = context;
-  const url = new URL(request.url);
-  const roomId = url.searchParams.get("invite");
-  
-  // If there is no invite token in the URL, continue loading the page normally
-  if (!roomId) {
-    return next();
-  }
+export async function onRequest({ request, next }) {
+	const res = await next();
+	if (request.method !== 'GET' || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+	const url = new URL(request.url), invite = url.searchParams.get('invite');
+	if (!invite || !validInvite(invite)) return res;
 
-  // Fallback room name in case the network request fails or the room doesn't exist
-  let chatName = "a Private Session"; 
-
-  try {
-    const FIREBASE_PROJECT_ID = "proelectriccoder"; 
-    
-    // Official Google Firestore REST API endpoint for fetching a document
-    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/chatRooms/${roomId}`;
-    
-    const dbResponse = await fetch(firestoreUrl);
-    
-    if (dbResponse.ok) {
-      const docData = await dbResponse.json();
-      
-      // Drilling into your requested path: chatRooms/{id}/meta/name
-      // Google Firestore wraps nested maps inside mapValue, and strings inside stringValue
-      if (docData?.fields?.meta?.mapValue?.fields?.name?.stringValue) {
-        chatName = docData.fields.meta.mapValue.fields.name.stringValue;
-      }
-    }
-  } catch (error) {
-    console.error("Firestore REST fetch failed:", error);
-  }
-
-  // Fetch the static index.html from your Cloudflare Pages repository
-  const response = await next();
-
-  // Prepare the rich presentation layers
-  const imageUrl = `${url.origin}/Favicon.svg`; 
-  const ogTitle = `💬 Join ${chatName} on ChatRooms`;
-  const ogDescription = `You have been invited to a secure, peer-to-peer conversation.\n\n🔑 Room ID: ${roomId}\nTap this link to enter the room instantly.`;
-
-  // Inject meta tags seamlessly at the edge before serving the page to social bots
-  return new HTMLRewriter()
-    .on("head", {
-      element(element) {
-        // Standard Open Graph Data (WhatsApp, Discord, Telegram, iMessage)
-        element.append(`<meta property="og:title" content="${ogTitle}" />`, { html: true });
-        element.append(`<meta property="og:description" content="${ogDescription}" />`, { html: true });
-        element.append(`<meta property="og:type" content="website" />`, { html: true });
-        element.append(`<meta property="og:url" content="${url.href}" />`, { html: true });
-        element.append(`<meta property="og:image" content="${imageUrl}" />`, { html: true });
-        element.append(`<meta property="og:site_name" content="DeepBlue ChatRooms" />`, { html: true });
-
-        // Twitter/X Cards (Ensures formatting matches Slack and Twitter perfectly)
-        element.append(`<meta name="twitter:card" content="summary" />`, { html: true });
-        element.append(`<meta name="twitter:title" content="${ogTitle}" />`, { html: true });
-        element.append(`<meta name="twitter:description" content="${ogDescription}" />`, { html: true });
-        element.append(`<meta name="twitter:image" content="${imageUrl}" />`, { html: true });
-
-        // Sidebar Embed Color (Adds a sharp blue bar accent to the Discord embed snippet card)
-        element.append(`<meta name="theme-color" content="#007BFF" />`, { html: true });
-      },
-    })
-    .transform(response);
+	const m = inviteMeta(url.origin, url.origin + url.pathname + '?invite=' + encodeURIComponent(invite));
+	const set = (value) => ({ element(e) { e.setAttribute('content', value); } });
+	const rw = new HTMLRewriter();
+	for (const [prop, value] of Object.entries(m.tags)) rw.on(`meta[property="${prop}"]`, set(value));
+	rw.on('meta[name="description"]', set(m.description));
+	rw.on('title', { element(e) { e.setInnerContent(m.title); } });
+	// Tags the page does not have yet are added once, at the end of the head
+	rw.on('head', { element(e) {
+		const add = Object.entries(m.tags).filter(([p]) => !['og:title', 'og:description', 'og:type', 'og:image', 'og:image:width', 'og:image:height'].includes(p))
+			.map(([p, v]) => `<meta property="${esc(p)}" content="${esc(v)}">`)
+			.concat(Object.entries(m.named).map(([n, v]) => `<meta name="${esc(n)}" content="${esc(v)}">`));
+		e.append(add.join(''), { html: true });
+	} });
+	const html = await rw.transform(res).text();
+	const headers = new Headers(res.headers);
+	// Sent whole, with a Content-Length: some link-preview crawlers do not cope with a chunked, streamed page
+	for (const h of ['ETag', 'Content-Length', 'Content-Encoding', 'Transfer-Encoding']) headers.delete(h);
+	headers.set('Content-Length', String(new TextEncoder().encode(html).length));
+	headers.set('X-Robots-Tag', 'noindex, nofollow');
+	headers.set('Cache-Control', 'private, no-cache');
+	return new Response(html, { status: res.status, headers });
 }
