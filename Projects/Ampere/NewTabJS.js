@@ -2394,8 +2394,9 @@ document.getElementById('bgLiveColor').oninput = (e) => { localStorage.setItem('
 
 // Gallery: pictures kept in the Ampere folder on the site (Projects/Ampere/Backgrounds). Hidden when there are none.
 let galleryLoaded = false;
-// The gallery has two sources: pictures kept in this repository (Backgrounds/index.json) and the big gallery, plain static files in
-// Projects/Ampere/Gallery (made by tools/backgrounds-gallery.js; free to serve, no storage bucket). Either may be empty or unreachable.
+// The gallery has two sources: pictures kept in this repository (Backgrounds/index.json) and the big gallery, served by its own
+// worker (workers/gallery; the pictures are not in the public repository). Set GALLERY_ORIGIN after the first deploy; empty hides it.
+const GALLERY_ORIGIN = '';   // Either source may be empty or unreachable.
 const GALLERY_PAGE = 24;
 const GALLERY_FILE = /^[\w. -]{1,120}\.(jpe?g|png|webp|avif)$/i;
 async function galleryList(base, withThumb) {
@@ -2412,7 +2413,7 @@ async function loadGallery() {
 	if (galleryLoaded) return;
 	galleryLoaded = true;
 	const box = document.getElementById('bgGallery'), grid = document.getElementById('bgGalleryGrid');
-	const lists = await Promise.all([galleryList(SOURCE_ORIGIN + 'Projects/Ampere/Backgrounds/', false), galleryList(SOURCE_ORIGIN + 'Projects/Ampere/Gallery/', true)]);
+	const lists = await Promise.all([galleryList(SOURCE_ORIGIN + 'Projects/Ampere/Backgrounds/', false), GALLERY_ORIGIN ? galleryList(GALLERY_ORIGIN.replace(/\/?$/, '/'), true) : []]);
 	const list = lists.flat();
 	if (!list.length) { galleryLoaded = false; box.hidden = true; return; }   // offline or no gallery yet: nothing shown, try again next time
 	let shown = 0;

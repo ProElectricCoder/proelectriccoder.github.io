@@ -1,0 +1,9 @@
+name = "ampere-gallery"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+# The pictures are uploaded from this folder on your computer; it is in .gitignore, so they never reach the public repository.
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true

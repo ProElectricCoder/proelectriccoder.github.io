@@ -38,6 +38,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.4",
+			"date": "2026-12-19",
+			"summary": "The picture gallery has its own private worker.",
+			"details": [
+				"The big background gallery is served by a separate worker that only answers Ampere, instead of public files. It stays hidden until the worker is set up."
+			]
+		},
+		{
 			"version": "1.30.3",
 			"date": "2026-12-19",
 			"summary": "The picture gallery now loads from plain static files.",

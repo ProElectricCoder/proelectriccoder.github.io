@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// Turns a folder of pictures into Ampere's big picture gallery, as plain static files served by Cloudflare Pages
-// (no R2 bucket, no payment card: static files cost nothing, however often they are downloaded).
+// Turns a folder of pictures into Ampere's big picture gallery, as static files for the gallery worker (workers/gallery)
+// (no R2 bucket, no payment card; the pictures stay out of the public repository and are uploaded with wrangler).
 //
 //   node tools/backgrounds-gallery.js <folder> [--out <folder>]
 //
 // <folder>      your pictures (.jpg .jpeg .png .webp .avif) and an optional credits.json
-// --out         where the result goes (default: Projects/Ampere/Gallery in this repository). Commit and push it.
+// --out         where the result goes (default: workers/gallery/assets, which is git-ignored). Then: cd workers/gallery && npx wrangler deploy
 //
 // Needs the "sharp" package once:  npm install --no-save sharp
 //
@@ -26,7 +26,7 @@ const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 const src = args.find((a, i) => !a.startsWith('--') && !(i > 0 && ['--out'].includes(args[i - 1])));
 if (!src || !fs.existsSync(src) || !fs.statSync(src).isDirectory()) { console.error('Usage: node tools/backgrounds-gallery.js <folder of pictures> [--out folder]'); process.exit(1); }
-const out = path.resolve(typeof flag('out') === 'string' ? flag('out') : path.join(__dirname, '..', 'Projects', 'Ampere', 'Gallery'));
+const out = path.resolve(typeof flag('out') === 'string' ? flag('out') : path.join(__dirname, '..', 'workers', 'gallery', 'assets'));
 
 let sharp;
 try { sharp = require('sharp'); } catch { console.error('This needs the "sharp" package. Run:  npm install --no-save sharp'); process.exit(1); }
@@ -65,5 +65,5 @@ const credits = fs.existsSync(credFile) ? JSON.parse(fs.readFileSync(credFile, '
 	console.log(`\n${images.length} pictures, ${(total / 1048576).toFixed(1)} MB of full-size files, written to ${out}`);
 	if (images.length > 15000) console.warn('Cloudflare Pages allows about 20,000 files per deployment (each picture is two files).');
 
-	console.log('\nCommit and push Projects/Ampere/Gallery; Ampere shows the new pictures after the next deploy.');
+	console.log('\nNow upload them: cd workers/gallery && npx wrangler deploy  (never commit them: the repository is public).');
 })().catch((e) => { console.error(e.message); process.exit(1); });

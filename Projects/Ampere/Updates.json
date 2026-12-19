@@ -357,6 +357,10 @@
 			"version": "1.30.3",
 			"note": "The picture gallery loads from plain static files."
 		}
+		,{
+			"version": "1.30.4",
+			"note": "The picture gallery has its own private worker."
+		}
 	],
 	"notify": null
 }

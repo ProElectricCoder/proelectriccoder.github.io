@@ -8,3 +8,4 @@ node_modules/
 __pycache__/
 new-version.json
 previous-version.json
+workers/gallery/assets/
