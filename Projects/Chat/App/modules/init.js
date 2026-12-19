@@ -16,8 +16,10 @@ import { initVoice } from './voice.js';
 import { initTtl } from './ttl.js';
 import { readInvite, scheduleInviteBanner } from './invite.js';
 import { initAmpereLink } from './ampere-link.js';
+import { initConnection } from './connection.js';
 
 export async function init() {
+	initConnection();
 	initPushToTalk();
 	// Check URL invite param before anything else
 	const inviteParam = new URLSearchParams(location.search).get('invite');

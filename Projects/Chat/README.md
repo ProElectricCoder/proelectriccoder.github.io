@@ -59,6 +59,10 @@ Encrypted messages never get link previews, and notification text says only "New
 
 Turn on **Notifications** in Settings to get alerts while the tab is in the background. Mute a single chat from its top bar. The tab title shows your unread count. Group messages can also reach you with the app closed, where the site has push set up.
 
+## Connection
+
+When your device loses its internet connection, a red bar at the top says **You are offline**. A green **Back online** note shows briefly when it returns. Each chat's top bar still shows that chat's own connection state.
+
 ## Look and feel
 
 Each chat has its own **colour theme** (Void, Amethyst, Emerald, Amber, Crimson, Sapphire) and **background**: a smooth gradient you can tune (direction, colours, curve, steps), or a **FireStorm** look made with [ElectronCSS](https://proelectriccoder.pages.dev/ElectronCSS/) (Match theme, Plasma, Aurora, Synthwave, Deep ocean, Ember smoke, Toxic). Both are in **Chat Info**.

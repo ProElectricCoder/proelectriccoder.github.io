@@ -53,7 +53,7 @@
 	<div class="banner" role="status" aria-live="polite"><span class="dot run" id="allDot"></span><div><strong id="allTxt">Checking…</strong><span class="s" id="allSub">Asking each service, right from your browser.</span></div><button type="button" id="again" disabled>Check again</button></div>
 	<ul id="list"></ul>
 	<section id="past" hidden><h2>Recent outages</h2><ul class="out" id="out"></ul></section>
-	<p class="note">The status above is checked in your browser, so it shows what works for you right now. The bars are the history of the last 30 days, checked from our servers every 5 minutes (green: fine, yellow: some slow answers, red: failures, grey: no data). The two connection tests (STUN and TURN) can only be checked from a browser, so they have no history. The page checks again every minute while it is open. A service marked <b>slow</b> answered, but took more than 1.5 seconds.</p>
+	<p class="note">The status above is checked in your browser, so it shows what works for you right now. The bars are the history of the last 30 days, checked from our servers every 5 minutes (green: fine, yellow: some slow answers, red: failures, grey: no data). The two connection tests (STUN and TURN) can only be checked from a browser, so they have no history. The page checks again every minute while it is open. If your device is offline, the checks are paused (so nothing is wrongly shown as down) and run again when the connection is back. A service marked <b>slow</b> answered, but took more than 1.5 seconds.</p>
 </main>
 
 <script type="module">
@@ -119,7 +119,16 @@
 	const CLASS = { ok: 'ok', slow: 'slow', down: 'down', warn: 'slow' };
 
 	let running = false;
+	// Offline: every check would fail because of the device, not the services, so none are run and nothing is marked down
+	const offline = () => navigator.onLine === false;
+	function showOffline() {
+		$('allDot').className = 'dot slow'; $('allTxt').textContent = 'You are offline';
+		$('allSub').textContent = 'Your device has no internet connection, so the checks are paused. They run again as soon as it is back.';
+		for (const r of rows) { r.dot.className = 'dot'; r.res.className = 'res'; r.res.textContent = 'Paused'; }
+		$('again').disabled = true;
+	}
 	async function run() {
+		if (offline()) return showOffline();
 		if (running) return; running = true; $('again').disabled = true;
 		$('allDot').className = 'dot run'; $('allTxt').textContent = 'Checking…';
 		for (const r of rows) { r.dot.className = 'dot run'; r.res.className = 'res'; r.res.textContent = ''; }
@@ -137,6 +146,7 @@
 		$('allTxt').textContent = bad ? (bad === 1 ? 'One service is not working' : bad + ' services are not working') : soft ? 'Working, with something to look at' : 'Everything is working';
 		$('allSub').textContent = 'Checked at ' + new Date().toLocaleTimeString() + '.';
 		running = false; $('again').disabled = false;
+		if (offline()) showOffline();   // the connection dropped while checking: those results do not describe the services
 	}
 	// The history comes from our servers (the checks run there every five minutes), so it is drawn once and independent of the live checks
 	const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -162,6 +172,8 @@
 		} catch { /* no history: the live checks above still work */ }
 	}
 	$('again').onclick = run;
+	addEventListener('online', () => { run(); history(); });
+	addEventListener('offline', showOffline);
 	setInterval(() => { if (!document.hidden) run(); }, 60000);
 	run();
 	history();
