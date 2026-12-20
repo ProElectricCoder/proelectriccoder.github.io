@@ -4,6 +4,8 @@
 // POST { type: "install", installId, version }          -> extension installation heartbeat
 // POST { type: "error", kind, stage, version, to?, message, file?, installId? } -> Ampere reports a failed update or install (see Updates page)
 // POST { type: "uninstall", reason, text?, email?, version?, days? } -> the page Chrome opens after Ampere is removed
+// POST { type: "removed" } -> the removal page was opened (counted once per visitor per day)
+// GET  /api/ampere-stats?detail=1 -> admin: active users, versions, retention, lost and removed installs
 // GET  /api/ampere-stats?errors=1 / DELETE ?errors=1[&id=] -> the admin reads / clears those reports (same sign-in as the reviews admin)
 //
 // installId is a random UUID persisted in chrome.storage.local. Only its SHA-256
@@ -49,7 +51,8 @@ export async function onRequest({ request, env }) {
   const stub = env.REVIEWS_DO.get(env.REVIEWS_DO.idFromName("reviews"));
 
   const q = new URL(request.url).searchParams;
-  const admin = q.get("errors") === "1" ? "errors" : q.get("feedback") === "1" ? "feedback" : "";
+  const admin = q.get("errors") === "1" ? "errors" : q.get("feedback") === "1" ? "feedback" : q.get("detail") === "1" ? "detail" : "";
+  if (admin === "detail" && request.method !== "GET") return reply({ error: "Method not allowed." }, 405);
   if (admin && (request.method === "GET" || request.method === "DELETE")) {
     if (!(await isAdminRequest(request, env))) return reply({ error: "Admin only." }, 403);
     const id = q.get("id") || "";
@@ -79,6 +82,13 @@ export async function onRequest({ request, env }) {
   try { body = await request.json(); }
   catch { return reply({ error: "Send JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Send JSON." }, 400);
+
+  // The removal page counts itself once when it opens (the answers below are optional, so most people never send one)
+  if (body.type === "removed") {
+    const voter = await sha256("ampere-voter|" + (request.headers.get("CF-Connecting-IP") || "unknown"));
+    const result = await stub.fetch("https://do/ampere/removed", { method: "POST", headers: { "x-voter": voter } });
+    return reply(await result.json(), result.status);
+  }
 
   // The removal page is opened by Chrome, so it is on our own origin and may not know the version
   if (body.type === "uninstall") {

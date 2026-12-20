@@ -86,6 +86,9 @@ export class ReviewsDO extends DurableObject {
 			// installs recorded before this change: one day, or two when they were seen again more than a day after the first time
 			this.sql.exec('UPDATE ampere_installs SET last_day = CAST(last_seen / ? AS INTEGER), days_seen = CASE WHEN last_seen - first_seen >= ? THEN 2 ELSE 1 END', DAY, DAY);
 		}
+		// Visits to the page Chrome opens after Ampere is removed: a count per day, and one visit per visitor per day
+		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_removals (day INTEGER PRIMARY KEY, n INTEGER NOT NULL)');
+		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_removed_seen (voter TEXT NOT NULL, day INTEGER NOT NULL, PRIMARY KEY (voter, day))');
 		// New install IDs per visitor (a hash of the address), so a script cannot invent users
 		// Errors during an update, install or revert, reported by Ampere itself: what step, which versions, a short message. No account, no address.
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS ampere_errors (
@@ -120,6 +123,8 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'GET' && url.pathname === '/ampere/stats') return json(this.ampereStats());
 			if (request.method === 'POST' && url.pathname === '/ampere/download') return json(this.recordAmpereDownload(await request.json()));
 			if (request.method === 'POST' && url.pathname === '/ampere/error') return json(this.recordAmpereError(await request.json(), request.headers.get('x-voter') || ''));
+			if (request.method === 'GET' && url.pathname === '/ampere/detail') return json(this.ampereDetail());
+			if (request.method === 'POST' && url.pathname === '/ampere/removed') return json(this.recordAmpereRemoval(request.headers.get('x-voter') || ''));
 			if (request.method === 'GET' && url.pathname === '/ampere/errors') return json(this.ampereErrors());
 			if (request.method === 'DELETE' && url.pathname === '/ampere/errors') return json(this.clearAmpereErrors(Number(url.searchParams.get('id')) || 0));
 			if (request.method === 'POST' && url.pathname === '/ampere/feedback') return json(this.recordAmpereFeedback(await request.json(), request.headers.get('x-voter') || ''));
@@ -224,6 +229,52 @@ export class ReviewsDO extends DurableObject {
 			zipDownloads: Number(downloads.zip) || 0,
 			folderDownloads: Number(downloads.folder) || 0
 		};
+	}
+
+	// Admin-only numbers behind the public "users" figure: how many are active, which versions they run, how many stay, how many left.
+	// Only installs that checked in on at least CONFIRM_DAYS different days are counted, like "users".
+	ampereDetail() {
+		const now = Date.now(), day = Math.floor(now / DAY);
+		const rows = (q, ...a) => this.sql.exec(q, ...a).toArray();
+		const one = (q, ...a) => Number(this.sql.exec(q, ...a).one().n) || 0;
+		const C = CONFIRM_DAYS;
+		const active = (days) => one('SELECT COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND last_seen >= ?', C, now - days * DAY);
+		const cmp = (a, b) => { const x = a.split(/[.-]/).map(Number), y = b.split(/[.-]/).map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+		const byVersion = rows('SELECT version, COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND last_seen >= ? GROUP BY version', C, now - 30 * DAY)
+			.map((r) => ({ version: String(r.version), n: Number(r.n) })).sort((a, b) => cmp(b.version, a.version));
+		const users = byVersion.reduce((t, r) => t + r.n, 0), latest = byVersion[0]?.version || '';
+		// Retention: of the installs that came back at least once and are at least N days old, how many were still seen in the last N days
+		const kept = (n) => {
+			const old = one('SELECT COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND first_seen <= ?', C, now - n * DAY);
+			const still = one('SELECT COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND first_seen <= ? AND last_seen >= ?', C, now - n * DAY, now - n * DAY);
+			return { of: old, kept: still, percent: old ? Math.round(100 * still / old) : null };
+		};
+		const since = day - 13;
+		const newByDay = new Map(rows('SELECT CAST(first_seen / ? AS INTEGER) AS d, COUNT(*) AS n FROM ampere_installs WHERE first_seen >= ? GROUP BY d', DAY, since * DAY).map((r) => [Number(r.d), Number(r.n)]));
+		const gone = new Map(rows('SELECT day AS d, n FROM ampere_removals WHERE day >= ?', since).map((r) => [Number(r.d), Number(r.n)]));
+		const perDay = []; for (let d = since; d <= day; d++) perDay.push({ day: new Date(d * DAY).toISOString().slice(0, 10), added: newByDay.get(d) || 0, removed: gone.get(d) || 0 });
+		return {
+			now, users,
+			active: { day: active(1), week: active(7), month: active(30) },
+			lost: one('SELECT COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND last_seen < ?', C, now - 14 * DAY),
+			latest, onLatest: users ? Math.round(100 * (byVersion[0]?.n || 0) / users) : null, byVersion: byVersion.slice(0, 12),
+			retention: { week: kept(7), month: kept(30) },
+			removals: { total: one('SELECT COALESCE(SUM(n), 0) AS n FROM ampere_removals'), last30: one('SELECT COALESCE(SUM(n), 0) AS n FROM ampere_removals WHERE day >= ?', day - 29) },
+			perDay,
+		};
+	}
+
+	// One visit to the removal page, counted once per visitor (a hash of the address) per day
+	recordAmpereRemoval(voter = '') {
+		const day = Math.floor(Date.now() / DAY);
+		this.sql.exec('DELETE FROM ampere_removed_seen WHERE day < ?', day - 1);
+		if (voter) {
+			if (Number(this.sql.exec('SELECT COUNT(*) AS n FROM ampere_removed_seen WHERE voter = ? AND day = ?', voter, day).one().n) > 0) return { ok: true, counted: false };
+			this.sql.exec('INSERT INTO ampere_removed_seen (voter, day) VALUES (?, ?)', voter, day);
+		}
+		this.sql.exec('INSERT INTO ampere_removals (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1', day);
+		this.sql.exec('DELETE FROM ampere_removals WHERE day < ?', day - 400);
+		return { ok: true, counted: true };
 	}
 
 	static FEEDBACK_REASONS = ['bug', 'slow', 'missing', 'look', 'privacy', 'update', 'better', 'testing', 'other'];

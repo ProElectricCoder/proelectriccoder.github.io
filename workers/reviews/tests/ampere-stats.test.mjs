@@ -77,4 +77,21 @@ const mk = (db = new DatabaseSync(':memory:')) => ({ db, o: new ReviewsDO({ stor
 	o.clearAmpereFeedback(0); ok(o.ampereFeedback().total === 0, 'the admin can clear them');
 }
 Date.now = realNow;
+{ // the admin breakdown
+	clock = Date.UTC(2026, 11, 10, 6); Date.now = () => clock;
+	const { o } = mk();
+	for (let i = 1; i <= 4; i++) o.recordAmpereInstall({ installHash: id(i), version: i < 4 ? '1.30.8' : '1.30.2' }, 'v' + i);
+	clock += DAY; for (let i = 1; i <= 4; i++) o.recordAmpereInstall({ installHash: id(i), version: i < 4 ? '1.30.8' : '1.30.2' }, 'v' + i);
+	let d = o.ampereDetail();
+	ok(d.users === 4 && d.active.day === 4 && d.active.month === 4, 'detail: confirmed installs are counted as active');
+	ok(d.latest === '1.30.8' && d.onLatest === 75 && d.byVersion.length === 2, 'detail: versions are grouped, newest first, with the share on the newest');
+	clock += 20 * DAY; o.recordAmpereInstall({ installHash: id(1), version: '1.30.8' }, 'v1');
+	d = o.ampereDetail();
+	ok(d.active.day === 1 && d.lost === 3, 'detail: installs silent for two weeks are counted as lost');
+	ok(d.retention.week.of === 4 && d.retention.week.kept === 1 && d.retention.week.percent === 25, 'detail: retention counts those still seen in the last week');
+	ok(d.perDay.length === 14, 'detail: 14 days of new and removed counts');
+	ok(o.recordAmpereRemoval('x').counted === true && o.recordAmpereRemoval('x').counted === false && o.recordAmpereRemoval('y').counted === true, 'removals: one count per visitor per day');
+	d = o.ampereDetail(); ok(d.removals.total === 2 && d.removals.last30 === 2 && d.perDay.at(-1).removed === 2, 'removals: totals and today are counted');
+}
+
 console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); process.exit(bad ? 1 : 0);

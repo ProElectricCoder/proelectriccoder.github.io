@@ -92,6 +92,10 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Why people removed Ampere</strong><button type="button" id="fbLoad">Load</button><button type="button" id="fbClear" hidden>Clear all</button></div>
 		<div id="fbOut" style="color:var(--dim);font-size:.85rem">Answers from the page Chrome opens after Ampere is removed.</div>
 	</div>
+	<div class="card" id="instCard" style="margin-top:16px">
+		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Ampere installs</strong><button type="button" id="instLoad">Load</button></div>
+		<div id="instOut" style="color:var(--dim);font-size:.85rem">Active users, versions, how many stay and how many left.</div>
+	</div>
 	<div class="card" id="errCard" style="margin-top:16px">
 		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Ampere update errors</strong><button type="button" id="errLoad">Load</button><button type="button" id="errClear" hidden>Clear all</button></div>
 		<div id="errOut" style="color:var(--dim);font-size:.85rem">Reports Ampere sends when an update, install or revert fails.</div>
@@ -239,6 +243,25 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 		} catch (e) { out.textContent = e.message; }
 	};
 	$('fbClear').onclick = async () => { if (!confirm('Delete all removal answers?')) return; await fetch('/api/ampere-stats?feedback=1', { method: 'DELETE', headers: { 'X-Reviewer': '1' } }); $('fbLoad').click(); };
+	// Ampere installs: the numbers behind the public user count
+	$('instLoad').onclick = async () => {
+		const out = $('instOut'); out.textContent = 'Loading…';
+		try {
+			const r = await fetch('/api/ampere-stats?detail=1', { headers: { 'X-Reviewer': '1' } });
+			const d = await r.json().catch(() => ({}));
+			if (r.status === 404 || (!r.ok && d.error === 'Not found')) throw new Error('The reviews worker on Cloudflare is older than this page and does not have this feature yet. Deploy it: cd workers/reviews && npx wrangler deploy');
+			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
+			const pc = (k) => k.percent == null ? 'not enough data yet' : k.percent + '% (' + k.kept + ' of ' + k.of + ')';
+			out.replaceChildren();
+			for (const t of [
+				d.users + ' users · active today ' + d.active.day + ' · this week ' + d.active.week + ' · this month ' + d.active.month,
+				'Still here after a week: ' + pc(d.retention.week) + ' · after a month: ' + pc(d.retention.month),
+				'Gone quiet for two weeks: ' + d.lost + ' · removal page opened ' + d.removals.last30 + ' times in 30 days (' + d.removals.total + ' in all)',
+				'Newest version v' + (d.latest || '?') + (d.onLatest != null ? ' · ' + d.onLatest + '% are on it' : '') + (d.byVersion.length ? ' · ' + d.byVersion.map((v) => 'v' + v.version + ': ' + v.n).join(', ') : ''),
+			]) out.append(el('div', '', t));
+			out.append(el('div', '', 'Last 14 days (new / removed): ' + d.perDay.map((x) => x.day.slice(5) + ' ' + x.added + '/' + x.removed).join(' · ')));
+		} catch (e) { out.textContent = e.message; }
+	};
 	// Ampere update errors (sent by Ampere itself when an update, install or revert fails)
 	$('errLoad').onclick = async () => {
 		const out = $('errOut'); out.textContent = 'Loading…';

@@ -94,6 +94,7 @@ textarea:focus, input[type=email]:focus { outline: none; border-color: var(--blu
 	const q = new URLSearchParams(location.search);
 	const version = /^\d+\.\d+\.\d+$/.test(q.get('v') || '') ? q.get('v') : '';
 	const day0 = Number(q.get('i'));
+	try { if (!sessionStorage.getItem('ampere-removed-seen')) { sessionStorage.setItem('ampere-removed-seen', '1'); fetch('/api/ampere-stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'removed' }), keepalive: true }).catch(() => {}); } } catch { /* counting is optional */ }
 	const days = day0 > 0 ? Math.max(0, Math.floor(Date.now() / 86400000) - day0) : -1;
 	if (days >= 0 && days < 5000) $('sub').textContent = `Ampere has been removed from your browser after ${days} day${days === 1 ? '' : 's'}. One quick question, and you can skip it: it helps make Ampere better for the next person.`;
 
