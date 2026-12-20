@@ -14,6 +14,26 @@ catch { cubicGradient = ({ direction = 'to bottom right', start = '#000000', end
 
 const $ = (s, r = document) => r.querySelector(s);
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+// ─── Gradient settings (same entry as the new tab page; see NewTabJS.js) ───
+// Each lives in one saved entry (bgGradient, bgFire) instead of several loose ones. The old names (bgTop, bgFireSeed …) are still what the rest
+// of the code and the backup files use: settingGet / settingSet / settingDel turn them into a field of the right entry. Older copies are moved over once.
+const BG_GROUPS = { bgGradient: { bgCustom: 'custom', bgTop: 'top', bgBottom: 'bottom', bgDirection: 'direction', bgPower: 'power', bgSteps: 'steps' },
+	bgFire: { bgFireSteps: 'steps', bgFireChaos: 'chaos', bgFireDaily: 'daily', bgFireSeed: 'seed' } };
+const BG_HOME = {}; for (const [g, m] of Object.entries(BG_GROUPS)) for (const [k, f] of Object.entries(m)) BG_HOME[k] = [g, f];
+function bgRead(g) { try { const v = JSON.parse(localStorage.getItem(g)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } }
+function bgMigrate() {
+	try {
+		for (const [g, m] of Object.entries(BG_GROUPS)) {
+			const old = Object.keys(m).filter((k) => localStorage.getItem(k) !== null);
+			if (!old.length) continue;
+			const o = bgRead(g);
+			for (const k of old) { if (!(m[k] in o)) o[m[k]] = localStorage.getItem(k); localStorage.removeItem(k); }
+			localStorage.setItem(g, JSON.stringify(o));
+		}
+	} catch { /* storage blocked: the page then runs on its defaults */ }
+}
+bgMigrate();
+const settingGet = (k) => { const h = BG_HOME[k]; if (!h) return localStorage.getItem(k); const v = bgRead(h[0])[h[1]]; return v === undefined ? null : String(v); };
 function lsGet(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } }
 const safeHttpsUrl = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : null; } catch { return null; } };
@@ -67,11 +87,11 @@ async function loadLook() {
 	const theme = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
 	document.documentElement.dataset.theme = theme;
 	applyFonts();
-	const custom = localStorage.getItem('bgCustom') === '1' && /^#[0-9a-f]{6}$/i.test(localStorage.getItem('bgTop') || '') && /^#[0-9a-f]{6}$/i.test(localStorage.getItem('bgBottom') || '');
-	const top = custom ? localStorage.getItem('bgTop') : theme === 'light' ? '#ffffff' : '#000000';
-	const bottom = custom ? localStorage.getItem('bgBottom') : theme === 'light' ? '#bcd2ff' : '#000066';
-	const dir = custom && /^to [a-z ]+$/.test(localStorage.getItem('bgDirection') || '') ? localStorage.getItem('bgDirection') : 'to bottom right';
-	const power = parseFloat(localStorage.getItem('bgPower')) || 3, steps = parseInt(localStorage.getItem('bgSteps'), 10) || 20;
+	const custom = settingGet('bgCustom') === '1' && /^#[0-9a-f]{6}$/i.test(settingGet('bgTop') || '') && /^#[0-9a-f]{6}$/i.test(settingGet('bgBottom') || '');
+	const top = custom ? settingGet('bgTop') : theme === 'light' ? '#ffffff' : '#000000';
+	const bottom = custom ? settingGet('bgBottom') : theme === 'light' ? '#bcd2ff' : '#000066';
+	const dir = custom && /^to [a-z ]+$/.test(settingGet('bgDirection') || '') ? settingGet('bgDirection') : 'to bottom right';
+	const power = parseFloat(settingGet('bgPower')) || 3, steps = parseInt(settingGet('bgSteps'), 10) || 20;
 	document.documentElement.style.background = cubicGradient({ direction: dir, start: top, end: bottom, steps, power });
 	document.documentElement.style.backgroundAttachment = 'fixed';
 	document.body.style.background = 'transparent';

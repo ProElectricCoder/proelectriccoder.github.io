@@ -212,14 +212,40 @@ let currentGradient = '#000000';
 let bgImageSrc = null;        // object URL (picked file) or https URL
 let bgObjectUrl = null;
 
+// ─── Gradient and FireStorm settings ───
+// Each lives in one saved entry (bgGradient, bgFire) instead of several loose ones. The old names (bgTop, bgFireSeed …) are still what the rest
+// of the code and the backup files use: settingGet / settingSet / settingDel turn them into a field of the right entry. Older copies are moved over once.
+const BG_GROUPS = { bgGradient: { bgCustom: 'custom', bgTop: 'top', bgBottom: 'bottom', bgDirection: 'direction', bgPower: 'power', bgSteps: 'steps' },
+	bgFire: { bgFireSteps: 'steps', bgFireChaos: 'chaos', bgFireDaily: 'daily', bgFireSeed: 'seed' } };
+const BG_HOME = {}; for (const [g, m] of Object.entries(BG_GROUPS)) for (const [k, f] of Object.entries(m)) BG_HOME[k] = [g, f];
+function bgRead(g) { try { const v = JSON.parse(localStorage.getItem(g)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } }
+function bgMigrate() {
+	try {
+		for (const [g, m] of Object.entries(BG_GROUPS)) {
+			const old = Object.keys(m).filter((k) => localStorage.getItem(k) !== null);
+			if (!old.length) continue;
+			const o = bgRead(g);
+			for (const k of old) { if (!(m[k] in o)) o[m[k]] = localStorage.getItem(k); localStorage.removeItem(k); }
+			localStorage.setItem(g, JSON.stringify(o));
+		}
+	} catch { /* storage blocked: the page then runs on its defaults */ }
+}
+bgMigrate();
+const settingGet = (k) => { const h = BG_HOME[k]; if (!h) return localStorage.getItem(k); const v = bgRead(h[0])[h[1]]; return v === undefined ? null : String(v); };
+const settingSet = (k, v) => { const h = BG_HOME[k]; if (!h) return localStorage.setItem(k, v); const o = bgRead(h[0]); o[h[1]] = String(v); localStorage.setItem(h[0], JSON.stringify(o)); };
+const settingDel = (k) => {
+	const h = BG_HOME[k]; if (!h) return localStorage.removeItem(k);
+	const o = bgRead(h[0]); if (!(h[1] in o)) return;
+	delete o[h[1]]; Object.keys(o).length ? localStorage.setItem(h[0], JSON.stringify(o)) : localStorage.removeItem(h[0]);
+};
 const currentTheme = () => {
 	const t = localStorage.getItem('theme') || 'dark';
 	return t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
 };
 // Default gradient follows the theme until the person picks their own colours
 const bgDefaults = () => currentTheme() === 'light' ? { top: '#ffffff', bottom: '#bcd2ff' } : { top: '#000000', bottom: '#000066' };
-const bgIsCustom = () => localStorage.getItem('bgCustom') === '1' ||
-	((localStorage.getItem('bgTop') ?? '#000000') !== '#000000' || (localStorage.getItem('bgBottom') ?? '#000066') !== '#000066');
+const bgIsCustom = () => settingGet('bgCustom') === '1' ||
+	((settingGet('bgTop') ?? '#000000') !== '#000000' || (settingGet('bgBottom') ?? '#000066') !== '#000066');
 const bgMode = () => {
 	const m = localStorage.getItem('bgMode');
 	if (m === 'live') { localStorage.setItem('bgMode', 'fire'); localStorage.setItem('bgLive', '1'); return 'fire'; }   // the old "Animated" type is now a layer on top of any background
@@ -259,8 +285,8 @@ function paintBackground() {
 // Firestorm background (ElectronCSS/FireStorm.js): strips of the gradient's Start and End colours over the gradient
 let fireOff = null;
 function fireSeed() {
-	if (localStorage.getItem('bgFireDaily') === '1') return 'day-' + new Date().toISOString().slice(0, 10);   // the same for everybody on the same (UTC) day
-	let s = localStorage.getItem('bgFireSeed'); if (!s) { s = String(Math.random()).slice(2, 10); localStorage.setItem('bgFireSeed', s); }
+	if (settingGet('bgFireDaily') === '1') return 'day-' + new Date().toISOString().slice(0, 10);   // the same for everybody on the same (UTC) day
+	let s = settingGet('bgFireSeed'); if (!s) { s = String(Math.random()).slice(2, 10); settingSet('bgFireSeed', s); }
 	return s;
 }
 function paintFire(on) {
@@ -269,7 +295,7 @@ function paintFire(on) {
 	const start = document.getElementById('bgTopInput').value, end = document.getElementById('bgBottomInput').value;
 	try {
 		fireOff = fireStorm({ direction: document.getElementById('bgDirectionInput').value, from: start, to: end,
-			steps: parseInt(localStorage.getItem('bgFireSteps') || '8', 10), chaos: parseInt(localStorage.getItem('bgFireChaos') || '60', 10) / 100, seed: fireSeed(), target: 'body' });
+			steps: parseInt(settingGet('bgFireSteps') || '8', 10), chaos: parseInt(settingGet('bgFireChaos') || '60', 10) / 100, seed: fireSeed(), target: 'body' });
 		const fl = document.getElementById('electroncss-firestorm'); if (fl) fl.style.zIndex = '-2';   // under the animated layer
 	} catch (e) { console.warn('[NewTab] Firestorm failed:', e.message); }
 }
@@ -368,12 +394,12 @@ function applyGradient(fromUser = true) {
 	currentGradient = cubicGradient({ direction, start, end, steps, power });
 	paintBackground();
 	if (fromUser === true) {   // only a real edit counts as "custom"; loading must not overwrite theme defaults
-		localStorage.setItem('bgCustom',    '1');
-		localStorage.setItem('bgTop',       start);
-		localStorage.setItem('bgBottom',    end);
-		localStorage.setItem('bgDirection', direction);
-		localStorage.setItem('bgPower',     power);
-		localStorage.setItem('bgSteps',     steps);
+		settingSet('bgCustom',    '1');
+		settingSet('bgTop',       start);
+		settingSet('bgBottom',    end);
+		settingSet('bgDirection', direction);
+		settingSet('bgPower',     power);
+		settingSet('bgSteps',     steps);
 	}
 	// Logo follows the background palette when "match background" is on
 	if (logoMatchToggle.checked) refreshLogo();
@@ -381,11 +407,11 @@ function applyGradient(fromUser = true) {
 
 function loadBackground() {
 	const custom    = bgIsCustom();
-	const start     = (custom && localStorage.getItem('bgTop'))    || bgDefaults().top;
-	const end       = (custom && localStorage.getItem('bgBottom')) || bgDefaults().bottom;
-	const direction = localStorage.getItem('bgDirection') || 'to bottom right';
-	const power     = localStorage.getItem('bgPower')     || '3';
-	const steps     = localStorage.getItem('bgSteps')     || '20';
+	const start     = (custom && settingGet('bgTop'))    || bgDefaults().top;
+	const end       = (custom && settingGet('bgBottom')) || bgDefaults().bottom;
+	const direction = settingGet('bgDirection') || 'to bottom right';
+	const power     = settingGet('bgPower')     || '3';
+	const steps     = settingGet('bgSteps')     || '20';
 	document.getElementById('bgTopInput').value          = start;
 	document.getElementById('bgBottomInput').value       = end;
 	document.getElementById('bgDirectionInput').value    = direction;
@@ -397,7 +423,7 @@ function loadBackground() {
 }
 
 function resetBackground() {
-	['bgCustom', 'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps'].forEach((k) => localStorage.removeItem(k));
+	['bgCustom', 'bgTop', 'bgBottom', 'bgDirection', 'bgPower', 'bgSteps'].forEach((k) => settingDel(k));
 	document.getElementById('bgTopInput').value          = bgDefaults().top;
 	document.getElementById('bgBottomInput').value       = bgDefaults().bottom;
 	document.getElementById('bgDirectionInput').value    = 'to bottom right';
@@ -1740,7 +1766,7 @@ function flattenSettings(grouped) {
 async function exportSettings() {
 	const status = document.getElementById('backupStatus');
 	const settings = {};
-	for (const k of [...BACKUP_KEYS, ...addonDataKeys()]) { const v = localStorage.getItem(k); if (v !== null && v.length <= BACKUP_MAX_VALUE) settings[k] = v; }
+	for (const k of [...BACKUP_KEYS, ...addonDataKeys()]) { const v = settingGet(k); if (v !== null && v.length <= BACKUP_MAX_VALUE) settings[k] = v; }
 	let backgroundImage = null;
 	try { const blob = await bgDbGet(); if (blob) backgroundImage = await blobToDataUrl(blob); } catch { /* no picture */ }
 	const version = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : null;
@@ -1792,8 +1818,8 @@ async function importSettings(file) {
 			image = await (await fetch(data.backgroundImage)).blob();
 		}
 		if (!confirm(`Replace your current shortcuts and settings with this backup (${Object.keys(incoming).length} settings${image ? ', with picture' : ''})?`)) { status.textContent = 'Import cancelled'; return; }
-		for (const k of [...BACKUP_KEYS, ...addonDataKeys()]) localStorage.removeItem(k);
-		for (const [k, v] of Object.entries(incoming)) localStorage.setItem(k, v);
+		for (const k of [...BACKUP_KEYS, ...addonDataKeys()]) settingDel(k);
+		for (const [k, v] of Object.entries(incoming)) settingSet(k, v);
 		await bgDbSet(image);
 		status.textContent = 'Imported. Reloading…';
 		setTimeout(() => location.reload(), 400);
@@ -1807,8 +1833,8 @@ async function importSettings(file) {
 const FIRST_LOOK = { bgTop: '#000000', bgBottom: '#00005f', bgDirection: 'to bottom', bgPower: '10', bgSteps: '32', bgCustom: '1', bgMode: 'fire', bgLive: '0',
 	bgLiveStyle: 'network', bgLiveColor: '#00efff', bgFireSteps: '24', bgFireChaos: '100', bgFireDaily: '1', bgFireSeed: '05074079' };
 try {
-	if (!['bgMode', 'bgCustom', 'bgTop', 'bgBottom', 'bgImageUrl', 'bgPreset', 'bgLive', 'theme'].some((k) => localStorage.getItem(k) !== null))
-		for (const [k, v] of Object.entries(FIRST_LOOK)) localStorage.setItem(k, v);
+	if (!['bgMode', 'bgCustom', 'bgTop', 'bgBottom', 'bgImageUrl', 'bgPreset', 'bgLive', 'theme'].some((k) => settingGet(k) !== null))
+		for (const [k, v] of Object.entries(FIRST_LOOK)) settingSet(k, v);
 } catch (e) { console.warn('[NewTab] original look not applied:', e && e.message); }
 updateClock();
 setInterval(updateClock, 1000);
@@ -1953,9 +1979,9 @@ function makeAddonApi(id, settingsEl) {
 			localStorage.setItem('bgMode', 'gradient');
 			const t = hex(a.top), b = hex(a.bottom);
 			if (t && b) {
-				localStorage.setItem('bgCustom', '1'); localStorage.setItem('bgTop', t); localStorage.setItem('bgBottom', b);
-				localStorage.setItem('bgDirection', String(a.direction || 'to bottom right'));
-				localStorage.setItem('bgPower', String(a.power ?? 3)); localStorage.setItem('bgSteps', String(a.steps ?? 20));
+				settingSet('bgCustom', '1'); settingSet('bgTop', t); settingSet('bgBottom', b);
+				settingSet('bgDirection', String(a.direction || 'to bottom right'));
+				settingSet('bgPower', String(a.power ?? 3)); settingSet('bgSteps', String(a.steps ?? 20));
 			}
 			applyTheme(); syncBackgroundMode();
 		},
@@ -2377,12 +2403,12 @@ document.getElementById('bgPresetGrid').replaceChildren(...BG_PRESETS.map((p) =>
 }));
 {
 	const steps = document.getElementById('bgFireSteps'), chaos = document.getElementById('bgFireChaos'), daily = document.getElementById('bgFireDaily');
-	steps.value = localStorage.getItem('bgFireSteps') || '8'; chaos.value = localStorage.getItem('bgFireChaos') || '60'; daily.checked = localStorage.getItem('bgFireDaily') === '1';
+	steps.value = settingGet('bgFireSteps') || '8'; chaos.value = settingGet('bgFireChaos') || '60'; daily.checked = settingGet('bgFireDaily') === '1';
 	document.getElementById('bgFireStepsValue').textContent = steps.value; document.getElementById('bgFireChaosValue').textContent = chaos.value + '%';
-	steps.oninput = () => { localStorage.setItem('bgFireSteps', steps.value); document.getElementById('bgFireStepsValue').textContent = steps.value; paintBackground(); };
-	chaos.oninput = () => { localStorage.setItem('bgFireChaos', chaos.value); document.getElementById('bgFireChaosValue').textContent = chaos.value + '%'; paintBackground(); };
-	daily.onchange = () => { localStorage.setItem('bgFireDaily', daily.checked ? '1' : '0'); paintBackground(); };
-	document.getElementById('bgFireShuffle').onclick = () => { localStorage.setItem('bgFireSeed', String(Math.random()).slice(2, 10)); daily.checked = false; localStorage.setItem('bgFireDaily', '0'); paintBackground(); };
+	steps.oninput = () => { settingSet('bgFireSteps', steps.value); document.getElementById('bgFireStepsValue').textContent = steps.value; paintBackground(); };
+	chaos.oninput = () => { settingSet('bgFireChaos', chaos.value); document.getElementById('bgFireChaosValue').textContent = chaos.value + '%'; paintBackground(); };
+	daily.onchange = () => { settingSet('bgFireDaily', daily.checked ? '1' : '0'); paintBackground(); };
+	document.getElementById('bgFireShuffle').onclick = () => { settingSet('bgFireSeed', String(Math.random()).slice(2, 10)); daily.checked = false; settingSet('bgFireDaily', '0'); paintBackground(); };
 }
 const liveStyleSel = document.getElementById('bgLiveStyle');
 liveStyleSel.replaceChildren(...LIVE_STYLES.map(([v, t]) => { const o = el('option', null, t); o.value = v; return o; }));

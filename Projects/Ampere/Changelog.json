@@ -39,6 +39,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.9",
+			"date": "2026-12-20",
+			"summary": "Gradient and FireStorm settings are saved more efficiently.",
+			"details": [
+				"The gradient settings are kept in one saved entry and the FireStorm settings in another, instead of ten separate ones. Your current settings are moved over automatically, and backups and imports work exactly as before."
+			]
+		},
+		{
 			"version": "1.30.8",
 			"date": "2026-12-19",
 			"summary": "Downloading and installing are now in separate files.",

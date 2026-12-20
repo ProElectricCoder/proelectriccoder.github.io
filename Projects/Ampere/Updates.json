@@ -377,6 +377,10 @@
 			"version": "1.30.8",
 			"note": "Downloading and installing are now in separate files."
 		}
+		,{
+			"version": "1.30.9",
+			"note": "Gradient and FireStorm settings are saved more efficiently."
+		}
 	],
 	"notify": null
 }
