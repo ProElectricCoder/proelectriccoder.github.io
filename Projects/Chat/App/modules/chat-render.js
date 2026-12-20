@@ -11,6 +11,7 @@ import { notifyMessage, updateTitle, updateMuteBtn } from './notify.js';
 import { renderFeatureItem, bubbleHtml, decorate, decorateLast } from './msg-features.js';
 import { renderPinBanner } from './library.js';
 import { dropExpired, updateTtlBadge } from './ttl.js';
+import { isNearBottom, followOrBadge } from './chat-extras.js';
 import { visibleChats, isUnread, displayName, previewText, listTime, archivedCount, archivedUnread } from './chat-list-logic.js';
 
 export function renderChatList() {
@@ -167,7 +168,7 @@ export function addBubble(sess, text, sender, mine, enc = false, extra = {}) {  
 	if (!mine) notifyMessage(sess, m);
 	if (S.activeId === sess.id) {
 		const c = el('messages');
-		if (c) { renderMsgItem(c, m); c.scrollTop = c.scrollHeight; }
+		if (c) { const near = isNearBottom(c); renderMsgItem(c, m); followOrBadge(c, near, mine); }
 		renderChatList();
 	} else renderChatList();
 	return m.id;

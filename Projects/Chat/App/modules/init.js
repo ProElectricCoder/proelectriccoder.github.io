@@ -4,6 +4,7 @@ import { applyTheme } from './theme.js';
 import { requestWakeLock, b64DecodeText, isMobile, openSidebarUI } from './utils.js';
 import { showChatList } from './sessions.js';
 import { initChatMenu } from './chat-menu.js';
+import { initChatExtras } from './chat-extras.js';
 import { injectPanels } from './panels-inject.js';
 import { initFirebase } from './firebase-auth.js';
 import { renderChatList } from './chat-render.js';
@@ -33,7 +34,7 @@ export async function init() {
 	readInvite(inviteRoom);   // also restores an invite kept across a reload
 
 	injectPanels();
-	initChatMenu();
+	initChatMenu(); initChatExtras();
 	initMsgUI(); initSearch(); initNotify(); initAmpere(); initAmpereLink(); initVoice(); initTtl();
 	// Both are optional: without them the background falls back to a plain two-color gradient
 	const [cg, fs] = await Promise.allSettled([

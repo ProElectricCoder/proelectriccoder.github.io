@@ -6,6 +6,7 @@ import { iconSvg } from './icons.js';
 import { getActiveSess } from './sessions.js';
 import { seenBy } from './receipts.js';
 import { voiceClick } from './voice.js';
+import { openForward } from './forward.js';
 import {
 	REACTIONS, hooks, findMsg, setCompose, clearCompose, toggleReaction, deleteForEveryone, deleteForMe,
 	votePoll, closePoll, createPoll, togglePin, toggleStar,
@@ -30,6 +31,7 @@ function openMenu(msgEl, m, sess) {
 		h += item('star', 'star', m.starred ? 'Remove star' : 'Star (only you)');
 	}
 	if (!m.deleted && m.type === 'text') h += item('copy', 'copy', 'Copy text');
+	if (!m.deleted && m.type === 'text') h += item('forward', 'send', 'Forward');
 	if (m.mine && !m.deleted && m.type === 'text') h += item('edit', 'pencil', 'Edit');
 	if (m.mine && !m.deleted && m.type === 'text' && sess.isGroup) h += item('seen', 'eye', 'Seen by');
 	if (m.mine && !m.deleted && m.type === 'poll' && !m.poll?.closed) h += item('closepoll', 'check', 'Close poll');
@@ -46,6 +48,7 @@ function openMenu(msgEl, m, sess) {
 		if (act === 'reply') setCompose(sess, 'reply', m);
 		else if (act === 'edit') setCompose(sess, 'edit', m);
 		else if (act === 'copy') navigator.clipboard?.writeText(m.content || '').then(() => toast('Copied'), () => toast('Could not copy'));
+		else if (act === 'forward') openForward(m);
 		else if (act === 'deleteme') deleteForMe(sess, m);
 		else if (act === 'deleteall') { if (confirm('Delete this message for everyone in the chat?')) deleteForEveryone(sess, m); }
 		else if (act === 'closepoll') closePoll(sess, m);

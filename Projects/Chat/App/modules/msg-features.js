@@ -212,6 +212,18 @@ export async function sendComposed(sess, text) {
 	return true;
 }
 
+// Send a copy of a text message to another chat (no reply/edit state of that chat is touched)
+export async function forwardText(sess, text) {
+	if (!sess.connected || text.length > MAX_TEXT) return false;
+	let payload = text, enc = false;
+	if (S.encEnabled && Crypt.key) { payload = await Crypt.encText(text); enc = true; }
+	const id = newId(), aid = getAid();
+	safeSend(sess, { type: 'chat', id, aid, text: payload, encrypted: enc, displayName: S.displayName, ttl: sess.ttl || 0 });
+	pushToGroup(sess, { k: 'msg', from: S.displayName, text: enc ? 'New encrypted message' : text });
+	addBubble(sess, text, S.displayName, true, enc, { id, aid, ttl: sess.ttl || 0 });
+	return true;
+}
+
 // ── Edit / delete ───────────────────────────────────────────────────────────────────────────────
 async function submitEdit(sess, id, text) {
 	const m = findMsg(sess, id);
