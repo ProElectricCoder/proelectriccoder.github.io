@@ -9,3 +9,4 @@ __pycache__/
 new-version.json
 previous-version.json
 workers/gallery/assets/
+store-out/

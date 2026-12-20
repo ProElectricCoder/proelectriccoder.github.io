@@ -39,6 +39,15 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.11",
+			"date": "2026-12-20",
+			"summary": "Ready for browser stores: store copies hide updating and add-ons.",
+			"details": [
+				"Copies installed from the Edge, Firefox or Opera stores are updated by the store, so the in-app updater, folder linking and add-ons are hidden there. Your own sideloaded copy works exactly as before.",
+				"Added a privacy policy page for the store listings."
+			]
+		},
+		{
 			"version": "1.30.10",
 			"date": "2026-12-20",
 			"summary": "The weather button shows the temperature.",

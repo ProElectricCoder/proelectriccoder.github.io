@@ -1,6 +1,6 @@
 // Ampere's Updates page: What's new, Check for Updates, and the one place that installs an update.
 // Every updater (the Update button, auto-update, the website's Update button) opens this page with ?update=1.
-import { REMOTE_BASE, compareVersions, downloadRelease, createUpdateProgress, getHandle, saveHandle } from './update-steps.js';
+import { REMOTE_BASE, compareVersions, downloadRelease, createUpdateProgress, getHandle, saveHandle, isStoreInstall } from './update-steps.js';
 import { installRelease, restoreBackup } from './safe-update.js';
 import { REPORT_OFF_KEY, reportUpdateError, flushErrorReports } from './report.js';
 
@@ -215,6 +215,8 @@ async function check(andInstall) {
 
 // ─── Page ───
 async function init() {
+	const store = await isStoreInstall();   // installed from a browser store: only "What's new" is shown
+	if (store) { document.documentElement.dataset.store = '1'; $('storeNote').hidden = false; }
 	running = hasChrome && chrome.runtime.getManifest ? chrome.runtime.getManifest().version : null;
 	installed = hasChrome ? await readInstalled() : null;
 	if (!hasChrome) { $('ver').textContent = 'Open this page from inside Ampere.'; $('checkBtn').disabled = true; $('auto').disabled = true; return; }
@@ -269,6 +271,6 @@ async function init() {
 		const req = (await chrome.storage.local.get('ampere-revert-request'))['ampere-revert-request'] || {};
 		return revert({ auto: true, reason: req.reason || 'The new version could not start.' });
 	}
-	if (params.get('update') === '1' && compareVersions(installed, running) <= 0) check(true);
+	if (!store && params.get('update') === '1' && compareVersions(installed, running) <= 0) check(true);
 }
 init();

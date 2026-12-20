@@ -215,3 +215,11 @@ export async function getHandle() {
 		req.onerror = () => resolve(null);
 	});
 }
+
+// ─── Store installs ───
+// A copy of Ampere installed from a browser's store (built by tools/build-store.js) has a store.json file next to the manifest.
+// The store installs and updates it, and the stores forbid downloading code afterwards, so such a copy never updates itself or downloads add-ons.
+let storeAsked;
+export const isStoreInstall = () => storeAsked ??= (async () => {
+	try { return (await fetch(chrome.runtime.getURL('store.json'))).ok; } catch { return false; }
+})();

@@ -3,9 +3,12 @@ import { WEATHER_TTL_MS, validWeather, renderWeatherBody, fetchForecast, geocode
 import { startLiveBackground, LIVE_STYLES } from './liveBg.js';
 import { suggest, canSuggest } from './suggest.js';
 import { FONT_CHOICES, applyFonts, cleanFontName, installedFonts } from './fonts.js';
-import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo } from './update-steps.js';
+import { SOURCE_ORIGIN, FALLBACK_SOURCES, REMOTE_BASE, STAGE_FILE, applyRelease, checkStaged, compareVersions, createUpdateProgress, discardStage, downloadRelease, folderHas, getHandle, packRelease, readBytesFrom, saveHandle, sha256Hex, unpackRelease, writeFileTo, isStoreInstall } from './update-steps.js';
 import { reportUpdateError } from './report.js';
 import { validateAddonText } from './addonCheck.js';
+// Installed from a browser store: the store does the updating, and no code is downloaded (see update-steps.js)
+const STORE_BUILD = await isStoreInstall();
+if (STORE_BUILD) document.documentElement.dataset.store = '1';
 // The gradient engine is the shared ElectronCSS/CubicGradient.js. An extension can only run code stored inside its own folder
 // (Chrome blocks code loaded from a website), so a copy ships in this folder as CubicGradient.js and the updater
 // refreshes it from the shared file. If the file is ever missing, the background uses a plain two-colour gradient
@@ -883,6 +886,7 @@ async function isSkippedVersion(v) {
 }
 
 async function checkUpdateNotice() {
+	if (STORE_BUILD) return;
 	const running = typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : null;
 	if (!isVersionString(running)) return;
 	const installed = (await readInstalledVersion()) || running;
@@ -1043,6 +1047,7 @@ async function syncAddonsFromFolder(data) {
 // 1. Checks for a pending notify (written by a previous update) → shows toast + clears it.
 // 2. If autoUpdate is on, fetches remote manifest, compares, downloads files, and reloads.
 async function silentUpdateCheck() {
+	if (STORE_BUILD) return;
 	try { chrome.storage?.local?.set({ 'ampere-status': { folder: !!extDirHandle, addons: Object.keys(addonsInstalled()), at: Date.now() } }); } catch { /* not in the extension */ }
 	if (!extDirHandle) return;
 
@@ -2097,6 +2102,7 @@ async function readWithProgress(res, onProgress) {
 
 // Same idea as the main updater: download → save as one file → read back and check → only then save the add-on file
 async function installAddon(entry) {
+	if (STORE_BUILD) return;
 	if (addonBusy || addonNeedsNewerAmpere(entry)) return;
 	if (!extDirHandle) { addonsStatus('Link your extension folder first (see Auto-Updates below).', entry.id); return; }
 	addonBusy = true; renderAddons();
@@ -2241,6 +2247,7 @@ async function takeInstallRequest() {
 }
 
 async function loadAddonCatalog() {
+	if (STORE_BUILD) return;
 	try {
 		const res = await fetch(ADDONS_URL + 'addons.json?_=' + Date.now(), { cache: 'no-cache' });
 		if (!res.ok) throw new Error('catalog ' + res.status);
@@ -2724,6 +2731,7 @@ document.querySelector('.btn-save').onclick = () => {
 
 // What's new + Check for Updates live on the Updates page (reachable any time from Settings → About)
 document.getElementById('viewChangelogBtn').onclick = () => openUpdatesPage();
+if (STORE_BUILD) { const l = document.querySelector('#viewChangelogBtn')?.closest('.setting-row')?.querySelector('.setting-label'); if (l) l.textContent = "What's new"; }
 
 // News panel, settings toggle and keyboard
 newsEls.btn.onclick = () => (newsEls.panel.classList.contains('open') ? closeNews() : openNews());

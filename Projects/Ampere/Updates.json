@@ -385,6 +385,10 @@
 			"version": "1.30.10",
 			"note": "The weather button shows the temperature."
 		}
+		,{
+			"version": "1.30.11",
+			"note": "Ready for browser stores: store copies hide updating and add-ons."
+		}
 	],
 	"notify": null
 }

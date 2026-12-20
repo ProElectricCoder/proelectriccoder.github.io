@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ampere privacy policy</title>
+<meta name="description" content="What the Ampere new tab extension stores, what it sends, and to whom.">
+<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/Privacy/">
+<link rel="icon" href="/Favicon.svg">
+<meta name="color-scheme" content="dark light">
+<style>
+:root { --bg1: #02040c; --bg2: #061a4a; --text: #e8edf8; --dim: rgba(232,237,248,.7); --line: rgba(255,255,255,.14); --card: rgba(8,14,34,.72); --link: #7fa2ff; --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@media (prefers-color-scheme: light) { :root { --bg1: #f4f7ff; --bg2: #dbe6ff; --text: #101830; --dim: rgba(16,24,48,.72); --line: rgba(16,24,48,.16); --card: rgba(255,255,255,.8); --link: #1d4ed8; } }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; color: var(--text); font-family: var(--ui); background: linear-gradient(to bottom, var(--bg1), var(--bg2)) fixed; padding: 48px 16px 80px; line-height: 1.6; }
+main { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 1.9rem; letter-spacing: -.01em; }
+.sub { color: var(--dim); margin: 6px 0 24px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; margin-bottom: 16px; }
+h2 { font-size: 1.1rem; margin-bottom: 8px; }
+p + p, p + ul, ul + p { margin-top: 10px; }
+ul { padding-left: 20px; } li + li { margin-top: 6px; }
+a { color: var(--link); }
+</style>
+</head>
+<body>
+<main>
+	<h1>Ampere privacy policy</h1>
+	<p class="sub">Ampere is a custom new tab page for Chromium browsers and Firefox, made by ProElectricCoder. Last updated 20 December 2026.</p>
+
+	<section class="card">
+		<h2>The short version</h2>
+		<p>Your shortcuts, settings, notes and plans are stored <strong>in your browser</strong> and are never uploaded. Ampere has no accounts and does not collect your browsing history. It counts installations with a random ID, and it can send a short error report; both are described below and neither identifies you.</p>
+	</section>
+
+	<section class="card">
+		<h2>Installation counting</h2>
+		<p>Ampere creates a random installation ID and keeps it in the extension's own storage. On first installation, and at most once a day while the browser is running, it sends that ID and the Ampere version to this project's server. The server keeps a SHA-256 hash of the ID, the version, the first and last day it was seen, how many days it checked in on, and a coarse browser and system family (for example "Chrome 131" and "Windows") read from the request. The full User-Agent is not kept. An ID that does not come back within a week is deleted.</p>
+		<p>This does not identify a person. Separate browser profiles and devices count separately. No browsing history, searches, shortcuts, notes or other activity is sent.</p>
+	</section>
+
+	<section class="card">
+		<h2>Error reports</h2>
+		<p>If an update, an add-on install or going back to the previous version fails, Ampere sends one short report: the step that failed, the Ampere versions, an error message with file paths removed, a file name, and the same hashed installation ID. Nothing about your settings, searches, shortcuts, notes or files is sent. Reports are limited per address and only the newest are kept. You can turn them off on Ampere's Updates page (not shown in copies installed from a browser store, which do not update themselves and send no update reports).</p>
+	</section>
+
+	<section class="card">
+		<h2>When Ampere is removed</h2>
+		<p>When you remove Ampere, your browser opens a short page asking what made you remove it. Ampere only gives the browser a link containing its version and the day it was installed. Nothing is sent unless you answer; then the reason you pick, the optional note, the optional email you type, the version and the number of days are stored, with no installation ID. If you skip it, nothing is sent. Opening the page is counted once per visitor per day, using a hash of the network address that is not stored with anything else.</p>
+	</section>
+
+	<section class="card">
+		<h2>Features that contact other websites</h2>
+		<p>Each is explained in Ampere's settings next to its switch.</p>
+		<ul>
+			<li><strong>Search suggestions</strong> (on for a new install, can be turned off): what you type in the search bar is sent to the search engine you are using, and to nobody else.</li>
+			<li><strong>Weather</strong> and <strong>news</strong>, when you turn them on: the city you chose or the news topics are sent to the weather and news services.</li>
+			<li><strong>Website icons</strong> for shortcuts come from your browser's own icon cache; the search engine and news icons come from Google's favicon service, which is asked only for the site's address.</li>
+			<li><strong>The apps button and the picture gallery</strong> load pictures from this project's website.</li>
+			<li><strong>ChatRooms</strong>, only after you link it: it talks to the chat servers you set up.</li>
+		</ul>
+	</section>
+
+	<section class="card">
+		<h2>Updates and remote code</h2>
+		<p>Copies of Ampere installed from a browser's extension store are updated by the store. They contain all of their code and never download or run code from anywhere else. A copy installed from the Ampere website can update itself from this project's website; that is separate from the store versions.</p>
+	</section>
+
+	<section class="card">
+		<h2>Questions</h2>
+		<p>For questions or requests about your data, use the feedback form on the <a href="/Projects/Ampere/#reviews">Ampere page</a>. Back to <a href="/Projects/Ampere/">Ampere</a>.</p>
+	</section>
+</main>
+</body>
+</html>
