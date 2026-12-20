@@ -70,6 +70,12 @@ jobs:
             echo "::warning::No signing secrets set, building a debug-signed APK."
           fi
 
+      - name: Set version
+        working-directory: Projects/Chat/Android/android
+        run: |
+          sed -i "s/versionCode 1\$/versionCode ${APP_VERSION_CODE}/; s/versionName \"1.0\"/versionName \"${APP_VERSION_NAME}\"/" app/build.gradle
+          grep -n "versionCode\|versionName" app/build.gradle
+
       - name: Build APK
         working-directory: Projects/Chat/Android/android
         env:
@@ -79,10 +85,10 @@ jobs:
         run: |
           chmod +x gradlew
           if [ "${{ steps.ks.outputs.signed }}" = "true" ]; then
-            ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" ./gradlew --no-daemon assembleRelease
+            ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" ./gradlew --no-daemon --stacktrace assembleRelease
             cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/ChatRooms.apk"
           else
-            ./gradlew --no-daemon assembleDebug
+            ./gradlew --no-daemon --stacktrace assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/ChatRooms.apk"
           fi
           ls -l "$RUNNER_TEMP/ChatRooms.apk"
