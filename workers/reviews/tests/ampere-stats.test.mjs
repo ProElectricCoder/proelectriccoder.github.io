@@ -77,6 +77,15 @@ const mk = (db = new DatabaseSync(':memory:')) => ({ db, o: new ReviewsDO({ stor
 	o.clearAmpereFeedback(0); ok(o.ampereFeedback().total === 0, 'the admin can clear them');
 }
 Date.now = realNow;
+{ // browser and system counts
+	clock = Date.UTC(2026, 11, 10, 6); Date.now = () => clock;
+	const { o } = mk();
+	o.recordAmpereInstall({ installHash: id(1), version: V, os: 'Windows', browser: 'Chrome 131' }, 'a'); o.recordAmpereInstall({ installHash: id(2), version: V, os: 'Windows', browser: 'Edge 130' }, 'b'); o.recordAmpereInstall({ installHash: id(3), version: V, os: 'macOS', browser: 'Chrome 131' }, 'c');
+	clock += DAY; for (const n of [1, 2, 3]) o.recordAmpereInstall({ installHash: id(n), version: V, os: n === 3 ? 'macOS' : 'Windows', browser: n === 2 ? 'Edge 130' : 'Chrome 131' }, 'z' + n);
+	const d = o.ampereDetail();
+	ok(d.byOs[0].name === 'Windows' && d.byOs[0].n === 2 && d.byOs[1].name === 'macOS', 'detail: installs are grouped by system');
+	ok(d.byBrowser[0].name === 'Chrome 131' && d.byBrowser[0].n === 2, 'detail: installs are grouped by browser');
+}
 { // the admin breakdown
 	clock = Date.UTC(2026, 11, 10, 6); Date.now = () => clock;
 	const { o } = mk();

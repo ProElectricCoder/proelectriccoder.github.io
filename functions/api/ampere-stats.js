@@ -12,6 +12,7 @@
 // hash is stored in the Durable Object. It identifies one extension installation
 // profile, not a person; clearing extension data or reinstalling can create a new ID.
 
+import { clientInfo } from "../_lib/client-info.js";
 import { adminConfigured, hooks, isAdmin, cookieToken } from "../_lib/admin.js";
 
 const CORS = {
@@ -140,7 +141,7 @@ export async function onRequest({ request, env }) {
     const result = await stub.fetch("https://do/ampere/install", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-voter": voter },
-      body: JSON.stringify({ installHash, version }),
+      body: JSON.stringify({ installHash, version, ...clientInfo(request.headers.get("User-Agent")) }),
     });
     return reply(await result.json(), result.status);
   }

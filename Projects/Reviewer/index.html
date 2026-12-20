@@ -258,7 +258,9 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 				'Still here after a week: ' + pc(d.retention.week) + ' · after a month: ' + pc(d.retention.month),
 				'Gone quiet for two weeks: ' + d.lost + ' · removal page opened ' + d.removals.last30 + ' times in 30 days (' + d.removals.total + ' in all)',
 				'Newest version v' + (d.latest || '?') + (d.onLatest != null ? ' · ' + d.onLatest + '% are on it' : '') + (d.byVersion.length ? ' · ' + d.byVersion.map((v) => 'v' + v.version + ': ' + v.n).join(', ') : ''),
-			]) out.append(el('div', '', t));
+				d.byOs && d.byOs.length ? 'Systems: ' + d.byOs.map((v) => v.name + ' ' + v.n).join(', ') : '',
+				d.byBrowser && d.byBrowser.length ? 'Browsers: ' + d.byBrowser.map((v) => v.name + ' ' + v.n).join(', ') : '',
+			].filter(Boolean)) out.append(el('div', '', t));
 			out.append(el('div', '', 'Last 14 days (new / removed): ' + d.perDay.map((x) => x.day.slice(5) + ' ' + x.added + '/' + x.removed).join(' · ')));
 		} catch (e) { out.textContent = e.message; }
 	};

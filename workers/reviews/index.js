@@ -86,6 +86,8 @@ export class ReviewsDO extends DurableObject {
 			// installs recorded before this change: one day, or two when they were seen again more than a day after the first time
 			this.sql.exec('UPDATE ampere_installs SET last_day = CAST(last_seen / ? AS INTEGER), days_seen = CASE WHEN last_seen - first_seen >= ? THEN 2 ELSE 1 END', DAY, DAY);
 		}
+		// Coarse browser and operating system family of each install (from the request's User-Agent; see functions/_lib/client-info.js)
+		if (!icols.includes('os')) { this.sql.exec("ALTER TABLE ampere_installs ADD COLUMN os TEXT NOT NULL DEFAULT ''"); this.sql.exec("ALTER TABLE ampere_installs ADD COLUMN browser TEXT NOT NULL DEFAULT ''"); }
 		// Visits to the page Chrome opens after Ampere is removed: a count per day, and one visit per visitor per day
 		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_removals (day INTEGER PRIMARY KEY, n INTEGER NOT NULL)');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS ampere_removed_seen (voter TEXT NOT NULL, day INTEGER NOT NULL, PRIMARY KEY (voter, day))');
@@ -242,6 +244,7 @@ export class ReviewsDO extends DurableObject {
 		const cmp = (a, b) => { const x = a.split(/[.-]/).map(Number), y = b.split(/[.-]/).map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
 		const byVersion = rows('SELECT version, COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND last_seen >= ? GROUP BY version', C, now - 30 * DAY)
 			.map((r) => ({ version: String(r.version), n: Number(r.n) })).sort((a, b) => cmp(b.version, a.version));
+		const group = (col) => rows(`SELECT ${col} AS k, COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND last_seen >= ? GROUP BY ${col} ORDER BY n DESC LIMIT 12`, C, now - 30 * DAY).map((r) => ({ name: String(r.k) || 'Not reported yet', n: Number(r.n) }));
 		const users = byVersion.reduce((t, r) => t + r.n, 0), latest = byVersion[0]?.version || '';
 		// Retention: of the installs that came back at least once and are at least N days old, how many were still seen in the last N days
 		const kept = (n) => {
@@ -258,7 +261,7 @@ export class ReviewsDO extends DurableObject {
 			active: { day: active(1), week: active(7), month: active(30) },
 			lost: one('SELECT COUNT(*) AS n FROM ampere_installs WHERE days_seen >= ? AND last_seen < ?', C, now - 14 * DAY),
 			latest, onLatest: users ? Math.round(100 * (byVersion[0]?.n || 0) / users) : null, byVersion: byVersion.slice(0, 12),
-			retention: { week: kept(7), month: kept(30) },
+			retention: { week: kept(7), month: kept(30) }, byOs: group('os'), byBrowser: group('browser'),
 			removals: { total: one('SELECT COALESCE(SUM(n), 0) AS n FROM ampere_removals'), last30: one('SELECT COALESCE(SUM(n), 0) AS n FROM ampere_removals WHERE day >= ?', day - 29) },
 			perDay,
 		};
@@ -355,18 +358,19 @@ export class ReviewsDO extends DurableObject {
 		if (!/^[0-9a-f]{64}$/i.test(installHash)) return { error: 'Invalid installation hash' };
 		if (version.length > 32 || !/^\d+\.\d+\.\d+(?:[-+][a-z0-9.-]+)?$/i.test(version)) return { error: 'Invalid version' };
 		const now = Date.now(), day = Math.floor(now / DAY);
+		const os = String(b?.os || '').replace(/[^\w .-]/g, '').slice(0, 20), browser = String(b?.browser || '').replace(/[^\w .-]/g, '').slice(0, 30);
 		const known = this.sql.exec('SELECT last_day FROM ampere_installs WHERE install_hash = ?', installHash).toArray()[0];
 		if (!known) {
 			// a new ID: one address may start only a few per day, which covers a family or an office but not a script
 			this.sql.exec('DELETE FROM ampere_new WHERE at < ?', now - DAY);
 			if (voter && Number(this.sql.exec('SELECT COUNT(*) AS n FROM ampere_new WHERE voter = ?', voter).one().n) >= NEW_IDS_PER_VOTER_PER_DAY) return { ok: true, ignored: true };
 			if (voter) this.sql.exec('INSERT INTO ampere_new (voter, at) VALUES (?, ?)', voter, now);
-			this.sql.exec('INSERT INTO ampere_installs (install_hash, version, first_seen, last_seen, days_seen, last_day) VALUES (?, ?, ?, ?, 1, ?)', installHash, version, now, now, day);
+			this.sql.exec('INSERT INTO ampere_installs (install_hash, version, first_seen, last_seen, days_seen, last_day, os, browser) VALUES (?, ?, ?, ?, 1, ?, ?, ?)', installHash, version, now, now, day, os, browser);
 			this.pruneAmpereInstalls(now);
 			return { ok: true };
 		}
 		// a known ID: a check-in on a new calendar day (UTC) adds a day; several on the same day change nothing but the version and time
-		this.sql.exec('UPDATE ampere_installs SET version = ?, last_seen = ?, days_seen = days_seen + ?, last_day = ? WHERE install_hash = ?', version, now, known.last_day === day ? 0 : 1, day, installHash);
+		this.sql.exec('UPDATE ampere_installs SET version = ?, last_seen = ?, days_seen = days_seen + ?, last_day = ?, os = ?, browser = ? WHERE install_hash = ?', version, now, known.last_day === day ? 0 : 1, day, os, browser, installHash);
 		return { ok: true };
 	}
 
