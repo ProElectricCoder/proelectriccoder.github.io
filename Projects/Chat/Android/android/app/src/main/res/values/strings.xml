@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ChatRooms</string>
+    <string name="title_activity_main">ChatRooms</string>
+    <string name="package_name">io.github.proelectriccoder.chatrooms</string>
+    <string name="custom_url_scheme">io.github.proelectriccoder.chatrooms</string>
+</resources>

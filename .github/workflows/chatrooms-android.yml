@@ -1,0 +1,92 @@
+name: ChatRooms Android APK
+
+# Builds the ChatRooms Android app (Projects/Chat/Android) and attaches the APK to a GitHub Release.
+# Run it from the Actions tab ("Run workflow"). Nothing else triggers it.
+#
+# Signing: add these repository secrets to get a properly signed release APK that can be updated in place:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Without them the build falls back to a debug-signed APK (installs fine, but a later build signed with a
+# different key cannot update it: uninstall first).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chatrooms-android
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Projects/Chat/Android
+    env:
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Projects/Chat/Android/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install and sync Capacitor
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Decode release keystore
+        id: ks
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing secrets set, building a debug-signed APK."
+          fi
+
+      - name: Build APK
+        working-directory: Projects/Chat/Android/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.ks.outputs.signed }}" = "true" ]; then
+            ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/ChatRooms.apk"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/ChatRooms.apk"
+          fi
+          ls -l "$RUNNER_TEMP/ChatRooms.apk"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="chatrooms-v${APP_VERSION_NAME}"
+          cp "$RUNNER_TEMP/ChatRooms.apk" "$RUNNER_TEMP/ChatRooms-${APP_VERSION_NAME}.apk"
+          gh release create "$TAG" \
+            "$RUNNER_TEMP/ChatRooms-${APP_VERSION_NAME}.apk" \
+            "$RUNNER_TEMP/ChatRooms.apk" \
+            --title "ChatRooms Android ${APP_VERSION_NAME}" \
+            --notes "ChatRooms for Android. Download \`ChatRooms.apk\`, open it on your phone and allow installs from this source when asked. The app opens the live ChatRooms site, so it updates whenever the website does." \
+            --target "${GITHUB_SHA}"

@@ -1,0 +1,20 @@
+{
+  "appId": "io.github.proelectriccoder.chatrooms",
+  "appName": "ChatRooms",
+  "webDir": "www",
+  "server": {
+    "url": "https://proelectriccoder.pages.dev/Projects/Chat/App/",
+    "cleartext": false,
+    "allowNavigation": [
+      "proelectriccoder.pages.dev",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "accounts.google.com",
+      "github.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0b1220"
+  }
+}
