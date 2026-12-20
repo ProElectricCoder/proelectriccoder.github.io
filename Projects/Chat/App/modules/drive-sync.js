@@ -23,7 +23,7 @@ const ls = {
 };
 
 const SESSION_FIELDS = ['id', 'name', 'type', 'isGroup', 'theme', 'createdAt', 'lastActivity', 'lastMessage', 'roomId', 'wsUrl',
-	'groupName', 'peerName', 'peerAvatar', 'bg', 'myRole', 'groupIcon', 'groupOwner', 'groupManagers', 'membersData', 'muted', 'ttl'];
+	'groupName', 'peerName', 'peerAvatar', 'bg', 'myRole', 'groupIcon', 'groupOwner', 'groupManagers', 'membersData', 'muted', 'ttl', 'pinned', 'archived', 'markedUnread', 'lastMine', 'lastSender'];
 
 let refreshing = null;
 

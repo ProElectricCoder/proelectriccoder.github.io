@@ -40,6 +40,7 @@ export const DB = {
 			myRole: s.myRole || 'member', groupIcon: s.groupIcon || null,
 			groupOwner: s.groupOwner || null, groupManagers: s.groupManagers || [],
 			membersData: s.membersData || {}, muted: !!s.muted, ttl: s.ttl || 0,
+			pinned: !!s.pinned, archived: !!s.archived, markedUnread: !!s.markedUnread, lastMine: !!s.lastMine, lastSender: s.lastSender || null,
 		}));
 	},
 

@@ -211,11 +211,47 @@
 		pre[class*="language-"],code[class*="language-"]{background:none;text-shadow:none;font-size:.72rem;font-family:'JetBrains Mono',monospace}
 		.token.comment,.token.prolog,.token.doctype,.token.cdata{color:#6a9955}
 		@keyframes pulseMedia{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.1);opacity:1}}
+		/* Chats list: filters, pin, archive, unread, long-press menu */
+		.chat-filters{display:flex;gap:6px;padding:4px 10px 6px;overflow-x:auto;scrollbar-width:none}
+		.chat-filters::-webkit-scrollbar{display:none}
+		.chat-filters .chip{flex-shrink:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:var(--dim);font-family:'DM Sans',sans-serif;font-size:.72rem;padding:4px 12px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+		.chat-filters .chip:hover{color:var(--text)}
+		.chat-filters .chip.on{background:color-mix(in srgb,var(--tp) 18%,transparent);border-color:var(--tp);color:var(--text)}
+		.ci-meta-row{display:flex;align-items:center;gap:5px;min-height:16px}
+		.ci-pin{color:var(--faint);display:inline-flex}
+		.ci-badge.dot{padding:0;min-width:10px;width:10px;height:10px;border-radius:50%}
+		.chat-item.unread .ci-name{font-weight:700}
+		.chat-item.unread .ci-prev{color:var(--text)}
+		.chat-item.unread .ci-time{color:var(--tp)}
+		.ci-typing{color:var(--tp);font-style:italic}
+		.ci-archrow{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:.78rem;color:var(--dim);cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04)}
+		.ci-archrow:hover{background:rgba(255,255,255,.03);color:var(--text)}
+		.ci-archn{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--faint)}
+		.ci-archn.hot{color:var(--tp)}
+		.cm-menu{position:fixed;z-index:1000;min-width:190px;max-width:260px;background:rgba(14,16,24,.97);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:5px;box-shadow:0 12px 40px rgba(0,0,0,.55);animation:cmIn .12s ease-out}
+		@keyframes cmIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+		.cm-title{padding:7px 10px 6px;font-size:.7rem;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:3px}
+		.cm-item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.82rem;padding:9px 10px;border-radius:8px;cursor:pointer;text-align:left}
+		.cm-item:hover,.cm-item:focus-visible{background:rgba(255,255,255,.07);outline:none}
+		.cm-item.danger{color:#f87171}
+		.fab{display:none;position:absolute;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:18px;border:0;background:var(--tp);color:#000;box-shadow:0 6px 22px rgba(0,0,0,.45);align-items:center;justify-content:center;cursor:pointer;z-index:5}
+		.fab svg{width:24px;height:24px}
+		.fab:active{transform:scale(.94)}
 		/* Mobile */
 		@media(max-width:700px){
 			.nav{display:none}
-			.sidebar{position:fixed;inset:0;width:100%;max-width:340px;transform:translateX(-100%);transition:transform .28s cubic-bezier(.4,0,.2,1);background:rgba(0,0,0,.96);backdrop-filter:blur(20px);border-right:1px solid rgba(255,255,255,.08)}
+			.sidebar{position:fixed;inset:0;width:100%;max-width:none;transform:translateX(-100%);transition:transform .28s cubic-bezier(.4,0,.2,1);background:rgba(0,0,0,.96);backdrop-filter:blur(20px);border-right:1px solid rgba(255,255,255,.08)}
 			.sidebar.open{transform:translateX(0)}
+			.sidebar .fab{display:flex}
+			.sidebar{padding-top:env(safe-area-inset-top,0px)}
+			.sidebar-title{font-size:1.15rem}
+			.chat-item{padding:11px 14px}
+			.ci-av{width:50px;height:50px;font-size:1rem}
+			.ci-name{font-size:.95rem}
+			.ci-prev{font-size:.8rem;margin-top:2px}
+			.ci-time{font-size:.64rem}
+			.search-input{font-size:.9rem;padding:10px 12px;border-radius:12px}
+			.chat-list{padding-bottom:90px}
 			.sb-backdrop{display:block}
 			.mobile-only{display:flex!important}
 			.topbar{padding:0 10px;height:52px}
@@ -265,15 +301,15 @@
 				<button class="nav-btn" style="width:28px;height:28px;border-radius:7px" title="New chat" onclick="App.newChat('direct')">
 					<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
 				</button>
-				<button class="nav-btn mobile-only" style="width:28px;height:28px;border-radius:7px" title="Close" onclick="App.closeSidebar()">
-					<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:14px;height:14px"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-				</button>
+				
 			</div>
 		</div>
 		<div class="search-wrap">
 			<input class="search-input" id="chatSearch" placeholder="Search chats…" oninput="App.filterChats(this.value)" autocomplete="off">
 		</div>
+		<div class="chat-filters" id="chatFilters"></div>
 		<div class="chat-list" id="chatList"></div>
+		<button class="fab" title="New chat" aria-label="New chat" onclick="App.newChat('direct')"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg></button>
 	</div>
 	<!-- Content -->
 	<div class="content">
@@ -299,8 +335,8 @@
 		<div class="chat-view hidden" id="chatView">
 			<div class="topbar" id="topbar">
 				<div class="topbar-l">
-					<button class="icon-btn mobile-only" style="flex-shrink:0;margin-right:2px" onclick="App.openSidebar()">
-						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+					<button class="icon-btn mobile-only" style="flex-shrink:0;margin-right:2px" title="Back to chats" aria-label="Back to chats" onclick="App.backToList()">
+						<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
 					</button>
 					<div class="tb-av" id="topbarAv"></div>
 					<div style="min-width:0">

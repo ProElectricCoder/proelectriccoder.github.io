@@ -1,7 +1,7 @@
 import { S } from './state.js';
 import { DB } from './db.js';
 import { applyTheme } from './theme.js';
-import { el, isMobile, closeSidebarUI } from './utils.js';
+import { el, isMobile, closeSidebarUI, openSidebarUI } from './utils.js';
 import { renderTopbar, renderMessages, renderChatList } from './chat-render.js';
 import { hooks } from './msg-features.js';
 import { markActiveRead } from './receipts.js';
@@ -9,11 +9,33 @@ import { closeSearch } from './msg-search.js';
 
 export function getActiveSess() { return S.sessions.get(S.activeId) || null; }
 
+// On a phone the chats list is the home screen and an open chat sits on top of it. The history entry makes the
+// system Back button (and swipe-back) return to the list instead of leaving the app.
+function pushChatState(id) {
+	try {
+		const st = { pecView: 'chat', id };
+		if (history.state && history.state.pecView === 'chat') history.replaceState(st, ''); else history.pushState(st, '');
+	} catch {}
+}
+
+// Back to the chats list: the open chat is closed (so new messages in it count as unread again)
+export function showChatList() {
+	const prev = getActiveSess();
+	S.activeId = null;
+	el('chatView')?.classList.add('hidden');
+	const w = el('welcomePanel'); if (w) w.style.display = '';
+	applyTheme('void', null, false);
+	if (isMobile()) openSidebarUI();
+	if (prev) prev.unread = 0;
+	renderChatList();
+}
+
 export async function selectSess(id, closeSidebar = true) {
 	const sess = S.sessions.get(id); if (!sess) return;
-	if (S.activeId === id) { if (closeSidebar && isMobile()) closeSidebarUI(); return; }
+	if (S.activeId === id) { if (closeSidebar && isMobile()) { closeSidebarUI(); pushChatState(id); } return; }
 	const prev = getActiveSess(); if (prev) { prev.unread = 0; renderChatList(); }
 	S.activeId = id; sess.unread = 0;
+	if (sess.markedUnread) { sess.markedUnread = false; DB.saveSession(sess); }
 	applyTheme(sess.theme, sess); renderTopbar(sess);
 	await renderMessages(sess);
 	hooks.composeChanged();   // drop a reply/edit that belongs to another chat
@@ -23,7 +45,7 @@ export async function selectSess(id, closeSidebar = true) {
 	markActiveRead(sess);
 	closeSearch();
 	renderChatList();
-	if (closeSidebar && isMobile()) closeSidebarUI();
+	if (closeSidebar && isMobile()) { closeSidebarUI(); pushChatState(id); }
 }
 
 export async function deleteSess(id) {
@@ -35,6 +57,7 @@ export async function deleteSess(id) {
 		el('chatView').classList.add('hidden');
 		el('welcomePanel').style.display = '';
 		applyTheme('void', null, false);
+		if (isMobile()) openSidebarUI();   // the list is the home screen on a phone
 	}
 	renderChatList();
 }

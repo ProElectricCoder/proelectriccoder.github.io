@@ -9,7 +9,7 @@ import { sendFile } from './file-transfer.js';
 import { computeGrad, applyTheme, fireSettings } from './theme.js';
 import { FIRE_PRESETS } from './constants.js';
 import { renderChatList, renderTopbar, setStatus, enableCallBtns, addBubble, addSysMsg } from './chat-render.js';
-import { getActiveSess, selectSess, setThemeForSess, findSessByRoomId, deleteSess, safeSend } from './sessions.js';
+import { getActiveSess, selectSess, setThemeForSess, findSessByRoomId, deleteSess, safeSend, showChatList } from './sessions.js';
 import { updateCallCard } from './call-card.js';
 import { bindEngine } from './protocol.js';
 import { sendComposed, clearCompose } from './msg-features.js';
@@ -57,6 +57,10 @@ export const App = {
 	openSidebar() { openSidebarUI(); },
 	closeSidebar() { closeSidebarUI(); },
 	filterChats(q) { S.filterQ = q; renderChatList(); },
+	setChatFilter(k) { S.chatFilter = ['all', 'unread', 'groups'].includes(k) ? k : 'all'; renderChatList(); },
+	showArchived(on) { S.showArchived = !!on; renderChatList(); },
+	// Back arrow in a chat (phone): same as the system Back button
+	backToList() { if (history.state && history.state.pecView === 'chat') history.back(); else showChatList(); },
 	async selectChat(id) { await selectSess(id, true); },
 	pickTheme(id) { const sess = getActiveSess(); if (!sess) return; setThemeForSess(sess.id, id); el('themePicker')?.classList.remove('open'); },
 	newChat(tab) { openNewChat(tab); },

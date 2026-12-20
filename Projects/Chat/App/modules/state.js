@@ -22,6 +22,8 @@ export const S = {
 	callTimer:     null,
 	callStarted:   null,
 	filterQ:       '',
+	chatFilter:    'all',    // chats list chips: 'all' | 'unread' | 'groups'
+	showArchived:  false,    // the chats list shows archived chats
 	wakeLockEnabled: localStorage.getItem('pec_wakelock') === 'true',
 	wakeLockObj:   null,
 	gcSessId:      null,   // active group-call session
@@ -50,6 +52,11 @@ export function makeSess(opts) {
 		myRole:        opts.myRole        || 'member',
 		ttl:           TTL_VALID.has(opts.ttl) ? opts.ttl : 0,   // disappearing-messages timer in seconds, 0 = off
 		muted:         !!opts.muted,   // no notifications for this chat
+		pinned:        !!opts.pinned,  // stays at the top of the chats list
+		archived:      !!opts.archived,
+		markedUnread:  !!opts.markedUnread,   // the user flagged it unread by hand
+		lastMine:      !!opts.lastMine,       // the last message was mine (preview shows "You:")
+		lastSender:    opts.lastSender    || null,
 		groupIcon:     opts.groupIcon     || null,
 		groupOwner:    opts.groupOwner    || null,
 		groupManagers: opts.groupManagers || [],

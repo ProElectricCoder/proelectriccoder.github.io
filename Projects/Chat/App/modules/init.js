@@ -1,7 +1,9 @@
 import { S, makeSess } from './state.js';
 import { switchOwner } from './account-scope.js';
 import { applyTheme } from './theme.js';
-import { requestWakeLock, b64DecodeText } from './utils.js';
+import { requestWakeLock, b64DecodeText, isMobile, openSidebarUI } from './utils.js';
+import { showChatList } from './sessions.js';
+import { initChatMenu } from './chat-menu.js';
 import { injectPanels } from './panels-inject.js';
 import { initFirebase } from './firebase-auth.js';
 import { renderChatList } from './chat-render.js';
@@ -31,6 +33,7 @@ export async function init() {
 	readInvite(inviteRoom);   // also restores an invite kept across a reload
 
 	injectPanels();
+	initChatMenu();
 	initMsgUI(); initSearch(); initNotify(); initAmpere(); initAmpereLink(); initVoice(); initTtl();
 	// Both are optional: without them the background falls back to a plain two-color gradient
 	const [cg, fs] = await Promise.allSettled([
@@ -46,4 +49,7 @@ export async function init() {
 	DriveSync.onRestored = renderChatList; DriveSync.onStatus = refreshDriveUI;
 	// Firebase usually reports the account first (firebase-auth.js loads that account's chats); this covers no Firebase / no answer
 	if (S.owner === null) await switchOwner('guest');
+	// Phone: the chats list is the home screen; the system Back button closes an open chat back to it
+	if (isMobile() && !S.activeId) openSidebarUI();
+	addEventListener('popstate', () => { if (isMobile() && S.activeId) showChatList(); });
 }

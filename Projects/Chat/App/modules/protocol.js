@@ -133,18 +133,22 @@ export async function handleMsg(sess, data, peerId) {
 		case 'typing': {
 			const who = typeof data.displayName === 'string' && data.displayName.trim() ? cleanName(data.displayName) : peerName(sess, peerId);
 			if (!sess.typingPeers) sess.typingPeers = new Set();
+			const wasTyping = sess.typingPeers.size > 0;
 			sess.typingPeers.add(who);
+			if (!wasTyping) renderChatList();   // "typing…" in the chats list
 			if (S.activeId === sess.id) updateTypingIndicator(sess);
 			if (!sess._typingTimers) sess._typingTimers = {};
 			clearTimeout(sess._typingTimers[who]);
 			sess._typingTimers[who] = setTimeout(() => {
 				sess.typingPeers?.delete(who);
+				if (!sess.typingPeers?.size) renderChatList();
 				if (S.activeId === sess.id) updateTypingIndicator(sess);
 			}, 3000);
 			break;
 		}
 		case 'typing-stop': {
 			sess.typingPeers?.delete(typeof data.displayName === 'string' ? cleanName(data.displayName) : peerName(sess, peerId));
+			if (!sess.typingPeers?.size) renderChatList();
 			if (S.activeId === sess.id) updateTypingIndicator(sess);
 			break;
 		}

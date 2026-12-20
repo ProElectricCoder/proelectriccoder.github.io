@@ -11,23 +11,29 @@ import { notifyMessage, updateTitle, updateMuteBtn } from './notify.js';
 import { renderFeatureItem, bubbleHtml, decorate, decorateLast } from './msg-features.js';
 import { renderPinBanner } from './library.js';
 import { dropExpired, updateTtlBadge } from './ttl.js';
+import { visibleChats, isUnread, displayName, previewText, listTime, archivedCount, archivedUnread } from './chat-list-logic.js';
 
 export function renderChatList() {
 	const container = el('chatList'); if (!container) return;
-	const q = S.filterQ.toLowerCase();
-	const items = [...S.sessions.values()].filter(s => !q || s.name.toLowerCase().includes(q)).sort((a, b) => b.lastActivity - a.lastActivity);
+	const all = [...S.sessions.values()];
+	const items = visibleChats(all, { q: S.filterQ, filter: S.chatFilter, archived: S.showArchived });
+	renderFilterChips(all);
 	if (!items.length) {
-		container.innerHTML = `<div style="padding:24px 14px;text-align:center;font-size:.75rem;color:var(--faint)">No chats yet.<br>Use the + button to start one.</div>`;
-		return;
+		const msg = S.filterQ ? 'No chats match your search.' : S.showArchived ? 'No archived chats.' : S.chatFilter === 'unread' ? 'No unread chats.' : S.chatFilter === 'groups' ? 'No groups yet.' : 'No chats yet.<br>Use the + button to start one.';
+		container.innerHTML = archivedRow(all) + `<div style="padding:24px 14px;text-align:center;font-size:.75rem;color:var(--faint)">${msg}</div>`;
+		updateTitle(); return;
 	}
-	container.innerHTML = items.map(s => {
+	container.innerHTML = archivedRow(all) + items.map(s => {
 		const th = THEMES[s.theme] || THEMES.void;
 		const initials = initialsOf(s.name);
 		const isActive = s.id === S.activeId;
 		const inCall = (S.callSessId === s.id || S.gcSessId === s.id);
 		const dotClass = s.connected ? (inCall ? 'ci-dot call' : 'ci-dot on') : 'ci-dot';
-		const unreadBadge = s.unread > 0 ? `<div class="ci-badge${s.muted ? ' muted' : ''}">${s.unread > 99 ? '99+' : s.unread}</div>` : '';
-		const time = s.lastActivity ? relTime(s.lastActivity) : '';
+		const unread = isUnread(s);
+		const badgeText = s.unread > 0 ? (s.unread > 99 ? '99+' : s.unread) : '';
+		const unreadBadge = unread ? `<div class="ci-badge${s.muted ? ' muted' : ''}${badgeText === '' ? ' dot' : ''}">${badgeText}</div>` : '';
+		const pin = s.pinned && !unread ? `<span class="ci-pin" title="Pinned">${iconSvg('pin', .9)}</span>` : '';
+		const time = listTime(s.lastActivity);
 		const type = iconSvg(s.isGroup ? 'group' : (s.type === 'direct' ? 'bolt' : s.type === 'cfws' ? 'cloud' : 'link'), 1);
 		let avHtml = `${initials}<div class="${dotClass}"></div>`;
 		if (s.isGroup && s.groupIcon) {
@@ -35,19 +41,37 @@ export function renderChatList() {
 		} else if (!s.isGroup && s.peerAvatar) {
 			avHtml = `<img src="${escH(s.peerAvatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.style.display='none'"><div class="${dotClass}"></div>`;
 		}
-		const displayName = (!s.isGroup && s.peerName && s.peerName !== s.name) ? s.peerName : s.name;
-		return `<div class="chat-item${isActive ? ' active' : ''}" onclick="App.selectChat('${s.id}')">
+		const typing = s.typingPeers && s.typingPeers.size;
+		const prev = typing ? `<span class="ci-typing">typing…</span>` : escH(previewText(s));
+		return `<div class="chat-item${isActive ? ' active' : ''}${unread ? ' unread' : ''}" data-sess="${escH(s.id)}" onclick="App.selectChat('${s.id}')">
 			<div class="ci-av" style="color:${th.primary};border-color:${isActive ? th.primary : 'rgba(255,255,255,.1)'}">
 				${avHtml}
 			</div>
 			<div class="ci-info">
-				<div class="ci-name">${escH(displayName)} <span style="opacity:.4;font-size:.7em">${type}</span>${s.muted ? ` <span class="ci-muted" title="Muted">${iconSvg('bellOff', .85)}</span>` : ''}</div>
-				<div class="ci-prev">${escH(s.lastMessage || (s.connected ? 'Connected' : 'Not connected'))}</div>
+				<div class="ci-name">${escH(displayName(s))} <span style="opacity:.4;font-size:.7em">${type}</span>${s.muted ? ` <span class="ci-muted" title="Muted">${iconSvg('bellOff', .85)}</span>` : ''}</div>
+				<div class="ci-prev">${prev}</div>
 			</div>
-			<div class="ci-meta"><div class="ci-time">${time}</div>${unreadBadge}</div>
+			<div class="ci-meta"><div class="ci-time">${time}</div><div class="ci-meta-row">${pin}${unreadBadge}</div></div>
 		</div>`;
 	}).join('');
 	updateTitle();
+}
+
+// "Archived (3)" row at the top of the list, and a way back from the archive
+function archivedRow(all) {
+	if (S.filterQ) return '';
+	if (S.showArchived) return `<div class="ci-archrow" onclick="App.showArchived(false)">&#8592; Back to chats</div>`;
+	const n = archivedCount(all); if (!n) return '';
+	const u = archivedUnread(all);
+	return `<div class="ci-archrow" onclick="App.showArchived(true)"><span>Archived</span><span class="ci-archn${u ? ' hot' : ''}">${n}</span></div>`;
+}
+
+function renderFilterChips(all) {
+	const box = el('chatFilters'); if (!box) return;
+	box.style.display = S.showArchived ? 'none' : '';
+	const unread = all.filter(s => !s.archived && isUnread(s)).length;
+	box.innerHTML = [['all', 'All'], ['unread', 'Unread' + (unread ? ' ' + unread : '')], ['groups', 'Groups']]
+		.map(([k, l]) => `<button class="chip${S.chatFilter === k ? ' on' : ''}" onclick="App.setChatFilter('${k}')">${l}</button>`).join('');
 }
 
 export function renderTopbar(sess) {
@@ -136,7 +160,9 @@ export function addBubble(sess, text, sender, mine, enc = false, extra = {}) {  
 	{ const e = expAt(m.timestamp, extra.ttl ?? sess.ttl); if (e) m.exp = e; }
 	if (extra.reply) m.reply = extra.reply;
 	sess.messages.push(m); sess.lastMessage = text.slice(0, 60); sess.lastActivity = m.timestamp;
-	DB.saveMessage(m); DB.updateSession(sess.id, { lastMessage: sess.lastMessage, lastActivity: sess.lastActivity });
+	sess.lastMine = !!mine; sess.lastSender = mine ? null : sender;
+	if (!mine && sess.archived && !sess.muted) sess.archived = false;   // a new message brings an archived chat back, unless it is muted
+	DB.saveMessage(m); DB.updateSession(sess.id, { lastMessage: sess.lastMessage, lastActivity: sess.lastActivity, lastMine: sess.lastMine, lastSender: sess.lastSender, archived: sess.archived });
 	if (!mine && S.activeId !== sess.id) { sess.unread++; renderChatList(); }
 	if (!mine) notifyMessage(sess, m);
 	if (S.activeId === sess.id) {
