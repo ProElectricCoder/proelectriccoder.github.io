@@ -4,7 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Changelog - Ampere</title>
-	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.8: Downloading and installing are now in separate files.">
+	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.9: Gradient and FireStorm settings are saved more efficiently.">
 	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/changelog/">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere changelog">
@@ -55,10 +55,15 @@
 </nav>
 <main>
 	<h1>Changelog</h1>
-	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.8</b>, released 19 December 2026. Ampere also shows these notes before it installs an update.</p>
+	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.9</b>, released 20 December 2026. Ampere also shows these notes before it installs an update.</p>
 	<div class="tools"><input type="search" id="q" placeholder="Search releases, for example &quot;weather&quot; or &quot;1.29&quot;" aria-label="Search the changelog" autocomplete="off"></div>
 	<div id="list">
 
+		<article class="rel" id="v1-30-9" data-text="1.30.9 gradient and firestorm settings are saved more efficiently. the gradient settings are kept in one saved entry and the firestorm settings in another, instead of ten separate ones. your current settings are moved over automatically, and backups and imports work exactly as before.">
+			<header><h3><a href="#v1-30-9">1.30.9</a></h3><time datetime="2026-12-20">20 December 2026</time></header>
+			<p class="sum">Gradient and FireStorm settings are saved more efficiently.</p>
+			<ul><li>The gradient settings are kept in one saved entry and the FireStorm settings in another, instead of ten separate ones. Your current settings are moved over automatically, and backups and imports work exactly as before.</li></ul>
+		</article>
 		<article class="rel" id="v1-30-8" data-text="1.30.8 downloading and installing are now in separate files. updater.js now only downloads and checks an update and never touches your files. everything that writes to the ampere folder is in update-steps.js. this is meant to stop antivirus programs from wrongly flagging updater.js.">
 			<header><h3><a href="#v1-30-8">1.30.8</a></h3><time datetime="2026-12-19">19 December 2026</time></header>
 			<p class="sum">Downloading and installing are now in separate files.</p>
@@ -114,14 +119,14 @@
 			<p class="sum">Update progress: a labelled row per step, one line per file.</p>
 			<ul><li>Download, Saving, Checking and Installing are stacked rows with their name on the left, and each row has one 1px line for every file.</li></ul>
 		</article>
+
+		<details class="old" id="oldBox"><summary>Older releases (85)</summary>
+
 		<article class="rel" id="v1-29-3" data-text="1.29.3 update bars are one-line rows with no gaps. each file&#39;s bar in the update card is a single 1px row, and the rows touch with no space between them.">
 			<header><h3><a href="#v1-29-3">1.29.3</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
 			<p class="sum">Update bars are one-line rows with no gaps.</p>
 			<ul><li>Each file&#39;s bar in the update card is a single 1px row, and the rows touch with no space between them.</li></ul>
 		</article>
-
-		<details class="old" id="oldBox"><summary>Older releases (84)</summary>
-
 		<article class="rel" id="v1-29-2" data-text="1.29.2 each update step shows a bar for every file. the update card has a column for each step (download, saving, checking, installing), and each column has one thin bar per file.">
 			<header><h3><a href="#v1-29-2">1.29.2</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
 			<p class="sum">Each update step shows a bar for every file.</p>
