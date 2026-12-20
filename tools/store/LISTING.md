@@ -2,7 +2,7 @@
 
 Build the packages: `node tools/build-store.js` (or `edge`, `firefox`, `opera`, `chrome`). Packages land in `store-out/` (git-ignored). Make screenshots and tiles: `node tools/store/make-assets.js` (needs Playwright; writes `store-out/assets/`).
 
-What a store build is: the normal extension plus `store.json`, without the website bridges, the downloadable add-ons and the ChatRooms background engine. It never updates itself and never downloads code (all three stores require this). The sideloaded copy from the website is unchanged and keeps its own updater.
+What a store build is: the normal extension plus `store.json`, without the website bridges and the ChatRooms add-on with its background engine. The other add-ons (Prayer Times, Planner, Notes, Break Reminder and so on) are inside the package and are switched on from Settings, so nothing is downloaded. It never updates itself and never downloads code (all three stores require this). The sideloaded copy from the website is unchanged and keeps its own updater.
 
 ## Before you submit (any store)
 
@@ -53,7 +53,7 @@ A fast, customizable new tab page: search with suggestions, shortcuts, clock, we
 | --- | --- |
 | `storage` | Saves your shortcuts, settings and notes in your browser. |
 | `alarms` | Refreshes the weather and the daily install check on a timer. |
-| `notifications` | Shows reminders you set. **Heads-up:** in a store build the reminders come only from the downloadable add-ons, which the store build leaves out, so this permission is currently unused there. A reviewer may ask about it. Either remove it (the background script then needs `chrome.notifications` guarded) or bundle the add-ons into the store build. |
+| `notifications` | Shows the reminders you set in the Planner and Prayer Times add-ons, even when no new tab is open. |
 | `favicon` (Chromium) | Shows each shortcut's website icon from the browser's own icon cache. |
 | `https://suggestqueries.google.com/*`, `https://api.bing.com/osjson.aspx*`, `https://duckduckgo.com/ac/*`, `https://search.brave.com/api/suggest*`, `https://en.wikipedia.org/w/api.php*` | Search suggestions, only from the engine you search with, and only when suggestions are on. |
 | `https://proelectriccoder.pages.dev/*` | Ampere's own website: the daily install count, the news list, the picture gallery and the apps button's icons. |

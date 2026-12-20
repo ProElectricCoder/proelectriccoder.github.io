@@ -7,9 +7,9 @@
 //
 // A store build is the same extension with four differences, because every store installs and updates extensions itself and forbids code
 // downloaded after install:
-//   1. store.json is added. Ampere sees it and turns off self-updating, folder linking and add-on downloads (update-steps.js, isStoreInstall).
+//   1. store.json is added. Ampere sees it and turns off self-updating and folder linking, and add-ons are switched on from the copies inside the package instead of being downloaded (update-steps.js, isStoreInstall).
 //   2. The website bridge (bridge.js) is left out: it exists only to update a sideloaded copy from the website.
-//   3. Website-only files are left out (README, the download page, the add-ons folder, screenshots …).
+//   3. Website-only files are left out (README, the download page, screenshots …; the add-ons folder stays, without ChatRooms).
 //   4. The manifest gets a store description and, for Firefox, the keys Firefox needs.
 // Nothing in the repository changes; the packages are written to store-out/ (git-ignored).
 const fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -22,10 +22,10 @@ for (const t of targets) if (!ALL.includes(t)) { console.error('Unknown target: 
 if (!targets.length) targets.push(...ALL);
 
 // Left out of every store package: the website's pages, docs and pictures, the add-ons (store builds have none), and the self-update bridge
-const SKIP = new Set(['README.md', 'CONTRIBUTING.md', 'index.html', 'Goodbye', 'Privacy', 'og', 'Screenshots', 'add-ons', 'addons', 'changelog',
+const SKIP = new Set(['README.md', 'CONTRIBUTING.md', 'index.html', 'Goodbye', 'Privacy', 'og', 'Screenshots', 'add-ons', 'changelog',
 	'Backgrounds', 'Preview.jpg', 'bridge.js', 'news', '.DS_Store',
 	// ChatRooms background engine: it needs files the ChatRooms add-on downloads, and store builds have no add-ons
-	'chatbg.html', 'chatbg.js', 'chatbridge.js']);
+	'chatbg.html', 'chatbg.js', 'chatbridge.js', 'ChatRooms.js']);
 const STORE_DESCRIPTION = 'A fast, customizable new tab page: search with suggestions, shortcuts, clock, weather, news and animated backgrounds. No account, no tracking.';
 
 function copyDir(from, to) {
@@ -88,6 +88,10 @@ for (const target of targets) {
 	const manifest = manifestFor(target, base);
 	fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 	fs.writeFileSync(path.join(dir, 'store.json'), JSON.stringify({ store: target, version: base.version }) + '\n');
+	// The add-ons travel inside the package, without ChatRooms (it needs the background engine above)
+	const cat = path.join(dir, 'addons', 'addons.json'), c = JSON.parse(fs.readFileSync(cat, 'utf8'));
+	c.addons = c.addons.filter((a) => fs.existsSync(path.join(dir, 'addons', a.file)));
+	fs.writeFileSync(cat, JSON.stringify(c, null, '\t') + '\n');
 	const problems = checkReferences(dir);
 	const file = path.join(OUT, `ampere-${target}-${base.version}.zip`);
 	zip(dir, file);

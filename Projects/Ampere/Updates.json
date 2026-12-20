@@ -389,6 +389,10 @@
 			"version": "1.30.11",
 			"note": "Ready for browser stores: store copies hide updating and add-ons."
 		}
+		,{
+			"version": "1.30.12",
+			"note": "Store copies carry the add-ons inside, so they can be switched on without downloads."
+		}
 	],
 	"notify": null
 }

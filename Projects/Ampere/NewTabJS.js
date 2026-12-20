@@ -1854,7 +1854,8 @@ applyTheme();   // sets the theme, then loads the matching background
 syncBackgroundMode();
 loadPictureSource();
 // ─── Add-ons (optional extras, downloaded into the addons/ folder only when the person installs them) ──
-const ADDONS_URL = REMOTE_BASE + 'addons/';
+// Store copies carry their add-ons inside the package (stores forbid downloading code); the sideloaded copy downloads them from the website
+const ADDONS_URL = STORE_BUILD && typeof chrome !== 'undefined' && chrome.runtime?.getURL ? chrome.runtime.getURL('addons/') : REMOTE_BASE + 'addons/';
 const ADDON_STAGE = 'new-addon.json';
 const addonPanels = new Set();
 const addonSettingsEls = new Map();  // id -> element the add-on fills with its own settings
@@ -2102,8 +2103,14 @@ async function readWithProgress(res, onProgress) {
 
 // Same idea as the main updater: download → save as one file → read back and check → only then save the add-on file
 async function installAddon(entry) {
-	if (STORE_BUILD) return;
 	if (addonBusy || addonNeedsNewerAmpere(entry)) return;
+	if (STORE_BUILD) {   // the add-on file is already in the package: switching it on is just a note in the settings
+		addonBusy = true;
+		lsSet('addonsInstalled', { ...addonsInstalled(), [entry.id]: { name: entry.name, version: entry.version, file: entry.file, permissions: entry.permissions, hosts: entry.hosts } });
+		addonsStatus(`${entry.name} installed. Reloading…`, entry.id); renderAddons();
+		setTimeout(() => location.reload(), 400);
+		return;
+	}
 	if (!extDirHandle) { addonsStatus('Link your extension folder first (see Auto-Updates below).', entry.id); return; }
 	addonBusy = true; renderAddons();
 	let dir = null, progress = null;
@@ -2162,7 +2169,7 @@ async function removeAddon(id) {
 	const next = addonsInstalled(); delete next[id]; lsSet('addonsInstalled', next);
 	await saveAddonsToFolder();
 	addonsStatus('Removed. Reloading…', id);
-	setTimeout(reloadExtension, 400);
+	setTimeout(STORE_BUILD ? () => location.reload() : reloadExtension, 400);
 }
 
 // The Ampere version Chrome is running, or null on the website preview (where nothing is held back)
@@ -2178,7 +2185,7 @@ function renderAddons() {
 	// Installed add-ons come first (the built-in Weather counts as installed). With fewer than 3 in all, a few others are offered too.
 	const all = [...entries.values()];
 	const mine = all.filter((e) => installed[e.id]), others = all.filter((e) => !installed[e.id]);
-	const offer = Math.max(0, 3 - 1 - mine.length);
+	const offer = STORE_BUILD ? others.length : Math.max(0, 3 - 1 - mine.length);   // store copies list every add-on they carry
 	const wanted = others.find((e) => e.id === wantedAddonId);
 	const shown = [...mine, ...others.filter((e) => e !== wanted).slice(0, offer), ...(wanted ? [wanted] : [])];
 	if (!entries.size && !addonCatalog) { box.replaceChildren(weatherAddonItem(), el('span', 'setting-hint', 'Open this panel with an internet connection to see the available add-ons.'), browseAddonsLink()); return; }
@@ -2226,6 +2233,7 @@ function weatherAddonItem() {
 	return item;
 }
 function browseAddonsLink() {
+	if (STORE_BUILD) return document.createDocumentFragment();   // the website's add-on page installs into a sideloaded copy, not a store copy
 	const a = el('a', 'contact-link', 'See all add-ons');
 	a.href = SOURCE_ORIGIN + 'Projects/Ampere/add-ons/'; a.target = '_blank'; a.rel = 'noopener noreferrer';
 	const p = el('div', 'setting-hint'); p.append(a, document.createTextNode(' with screenshots, and install them from there.'));
@@ -2247,7 +2255,6 @@ async function takeInstallRequest() {
 }
 
 async function loadAddonCatalog() {
-	if (STORE_BUILD) return;
 	try {
 		const res = await fetch(ADDONS_URL + 'addons.json?_=' + Date.now(), { cache: 'no-cache' });
 		if (!res.ok) throw new Error('catalog ' + res.status);
@@ -2731,6 +2738,7 @@ document.querySelector('.btn-save').onclick = () => {
 
 // What's new + Check for Updates live on the Updates page (reachable any time from Settings → About)
 document.getElementById('viewChangelogBtn').onclick = () => openUpdatesPage();
+if (STORE_BUILD) { const w = document.querySelector('#welcomeAddons'); if (w) w.lastChild.textContent = ' Install notes, a planner, prayer times and more from Settings, only when you want them.'; }
 if (STORE_BUILD) { const l = document.querySelector('#viewChangelogBtn')?.closest('.setting-row')?.querySelector('.setting-label'); if (l) l.textContent = "What's new"; }
 
 // News panel, settings toggle and keyboard

@@ -39,6 +39,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.12",
+			"date": "2026-12-20",
+			"summary": "Store copies carry the add-ons inside.",
+			"details": [
+				"Copies from the Edge, Firefox and Opera stores now include Prayer Times, Planner, Notes, Break Reminder and the other add-ons, switched on from Settings with no download. ChatRooms stays with the sideloaded copy."
+			]
+		},
+		{
 			"version": "1.30.11",
 			"date": "2026-12-20",
 			"summary": "Ready for browser stores: store copies hide updating and add-ons.",
