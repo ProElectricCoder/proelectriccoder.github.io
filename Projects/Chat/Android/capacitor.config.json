@@ -16,5 +16,13 @@
   "android": {
     "allowMixedContent": false,
     "backgroundColor": "#0b1220"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
   }
 }

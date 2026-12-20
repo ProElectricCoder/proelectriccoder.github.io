@@ -5,6 +5,7 @@ name: ChatRooms Android APK
 #
 # Signing: add these repository secrets to get a properly signed release APK that can be updated in place:
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Google sign-in also needs google-services.json (secret GOOGLE_SERVICES_JSON, or commit the file next to app/build.gradle).
 # Without them the build falls back to a debug-signed APK (installs fine, but a later build signed with a
 # different key cannot update it: uninstall first).
 on:
@@ -47,6 +48,14 @@ jobs:
         run: |
           npm ci
           npx cap sync android
+
+      - name: Firebase config for native Google sign-in
+        env:
+          GS_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          # Optional secret; a committed Projects/Chat/Android/android/app/google-services.json works too
+          if [ -n "$GS_JSON" ]; then printf '%s' "$GS_JSON" > android/app/google-services.json; fi
+          if [ -f android/app/google-services.json ]; then echo "google-services.json found: native Google sign-in enabled"; else echo "::warning::No google-services.json, Google sign-in in the app will say it is not set up."; fi
 
       - name: Decode release keystore
         id: ks

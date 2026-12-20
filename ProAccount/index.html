@@ -181,7 +181,25 @@
 			try { remember(id); fresh = true; await auth.signInWithPopup(provider); }
 			catch (e) { fresh = false; err(e); }
 		}
-		$('bGoogle').onclick = () => popup(new firebase.auth.GoogleAuthProvider(), 'google.com');
+		// Inside the ChatRooms Android app Google refuses sign-in in a WebView, so the app signs in natively and hands the ID token to Firebase here
+		const inApp = () => !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform() && typeof window.Capacitor.nativePromise === 'function');
+		async function googleInApp() {
+			say('');
+			try {
+				remember('google.com'); fresh = true;
+				const r = await window.Capacitor.nativePromise('FirebaseAuthentication', 'signInWithGoogle', { skipNativeAuth: true });
+				const idToken = r && r.credential && r.credential.idToken;
+				if (!idToken) throw { message: 'Google did not return a sign-in token. Try again.' };
+				await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken));
+			} catch (e) {
+				fresh = false;
+				const m = String((e && (e.message || e.code)) || '');
+				if (/cancel/i.test(m)) return;   // closed the Google sheet
+				if (/not implemented|WILL_BE_OVERRIDDEN|google-services|client.?id/i.test(m)) say('Google sign-in is not set up in this app build yet. Use email sign-in.', 'err');
+				else err(e);
+			}
+		}
+		$('bGoogle').onclick = () => inApp() ? googleInApp() : popup(new firebase.auth.GoogleAuthProvider(), 'google.com');
 		$('bGitHub').onclick = () => { const p = new firebase.auth.GithubAuthProvider(); p.addScope('user:email'); popup(p, 'github.com'); };
 
 		// DeepBlue IDE reads its GitHub token from its own secret store (session storage, or local storage when "remember" is on)
