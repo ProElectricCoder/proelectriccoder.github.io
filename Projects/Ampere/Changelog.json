@@ -39,6 +39,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.10",
+			"date": "2026-12-20",
+			"summary": "The weather button shows the temperature.",
+			"details": [
+				"The current temperature now appears next to the weather icon, so you do not need to open the forecast to see it. Suggested by a reviewer."
+			]
+		},
+		{
 			"version": "1.30.9",
 			"date": "2026-12-20",
 			"summary": "Gradient and FireStorm settings are saved more efficiently.",

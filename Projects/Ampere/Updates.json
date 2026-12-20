@@ -381,6 +381,10 @@
 			"version": "1.30.9",
 			"note": "Gradient and FireStorm settings are saved more efficiently."
 		}
+		,{
+			"version": "1.30.10",
+			"note": "The weather button shows the temperature."
+		}
 	],
 	"notify": null
 }

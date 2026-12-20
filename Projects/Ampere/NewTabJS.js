@@ -1660,17 +1660,24 @@ function renderWeatherCard() {
 	renderWeatherBody(card, weatherLast, weatherUnit());
 }
 
+// The temperature next to the cloud on the weather button ('' hides it)
+function showButtonTemp(data) {
+	const t = document.getElementById('weatherTemp'), n = data?.current?.temperature_2m;
+	t.textContent = Number.isFinite(n) ? Math.round(n) + '°' : '';
+	t.hidden = !t.textContent;
+}
 function renderWeather(data, city) {
 	weatherLast = { data, city };
 	weatherFailed = false;
+	showButtonTemp(data);
 	if (!document.getElementById('weatherCard').hidden) renderWeatherCard();
 }
 
 async function loadWeather(force) {
 	document.getElementById('weatherBtn').hidden = !weatherEnabled();
-	if (!weatherEnabled()) { weatherLast = null; return; }
+	if (!weatherEnabled()) { weatherLast = null; showButtonTemp(null); return; }
 	const city = weatherCity();
-	if (!city) { weatherLast = null; if (!document.getElementById('weatherCard').hidden) renderWeatherCard(); return; }
+	if (!city) { weatherLast = null; showButtonTemp(null); if (!document.getElementById('weatherCard').hidden) renderWeatherCard(); return; }
 	const unit = weatherUnit();
 	const key = `v2,${city.lat},${city.lon},${unit}`;
 	const cache = lsGet('weatherCache', null);

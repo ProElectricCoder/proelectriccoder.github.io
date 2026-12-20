@@ -509,6 +509,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(2px); }
 .top-left-btns { position: absolute; top: 20px; left: 20px; display: flex; gap: 6px; z-index: 200; }
 .news-btn:hover { color: white; }
 .news-btn svg { width: 24px; height: 24px; }
+/* The weather button also shows the current temperature once the forecast is loaded */
+#weatherBtn { width: auto; min-width: 40px; padding: 0 6px; gap: 5px; }
+.weather-temp { font-size: 0.95rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
 .news-dot {
 	position: absolute; top: 6px; right: 6px; width: 9px; height: 9px;
 	border-radius: 50%; background: #ff5c5c; box-shadow: 0 0 0 2px rgba(0,0,0,0.6);
@@ -825,6 +828,7 @@ html[data-theme="light"] .news-card-close { background: rgba(255,255,255,0.8); c
 		<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
 			<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.758-3.848 5.25 5.25 0 0 0-10.233 2.33A4.502 4.502 0 0 0 2.25 15Z"></path>
 		</svg>
+		<span id="weatherTemp" class="weather-temp" hidden></span>
 	</div>
 	</div>
 
