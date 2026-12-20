@@ -588,16 +588,25 @@
 						<div class="form-label">Strategy</div>
 						<div class="strat-wrap" id="stratWrap">
 							<button class="strat-btn" id="stratBtn">
-								<span id="stratBtnTxt">Double Layer: SEP + AES (Password Only)</span>
+								<span id="stratBtnTxt">SEP2 Strong (Password and/or Key File)</span>
 								<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12" height="12" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
 							</button>
 							<div class="strat-menu" id="stratMenu">
+								<div class="strat-opt sel" data-value="sep2">SEP2 Strong (Password and/or Key File)</div>
 								<div class="strat-opt" data-value="both">Double Layer: SEP + AES (Key + Password)</div>
-								<div class="strat-opt sel" data-value="both_pwd">Double Layer: SEP + AES (Password Only)</div>
+								<div class="strat-opt" data-value="both_pwd">Double Layer: SEP + AES (Password Only)</div>
 								<div class="strat-opt" data-value="sep_key">SEP Only (Key File)</div>
 								<div class="strat-opt" data-value="sep_pwd">SEP Only (Password)</div>
 								<div class="strat-opt" data-value="aes_pwd">AES-256-GCM Only (Password)</div>
 							</div>
+						</div>
+					</div>
+					<div id="suiteRow" class="form-grp">
+						<div class="form-label">SEP2 Cipher</div>
+						<div class="radio-grp">
+							<label class="radio-lbl"><input type="radio" name="sepSuite" value="1" checked> ChaCha20-Poly1305</label>
+							<label class="radio-lbl"><input type="radio" name="sepSuite" value="2"> HMAC-SHA256 CTR</label>
+							<label class="radio-lbl"><input type="radio" name="sepSuite" value="3"> AES-256-GCM</label>
 						</div>
 					</div>
 					<div id="dualPwdRow" style="display:none" class="form-grp">
@@ -780,6 +789,7 @@
 <script type="module">
 import { cubicGradient } from 'https://proelectriccoder.pages.dev/ElectronCSS/CubicGradient.js';
 import { encryptFile, decryptFile, encryptSEP, decryptSEP, encryptAES, decryptAES } from 'https://proelectriccoder.pages.dev/Projects/SEP/sep-crypto.js';
+import { encryptSEP2, decryptSEP2, isSEP2 } from 'https://proelectriccoder.pages.dev/Projects/SEP/sep2-crypto.js';
 
 // Background
 document.body.style.background = cubicGradient({ direction: 'to bottom right', start: '#050510', end: '#003344', steps: 20, power: 3 });
@@ -795,7 +805,7 @@ const KEY_LEN = 1024;
 let files    = [];   // { id, file, ext, baseName, path }
 let idCtr    = 0;
 let keyBytes = null;
-let strategy = 'both_pwd';
+let strategy = 'sep2';
 let srcDir   = null;
 let outDir   = null;
 
@@ -949,6 +959,8 @@ function updateCredUI() {
 	const dualRow = document.getElementById('dualPwdRow');
 	const pwd2    = document.getElementById('pwd2Block');
 	const pwd1Lbl = document.getElementById('pwd1Lbl');
+	const suiteRow = document.getElementById('suiteRow');
+	suiteRow.style.display = v === 'sep2' ? '' : 'none';
 
 	keyBlk.style.display  = 'none';
 	pwdBlk.style.display  = 'none';
@@ -956,7 +968,8 @@ function updateCredUI() {
 	pwd2.style.display    = 'none';
 	pwd1Lbl.textContent   = 'Password';
 
-	if      (v === 'sep_key')  { keyBlk.style.display = ''; }
+	if      (v === 'sep2')     { keyBlk.style.display = ''; pwdBlk.style.display = ''; pwd1Lbl.textContent = 'Password (optional if you use a key file)'; }
+	else if (v === 'sep_key')  { keyBlk.style.display = ''; }
 	else if (v === 'sep_pwd' || v === 'aes_pwd') { pwdBlk.style.display = ''; }
 	else if (v === 'both')     { keyBlk.style.display = ''; pwdBlk.style.display = ''; }
 	else if (v === 'both_pwd') {
@@ -1014,7 +1027,17 @@ document.getElementById('genKeyBtn').addEventListener('click', () => {
 });
 
 // ── Crypto Core ─────────────────────────────────────────────────────────
+function sep2Creds() {
+	const password = document.getElementById('pwdInput').value;
+	const kb = keyBytes && keyBytes.length === KEY_LEN ? keyBytes : null;
+	if (!password && !kb) throw new Error('Password or key file required');
+	return { password, keyBytes: kb };
+}
 async function doEncrypt(data, ext) {
+	if (strategy === 'sep2') {
+		const suite = Number(document.querySelector('input[name="sepSuite"]:checked').value);
+		return await encryptSEP2(data, ext, sep2Creds(), { suite });
+	}
 	const ks  = getKeyStr();
 	const pwd = document.getElementById('pwdInput').value;
 	const pw2 = document.getElementById('pwdInput2').value;
@@ -1030,6 +1053,12 @@ async function doEncrypt(data, ext) {
 	}
 }
 async function doDecrypt(data) {
+	// SEP2 files are recognised by their header, whichever strategy is selected.
+	if (isSEP2(data)) {
+		const r = await decryptSEP2(data, { password: document.getElementById('pwdInput').value, keyBytes: keyBytes && keyBytes.length === KEY_LEN ? keyBytes : null });
+		return { data: r.data, ext: r.ext, sep2: true };
+	}
+	if (strategy === 'sep2') throw new Error('This is not a SEP2 file. Pick the strategy it was encrypted with.');
 	const ks  = getKeyStr();
 	const pwd = document.getElementById('pwdInput').value;
 	const pw2 = document.getElementById('pwdInput2').value;
@@ -1061,7 +1090,7 @@ async function runFiles(isDecrypt) {
 				if (!item.file.name.endsWith('.enc')) continue;
 				const res = await doDecrypt(data);
 				let name = item.baseName.replace(/\.enc$/i, '');
-				if (strategy !== 'aes_pwd') name += res.ext;
+				if (res.sep2 || strategy !== 'aes_pwd') name += res.ext;
 				download(res.data, name);
 			} else {
 				const res = await doEncrypt(data, item.ext);
@@ -1194,7 +1223,7 @@ async function processDirectory(isDecrypt) {
 				if (!entry.path.endsWith('.enc')) { done++; continue; }
 				const res = await doDecrypt(data);
 				const base = entry.path.replace(/\.enc$/i, '');
-				outPath = strategy === 'aes_pwd' ? base : base + res.ext;
+				outPath = (strategy === 'aes_pwd' && !res.sep2) ? base : base + res.ext;
 				outData = res.data;
 			} else {
 				const dot = file.name.lastIndexOf('.');

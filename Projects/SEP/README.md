@@ -9,13 +9,16 @@ Lock files with a password (and, if you like, a key file) so only you can open t
 
 | You want… | Choose | Safe for secrets? |
 | --- | --- | --- |
-| The simplest, strongest choice | **AES-256-GCM Only (Password)** | Yes |
-| Two layers, one password | **Double Layer: SEP + AES (Password Only)** (the default) | Yes |
+| The best choice for new files (the default) | **SEP2 Strong** (pick ChaCha20-Poly1305, HMAC-SHA256 CTR or AES-256-GCM; password, key file, or both) | Yes |
+| Opening or making files for older apps | **AES-256-GCM Only (Password)** | Yes |
+| Two layers, one password (older format) | **Double Layer: SEP + AES (Password Only)** | Yes |
 | Two layers, password **and** a key file you keep somewhere else | **Double Layer: SEP + AES (Key + Password)** | Yes (adds a second secret to guard) |
 | Fast scrambling of a huge file, not real secrecy | **SEP Only (Key File)** | Light protection only: not a true one-time pad (see the docs) |
 | — | **SEP Only (Password)** | **No.** Do not use it to protect anything private |
 
-Plain version: **if the file matters, pick an option that includes AES.** The AES-256-GCM layer is what actually protects your data, and it also notices if the file was changed or the password is wrong. The SEP layer is an extra scramble on top. On its own it is *not* strong encryption (the reasons are in [DOCS.md](DOCS.md#7-security-notes)).
+**SEP2** is the new format: every file gets its own random salt and nonce, the key comes from PBKDF2 (600,000 rounds), and the whole file including its header is authenticated, so a wrong password or any change to the file is detected. Older SEP files still open: the app recognises SEP2 files by themselves when you press Decrypt. Format details: [DOCS.md](DOCS.md#12-sep2-the-strong-format).
+
+Plain version: **if the file matters, use SEP2, or at least an option that includes AES.** The AES-256-GCM layer is what actually protects your data, and it also notices if the file was changed or the password is wrong. The SEP layer is an extra scramble on top. On its own it is *not* strong encryption (the reasons are in [DOCS.md](DOCS.md#7-security-notes)).
 
 ## Using the web app
 

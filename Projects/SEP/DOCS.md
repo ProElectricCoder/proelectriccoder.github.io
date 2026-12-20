@@ -41,7 +41,7 @@ Both set `CRYPTO_VERSION = 5` and `REQUIRED_KEY_LENGTH = 1024`.
 
 ## 2. Strategies
 
-A *strategy* says which layers are used and where their secrets come from.
+A *strategy* says which layers are used and where their secrets come from. The web app and the native apps default to **SEP2** (section 12); the rows below are the older SEP1 strategies, which remain readable and writable.
 
 | Web id | Name | Layer 1 (SEP) key | Layer 2 (AES) | Use for secrets? |
 | --- | --- | --- | --- | --- |
@@ -326,3 +326,16 @@ These are limits of the current design, not promises:
 - The legacy Python app and the web app use key files differently (sections 2 and 5), so key-file strategies do not cross over. The native app follows the web app, which is one more reason to prefer it.
 - Whole files are processed in memory; large files would need chunked streaming encryption.
 - The legacy Python app's AES-only mode drops the file extension (the native app follows the web app's naming).
+
+## 12. SEP2: the strong format
+
+SEP2 replaces SEP1's repeating-key XOR. In SEP1 the XOR key was the password (plus salt) repeated to 1024 bytes with no key derivation, so any known plaintext such as a file header reveals it, and a key file reused one keystream for every file. SEP2 keeps the keyed-stream-cipher idea but uses real primitives.
+
+- **Suites** (all share one container): `1` ChaCha20-Poly1305 (default, RFC 8439), `2` HMAC-SHA256 counter-mode keystream XORed with the data plus an HMAC tag (encrypt-then-MAC), `3` AES-256-GCM.
+- **Key schedule:** `master = PBKDF2-HMAC-SHA256(len(pw)||pw||len(key)||key, salt, 600000, 32)`; the cipher keys are `HMAC-SHA256(master, "SEP2 enc"||suite||1)` (and `"SEP2 mac"` for suite 2). A password, a key file, or both may be used; the header records which are needed.
+- **Container:** a 36-byte header (`SEP2`, version, suite, flags, KDF id, iterations, 16-byte salt, 7-byte nonce prefix, chunk size) followed by 64 KiB chunks, each `ciphertext || 16-byte tag`. The header is the associated data of every chunk. The chunk nonce is `prefix || index || final-flag`, so reordering, dropping or truncating chunks is detected.
+- **Plaintext:** `[extension length][extension][file bytes]`, gzip-compressed, and encrypted along with the data.
+- **Web API** (`sep2-crypto.js`): `encryptSEP2(bytes, ext, { password, keyBytes }, { suite })`, `decryptSEP2(bytes, { password, keyBytes })` returning `{ data, ext, suite }`, `isSEP2(bytes)`, `SUITE`. In the apps the key file is the same 1024-byte `.sep` file as before.
+- **Not hidden:** file size, the suite, the iteration count and whether a password or key file is needed are visible in the header. A weak password is still weak.
+
+The full byte-level specification and a C++ implementation are in the SEP Encryptor repository (`docs/SEP2.md`, `src/sep2.cpp`). The JavaScript and C++ versions are tested against each other in both directions, and the ChaCha20-Poly1305 code against the RFC 8439 test vector and OpenSSL.
