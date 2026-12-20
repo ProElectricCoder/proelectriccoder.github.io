@@ -38,7 +38,7 @@ export function openSettings() {
 	const lt = el('spLinkToggle'); if (lt) lt.checked = S.linkPreviews;
 	const nz = el('spNoiseToggle'); if (nz) nz.checked = noiseSuppressionOn();
 	const pt = el('spPttToggle'); if (pt) pt.checked = pushToTalkOn();
-	const nt = el('spNotifyToggle'); if (nt) nt.checked = S.notify && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+	const nt = el('spNotifyToggle'); if (nt) nt.checked = S.notify && (window.Capacitor?.isNativePlatform?.() || (typeof Notification !== 'undefined' && Notification.permission === 'granted'));
 	const st = el('spSoundToggle'); if (st) st.checked = S.sound;
 	const hint = el('spNotifyHint'); if (hint) {
 		const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied', none = typeof Notification === 'undefined';

@@ -8,12 +8,21 @@ import { iconSvg } from './icons.js';
 import { selectSess, getActiveSess } from './sessions.js';
 import { renderChatList } from './chat-render.js';
 import { markActiveRead } from './receipts.js';
-import { enablePush, disablePush } from './push.js';
+import { enablePush, disablePush, isNativeApp, enableNativePush, disableNativePush, takeNativeOpen, testNativeNotification } from './push.js';
 
 let baseTitle = 'ChatRooms';
 const supported = () => typeof Notification !== 'undefined';
 
 export async function setNotify(on) {
+	if (isNativeApp()) {   // the Android app: native permission and Firebase Cloud Messaging instead of the browser Notification API
+		if (on) {
+			const ok = await enableNativePush();
+			if (!ok) { toast(S.user ? 'Could not turn on notifications. Allow them for ChatRooms in Android settings, and check your connection.' : 'Sign in first to get notifications'); return false; }
+			unlockAudio();
+		} else await disableNativePush();
+		S.notify = on; localStorage.setItem('pec_notify', String(on));
+		return on;
+	}
 	if (on) {
 		if (!supported()) { toast('Notifications are not supported in this browser'); return false; }
 		let p = Notification.permission;
@@ -102,6 +111,7 @@ export function notifyMessage(sess, m) {
 // Settings → Notifications: shows one right away so it's obvious whether it works
 export async function testNotify() {
 	playPing();
+	if (isNativeApp() && S.notify) { await testNativeNotification(); return; }
 	if (S.notify && supported() && Notification.permission === 'granted') await showSystem('Notifications are on', { body: 'You will be alerted about new messages.' }, 'test');
 }
 
@@ -128,6 +138,9 @@ export function initNotify() {
 	baseTitle = document.title || baseTitle;
 	for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlockAudio, { once: false, passive: true });
 	registerSW();   // always: the worker also keeps the app shell available offline, not only for notifications
+	// Android app: a tapped notification brings the app forward; open the chat it was about
+	const openFromNative = async () => { const r = await takeNativeOpen(); if (r && S.sessions.has(r.sessId)) selectSess(r.sessId); };
+	if (isNativeApp()) { openFromNative(); document.addEventListener('visibilitychange', () => { if (!document.hidden) openFromNative(); }); }
 	try { navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-chat' && e.data.sessId && S.sessions.has(e.data.sessId)) selectSess(e.data.sessId); }); } catch {}
 	document.addEventListener('visibilitychange', () => { updateTitle(); if (!document.hidden) markActiveRead(getActiveSess()); });
 	addEventListener('focus', () => markActiveRead(getActiveSess()));

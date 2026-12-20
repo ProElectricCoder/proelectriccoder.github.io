@@ -38,5 +38,5 @@ cd android && ./gradlew assembleDebug     # needs JDK 21 and the Android SDK
 ## Known limits of this first version
 - **Google sign-in:** native, but needs the Firebase setup above. Until then the button says it is not set up; use email sign-in.
 - **GitHub sign-in:** still the web popup, which may not work inside the app.
-- **Notifications:** the web app uses browser Web Push, which Android WebView does not support. Messages arrive while the app is open; background alerts need FCM (a native follow-up).
+- **Notifications:** background alerts and the incoming-call alert use Firebase Cloud Messaging. They need the Google sign-in Firebase setup above plus the `FCM_SERVICE_ACCOUNT` secret described in `../PUSH.md` ("Android app"). Until then the Settings switch says it could not turn notifications on.
 - **Calls:** microphone and camera permissions are declared. Android asks the first time a call starts.

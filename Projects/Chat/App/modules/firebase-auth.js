@@ -10,6 +10,7 @@ import { bindEngine } from './protocol.js';
 import { switchOwner, ownerOf } from './account-scope.js';
 import { computeChatId, claimChatId } from './chat-id.js';
 import { showInviteBanner, clearInvite } from './invite.js';
+import { resyncNativePush } from './push.js';
 
 export function initFirebase() {
 	firebase.auth().onAuthStateChanged(user => handleUser(user));
@@ -53,7 +54,7 @@ export async function handleUser(user) {
 		showInviteBanner();   // an invite is waiting and nobody is signed in (or the email is not verified yet)
 	}
 	_refreshAuthUI();
-	if (user) _registerChatId(user);
+	if (user) { _registerChatId(user); resyncNativePush(); }
 }
 
 // Work out the readable Chat ID and register it so other people can reach you with it
