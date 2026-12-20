@@ -7,7 +7,7 @@ What a store build is: the normal extension plus `store.json`, without the websi
 ## Before you submit (any store)
 
 - [ ] Deploy the site so the privacy page is live: `https://proelectriccoder.pages.dev/Projects/Ampere/Privacy/` (it ships with the repo).
-- [ ] Pick a support contact. The stores want a support email or website; the privacy page deliberately has no email on it. Use the Ampere page (`https://proelectriccoder.pages.dev/Projects/Ampere/`) as the support website, or add an address you are happy to publish.
+- [x] Support contact: proelectriccoder@gmail.com (also on the privacy page). Support website: https://proelectriccoder.pages.dev/Projects/Ampere/
 - [ ] Load `store-out/<store>/` unpacked in that browser and click through new tab, popup and settings once.
 - [ ] Do not submit a build you changed by hand; rebuild instead, so the version in the manifest matches the repository.
 
