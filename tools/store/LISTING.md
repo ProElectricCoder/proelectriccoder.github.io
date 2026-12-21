@@ -65,7 +65,7 @@ The Firefox build leaves out `favicon` and `offscreen`.
 - **Collected:** a random installation ID (sent hashed) with the Ampere version and the browser/system family, once a day (technical data). Search suggestions send what you type to the search engine you chose, only when on.
 - **Not collected:** browsing history, page content, personal information, location (the weather city is typed by you), keystrokes outside the search bar, shortcuts, notes.
 - **Not sold, not shared** with anyone, not used for advertising or creditworthiness.
-- Firefox `data_collection_permissions` in the build: required `technicalAndInteraction`, optional `searchTerms`. Check these against Mozilla's current list when you submit, because the form checks them.
+- Firefox `data_collection_permissions` in the build: required `none`, optional `technicalAndInteraction` (the install count) and `searchTerms` (suggestions). Mozilla only allows `technicalAndInteraction` as optional.
 
 ## Per store
 
@@ -80,3 +80,5 @@ The Firefox build leaves out `favicon` and `offscreen`.
 ## After publishing
 
 The stores update copies themselves when you upload a new package. For each release: bump the version (as usual), run `node tools/build-store.js`, upload the new zips. A sideloaded copy keeps updating from the website as before.
+
+Opera limits the manifest `description` to 132 characters (the build script checks this).

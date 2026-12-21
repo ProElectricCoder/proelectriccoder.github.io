@@ -26,7 +26,8 @@ const SKIP = new Set(['README.md', 'CONTRIBUTING.md', 'index.html', 'Goodbye', '
 	'Backgrounds', 'Preview.jpg', 'bridge.js', 'news', '.DS_Store',
 	// ChatRooms background engine: it needs files the ChatRooms add-on downloads, and store builds have no add-ons
 	'chatbg.html', 'chatbg.js', 'chatbridge.js', 'ChatRooms.js']);
-const STORE_DESCRIPTION = 'A fast, customizable new tab page: search with suggestions, shortcuts, clock, weather, news and animated backgrounds. No account, no tracking.';
+// Opera allows at most 132 characters here
+const STORE_DESCRIPTION = 'A fast, customizable new tab: search, shortcuts, clock, weather, news and animated backgrounds. No account, no tracking.';
 
 function copyDir(from, to) {
 	fs.mkdirSync(to, { recursive: true });
@@ -48,8 +49,9 @@ function manifestFor(target, base) {
 		m.permissions = (m.permissions || []).filter((p) => !['offscreen', 'favicon'].includes(p));
 		m.browser_specific_settings = { gecko: {
 			id: 'ampere@proelectriccoder.pages.dev', strict_min_version: '140.0',
-			// What Ampere sends: an install count (technical data) and, if suggestions are on, the typed text to the search engine
-			data_collection_permissions: { required: ['technicalAndInteraction'], optional: ['searchTerms'] },
+			// What Ampere can send: an install count (technical data) and, if suggestions are on, the typed text to the search engine
+			// technicalAndInteraction can only be optional; 'none' says nothing is collected without the person's consent
+			data_collection_permissions: { required: ['none'], optional: ['technicalAndInteraction', 'searchTerms'] },
 		} };
 	}
 	return m;
@@ -90,6 +92,7 @@ function zip(dir, file) {
 	fs.writeFileSync(file, Buffer.concat([...parts, cd, end]));
 }
 
+if (STORE_DESCRIPTION.length > 132) { console.error('STORE_DESCRIPTION is over 132 characters (Opera limit)'); process.exit(1); }
 const base = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
 fs.mkdirSync(OUT, { recursive: true });
 let failed = false;
