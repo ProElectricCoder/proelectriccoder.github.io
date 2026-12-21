@@ -58,6 +58,14 @@ const FORECAST = { current: { time: '2026-12-20T12:00', temperature_2m: 24, appa
 	const promo = path.join(OUT, 'opera-promo-300x188.png');
 	await page.screenshot({ path: promo }); await shrink(promo, 300, 188);
 	await page.setViewportSize({ width: 1280, height: 800 });
+	// Opera's 64 x 64 icon, drawn from the logo SVG and trimmed to the logo itself
+	{
+		const svg = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Projects', 'Ampere', 'ProElectricCoder-logo-website-1.svg'), 'utf8'), tmp = await ctx.newPage();
+		await tmp.setViewportSize({ width: 64, height: 64 });
+		await tmp.setContent(`<body style="margin:0;background:transparent">${svg.replace(/<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" id="lg" width="64" height="64">')}`);
+		await tmp.evaluate(() => { const s = document.getElementById('lg'), g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); while (s.firstChild) g.appendChild(s.firstChild); s.appendChild(g); const b = g.getBBox(), pad = Math.max(b.width, b.height) * 0.06, side = Math.max(b.width, b.height) + pad * 2; s.setAttribute('viewBox', `${b.x - (side - b.width) / 2} ${b.y - (side - b.height) / 2} ${side} ${side}`); });
+		await tmp.screenshot({ path: path.join(OUT, 'opera-icon-64x64.png'), omitBackground: true }); await tmp.close();
+	}
 	// Tiles: the plain new tab, cropped
 	await page.goto(`chrome-extension://${id}/NewTab.html`); await page.waitForTimeout(1500);
 	await page.setViewportSize({ width: 1400, height: 560 }); await page.waitForTimeout(800);
