@@ -34,10 +34,10 @@ const FORECAST = { current: { time: '2026-12-20T12:00', temperature_2m: 24, appa
 	await page.screenshot({ path: path.join(OUT, 'screenshot-4-addons.png') });
 	await page.evaluate(() => localStorage.removeItem('addonsInstalled'));
 	// Opera wants 612 x 408 (3:2). The page is laid out at 1224 x 816 and the picture is then shrunk to half size, so these show the same layout as the big screenshots
-	const shrink = async (file) => {
+	const shrink = async (file, w = 612, h = 408) => {
 		const img = 'data:image/png;base64,' + fs.readFileSync(file).toString('base64'), tmp = await ctx.newPage();
-		await tmp.setViewportSize({ width: 612, height: 408 });
-		await tmp.setContent(`<body style="margin:0"><img src="${img}" style="display:block;width:612px;height:408px">`); await tmp.waitForTimeout(300);
+		await tmp.setViewportSize({ width: w, height: h });
+		await tmp.setContent(`<body style="margin:0"><img src="${img}" style="display:block;width:${w}px;height:${h}px">`); await tmp.waitForTimeout(300);
 		await tmp.screenshot({ path: file }); await tmp.close();
 	};
 	await page.goto(`chrome-extension://${id}/NewTab.html`); await page.waitForTimeout(1500);
@@ -51,6 +51,12 @@ const FORECAST = { current: { time: '2026-12-20T12:00', temperature_2m: 24, appa
 	await page.evaluate(() => document.getElementById('settingsBtn').click()); await page.waitForTimeout(600);
 	await page.screenshot({ path: o3 });
 	for (const f of [o1, o2, o3]) await shrink(f);
+	// Opera's promotional image is 300 x 188, so the page is laid out at 1200 x 752 (the same shape) and shrunk to a quarter
+	await page.reload(); await page.waitForTimeout(1800);
+	await page.evaluate(() => { const w = document.getElementById('welcome'); if (w) w.hidden = true; });
+	await page.setViewportSize({ width: 1200, height: 752 }); await page.waitForTimeout(800);
+	const promo = path.join(OUT, 'opera-promo-300x188.png');
+	await page.screenshot({ path: promo }); await shrink(promo, 300, 188);
 	await page.setViewportSize({ width: 1280, height: 800 });
 	// Tiles: the plain new tab, cropped
 	await page.goto(`chrome-extension://${id}/NewTab.html`); await page.waitForTimeout(1500);
