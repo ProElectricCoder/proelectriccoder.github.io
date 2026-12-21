@@ -84,12 +84,18 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .feature-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1rem; margin-bottom: 8px; }
 .feature-desc { font-size: 0.85rem; color: var(--text-dim); line-height: 1.6; }
 
-.store-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-bottom: 20px; padding: 24px 28px; border-radius: 16px; border: 1px solid var(--border-hi, rgba(255,255,255,0.14)); background: var(--card); }
+.store-card { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-bottom: 20px; padding: 24px 28px; border-radius: 16px; border: 1px solid var(--border-hi, rgba(255,255,255,0.14)); background: var(--card); }
 .store-card .dl-card-icon svg { width: 34px; height: 34px; }
 .store-text { flex: 1 1 260px; min-width: 0; }
 .store-text .dl-card-desc { margin-top: 4px; }
 .store-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.store-pick select { background: var(--card); color: var(--text, inherit); border: 1px solid var(--border-hi, rgba(255,255,255,0.14)); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 0.85rem; }
+.store-pick select { appearance: none; -webkit-appearance: none; color-scheme: dark; cursor: pointer; background-color: var(--card); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa4c4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 14px; color: var(--text, #e8ecff); border: 1px solid var(--border-hi, rgba(255,255,255,0.14)); border-radius: 10px; padding: 10px 40px 10px 14px; font: inherit; font-size: 0.85rem; transition: border-color 0.2s, background-color 0.2s; }
+.store-pick select:hover { border-color: rgba(61,110,255,0.5); background-color: rgba(255,255,255,0.06); }
+.store-pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.store-pick select option { background: #0b0f24; color: #e8ecff; }
+.store-card.recommended { border-color: rgba(61,110,255,0.35); background: linear-gradient(145deg, rgba(61,110,255,0.06), var(--card)); }
+.store-card.recommended::before { content: 'RECOMMENDED'; position: absolute; top: 18px; right: -26px; background: var(--accent); color: white; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; letter-spacing: 0.1em; padding: 4px 36px; transform: rotate(35deg); }
+.store-card.recommended { padding-right: 64px; }
 .store-pick .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 .download-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 48px; }
 @media (max-width: 640px) { .download-cards { grid-template-columns: 1fr; } }
@@ -1240,8 +1246,12 @@ const STORE_NAMES = { edge: 'Microsoft Edge Add-ons', firefox: 'Firefox Add-ons'
 		}
 	};
 	const ua = navigator.userAgent;
-	select.value = /Firefox\//.test(ua) ? 'firefox' : /OPR\/|Opera/.test(ua) ? 'opera' : /Edg\//.test(ua) ? 'edge' : 'chromium';
-	select.onchange = show; show();
+	const mine = /Firefox\//.test(ua) ? 'firefox' : /OPR\/|Opera/.test(ua) ? 'opera' : /Edg\//.test(ua) ? 'edge' : 'chromium';
+	// The Recommended badge moves to the store card when the visitor's own browser has a live listing
+	const card = document.getElementById('storeCard'), folderCard = document.getElementById('btnFolder').closest('.dl-card');
+	const recommend = () => { const on = !!STORE_LINKS[mine]; card.classList.toggle('recommended', on); folderCard.classList.toggle('recommended', !on); };
+	select.value = mine;
+	select.onchange = show; show(); recommend();
 }
 
 // ─── Init ──────────────────────────────────────────────────────────────────
