@@ -25,6 +25,24 @@ const FORECAST = { current: { time: '2026-12-20T12:00', temperature_2m: 24, appa
 	await page.screenshot({ path: path.join(OUT, 'screenshot-2-weather.png') });
 	await page.keyboard.press('Escape'); await page.evaluate(() => document.getElementById('weatherCard').hidden = true);
 	{ await page.evaluate(() => document.getElementById('settingsBtn').click()); await page.waitForTimeout(600); await page.screenshot({ path: path.join(OUT, 'screenshot-3-settings.png') }); }
+	// The add-ons list, with two switched on
+	await page.evaluate(() => { const a = (id, name, file, version, permissions) => ({ [id]: { name, version, file, permissions, hosts: [] } }); localStorage.setItem('addonsInstalled', JSON.stringify({ ...a('productivity', 'Notes, To-do & Focus', 'Productivity.js', '1.0', []), ...a('planner', 'Planner', 'Planner.js', '1.6', ['notifications', 'background']) })); });
+	await page.reload(); await page.waitForTimeout(2000);
+	await page.evaluate(() => { document.getElementById('welcome').hidden = true; document.getElementById('settingsBtn').click(); }); await page.waitForTimeout(1200);
+	await page.evaluate(() => document.getElementById('addonsBox').scrollIntoView({ block: 'start' })); await page.waitForTimeout(400);
+	await page.screenshot({ path: path.join(OUT, 'screenshot-4-addons.png') });
+	await page.evaluate(() => localStorage.removeItem('addonsInstalled'));
+	// Opera wants 612 x 408 screenshots
+	await page.goto(`chrome-extension://${id}/NewTab.html`); await page.waitForTimeout(1500);
+	await page.evaluate(() => { const w = document.getElementById('welcome'); if (w) w.hidden = true; });
+	await page.setViewportSize({ width: 612, height: 408 }); await page.waitForTimeout(800);
+	await page.screenshot({ path: path.join(OUT, 'opera-612x408-1-newtab.png') });
+	await page.evaluate(() => document.getElementById('weatherBtn').click()); await page.waitForTimeout(600);
+	await page.screenshot({ path: path.join(OUT, 'opera-612x408-2-weather.png') });
+	await page.evaluate(() => document.getElementById('weatherCard').hidden = true);
+	await page.evaluate(() => document.getElementById('settingsBtn').click()); await page.waitForTimeout(600);
+	await page.screenshot({ path: path.join(OUT, 'opera-612x408-3-settings.png') });
+	await page.setViewportSize({ width: 1280, height: 800 });
 	// Tiles: the plain new tab, cropped
 	await page.goto(`chrome-extension://${id}/NewTab.html`); await page.waitForTimeout(1500);
 	await page.setViewportSize({ width: 1400, height: 560 }); await page.waitForTimeout(800);
