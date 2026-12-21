@@ -1,6 +1,6 @@
 # Publishing Ampere to the extension stores
 
-Build the packages: `node tools/build-store.js` (or `edge`, `firefox`, `opera`, `chrome`). Packages land in `store-out/` (git-ignored). Make screenshots and tiles: `node tools/store/make-assets.js` (needs Playwright; writes `store-out/assets/`).
+Build the packages (needs only Node, works on Windows): `node tools/build-store.js` (or `edge`, `firefox`, `opera`, `chrome`). Packages land in `store-out/` (git-ignored). Make screenshots and tiles: `node tools/store/make-assets.js` (needs Playwright; writes `store-out/assets/`).
 
 What a store build is: the normal extension plus `store.json`, without the website bridges and the ChatRooms add-on with its background engine. The other add-ons (Prayer Times, Planner, Notes, Break Reminder and so on) are inside the package and are switched on from Settings, so nothing is downloaded. It never updates itself and never downloads code (all three stores require this). The sideloaded copy from the website is unchanged and keeps its own updater.
 

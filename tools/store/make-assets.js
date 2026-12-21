@@ -11,7 +11,8 @@ const FORECAST = { current: { time: '2026-12-20T12:00', temperature_2m: 24, appa
 	daily: { time: ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'], weather_code: [1, 2, 3, 1, 0, 0, 2], temperature_2m_max: [25, 26, 24, 25, 27, 27, 25], temperature_2m_min: [15, 16, 15, 14, 16, 17, 15], sunrise: Array(7).fill('2026-12-20T06:30'), sunset: Array(7).fill('2026-12-20T17:30') } };
 (async () => {
 	fs.mkdirSync(OUT, { recursive: true });
-	const ctx = await chromium.launchPersistentContext(path.join(OUT, '.profile'), { executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, deviceScaleFactor: 1, viewport: { width: 1280, height: 800 },
+	const ctx = await chromium.launchPersistentContext(path.join(OUT, '.profile'), { executablePath: process.env.CHROMIUM_PATH || undefined, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', headless: true,   // channel 'chromium' is the full browser, which loads extensions in headless mode (the default headless shell does not)
+		 deviceScaleFactor: 1, viewport: { width: 1280, height: 800 },
 		args: ['--headless=new', '--no-sandbox', '--disable-extensions-except=' + EXT, '--load-extension=' + EXT] });
 	const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker'); const id = new URL(sw.url()).host;
 	await ctx.route(/^https?:/, (r) => /open-meteo\.com\/v1\/forecast/.test(r.request().url()) ? r.fulfill({ json: FORECAST, headers: { 'access-control-allow-origin': '*' } }) : r.abort());

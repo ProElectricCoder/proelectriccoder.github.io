@@ -12,7 +12,7 @@
 //   3. Website-only files are left out (README, the download page, screenshots …; the add-ons folder stays, without ChatRooms).
 //   4. The manifest gets a store description and, for Firefox, the keys Firefox needs.
 // Nothing in the repository changes; the packages are written to store-out/ (git-ignored).
-const fs = require('fs'), path = require('path'), cp = require('child_process');
+const fs = require('fs'), path = require('path');
 
 const SRC = path.join(__dirname, '..', 'Projects', 'Ampere');
 const OUT = path.join(__dirname, '..', 'store-out');
@@ -69,13 +69,25 @@ function checkReferences(dir) {
 	return problems;
 }
 
+// A zip writer with no dependencies (Windows has no zip command, and python3 is not always on the path)
+const zlib = require('zlib');
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (buf) => { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
 function zip(dir, file) {
-	fs.rmSync(file, { force: true });
-	const r = cp.spawnSync('zip', ['-r', '-X', '-q', path.resolve(file), '.'], { cwd: dir });
-	if (r.status !== 0) {
-		const py = cp.spawnSync('python3', ['-c', 'import sys,os,zipfile\nz=zipfile.ZipFile(sys.argv[2],"w",zipfile.ZIP_DEFLATED)\nfor r,_,fs in os.walk(sys.argv[1]):\n for f in fs:\n  p=os.path.join(r,f); z.write(p,os.path.relpath(p,sys.argv[1]))\nz.close()', dir, path.resolve(file)]);
-		if (py.status !== 0) throw new Error('Could not make the zip (needs the zip command or python3)');
+	const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join('/')).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort();
+	const parts = [], central = []; let offset = 0;
+	const time = 0, date = ((2026 - 1980) << 9) | (1 << 5) | 1;   // a fixed date, so the same files always make the same zip
+	for (const name of files) {
+		const data = fs.readFileSync(path.join(dir, name)), packed = zlib.deflateRawSync(data, { level: 9 }), nm = Buffer.from(name, 'utf8'), crc = crc32(data);
+		const head = Buffer.alloc(30); head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(20, 4); head.writeUInt16LE(0x0800, 6); head.writeUInt16LE(8, 8);
+		head.writeUInt16LE(time, 10); head.writeUInt16LE(date, 12); head.writeUInt32LE(crc, 14); head.writeUInt32LE(packed.length, 18); head.writeUInt32LE(data.length, 22); head.writeUInt16LE(nm.length, 26);
+		const cen = Buffer.alloc(46); cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(20, 4); cen.writeUInt16LE(20, 6); cen.writeUInt16LE(0x0800, 8); cen.writeUInt16LE(8, 10);
+		cen.writeUInt16LE(time, 12); cen.writeUInt16LE(date, 14); cen.writeUInt32LE(crc, 16); cen.writeUInt32LE(packed.length, 20); cen.writeUInt32LE(data.length, 24); cen.writeUInt16LE(nm.length, 28); cen.writeUInt32LE(offset, 42);
+		parts.push(head, nm, packed); central.push(cen, nm); offset += 30 + nm.length + packed.length;
 	}
+	const cd = Buffer.concat(central), end = Buffer.alloc(22);
+	end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
+	fs.writeFileSync(file, Buffer.concat([...parts, cd, end]));
 }
 
 const base = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
