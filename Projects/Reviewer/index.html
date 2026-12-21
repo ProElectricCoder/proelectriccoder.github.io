@@ -32,6 +32,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 #product { width: 170px; font-family: 'JetBrains Mono', monospace; font-size: .88rem; }
 button, .btn { font: 500 .86rem 'DM Sans', sans-serif; cursor: pointer; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; transition: background .15s, box-shadow .15s, border-color .15s; }
 button:hover, button:focus-visible { background: rgba(0,255,255,.12); border-color: var(--border); box-shadow: 0 0 14px rgba(0,255,255,.18); outline: none; }
+button[hidden] { display: none; }
 button:disabled { opacity: .5; cursor: default; box-shadow: none; }
 button.go, button.on { background: rgba(0,255,255,.16); border-color: rgba(0,255,255,.42); color: var(--cyan); }
 button.danger:hover { background: rgba(255,107,122,.14); border-color: rgba(255,107,122,.5); box-shadow: 0 0 14px rgba(255,107,122,.2); }
@@ -61,6 +62,19 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 .reply { margin: 0 0 12px; padding: 9px 12px; border-left: 2px solid var(--cyan); background: rgba(0,255,255,.05); border-radius: 0 10px 10px 0; color: var(--dim); font-size: .9rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .reply b { display: block; font: 500 .64rem 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); margin-bottom: 3px; }
 .replybox { width: 100%; margin: 0 0 12px; display: grid; gap: 8px; } .replybox textarea { width: 100%; min-height: 80px; resize: vertical; line-height: 1.5; }
+.sec-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.sec-sum .stat { padding: 9px 12px; } .sec-sum .stat b { font-size: 1.15rem; } .sec-sum .stat.bad b { color: var(--red); } .sec-sum .stat.good b { color: var(--green); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; } .chips .lab { font: 500 .64rem 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-right: 2px; }
+.chip { font: 500 .78rem 'JetBrains Mono', monospace; border: 1px solid var(--line); border-radius: 20px; padding: 3px 10px; color: var(--dim); background: rgba(255,255,255,.03); } .chip b { color: var(--text); font-weight: 600; margin-left: 4px; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin: 0 0 12px; } .bars > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; height: 100%; font: 400 .56rem 'JetBrains Mono', monospace; color: var(--faint); }
+.bars i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: rgba(0,255,255,.5); min-height: 2px; } .bars i.out { background: rgba(255,107,122,.7); }
+.ent { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; background: rgba(6,10,24,.45); }
+.ent .head { margin-bottom: 6px; } .ent .head time { margin-left: auto; }
+.ent pre { margin: 0; font: 400 .8rem/1.5 'JetBrains Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); opacity: .9; }
+.ent .quote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; opacity: .9; }
+.ent .tag { text-transform: none; letter-spacing: .02em; }
+.cp { padding: 4px 9px; font-size: .74rem; gap: 5px; } .cp svg { width: 13px; height: 13px; } .cp.done { color: var(--green); border-color: rgba(0,255,153,.5); }
+.tag.err { color: var(--red); border-color: rgba(255,107,122,.5); } .tag.ver { color: var(--cyan); border-color: rgba(0,255,255,.35); }
 .empty { text-align: center; color: var(--dim); padding: 34px 16px; }
 .skel { height: 96px; border-radius: 16px; margin-bottom: 12px; border: 1px solid var(--line); background: linear-gradient(100deg, rgba(255,255,255,.03) 30%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.03) 70%) 0 0 / 200% 100%; animation: shim 1.4s linear infinite; } @keyframes shim { to { background-position: -200% 0; } }
 @media (max-width: 560px) { main { padding-top: 24px; } h1 { font-size: 1.6rem; } #form .grow, #product { width: 100%; flex: 1 1 100%; } #form button { flex: 1; } #alertRow #alertTxt { flex: 1 1 100%; } #alertBtn { flex: 1 1 100%; } time { margin-left: 0; flex-basis: 100%; } .acts button { flex: 1 1 calc(50% - 8px); } }
@@ -89,15 +103,15 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 	<div class="filters" id="filters" hidden></div>
 	<div id="list"></div>
 	<div class="card" id="fbCard" style="margin-top:16px">
-		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Why people removed Ampere</strong><button type="button" id="fbLoad">Load</button><button type="button" id="fbClear" hidden>Clear all</button></div>
+		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Why people removed Ampere</strong><button type="button" id="fbLoad">Load</button><button type="button" id="fbCopy" class="cp" hidden></button><button type="button" id="fbClear" hidden>Clear all</button></div>
 		<div id="fbOut" style="color:var(--dim);font-size:.85rem">Answers from the page Chrome opens after Ampere is removed.</div>
 	</div>
 	<div class="card" id="instCard" style="margin-top:16px">
-		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Ampere installs</strong><button type="button" id="instLoad">Load</button></div>
+		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Ampere installs</strong><button type="button" id="instLoad">Load</button><button type="button" id="instCopy" class="cp" hidden></button></div>
 		<div id="instOut" style="color:var(--dim);font-size:.85rem">Active users, versions, how many stay and how many left.</div>
 	</div>
 	<div class="card" id="errCard" style="margin-top:16px">
-		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Ampere update errors</strong><button type="button" id="errLoad">Load</button><button type="button" id="errClear" hidden>Clear all</button></div>
+		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Ampere update errors</strong><button type="button" id="errLoad">Load</button><button type="button" id="errCopy" class="cp" hidden></button><button type="button" id="errClear" hidden>Clear all</button></div>
 		<div id="errOut" style="color:var(--dim);font-size:.85rem">Reports Ampere sends when an update, install or revert fails.</div>
 	</div>
 </main>
@@ -227,56 +241,129 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 	paintAlerts();
 	{ const q = new URLSearchParams(location.search).get('product'); if (q && /^[a-z0-9-]{1,40}$/.test(q)) $('product').value = q; }
 	$('form').addEventListener('submit', (e) => { e.preventDefault(); load(); });
+	// Ampere cards: removal answers, installs and update errors. Each shows tiles and tags, every entry has a Copy button, and each card can copy everything as plain text.
+	const COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+	const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+	const svgFrom = (svg) => new DOMParser().parseFromString('<body>' + svg, 'text/html').body.firstChild;
+	async function copyText(text) {
+		try { await navigator.clipboard.writeText(text); return true; } catch { /* not allowed here: use the old way */ }
+		const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+		let ok = false; try { ok = document.execCommand('copy'); } catch { /* blocked */ } t.remove(); return ok;
+	}
+	function copyButton(label, getText, cls) {
+		const b = el('button', 'cp' + (cls ? ' ' + cls : '')); b.type = 'button';
+		const paint = (done) => { b.replaceChildren(svgFrom(done ? CHECK_SVG : COPY_SVG), document.createTextNode(done ? 'Copied' : label)); b.classList.toggle('done', done); };
+		paint(false);
+		b.onclick = async () => { const ok = await copyText(typeof getText === 'function' ? getText() : getText); if (!ok) { b.textContent = 'Copy failed'; return; } paint(true); setTimeout(() => paint(false), 1600); };
+		return b;
+	}
+	const tile = (label, value, cls) => { const t = el('div', 'stat' + (cls ? ' ' + cls : '')); t.append(el('b', '', String(value)), el('span', '', label)); return t; };
+	const tiles = (list) => { const g = el('div', 'sec-sum'); for (const [l, v, c] of list) g.append(tile(l, v, c)); return g; };
+	const chips = (label, list) => { if (!list || !list.length) return null; const c = el('div', 'chips'); c.append(el('span', 'lab', label)); for (const [name, n] of list) { const x = el('span', 'chip', name); x.append(el('b', '', String(n))); c.append(x); } return c; };
+	const pill = (text, cls) => el('span', 'tag' + (cls ? ' ' + cls : ''), text);
+	const localTime = (t) => new Date(t).toLocaleString();
+	const stamp = (t) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+	const NEEDS_DEPLOY = 'The reviews worker on Cloudflare is older than this page and does not have this feature yet. Deploy it: cd workers/reviews && npx wrangler deploy';
+	async function getStats(query) {
+		const r = await fetch('/api/ampere-stats?' + query, { headers: { 'X-Reviewer': '1' } });
+		const d = await r.json().catch(() => ({}));
+		if (r.status === 404 || (!r.ok && d.error === 'Not found')) throw new Error(NEEDS_DEPLOY);
+		if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
+		return d;
+	}
+	// Paints a loaded card: the Copy all button gets the plain text of everything shown
+	function finish(out, copyBtn, nodes, plain) {
+		out.replaceChildren(...nodes.filter(Boolean)); out.style.color = ''; out.style.fontSize = '';
+		copyBtn.hidden = false; copyBtn.replaceChildren(svgFrom(COPY_SVG), document.createTextNode('Copy all')); copyBtn.classList.remove('done');
+		copyBtn.onclick = async () => { const ok = await copyText(plain); copyBtn.replaceChildren(svgFrom(ok ? CHECK_SVG : COPY_SVG), document.createTextNode(ok ? 'Copied' : 'Copy failed')); copyBtn.classList.toggle('done', ok); setTimeout(() => { copyBtn.replaceChildren(svgFrom(COPY_SVG), document.createTextNode('Copy all')); copyBtn.classList.remove('done'); }, 1600); };
+	}
+	const failed = (out, e) => { out.textContent = e.message; };
+
 	// "Why did you remove Ampere?" answers
 	const REASON = { bug: 'Bug or did not work', slow: 'Slow or heavy', missing: 'Missing feature', look: 'Did not like the look', privacy: 'Privacy or permissions', update: 'Install or update was hard', better: 'Found something better', testing: 'Only trying it', other: 'Something else' };
 	$('fbLoad').onclick = async () => {
 		const out = $('fbOut'); out.textContent = 'Loading…';
 		try {
-			const r = await fetch('/api/ampere-stats?feedback=1', { headers: { 'X-Reviewer': '1' } });
-			const d = await r.json().catch(() => ({}));
-			if (r.status === 404 || (!r.ok && d.error === 'Not found')) throw new Error('The reviews worker on Cloudflare is older than this page and does not have this feature yet. Deploy it: cd workers/reviews && npx wrangler deploy');
-			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
-			out.replaceChildren();
-			out.append(el('div', '', d.total + ' answer' + (d.total === 1 ? '' : 's') + (d.averageDays != null ? ' · installed for ' + d.averageDays + ' days on average' : '') + (d.byReason.length ? ' · ' + d.byReason.map((s) => (REASON[s.reason] || s.reason) + ' ' + s.n).join(', ') : '')));
-			for (const e of d.feedback) { const row = el('div', '', new Date(e.created).toLocaleString() + ' · ' + (REASON[e.reason] || e.reason) + (e.version ? ' · v' + e.version : '') + (e.days >= 0 ? ' · ' + e.days + ' d' : '') + (e.email ? ' · ' + e.email : '') + (e.text ? ' — ' + e.text : '')); row.style.cssText = 'margin-top:8px;word-break:break-word'; out.append(row); }
+			const d = await getStats('feedback=1');
+			const plain = [], nodes = [];
+			plain.push('Ampere removal answers: ' + d.total + (d.averageDays != null ? ', installed ' + d.averageDays + ' days on average' : '') + (d.byReason.length ? '\nBy reason: ' + d.byReason.map((x) => (REASON[x.reason] || x.reason) + ' ' + x.n).join(', ') : ''));
+			nodes.push(tiles([['Answers', d.total], ['Days installed (avg)', d.averageDays != null ? d.averageDays : 'n/a']]));
+			nodes.push(chips('By reason', d.byReason.map((x) => [REASON[x.reason] || x.reason, x.n])));
+			if (!d.feedback.length) nodes.push(el('div', 'empty', 'No answers yet.'));
+			for (const e of d.feedback) {
+				const reason = REASON[e.reason] || e.reason;
+				const text = stamp(e.created) + ' · ' + reason + (e.version ? ' · v' + e.version : '') + (e.days >= 0 ? ' · installed ' + e.days + ' d' : '') + (e.email ? ' · ' + e.email : '') + (e.text ? '\n' + e.text : '');
+				plain.push(text);
+				const box = el('div', 'ent'), head = el('div', 'head');
+				head.append(pill(reason, e.reason === 'bug' ? 'bug' : e.reason === 'privacy' ? 'priv' : ''));
+				if (e.version) head.append(pill('v' + e.version, 'ver'));
+				if (e.days >= 0) head.append(pill(e.days + ' d installed'));
+				if (e.email) { const m = el('a', 'mail', e.email); m.href = 'mailto:' + e.email; head.append(m); }
+				const tm = el('time', '', localTime(e.created)); head.append(tm, copyButton('Copy', text));
+				box.append(head, el('p', 'quote', e.text || '(no comment)')); if (!e.text) box.lastChild.style.color = 'var(--faint)';
+				nodes.push(box);
+			}
+			finish(out, $('fbCopy'), nodes, plain.join('\n\n'));
 			$('fbClear').hidden = !d.total;
-		} catch (e) { out.textContent = e.message; }
+		} catch (e) { failed(out, e); }
 	};
 	$('fbClear').onclick = async () => { if (!confirm('Delete all removal answers?')) return; await fetch('/api/ampere-stats?feedback=1', { method: 'DELETE', headers: { 'X-Reviewer': '1' } }); $('fbLoad').click(); };
+
 	// Ampere installs: the numbers behind the public user count
 	$('instLoad').onclick = async () => {
 		const out = $('instOut'); out.textContent = 'Loading…';
 		try {
-			const r = await fetch('/api/ampere-stats?detail=1', { headers: { 'X-Reviewer': '1' } });
-			const d = await r.json().catch(() => ({}));
-			if (r.status === 404 || (!r.ok && d.error === 'Not found')) throw new Error('The reviews worker on Cloudflare is older than this page and does not have this feature yet. Deploy it: cd workers/reviews && npx wrangler deploy');
-			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
-			const pc = (k) => k.percent == null ? 'not enough data yet' : k.percent + '% (' + k.kept + ' of ' + k.of + ')';
-			out.replaceChildren();
-			for (const t of [
+			const d = await getStats('detail=1');
+			const pc = (k) => k.percent == null ? 'n/a' : k.percent + '%';
+			const pcLong = (k) => k.percent == null ? 'not enough data yet' : k.percent + '% (' + k.kept + ' of ' + k.of + ')';
+			const nodes = [];
+			nodes.push(tiles([['Users', d.users], ['Active today', d.active.day], ['Active this week', d.active.week], ['Active this month', d.active.month], ['Kept after a week', pc(d.retention.week), 'good'], ['Kept after a month', pc(d.retention.month), 'good'], ['Quiet for 2 weeks', d.lost, d.lost ? 'bad' : ''], ['Removal page, 30 d', d.removals.last30, d.removals.last30 ? 'bad' : '']]));
+			nodes.push(chips('Versions', d.byVersion.map((v) => ['v' + v.version, v.n])));
+			nodes.push(chips('Systems', (d.byOs || []).map((v) => [v.name, v.n])));
+			nodes.push(chips('Browsers', (d.byBrowser || []).map((v) => [v.name, v.n])));
+			const max = Math.max(1, ...d.perDay.map((x) => Math.max(x.added, x.removed))), bars = el('div', 'bars'); bars.title = 'Last 14 days: new (blue) and removed (red) per day';
+			for (const x of d.perDay) { const c = el('div'); c.title = x.day + ': ' + x.added + ' new, ' + x.removed + ' removed'; const a = el('i'); a.style.height = Math.round(x.added / max * 100) + '%'; const r = el('i', 'out'); r.style.height = Math.round(x.removed / max * 100) + '%'; const w = el('div'); w.style.cssText = 'display:flex;align-items:flex-end;gap:1px;width:100%;height:100%'; w.append(a, r); c.append(w, el('span', '', x.day.slice(8))); bars.append(c); }
+			nodes.push(el('div', 'chips')); nodes[nodes.length - 1].append(el('span', 'lab', 'Last 14 days: new / removed')); nodes.push(bars);
+			const plain = ['Ampere installs',
 				d.users + ' users · active today ' + d.active.day + ' · this week ' + d.active.week + ' · this month ' + d.active.month,
-				'Still here after a week: ' + pc(d.retention.week) + ' · after a month: ' + pc(d.retention.month),
+				'Still here after a week: ' + pcLong(d.retention.week) + ' · after a month: ' + pcLong(d.retention.month),
 				'Gone quiet for two weeks: ' + d.lost + ' · removal page opened ' + d.removals.last30 + ' times in 30 days (' + d.removals.total + ' in all)',
-				'Newest version v' + (d.latest || '?') + (d.onLatest != null ? ' · ' + d.onLatest + '% are on it' : '') + (d.byVersion.length ? ' · ' + d.byVersion.map((v) => 'v' + v.version + ': ' + v.n).join(', ') : ''),
+				'Newest version v' + (d.latest || '?') + (d.onLatest != null ? ' · ' + d.onLatest + '% are on it' : ''),
+				d.byVersion.length ? 'Versions: ' + d.byVersion.map((v) => 'v' + v.version + ' ' + v.n).join(', ') : '',
 				d.byOs && d.byOs.length ? 'Systems: ' + d.byOs.map((v) => v.name + ' ' + v.n).join(', ') : '',
 				d.byBrowser && d.byBrowser.length ? 'Browsers: ' + d.byBrowser.map((v) => v.name + ' ' + v.n).join(', ') : '',
-			].filter(Boolean)) out.append(el('div', '', t));
-			out.append(el('div', '', 'Last 14 days (new / removed): ' + d.perDay.map((x) => x.day.slice(5) + ' ' + x.added + '/' + x.removed).join(' · ')));
-		} catch (e) { out.textContent = e.message; }
+				'Last 14 days (new / removed): ' + d.perDay.map((x) => x.day.slice(5) + ' ' + x.added + '/' + x.removed).join(' · ')].filter(Boolean).join('\n');
+			const latest = el('div', 'chips'); latest.append(el('span', 'lab', 'Newest version'), el('span', 'chip', 'v' + (d.latest || '?'))); if (d.onLatest != null) { const c = el('span', 'chip', 'on it'); c.append(el('b', '', d.onLatest + '%')); latest.append(c); }
+			nodes.splice(1, 0, latest);
+			finish(out, $('instCopy'), nodes, plain);
+		} catch (e) { failed(out, e); }
 	};
+
 	// Ampere update errors (sent by Ampere itself when an update, install or revert fails)
 	$('errLoad').onclick = async () => {
 		const out = $('errOut'); out.textContent = 'Loading…';
 		try {
-			const r = await fetch('/api/ampere-stats?errors=1', { headers: { 'X-Reviewer': '1' } });
-			const d = await r.json().catch(() => ({}));
-			if (r.status === 404 || (!r.ok && d.error === 'Not found')) throw new Error('The reviews worker on Cloudflare is older than this page and does not have this feature yet. Deploy it: cd workers/reviews && npx wrangler deploy');
-			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
-			out.replaceChildren();
-			out.append(el('div', '', d.total + ' report' + (d.total === 1 ? '' : 's') + (d.byStage.length ? ' · by step: ' + d.byStage.map((s) => s.stage + ' ' + s.n).join(', ') : '') + (d.byVersion.length ? ' · by version: ' + d.byVersion.slice(0, 6).map((s) => 'v' + s.version + ' ' + s.n).join(', ') : '')));
-			for (const e of d.errors) { const row = el('div', '', new Date(e.created).toLocaleString() + ' · ' + e.kind + ' / ' + e.stage + ' · v' + e.version + (e.toVersion ? ' → v' + e.toVersion : '') + (e.file ? ' · ' + e.file : '') + ' — ' + e.message); row.style.cssText = 'margin-top:8px;word-break:break-word'; out.append(row); }
+			const d = await getStats('errors=1');
+			const nodes = [], plain = [];
+			plain.push('Ampere update errors: ' + d.total + (d.byStage.length ? '\nBy step: ' + d.byStage.map((x) => x.stage + ' ' + x.n).join(', ') : '') + (d.byVersion.length ? '\nBy version: ' + d.byVersion.slice(0, 6).map((x) => 'v' + x.version + ' ' + x.n).join(', ') : ''));
+			nodes.push(tiles([['Reports', d.total, d.total ? 'bad' : 'good']]));
+			nodes.push(chips('By step', d.byStage.map((x) => [x.stage, x.n])));
+			nodes.push(chips('By version', d.byVersion.slice(0, 6).map((x) => ['v' + x.version, x.n])));
+			if (!d.errors.length) nodes.push(el('div', 'empty', 'No error reports.'));
+			for (const e of d.errors) {
+				const ver = 'v' + e.version + (e.toVersion ? ' → v' + e.toVersion : '');
+				const text = 'Ampere ' + e.kind + ' error · ' + stamp(e.created) + '\nStep: ' + e.stage + ' · ' + ver + (e.file ? ' · file ' + e.file : '') + '\n' + e.message;
+				plain.push(text);
+				const box = el('div', 'ent'), head = el('div', 'head');
+				head.append(pill(e.kind, 'err'), pill(e.stage), pill(ver, 'ver'));
+				if (e.file) head.append(pill(e.file));
+				head.append(el('time', '', localTime(e.created)), copyButton('Copy', text));
+				box.append(head, el('pre', '', e.message));
+				nodes.push(box);
+			}
+			finish(out, $('errCopy'), nodes, plain.join('\n\n'));
 			$('errClear').hidden = !d.total;
-		} catch (e) { out.textContent = e.message; }
+		} catch (e) { failed(out, e); }
 	};
 	$('errClear').onclick = async () => { if (!confirm('Delete all Ampere error reports?')) return; await fetch('/api/ampere-stats?errors=1', { method: 'DELETE', headers: { 'X-Reviewer': '1' } }); $('errLoad').click(); };
 	$('out').onclick = async () => { try { await fetch('/api/reviews?login=1', { method: 'DELETE' }); } catch { /* offline */ } try { sessionStorage.setItem('rvTry', String(Date.now() + 600000)); } catch { /* blocked */ } location.reload(); };   // no auto sign-in for 10 minutes
