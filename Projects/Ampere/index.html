@@ -84,6 +84,13 @@ section { position: relative; z-index: 1; padding: 100px 24px; max-width: 1100px
 .feature-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1rem; margin-bottom: 8px; }
 .feature-desc { font-size: 0.85rem; color: var(--text-dim); line-height: 1.6; }
 
+.store-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-bottom: 20px; padding: 24px 28px; border-radius: 16px; border: 1px solid var(--border-hi, rgba(255,255,255,0.14)); background: var(--card); }
+.store-card .dl-card-icon svg { width: 34px; height: 34px; }
+.store-text { flex: 1 1 260px; min-width: 0; }
+.store-text .dl-card-desc { margin-top: 4px; }
+.store-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.store-pick select { background: var(--card); color: var(--text, inherit); border: 1px solid var(--border-hi, rgba(255,255,255,0.14)); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 0.85rem; }
+.store-pick .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 .download-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 48px; }
 @media (max-width: 640px) { .download-cards { grid-template-columns: 1fr; } }
 .dl-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; }
@@ -253,7 +260,23 @@ footer { position: relative; z-index: 1; text-align: center; padding: 48px 24px;
 	<h2 class="section-title reveal">Download</h2>
 	<p class="section-sub reveal">Choose how you'd like to receive the extension files.</p>
 	<p class="install-count reveal" id="installCount" aria-live="polite">&nbsp;</p>
-	<div class="download-cards reveal">
+	<div class="store-card reveal" id="storeCard">
+		<div class="dl-card-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 0 0 3.75.614m-16.5 0a3.004 3.004 0 0 1-.621-4.72l1.189-1.19A1.5 1.5 0 0 1 5.378 3h13.243a1.5 1.5 0 0 1 1.06.44l1.19 1.189a3 3 0 0 1-.621 4.72M6.75 18h3.75a.75.75 0 0 0 .75-.75V13.5a.75.75 0 0 0-.75-.75H6.75a.75.75 0 0 0-.75.75v3.75c0 .414.336.75.75.75Z"/></svg></div>
+		<div class="store-text">
+			<div class="dl-card-title">Get it from your browser's store</div>
+			<div class="dl-card-desc" id="storeDesc">&nbsp;</div>
+		</div>
+		<div class="store-pick">
+			<select id="storeSelect" aria-label="Browser">
+				<option value="edge">Microsoft Edge</option>
+				<option value="firefox">Firefox</option>
+				<option value="opera">Opera</option>
+				<option value="chromium">Chrome, Brave and others</option>
+			</select>
+			<button class="btn btn-primary" id="storeBtn" type="button"></button>
+		</div>
+	</div>
+	<div class="download-cards reveal" id="manualCards">
 		<div class="dl-card recommended">
 			<div class="dl-card-icon"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg></div>
 			<div class="dl-card-title">Select a Folder</div>
@@ -1194,6 +1217,32 @@ window.copyToClipboard = function (text, el) {
 window.scrollToDownload = function () {
 	document.getElementById('download').scrollIntoView({ behavior: 'smooth' });
 };
+
+
+// ─── Browser store buttons ──────────────────────────────────────────────────
+// Put each store's address here once its listing is live. An empty address keeps the button off and says the listing is in review.
+const STORE_LINKS = { edge: '', firefox: '', opera: '' };
+const STORE_NAMES = { edge: 'Microsoft Edge Add-ons', firefox: 'Firefox Add-ons', opera: 'Opera add-ons' };
+{
+	const select = document.getElementById('storeSelect'), button = document.getElementById('storeBtn'), desc = document.getElementById('storeDesc');
+	const show = () => {
+		const kind = select.value, url = STORE_LINKS[kind];
+		button.onclick = null; button.disabled = false;
+		if (kind === 'chromium') {
+			desc.textContent = 'Chrome and Brave are not in a store yet. Use one of the downloads below: it takes under a minute and updates itself.';
+			button.textContent = 'Use the downloads below'; button.onclick = () => document.getElementById('manualCards').scrollIntoView({ behavior: 'smooth' });
+		} else if (url) {
+			desc.textContent = 'Ampere is on ' + STORE_NAMES[kind] + '. The store installs it and keeps it up to date.';
+			button.textContent = 'Open ' + STORE_NAMES[kind]; button.onclick = () => window.open(url, '_blank', 'noopener');
+		} else {
+			desc.textContent = 'The ' + STORE_NAMES[kind] + ' listing is waiting for review and will appear here as soon as it is approved. You can use the downloads below in the meantime.';
+			button.textContent = 'In review: not live yet'; button.disabled = true;
+		}
+	};
+	const ua = navigator.userAgent;
+	select.value = /Firefox\//.test(ua) ? 'firefox' : /OPR\/|Opera/.test(ua) ? 'opera' : /Edg\//.test(ua) ? 'edge' : 'chromium';
+	select.onchange = show; show();
+}
 
 // ─── Init ──────────────────────────────────────────────────────────────────
 initFolderLink();
