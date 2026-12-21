@@ -40,7 +40,7 @@ public class MainActivity extends BridgeActivity {
         if (room == null) return;
         String kind = intent.getStringExtra(Notifier.EXTRA_KIND);
         PushStore.setPendingOpen(room, kind);
-        if ("call".equals(kind)) {
+        if ("call".equals(kind) || "answer".equals(kind)) {
             Notifier.cancelCall(this, room);
             if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
         }

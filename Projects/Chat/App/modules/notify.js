@@ -9,6 +9,7 @@ import { selectSess, getActiveSess } from './sessions.js';
 import { renderChatList } from './chat-render.js';
 import { markActiveRead } from './receipts.js';
 import { enablePush, disablePush, isNativeApp, enableNativePush, disableNativePush, takeNativeOpen, testNativeNotification } from './push.js';
+import { tryAutoAnswer } from './call-1to1.js';
 
 let baseTitle = 'ChatRooms';
 const supported = () => typeof Notification !== 'undefined';
@@ -139,7 +140,7 @@ export function initNotify() {
 	for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlockAudio, { once: false, passive: true });
 	registerSW();   // always: the worker also keeps the app shell available offline, not only for notifications
 	// Android app: a tapped notification brings the app forward; open the chat it was about
-	const openFromNative = async () => { const r = await takeNativeOpen(); if (r && S.sessions.has(r.sessId)) selectSess(r.sessId); };
+	const openFromNative = async () => { const r = await takeNativeOpen(); if (r && S.sessions.has(r.sessId)) { if (r.kind === 'answer') S.autoAnswer = { sessId: r.sessId, until: Date.now() + 30000 }; selectSess(r.sessId); tryAutoAnswer(); } };
 	if (isNativeApp()) { openFromNative(); document.addEventListener('visibilitychange', () => { if (!document.hidden) openFromNative(); }); }
 	try { navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-chat' && e.data.sessId && S.sessions.has(e.data.sessId)) selectSess(e.data.sessId); }); } catch {}
 	document.addEventListener('visibilitychange', () => { updateTitle(); if (!document.hidden) markActiveRead(getActiveSess()); });

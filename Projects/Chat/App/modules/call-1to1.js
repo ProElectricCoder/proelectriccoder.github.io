@@ -132,6 +132,14 @@ function buildMediaPC(sess) {
 	return pc;
 }
 
+// The Android "Answer" button opens the app with this flag set; connect as soon as that chat's call is ringing
+export function tryAutoAnswer() {
+	const a = S.autoAnswer; if (!a) return;
+	if (Date.now() > a.until) { S.autoAnswer = null; return; }
+	const sess = S.sessions.get(a.sessId);
+	if (sess && sess.call.state === 'ringing' && sess.call.incoming && S.callSessId === a.sessId) { S.autoAnswer = null; acceptCall(); }
+}
+
 export async function acceptCall() {
 	closeIncomingDialog();
 	const sess = S.sessions.get(S.callSessId); if (!sess?.call.incoming) return;
@@ -402,6 +410,7 @@ export async function handleCallLog(sess, data) {
 		// The log message exists on both sides from the first signal; its status follows the call
 		c.cardMsgId = createCallCard(sess, false, callType, 'ringing', 0, { id: 'call_' + callId, meta: { callId, offer: sdp } });
 		showIncomingDialog(sess, c.incoming, false);
+		tryAutoAnswer();
 		return;
 	}
 	if (!c.callId || data.callId !== c.callId) return; // stale signal from an earlier call

@@ -98,7 +98,7 @@ final class Notifier {
             .setContentIntent(answer)
             .setFullScreenIntent(answer, true)
             .addAction(0, "Decline", broadcast(c, ACTION_DECLINE, room, idFor("dc", room)))
-            .addAction(0, "Answer", answer);
+            .addAction(0, "Answer", open(c, room, "answer", idFor("cn", room)));
         try { NotificationManagerCompat.from(c).notify(idFor("c", room), b.build()); } catch (SecurityException ignored) { /* permission revoked meanwhile */ }
     }
 
