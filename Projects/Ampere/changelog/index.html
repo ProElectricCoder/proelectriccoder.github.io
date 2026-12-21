@@ -4,7 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Changelog - Ampere</title>
-	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.12: Store copies carry the add-ons inside.">
+	<meta name="description" content="Every Ampere release: what changed in each version. Latest is 1.30.13: Passes the Firefox add-on checks.">
 	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Ampere/changelog/">
 	<meta property="og:type" content="website">
 	<meta property="og:title" content="Ampere changelog">
@@ -55,10 +55,15 @@
 </nav>
 <main>
 	<h1>Changelog</h1>
-	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.12</b>, released 20 December 2026. Ampere also shows these notes before it installs an update.</p>
+	<p class="lead">What changed in each Ampere release. The latest is <b>1.30.13</b>, released 21 December 2026. Ampere also shows these notes before it installs an update.</p>
 	<div class="tools"><input type="search" id="q" placeholder="Search releases, for example &quot;weather&quot; or &quot;1.29&quot;" aria-label="Search the changelog" autocomplete="off"></div>
 	<div id="list">
 
+		<article class="rel" id="v1-30-13" data-text="1.30.13 passes the firefox add-on checks. search engine icons, the add shortcut button and suggestion icons are built without innerhtml, which firefox&#39;s add-on checker flags. nothing looks different.">
+			<header><h3><a href="#v1-30-13">1.30.13</a></h3><time datetime="2026-12-21">21 December 2026</time></header>
+			<p class="sum">Passes the Firefox add-on checks.</p>
+			<ul><li>Search engine icons, the Add shortcut button and suggestion icons are built without innerHTML, which Firefox&#39;s add-on checker flags. Nothing looks different.</li></ul>
+		</article>
 		<article class="rel" id="v1-30-12" data-text="1.30.12 store copies carry the add-ons inside. copies from the edge, firefox and opera stores now include prayer times, planner, notes, break reminder and the other add-ons, switched on from settings with no download. chatrooms stays with the sideloaded copy.">
 			<header><h3><a href="#v1-30-12">1.30.12</a></h3><time datetime="2026-12-20">20 December 2026</time></header>
 			<p class="sum">Store copies carry the add-ons inside.</p>
@@ -114,14 +119,14 @@
 			<p class="sum">Behind the scenes: the updater is split into smaller parts.</p>
 			<ul><li>The backup and go-back code and the error reports moved out of updater.js into their own files (safe-update.js and report.js). Nothing changes in how updating works.</li></ul>
 		</article>
+
+		<details class="old" id="oldBox"><summary>Older releases (89)</summary>
+
 		<article class="rel" id="v1-30-1" data-text="1.30.1 a short question when ampere is removed. when you remove ampere, chrome opens a one-question page asking what made you remove it. it is optional; nothing is sent unless you answer. only the ampere version and the day it was installed are in the link.">
 			<header><h3><a href="#v1-30-1">1.30.1</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
 			<p class="sum">A short question when Ampere is removed.</p>
 			<ul><li>When you remove Ampere, Chrome opens a one-question page asking what made you remove it. It is optional; nothing is sent unless you answer. Only the Ampere version and the day it was installed are in the link.</li></ul>
 		</article>
-
-		<details class="old" id="oldBox"><summary>Older releases (88)</summary>
-
 		<article class="rel" id="v1-30-0" data-text="1.30.0 go back to the previous version, and automatic error reports for failed updates. before an update replaces anything, ampere saves the version you have and checks the copy. if writing the new files fails, the saved version is put back at once. if a new version cannot start its new tab page, ampere goes back to the saved version by itself and does not install that version automatically again. you can go back by hand from the updates page (settings → about → updates). a new backup bar shows in the update card. if an update, install or going back fails, ampere sends a short anonymous error report (step, versions, message without file paths). turn it off with report update errors on the updates page.">
 			<header><h3><a href="#v1-30-0">1.30.0</a></h3><time datetime="2026-12-18">18 December 2026</time></header>
 			<p class="sum">Go back to the previous version, and automatic error reports for failed updates.</p>
