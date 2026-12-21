@@ -44,8 +44,10 @@ function customEngines() {
 const allEngines = () => [...BUILTIN_ENGINES.map((e) => ({ ...e, svg: e.svg || badgeSvg(e.badge[0], e.badge[1]), domain: e.svg ? null : (e.domain || hostOf(e.url)) })), ...customEngines()];
 
 // Puts an engine's icon into a container: its own logo, or the site's icon with the letter badge as backup
+// Turns a fixed piece of markup (our own icons) into nodes. Built with DOMParser, which add-on stores accept.
+function markup(html) { const f = document.createDocumentFragment(); f.append(...new DOMParser().parseFromString('<body>' + html, 'text/html').body.childNodes); return f; }
 function setEngineIcon(container, engine) {
-	const badge = () => { const t = document.createElement('template'); t.innerHTML = engine.svg; return t.content.cloneNode(true); };
+	const badge = () => markup(engine.svg);
 	container.replaceChildren();
 	if (!engine.domain) { container.appendChild(badge()); return; }
 	const img = el('img', 'engine-icon-img');
@@ -656,7 +658,7 @@ function openShortcutModal(index) {
 
 function renderShortcuts() {
 	const grid = document.getElementById('shortcutsGrid');
-	grid.innerHTML = '';
+	grid.replaceChildren();
 	const shortcuts = safeParseShortcuts();
 
 	shortcuts.forEach((s, i) => {
@@ -732,7 +734,7 @@ function renderShortcuts() {
 
 	const add = document.createElement('div');
 	add.className = 'add-shortcut-btn';
-	add.innerHTML = '<div class="shortcut-icon-wrapper"><svg class="add-plus" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><span class="shortcut-label">Add</span>';
+	add.replaceChildren(markup('<div class="shortcut-icon-wrapper"><svg class="add-plus" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><span class="shortcut-label">Add</span>'));
 	add.onclick = () => openShortcutModal();
 	grid.appendChild(add);
 	refreshNewsCard();   // adding or removing a shortcut can make a suggestion appear or go away
@@ -2576,7 +2578,7 @@ document.getElementById('userQuery').addEventListener('input', previewEngineIcon
 		items = list; index = -1;
 		menu.replaceChildren(...list.map((text, n) => {
 			const row = el('div', 'suggest-item'); row.id = 'sg' + n; row.setAttribute('role', 'option');
-			row.insertAdjacentHTML('afterbegin', SEARCH_ICON);
+			row.append(markup(SEARCH_ICON));
 			const label = el('span');
 			if (text.toLowerCase().startsWith(word.toLowerCase())) label.append(document.createTextNode(text.slice(0, word.length)), el('b', null, text.slice(word.length)));
 			else label.textContent = text;

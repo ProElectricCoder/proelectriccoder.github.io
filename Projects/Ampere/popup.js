@@ -139,7 +139,7 @@ function resolveSearch(raw) {
 	if (m) { const hit = allEngines().find((e) => e.prefix && e.prefix === m[1].toLowerCase()); if (hit) return { engine: hit, query: m[2] }; }
 	return { engine: engineById(localStorage.getItem('preferredEngine') || 'google'), query: raw.trim() };
 }
-function svgInto(container, svg) { const t = document.createElement('template'); t.innerHTML = svg; container.replaceChildren(t.content.cloneNode(true)); }
+function svgInto(container, svg) { const f = document.createDocumentFragment(); f.append(...new DOMParser().parseFromString('<body>' + svg, 'text/html').body.childNodes); container.replaceChildren(f); }   // built with DOMParser, which add-on stores accept
 
 function buildSearch() {
 	const wrap = el('div'); wrap.id = 'popSearch';

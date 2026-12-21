@@ -39,6 +39,14 @@
 	},
 	"releases": [
 		{
+			"version": "1.30.13",
+			"date": "2026-12-21",
+			"summary": "Passes the Firefox add-on checks.",
+			"details": [
+				"Search engine icons, the Add shortcut button and suggestion icons are built without innerHTML, which Firefox's add-on checker flags. Nothing looks different."
+			]
+		},
+		{
 			"version": "1.30.12",
 			"date": "2026-12-20",
 			"summary": "Store copies carry the add-ons inside.",

@@ -393,6 +393,10 @@
 			"version": "1.30.12",
 			"note": "Store copies carry the add-ons inside, so they can be switched on without downloads."
 		}
+		,{
+			"version": "1.30.13",
+			"note": "Icons are drawn without innerHTML, which Firefox flags."
+		}
 	],
 	"notify": null
 }
