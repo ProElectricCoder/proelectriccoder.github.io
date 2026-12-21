@@ -33,16 +33,24 @@ const FORECAST = { current: { time: '2026-12-20T12:00', temperature_2m: 24, appa
 	await page.evaluate(() => document.getElementById('addonsBox').scrollIntoView({ block: 'start' })); await page.waitForTimeout(400);
 	await page.screenshot({ path: path.join(OUT, 'screenshot-4-addons.png') });
 	await page.evaluate(() => localStorage.removeItem('addonsInstalled'));
-	// Opera wants 612 x 408 screenshots
+	// Opera wants 612 x 408 (3:2). The page is laid out at 1224 x 816 and the picture is then shrunk to half size, so these show the same layout as the big screenshots
+	const shrink = async (file) => {
+		const img = 'data:image/png;base64,' + fs.readFileSync(file).toString('base64'), tmp = await ctx.newPage();
+		await tmp.setViewportSize({ width: 612, height: 408 });
+		await tmp.setContent(`<body style="margin:0"><img src="${img}" style="display:block;width:612px;height:408px">`); await tmp.waitForTimeout(300);
+		await tmp.screenshot({ path: file }); await tmp.close();
+	};
 	await page.goto(`chrome-extension://${id}/NewTab.html`); await page.waitForTimeout(1500);
 	await page.evaluate(() => { const w = document.getElementById('welcome'); if (w) w.hidden = true; });
-	await page.setViewportSize({ width: 612, height: 408 }); await page.waitForTimeout(800);
-	await page.screenshot({ path: path.join(OUT, 'opera-612x408-1-newtab.png') });
+	await page.setViewportSize({ width: 1224, height: 816 }); await page.waitForTimeout(800);
+	const o1 = path.join(OUT, 'opera-612x408-1-newtab.png'), o2 = path.join(OUT, 'opera-612x408-2-weather.png'), o3 = path.join(OUT, 'opera-612x408-3-settings.png');
+	await page.screenshot({ path: o1 });
 	await page.evaluate(() => document.getElementById('weatherBtn').click()); await page.waitForTimeout(600);
-	await page.screenshot({ path: path.join(OUT, 'opera-612x408-2-weather.png') });
+	await page.screenshot({ path: o2 });
 	await page.evaluate(() => document.getElementById('weatherCard').hidden = true);
 	await page.evaluate(() => document.getElementById('settingsBtn').click()); await page.waitForTimeout(600);
-	await page.screenshot({ path: path.join(OUT, 'opera-612x408-3-settings.png') });
+	await page.screenshot({ path: o3 });
+	for (const f of [o1, o2, o3]) await shrink(f);
 	await page.setViewportSize({ width: 1280, height: 800 });
 	// Tiles: the plain new tab, cropped
 	await page.goto(`chrome-extension://${id}/NewTab.html`); await page.waitForTimeout(1500);
