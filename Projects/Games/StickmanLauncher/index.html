@@ -1578,11 +1578,95 @@ function generateForts() {
     forts.sort((a, b) => a.x - b.x);
 }
 
+// ---- Demolition (levels only; Endless keeps its own rules) ---------------------------------------
+// Anything that drops takes damage when it lands, TNT chains, and a fort that has lost
+// WRECK_AT of its blocks caves in completely.
+const WRECK_AT = 0.65;
+const TNT_BLAST_RADIUS = 2.3 * BLOCK_SIZE;
+const BLOCK_HP = { wood: 1, ice: 1, tnt: 1, stone: 2 };   // anything not listed never breaks from a fall or blast
+
+function killGuard(fort, g) {
+    if (!g.alive) return;
+    g.alive = false;
+    if (g.type === 'shooter') { armedGuardsDestroyed++; lifetimeStats.armedGuardsKilled++; }
+    else guardsDestroyed++;
+    spawnDust(g.x, g.y + 17, 12, '#ef4444');
+    spawnFloater(g.x, g.y - 8, `+$${g.type === 'shooter' ? SHOOTER_REWARD : GUARD_REWARD}`, '#ef4444');
+    playGuardHit();
+}
+
+// One point of damage. Stone cracks first, TNT blows up.
+function damageBlock(fort, b) {
+    if (!b.alive || !BLOCK_HP[b.material]) return;
+    b.hits = (b.hits || 0) + 1;
+    if (b.hits < BLOCK_HP[b.material]) { spawnDust(b.x, b.y + BLOCK_SIZE / 2, 4, '#cbd5e1'); return; }
+    breakBlock(fort, b);
+}
+
+function breakBlock(fort, b) {
+    if (!b.alive) return;
+    b.alive = false;
+    let tnt = b.material === 'tnt';
+    if (tnt) tntBlocksDestroyed++;
+    else if (b.material === 'stone' || b.material === 'ice') stoneBlocksDestroyed++;
+    else woodBlocksDestroyed++;
+    spawnDust(b.x, b.y + BLOCK_SIZE / 2, tnt ? 18 : 6, tnt ? '#f97316' : b.material === 'wood' ? '#a9784f' : '#cbd5e1');
+    if (tnt) { triggerShake(10); playExplosion(); blastAt(b.x, b.y + BLOCK_SIZE / 2, TNT_BLAST_RADIUS); }
+    else playBlockBreak();
+    maybeCompleteFort(fort);
+}
+
+function blastAt(cx, cy, radius) {
+    forts.forEach((fort) => {
+        if (Math.abs(fort.x - cx) > radius + fort.collisionRadius) return;
+        fort.blocks.forEach((b) => {
+            if (b.alive && Math.hypot(b.x - cx, b.y + BLOCK_SIZE / 2 - cy) <= radius) damageBlock(fort, b);
+        });
+        fort.guards.forEach((g) => { if (g.alive && Math.hypot(g.x - cx, g.y + 17 - cy) <= radius) killGuard(fort, g); });
+        maybeCompleteFort(fort);
+    });
+}
+
+// Share of a fort's breakable blocks already gone.
+function fortWreck(fort) {
+    let total = 0, gone = 0;
+    fort.blocks.forEach((b) => { if (!isUnbreakable(b.material)) { total++; if (!b.alive) gone++; } });
+    return total ? gone / total : 1;
+}
+
+function caveIn(fort) {
+    fort.caved = true;
+    fort.blocks.forEach((b) => {
+        if (!b.alive || isUnbreakable(b.material)) return;
+        b.alive = false;
+        if (b.material === 'tnt') tntBlocksDestroyed++;
+        else if (b.material === 'stone' || b.material === 'ice') stoneBlocksDestroyed++;
+        else woodBlocksDestroyed++;
+        spawnDust(b.x, b.y + BLOCK_SIZE / 2, 7, '#a9784f');
+    });
+    fort.guards.forEach((g) => killGuard(fort, g));
+    spawnFloater(fort.x, fort.baseY - 90, 'WRECKED!', '#FFC94C');
+    triggerShake(14);
+    playExplosion();
+}
+
+// A level fort starts already settled, so gaps in a layout never count as a fall.
+function settleFort(fort) {
+    let count = {};
+    fort.blocks.slice().sort((a, b) => a.row - b.row).forEach((b) => {
+        if (b.row < 0) return;   // sky island rock
+        count[b.col] = (count[b.col] || 0) + 1;
+        b.y = fort.baseY - count[b.col] * BLOCK_SIZE;
+    });
+    fort.guards.forEach((g) => { g.y = fort.baseY - (count[g.col] || 0) * BLOCK_SIZE - 34; });
+}
+
 // Settles blocks/guards straight down onto whatever's still alive beneath
 // them (ground or another block), closing gaps left by destroyed blocks.
 function updateFortPhysics() {
     forts.forEach((fort) => {
         let columns = {};
+        let landed = [];
         fort.blocks.forEach((b) => {
             if (!b.alive) return;
             (columns[b.col] = columns[b.col] || []).push(b);
@@ -1591,12 +1675,14 @@ function updateFortPhysics() {
         Object.keys(columns).forEach((colKey) => {
             let colBlocks = columns[colKey];
             colBlocks.sort((a, b) => a.row - b.row);
-            colBlocks.forEach((b, idx) => {
-                let targetY = fort.baseY - (idx + 1) * BLOCK_SIZE;
+            let stacked = 0;
+            colBlocks.forEach((b) => {
+                if (curLevel && b.material === 'island') return;   // the rock of a sky island never moves
+                let targetY = fort.baseY - (++stacked) * BLOCK_SIZE;
                 if (b.y < targetY - 0.5) {
                     b.vy += gravity * 0.6;
                     b.y = Math.min(b.y + b.vy, targetY);
-                    if (b.y >= targetY) b.vy = 0;
+                    if (b.y >= targetY) { b.vy = 0; if (curLevel) landed.push(b); }
                 } else {
                     b.y = targetY;
                     b.vy = 0;
@@ -1606,17 +1692,20 @@ function updateFortPhysics() {
 
         fort.guards.forEach((g) => {
             if (!g.alive) return;
-            let support = columns[g.col] || [];
+            let support = (columns[g.col] || []).filter((b) => !curLevel || b.material !== 'island');
             let targetY = fort.baseY - support.length * BLOCK_SIZE - 34;
             if (g.y < targetY - 0.5) {
                 g.vy += gravity * 0.6;
                 g.y = Math.min(g.y + g.vy, targetY);
-                if (g.y >= targetY) g.vy = 0;
+                if (g.y >= targetY) { g.vy = 0; if (curLevel) killGuard(fort, g); }
             } else {
                 g.y = targetY;
                 g.vy = 0;
             }
         });
+
+        landed.forEach((b) => damageBlock(fort, b));
+        if (landed.length) maybeCompleteFort(fort);
 
         physSyncFort(fort);
     });
@@ -1892,7 +1981,7 @@ function physProcessEvents() {
         }
 
         if (q.kind === 'spike') { handleSpike(e, ent); continue; }
-        if (q.viaSpeed) { e.vx *= 0.85; e.vy *= 0.85; }
+        if (q.viaSpeed) { let keep = curLevel ? 0.93 : 0.85; e.vx *= keep; e.vy *= keep; }
 
         if (q.kind === 'guard') {
             ent.alive = false;
@@ -2053,7 +2142,8 @@ const SHOOTER_REWARD = 8;
 // of them is also TNT -- keeps the blast radius predictable) and shoves
 // `body` away from the blast center.
 function explodeTnt(body, fort, block) {
-    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dc, dr]) => {
+    if (curLevel) blastAt(block.x, block.y + BLOCK_SIZE / 2, TNT_BLAST_RADIUS);
+    else [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dc, dr]) => {
         let target = fort.blocks.find((b) => b.alive && !isUnbreakable(b.material) && b.material !== 'spring' && b.col === block.col + dc && b.row === block.row + dr);
         if (!target) return;
         target.alive = false;
@@ -2078,6 +2168,7 @@ function explodeTnt(body, fort, block) {
 // both the lifetime Achievements stats and this run's daily-challenge tally.
 function maybeCompleteFort(fort) {
     if (fort.counted) return;
+    if (curLevel && !fort.caved && fortWreck(fort) >= WRECK_AT) caveIn(fort);
     if (fort.blocks.some((b) => b.alive && !isUnbreakable(b.material)) || fort.guards.some((g) => g.alive)) return;
     fort.counted = true;
     lifetimeStats.fortsDestroyed++;
@@ -2090,6 +2181,7 @@ function maybeCompleteFort(fort) {
 // fort close enough to matter, crediting the same per-run counters as any
 // other destruction. Shared by bomb head and rocket-head explosions below.
 function destroyInRadius(cx, cy, radius, dustColor) {
+    if (curLevel) { blastAt(cx, cy, radius); return; }
     forts.forEach((fort) => {
         if (Math.abs(fort.x - cx) > radius + fort.collisionRadius) return;
         fort.blocks.forEach((block) => {
@@ -3705,6 +3797,7 @@ function draw() {
     drawForts(startGridX, endGridX);
     drawBullseye();
     drawLevelFlags();
+    drawWreckMeters();
 
     ctx.fillStyle = 'white';
     ctx.font = '20px ui-monospace, monospace';
@@ -4466,7 +4559,8 @@ function updateStreak() {
     dailyState.streakCount = streak;
     dailyState.lastLoginDate = today;
     streakMessage = (streakMessage ? streakMessage + ' ' : '') + `Day ${streak} bonus: +$${bonus}`;
-    setTimeout(() => showTip(`Day ${streak} streak! +$${bonus}`), 900);
+    // Never talk over a level's own tip; the pause menu shows the streak too.
+    setTimeout(() => { if (!(curLevel && curLevel.tip)) showTip(`Day ${streak} streak! +$${bonus}`); }, 900);
 }
 function streakLineHtml() {
     let n = dailyState.streakCount || 0;
@@ -4918,20 +5012,21 @@ const LEVEL_PAR_EXTRA = 2;
 // Fort layouts: rows run bottom to top. w = wood, s = stone, t = TNT, p = spring, . = empty.
 // The level editor exports forts in this same format ({ m, grid: [...], guards: [...] }).
 const LEVEL_PRESETS = {
-    hut:      ['www', 'www', 'w.w'],
-    shed:     ['wwwww', 'wwwww', 'w.w.w'],
-    lookout:  ['sws', 'wsw', 'sws', 'wsw', '.w.'],
-    barn:     ['wwwwwww', 'wwwwwww', 'wwwwwww', 'w.w.w.w'],
-    bunker:   ['sssssss', 'swwwwws', 'swwwwws', 'sssssss'],
-    tower:    ['sssss', 'swwws', 'swwws', 'sssss', 'swwws', 'swwws', '.sss.'],
-    twin:     ['wwwwwwwww', 'sw.....ws', 'sw.....ws', 'sw.....ws', 'sw.....ws', 'swwwwwwws'],
-    tntcore:  ['sssssss', 'swwtwws', 'swttwts', 'swwtwws', 'sssssss'],
-    keep:     ['wwwwwwwww', 'wssssssw', 'wsttttsw', 'wssssssw', 'wwwwwwwww', '..sssss..', '..swwws..', '...sss...'],
-    wall:     ['wwwwwwwww', 'wswswswsw', 'wwwwwwwww', 'w.w.w.w.w'],
-    lowwall:  ['wwwwwww', 'wswswsw', 'w.w.w.w'],
-    tntlite:  ['wwwwwww', 'wwtttww', 'wttwttw', 'wwwwwww'],
-    spire:    ['sssss', '.sws.', '.sws.', '.sws.', '.sws.', '.sws.', '..s..'],
-    stronghold: ['sssssssssss', 'swwwwwwwwws', 'swttwwwttws', 'swwwwwwwwws', 'sssssssssss', 'swwwwwwwws.', '.swwwwwws..', '..ssssss...'],
+    hut:      ['www', 'www', 'www'],
+    shed:     ['wwwww', 'wwwww'],
+    post:     ['ww', 'ww', 'ww', 'ww', 'ww'],
+    stack:    ['www', 'www', 'www', 'www', 'www'],
+    wall:     ['wwwww', 'wwwww', 'wwwww', 'wwwww', 'w.w.w'],
+    powder:   ['wtw', 'www', 'www', 'www'],
+    barn:     ['wwwwwww', 'wwtwtww', 'wwwwwww', 'w.w.w.w'],
+    bunker:   ['sswwwss', 'sswtwss', 'sswwwss', '..www..'],
+    tower:    ['swtws', 'swwws', 'swwws', 'swwws', '.www.', '..w..'],
+    silo:     ['wtw', 'sws', 'sws', 'sws', 'sws', '.w.'],
+    iceblock: ['iiiiiii', 'iiwwwii', 'iiiiiii', '.iiiii.'],
+    spiked:   ['xwwwwww', '.wwtwww', '.wwwwww', '.wwwww.'],
+    springs:  ['pwwtwwp', '.wwwww.', '.wwwww.', '..www..'],
+    keep:     ['wwwtwtwww', 'swwwwwwws', 'swwwwwwws', 'sww.t.wws', 's.w...w.s'],
+    stronghold: ['sswwtwtwwss', 'sswwwwwwwss', 'swwwwtwwwws', 's.wwwwwww.s', '....www....'],
 };
 function resolvePreset(p) { return Array.isArray(p) ? p : typeof p === 'string' && LEVEL_PRESETS[p] ? LEVEL_PRESETS[p] : FORT_PRESETS[p]; }
 
@@ -4939,49 +5034,49 @@ function resolvePreset(p) { return Array.isArray(p) ? p : typeof p === 'string' 
 // The ground is flat out to 16m; `hills` scales the terrain beyond that (0 = flat, 1 = Endless hills).
 // power = the cannon power floor for the level (range is roughly 7m + 12m per power point).
 const LEVELS = [
-    // ---- Rookie Range -------------------------------------------------------------------
-    { ch: 'Rookie Range', name: 'First Flight', power: 5, hills: 0, par: 1, reward: 60,
+    // ---- Rookie Range: aim, then learn that things fall down ------------------------------
+    { ch: 'Rookie Range', name: 'First Flight', power: 5, hills: 0, par: 1, reward: 60, tip: 'Drag back and let go. Fly to the flag!',
       goals: [{ t: 'reach', m: 38 }], forts: [] },
-    { name: 'Knock Knock', power: 5, hills: 0, par: 2, reward: 80,
-      goals: [{ t: 'kill', n: 1 }], forts: [{ m: 36, preset: 'hut', guards: ['passive'] }] },
-    { name: 'Wall Breaker', power: 6, hills: 0, par: 4, reward: 100,
-      goals: [{ t: 'destroy', n: 1 }], forts: [{ m: 44, preset: 'lowwall' }] },
-    { name: 'Over the Hill', power: 8, hills: 0.5, par: 1, reward: 120,
-      goals: [{ t: 'reach', m: 58 }], forts: [] },
-    { name: 'Double Trouble', power: 7, hills: 0.2, par: 2, reward: 140,
-      goals: [{ t: 'kill', n: 2 }], forts: [{ m: 36, preset: 'hut', guards: ['passive'] }, { m: 48, preset: 'shed', guards: ['passive'] }] },
+    { name: 'Knock Knock', power: 5, hills: 0, par: 1, reward: 80, tip: 'Guards cannot survive a fall. Hit what they stand on!',
+      goals: [{ t: 'kill', n: 1 }], forts: [{ m: 34, preset: 'post', guards: ['passive'] }] },
+    { name: 'Wall Breaker', power: 6, hills: 0, par: 2, reward: 100, tip: 'Smash most of a fort and the rest caves in.',
+      goals: [{ t: 'destroy', n: 1 }], forts: [{ m: 38, preset: 'wall' }] },
+    { name: 'Powder Keg', power: 7, hills: 0, par: 1, reward: 120, tip: 'Red blocks are TNT. Set one off!',
+      goals: [{ t: 'destroy', n: 1 }, { t: 'kill', n: 1 }], forts: [{ m: 44, preset: 'barn', guards: ['passive'] }] },
+    { name: 'Double Trouble', power: 8, hills: 0.2, par: 2, reward: 140,
+      goals: [{ t: 'kill', n: 2 }], forts: [{ m: 36, preset: 'powder', guards: ['passive'] }, { m: 46, preset: 'powder', guards: ['passive'] }] },
 
-    // ---- Fort Country -------------------------------------------------------------------
-    { ch: 'Fort Country', name: 'Stone Cold', power: 8, hills: 0, par: 4, reward: 160,
-      goals: [{ t: 'destroy', n: 1 }], forts: [{ m: 50, preset: 'bunker' }, { m: 64, preset: 'shed' }] },
-    { name: 'Two Down', power: 9, hills: 0.2, par: 3, reward: 180, gives: 'bomb',
-      goals: [{ t: 'destroy', n: 2 }], forts: [{ m: 46, preset: 'tower' }, { m: 64, preset: 'barn' }] },
+    // ---- Fort Country: stone, bombs, rockets ---------------------------------------------
+    { ch: 'Fort Country', name: 'Stone Cold', power: 8, hills: 0, par: 2, reward: 160, tip: 'Stone cracks once before it breaks. Look for the soft spot.',
+      goals: [{ t: 'destroy', n: 1 }], forts: [{ m: 48, preset: 'bunker', guards: ['passive'] }] },
+    { name: 'Two Down', power: 9, hills: 0.2, par: 2, reward: 180, gives: 'bomb', tip: 'Tap the Bomb button in mid-air.',
+      goals: [{ t: 'destroy', n: 2 }], forts: [{ m: 46, preset: 'silo' }, { m: 58, preset: 'barn' }] },
     { name: 'Armed & Dangerous', power: 9, hills: 0.2, par: 2, reward: 200,
-      goals: [{ t: 'kill', n: 2, kind: 'armed' }], forts: [{ m: 44, preset: 'barn', guards: ['shooter'] }, { m: 60, preset: 'tower', guards: ['shooter'] }] },
-    { name: 'Sky High', power: 9, hills: 0, par: 2, reward: 220,
-      goals: [{ t: 'reach', island: true }], forts: [{ m: 60, island: true, heightM: 8, preset: 'shed', guards: [] }] },
-    { name: 'Flag & Fire', power: 11, hills: 0.4, par: 3, reward: 240,
-      goals: [{ t: 'reach', m: 76 }, { t: 'kill', n: 2 }], forts: [{ m: 44, preset: 'lookout', guards: ['passive'] }, { m: 60, preset: 'bunker', guards: ['passive'] }] },
-    { name: 'Blast Zone', power: 11, hills: 0, par: 5, reward: 260, gives: 'bomb',
-      goals: [{ t: 'destroy', n: 3 }], forts: [{ m: 44, preset: 'tntlite' }, { m: 57, preset: 'tntlite' }, { m: 70, preset: 'tntcore' }] },
+      goals: [{ t: 'kill', n: 2, kind: 'armed' }], forts: [{ m: 44, preset: 'stack', guards: ['shooter'] }, { m: 56, preset: 'silo', guards: ['shooter'] }] },
+    { name: 'Sky High', power: 9, hills: 0, par: 2, reward: 220, gives: 'bomb',
+      goals: [{ t: 'reach', island: true }, { t: 'kill', n: 1 }], forts: [{ m: 60, island: true, heightM: 8, preset: 'shed', guards: ['passive'] }] },
+    { name: 'Rocket Man', power: 11, hills: 0.3, par: 2, reward: 240, gives: 'rocket', tip: 'Tap Rocket just before a fort. It fires down and forward.',
+      goals: [{ t: 'destroy', n: 2 }, { t: 'reach', m: 76 }], forts: [{ m: 44, preset: 'stack', guards: ['passive'] }, { m: 62, preset: 'bunker', guards: ['passive'] }] },
+    { name: 'Blast Zone', power: 11, hills: 0, par: 2, reward: 260, tip: 'TNT takes out everything around it. Aim for the red.',
+      goals: [{ t: 'destroy', n: 3 }], forts: [{ m: 44, preset: 'barn' }, { m: 49, preset: 'powder' }, { m: 54, preset: 'barn' }] },
 
-    // ---- Warlord's Realm ----------------------------------------------------------------
-    { ch: "Warlord's Realm", name: 'Twin Towers', power: 11, hills: 0.2, par: 4, reward: 280, gives: 'bomb',
-      goals: [{ t: 'destroy', n: 2 }, { t: 'kill', n: 2 }], forts: [{ m: 50, preset: 'twin', guards: ['passive', 'shooter'] }, { m: 68, preset: 'twin', guards: ['passive'] }] },
-    { name: 'The Little Boss', power: 12, hills: 0, par: 5, reward: 300,
-      goals: [{ t: 'destroy', of: 'boss' }], forts: [{ m: 70, boss: true, cols: 6, scale: 0.4, guardEvery: 2 }] },
-    { name: 'Guard Duty', power: 13, hills: 0.5, par: 4, reward: 320,
-      goals: [{ t: 'kill', n: 5 }], forts: [{ m: 40, preset: 'lookout', guards: ['passive'] }, { m: 56, preset: 'barn', guards: ['passive', 'passive'] }, { m: 72, preset: 'tower', guards: ['shooter'] }, { m: 88, preset: 'barn', guards: ['passive'] }] },
-    { name: 'Long Shot', power: 15, hills: 0.7, par: 1, reward: 340,
-      goals: [{ t: 'reach', m: 100 }], forts: [] },
-    { name: 'Siege', power: 13, hills: 0.3, par: 4, reward: 360, gives: 'bomb',
-      goals: [{ t: 'destroy', n: 2 }, { t: 'kill', n: 3 }], forts: [{ m: 46, preset: 'bunker', guards: ['passive'] }, { m: 66, preset: 'keep', guards: ['passive', 'shooter'] }, { m: 86, preset: 'tower', guards: ['shooter'] }] },
-    { name: 'Cloud Fortress', power: 14, hills: 0.2, par: 2, reward: 380, gives: 'bomb',
-      goals: [{ t: 'reach', island: true }, { t: 'destroy', n: 1 }], forts: [{ m: 50, preset: 'stronghold', guards: ['shooter'] }, { m: 88, island: true, heightM: 12, preset: 'bunker', guards: ['shooter'] }] },
-    { name: 'Gauntlet', power: 15, hills: 0.4, par: 4, reward: 400,
-      goals: [{ t: 'kill', n: 6 }], forts: [{ m: 40, preset: 'spire', guards: ['shooter'] }, { m: 58, preset: 'twin', guards: ['passive', 'shooter'] }, { m: 78, preset: 'tower', guards: ['shooter'] }, { m: 98, preset: 'keep', guards: ['passive', 'passive'] }] },
+    // ---- Warlord's Realm: ice, spikes, springs, bosses -------------------------------------
+    { ch: "Warlord's Realm", name: 'Cold Snap', power: 11, hills: 0.2, par: 2, reward: 280, gives: 'bomb', tip: 'Ice shatters when it falls, but shrugs off slow hits.',
+      goals: [{ t: 'destroy', n: 2 }, { t: 'kill', n: 2 }], forts: [{ m: 50, preset: 'iceblock', guards: ['passive'] }, { m: 64, preset: 'iceblock', guards: ['shooter'] }] },
+    { name: 'The Little Boss', power: 12, hills: 0, par: 2, reward: 300,
+      goals: [{ t: 'destroy', of: 'boss' }], forts: [{ m: 62, boss: true, cols: 6, scale: 0.4, guardEvery: 2 }] },
+    { name: 'Spike Wall', power: 13, hills: 0.4, par: 2, reward: 320, tip: 'Spikes end your flight. Come down from above.',
+      goals: [{ t: 'kill', n: 3 }], forts: [{ m: 48, preset: 'spiked', guards: ['passive', 'passive'] }, { m: 66, preset: 'silo', guards: ['shooter'] }] },
+    { name: 'Spring Fling', power: 15, hills: 0.5, par: 2, reward: 340, tip: 'Springs throw you. Use the bounce!',
+      goals: [{ t: 'reach', m: 100 }, { t: 'destroy', n: 1 }], forts: [{ m: 56, preset: 'springs', guards: ['passive'] }] },
+    { name: 'Siege', power: 13, hills: 0.3, par: 3, reward: 360, gives: 'bomb',
+      goals: [{ t: 'destroy', n: 3 }, { t: 'kill', n: 3 }], forts: [{ m: 46, preset: 'bunker', guards: ['passive'] }, { m: 60, preset: 'keep', guards: ['passive', 'shooter'] }, { m: 74, preset: 'tower', guards: ['shooter'] }] },
+    { name: 'Cloud Fortress', power: 14, hills: 0.2, par: 2, reward: 380, gives: 'rocket',
+      goals: [{ t: 'reach', island: true }, { t: 'destroy', n: 2 }], forts: [{ m: 50, preset: 'stronghold', guards: ['shooter'] }, { m: 80, island: true, heightM: 9, preset: 'powder', guards: ['shooter'] }] },
+    { name: 'Gauntlet', power: 15, hills: 0.4, par: 3, reward: 400,
+      goals: [{ t: 'kill', n: 6 }], forts: [{ m: 40, preset: 'silo', guards: ['shooter'] }, { m: 50, preset: 'barn', guards: ['passive', 'shooter'] }, { m: 68, preset: 'powder', guards: ['shooter'] }, { m: 80, preset: 'keep', guards: ['passive', 'passive'] }] },
     { name: 'The Warlord', power: 15, hills: 0.3, par: 3, reward: 500, gives: 'bomb',
-      goals: [{ t: 'destroy', of: 'boss' }, { t: 'reach', m: 100 }], forts: [{ m: 70, boss: true, cols: 8, scale: 0.5, guardEvery: 2 }] },
+      goals: [{ t: 'destroy', of: 'boss' }, { t: 'reach', m: 100 }], forts: [{ m: 68, boss: true, cols: 8, scale: 0.5, guardEvery: 2 }] },
 ];
 LEVELS.forEach((l, i) => { l.seed = 1000 + i * 37; });
 
@@ -5040,8 +5135,11 @@ function generateLevelWorld(level) {
     Math.random = seededRandom(level.seed);   // same layout, materials and guards every attempt
     try {
         level.forts.forEach((spec) => {
-            levelMats = () => 'wood';  // fallback for any '1' cell in a layout
-            forts.push(makeLevelFort(spec));
+            // '1' cells and boss walls: mostly wood, some stone, a few TNT to hunt for
+            levelMats = spec.boss ? (r) => (r < 0.07 ? 'tnt' : r < 0.3 ? 'stone' : 'wood') : () => 'wood';
+            let fort = makeLevelFort(spec);
+            settleFort(fort);
+            forts.push(fort);
         });
     } finally {
         Math.random = realRandom;
@@ -5063,7 +5161,7 @@ function goalStatus(g, i) {
         let tgt = boss ? 1 : (g.n || 1);
         let cur = Math.min(tgt, forts.filter((f) => f.counted && !!f.isBoss === boss).length);
         return { cur, tgt, done: cur >= tgt, unit: '',
-            text: boss ? 'Completely destroy the boss fort' : `Completely destroy ${tgt} fort${tgt > 1 ? 's' : ''}` };
+            text: boss ? 'Wreck the boss fort' : `Wreck ${tgt} fort${tgt > 1 ? 's' : ''}` };
     }
     let armed = g.kind === 'armed';
     let tgt = g.n || 1, cur = 0;
@@ -5117,6 +5215,21 @@ function levelFlagTargets() {
         }
     });
     return out;
+}
+
+// How close each standing fort is to caving in.
+function drawWreckMeters() {
+    if (!curLevel || !curLevel.goals.some((g) => g.t === 'destroy')) return;
+    forts.forEach((f) => {
+        if (f.counted) return;
+        let top = f.baseY;
+        f.blocks.forEach((b) => { if (b.alive && b.y < top) top = b.y; });
+        let part = Math.min(1, fortWreck(f) / WRECK_AT);
+        ctx.fillStyle = 'rgba(11, 15, 26, 0.75)';
+        ctx.fillRect(f.x - 40, top - 56, 80, 10);
+        ctx.fillStyle = '#FF8A3D';
+        ctx.fillRect(f.x - 38, top - 54, 76 * part, 6);
+    });
 }
 
 function drawLevelFlags() {
@@ -5193,6 +5306,7 @@ function loadWorld() {
     goalBarEl.classList.toggle('show', !!curLevel);
     updateGoalBar(true);
     updateShopUI();
+    if (curLevel && curLevel.tip) showTip(curLevel.tip, 4500);
 }
 
 // ---- Editor play-test -------------------------------------------------------------------------------
@@ -5206,7 +5320,7 @@ function normalizeLevel(raw) {
         let num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
         let L = { name: String(raw.name || 'Test level').slice(0, 40), power: Math.round(num(raw.power, 1, 25, 8)), hills: num(raw.hills, 0, 1, 0),
                   par: Math.round(num(raw.par, 1, 12, 3)), reward: Math.round(num(raw.reward, 0, 5000, 100)), seed: Math.round(num(raw.seed, 1, 1e9, 4242)), goals: [], forts: [], test: true };
-        if (raw.gives === 'bomb') L.gives = 'bomb';
+        if (raw.gives === 'bomb' || raw.gives === 'rocket') L.gives = raw.gives;
         (raw.goals || []).slice(0, 4).forEach((g) => {
             if (g.t === 'reach') L.goals.push(g.island ? { t: 'reach', island: true } : { t: 'reach', m: Math.round(num(g.m, 10, 400, 50)) });
             else if (g.t === 'destroy') L.goals.push(g.of === 'boss' ? { t: 'destroy', of: 'boss' } : { t: 'destroy', n: Math.round(num(g.n, 1, 20, 1)) });

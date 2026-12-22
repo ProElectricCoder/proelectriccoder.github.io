@@ -66,7 +66,7 @@
         <div><label for="par">Par launches</label><input type="number" id="par" min="1" max="12"></div>
         <div><label for="reward">Cash reward</label><input type="number" id="reward" min="0" max="5000" step="10"></div>
       </div>
-      <label><input type="checkbox" id="gives"> Give a Bomb every launch</label>
+      <label for="gives">Power every launch</label><select id="gives"><option value="">None</option><option value="bomb">Bomb</option><option value="rocket">Rocket</option></select>
       <p class="hint" id="rangeHint"></p>
     </section>
 
@@ -146,7 +146,7 @@ const maxRange = (p) => 7 + 12 * p;
 // ---------- export format (bottom row first, as the game expects) ----------
 function exportLevel(l) {
   let o = { name: l.name, power: l.power, hills: l.hills, par: l.par, reward: l.reward, seed: l.seed };
-  if (l.gives) o.gives = 'bomb';
+  if (l.gives) o.gives = l.gives;
   o.goals = l.goals.map((g) => Object.assign({}, g));
   o.forts = l.forts.map((f) => {
     if (f.boss) return { m: f.m, boss: true, cols: f.cols, scale: f.scale, guardEvery: f.guardEvery };
@@ -162,14 +162,14 @@ const rowsTopDown = (f) => f.grid.slice().reverse();
 // ---------- UI: level props ----------
 function bindProps() {
   const l = L();
-  $('name').value = l.name; $('power').value = l.power; $('hills').value = l.hills; $('par').value = l.par; $('reward').value = l.reward; $('gives').checked = !!l.gives;
+  $('name').value = l.name; $('power').value = l.power; $('hills').value = l.hills; $('par').value = l.par; $('reward').value = l.reward; $('gives').value = l.gives || '';
 }
 ['name', 'power', 'hills', 'par', 'reward'].forEach((id) => $(id).addEventListener('input', () => {
   const l = L(), v = $(id).value;
   l[id] = id === 'name' ? v : (parseFloat(v) || 0);
   refresh(false);
 }));
-$('gives').addEventListener('change', () => { L().gives = $('gives').checked; refresh(false); });
+$('gives').addEventListener('change', () => { L().gives = $('gives').value; refresh(false); });
 
 function fillSelect() {
   $('lvlSelect').innerHTML = levels.map((l, i) => `<option value="${i}">${i + 1}. ${l.name.replace(/</g, '&lt;')}</option>`).join('');
@@ -186,7 +186,7 @@ function renderGoals() {
   $('goals').innerHTML = l.goals.map((g, i) => {
     let body;
     if (g.t === 'reach') body = `<select data-k="mode"><option value="m"${g.island ? '' : ' selected'}>Reach a flag at (m)</option><option value="island"${g.island ? ' selected' : ''}>Reach the sky island</option></select>` + (g.island ? '' : `<input type="number" data-k="m" min="10" max="400" value="${g.m || 50}">`);
-    else if (g.t === 'destroy') body = `<select data-k="mode"><option value="n"${g.of ? '' : ' selected'}>Completely destroy N forts</option><option value="boss"${g.of ? ' selected' : ''}>Destroy the boss fort</option></select>` + (g.of ? '' : `<input type="number" data-k="n" min="1" max="20" value="${g.n || 1}">`);
+    else if (g.t === 'destroy') body = `<select data-k="mode"><option value="n"${g.of ? '' : ' selected'}>Wreck N forts</option><option value="boss"${g.of ? ' selected' : ''}>Wreck the boss fort</option></select>` + (g.of ? '' : `<input type="number" data-k="n" min="1" max="20" value="${g.n || 1}">`);
     else body = `<select data-k="mode"><option value="any"${g.kind ? '' : ' selected'}>Kill N guards</option><option value="armed"${g.kind ? ' selected' : ''}>Kill N armed guards</option></select><input type="number" data-k="n" min="1" max="30" value="${g.n || 1}">`;
     return `<div class="card" data-i="${i}"><div class="card-head"><span class="grow">${g.t[0].toUpperCase() + g.t.slice(1)}</span><button class="small danger" data-del>Remove</button></div>${body}</div>`;
   }).join('') || '<p class="hint">No goals yet. A level needs at least one.</p>';
@@ -399,7 +399,7 @@ function fullRender() { fillSelect(); bindProps(); renderGoals(); renderForts();
 function importObj(o) {
   // Accepts the editor's export format: bottom-first rows, guards as {col,type}.
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
-  const l = { name: String(o.name || 'Imported'), power: num(o.power, 8), hills: num(o.hills, 0), par: num(o.par, 3), reward: num(o.reward, 100), gives: o.gives === 'bomb', seed: num(o.seed, 4242), goals: [], forts: [] };
+  const l = { name: String(o.name || 'Imported'), power: num(o.power, 8), hills: num(o.hills, 0), par: num(o.par, 3), reward: num(o.reward, 100), gives: o.gives === 'bomb' || o.gives === 'rocket' ? o.gives : '', seed: num(o.seed, 4242), goals: [], forts: [] };
   (o.goals || []).forEach((g) => l.goals.push(Object.assign({}, g)));
   (o.forts || []).forEach((f) => {
     if (f.boss) { l.forts.push({ m: num(f.m, 60), boss: true, cols: num(f.cols, 6), scale: num(f.scale, 0.4), guardEvery: num(f.guardEvery, 2) }); return; }
