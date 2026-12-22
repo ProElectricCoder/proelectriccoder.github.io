@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tiny Ecosystem</title>
+<meta name="claude:search" content="A full-screen idle game about a living pond. Stir the water for biomass, grow algae, water fleas, minnows, frogs, herons and eagles, and keep every predator fed so the food chain does not collapse. Day and night cycle, catchable fireflies, weather events, goals, trophies and an evolve reset. Looks like a mobile casual game; similar to Cookie Clicker or Universal Paperclips.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fredoka:wght@400..700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+/* Night pond arcade. Dark water, glass HUD, chunky firefly-gold buttons.
+   Layout: the pond fills the screen; HUD floats on top (bank, goal, quick buttons, species dock, drawer). */
+:root{
+  --ink:#f2fbf7; --dim:#a4c8ca; --faint:#6f9a9f; --deep:#04141a;
+  --glass:rgba(5,26,34,.76); --glass-hi:rgba(12,48,60,.92); --line:rgba(160,232,238,.24);
+  --accent:#ffd04d; --accent-d:#c98400; --good:#7dffb0; --warn:#ff9f78; --bad:#ff5d5d;
+  --title:"Lilita One","Trebuchet MS",system-ui,sans-serif;
+  --ui:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --mono:"DM Mono",ui-monospace,Menlo,monospace;
+  --dockH:96px;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--deep);color:var(--ink);font:500 15px/1.35 var(--ui);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+textarea{user-select:text;-webkit-user-select:text}
+svg.ico{width:1em;height:1em;display:block;fill:currentColor}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.hide{display:none!important}
+
+/* chunky buttons */
+.gbtn{border:0;border-radius:12px;padding:8px 14px;min-height:42px;font:600 15px var(--ui);color:#3a2300;background:linear-gradient(#ffe07a,#ffb82e);box-shadow:0 4px 0 var(--accent-d),0 8px 14px rgba(0,0,0,.35);transition:transform .06s,box-shadow .06s,filter .15s}
+.gbtn:hover:not(:disabled){filter:brightness(1.08)}
+.gbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--accent-d),0 3px 6px rgba(0,0,0,.35)}
+.gbtn:disabled{cursor:default;color:#7fa3a8;background:#26454d;box-shadow:0 3px 0 #17303a}
+.gbtn.max{background:none;border:2px solid var(--line);box-shadow:none;color:var(--dim)}
+.gbtn.blue{color:#03233d;background:linear-gradient(#8bdcff,#3b9be8);box-shadow:0 4px 0 #1b5f9a,0 8px 14px rgba(0,0,0,.35)}
+.gbtn.red{color:#3a0b0b;background:linear-gradient(#ff9a8a,#ff5d5d);box-shadow:0 4px 0 #a02a2a,0 8px 14px rgba(0,0,0,.35)}
+.gbtn.ghost{background:rgba(255,255,255,.08);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="The pond. Tap the water to stir it and collect biomass."></canvas>
+
+<style>
+#scene{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:25;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.bar>*{pointer-events:auto}
+.bank{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;min-width:150px}
+.bank .ico{font-size:34px;color:#5bd1ff;filter:drop-shadow(0 0 8px #5bd1ff88)}
+.bank b{display:block;font:400 30px/1 var(--title);color:var(--accent);text-shadow:0 2px 0 #7a4b00,0 0 18px #ffb82e55;letter-spacing:.01em}
+.bank small{color:var(--dim);font-size:13px}
+.bank.bump{animation:bump .25s ease-out}
+@keyframes bump{50%{transform:scale(1.06)}}
+.qbtns{display:flex;gap:6px}
+.qbtn{position:relative;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;color:var(--ink);padding:0}
+.qbtn:hover{border-color:var(--accent)}
+.qbtn.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#3a2300;font:700 11px/18px var(--ui);text-align:center;padding:0 4px;box-shadow:0 2px 0 var(--accent-d);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.18)}}
+
+.stack{position:absolute;top:calc(90px + env(safe-area-inset-top));left:10px;width:min(400px,32vw);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.stack>*{pointer-events:auto}
+.buffs{display:flex;flex-wrap:wrap;gap:6px;pointer-events:none!important}
+.buffs:empty{display:none}
+.buff{display:inline-flex;gap:8px;align-items:center;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;width:max-content}
+.buff.gold{background:linear-gradient(#ffe07a,#ffb82e);color:#3a2300}
+.buff.green{background:#1d5a33;color:#c8ffd8}
+.buff.blue{background:#1b4c78;color:#cdeaff}
+.buff.brown{background:#5a4320;color:#ffe0a8}
+
+.goal{padding:8px 12px}
+.goal.flash{animation:flash .9s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 #ffd04d}40%{box-shadow:0 0 0 10px #ffd04d55,0 0 40px #ffd04d}100%{box-shadow:0 8px 24px rgba(0,0,0,.35)}}
+.g-top{display:flex;gap:8px;align-items:baseline}
+.g-tag{font:400 12px var(--title);letter-spacing:.1em;color:#3a2300;background:var(--accent);border-radius:6px;padding:1px 7px}
+#gText{font-weight:600;font-size:14.5px;line-height:1.2}
+.meter{position:relative;margin-top:6px;height:14px;border-radius:7px;background:rgba(255,255,255,.1);overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#4be38a,#c6ff6a);border-radius:7px;transition:width .4s}
+.meter span{position:absolute;inset:0;text-align:center;font:500 10.5px/14px var(--mono);color:#04210f;mix-blend-mode:normal}
+#gRew{margin-top:4px;font-size:12px;color:var(--dim)}
+@media (max-width:560px){.bank{min-width:0;padding:6px 10px 6px 8px;gap:7px}.bank .ico{font-size:26px}.bank b{font-size:24px}.qbtns{gap:5px}.qbtn{width:38px;height:38px;font-size:20px;border-radius:12px}.goal{top:calc(60px + env(safe-area-inset-top))!important}}
+.warn-bar{width:100%;text-align:left;color:var(--ink);padding:8px 14px 8px 12px;border-radius:14px;border:2px solid var(--bad);background:rgba(60,12,12,.88);display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;animation:warnp 1.4s infinite}
+@keyframes warnp{50%{box-shadow:0 0 0 6px #ff5d5d33,0 0 26px #ff5d5d66}}
+.warn-bar[hidden]{display:none}
+.warn-bar .ico{font-size:22px;color:var(--bad);flex:none}
+.warn-bar small{display:block;font-weight:400;color:#ffc7c7;font-size:12.5px}
+
+.tip{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font:400 26px var(--title);color:#fff;text-shadow:0 2px 0 #0a3a4a,0 0 22px #5bd1ff;pointer-events:none;animation:tip 1.6s ease-in-out infinite;text-align:center;padding:0 20px}
+@keyframes tip{50%{transform:translate(-50%,-56%) scale(1.05);opacity:.8}}
+
+.dock{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;pointer-events:auto;max-width:calc(100vw - 16px)}
+.tok{--tc:#5bd16f;position:relative;flex:0 1 74px;min-width:0;width:74px;height:78px;border-radius:16px;border:2px solid color-mix(in srgb,var(--tc) 40%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 22%,#06222b),#06222b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0 2px;color:var(--tc);transition:transform .12s,border-color .2s}
+.tok:hover{transform:translateY(-3px)}
+.tok.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset,0 0 18px #ffd04d66}
+.tok-i{display:block;line-height:0}
+.tok .ico{font-size:34px}
+.tok-n{font-size:12px;color:var(--ink);white-space:nowrap}
+.tok-s{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.tok.up .tok-s{color:var(--good)}
+.tok.down .tok-s{color:var(--bad)}
+.tok.down{animation:warnp 1.4s infinite}
+.tok.lockd{color:#3d6b73;border-color:rgba(160,232,238,.1)}
+.tok.lockd .tok-n{color:var(--faint)}
+.tok.next{border-style:dashed}
+.tok.next.afford{animation:pulse 1.2s infinite;border-color:var(--accent)}
+.tok .badge{top:-6px;right:-6px}
+
+.sheet{position:absolute;right:12px;top:calc(72px + env(safe-area-inset-top));bottom:calc(var(--dockH) + 22px);width:min(410px,44vw);display:flex;flex-direction:column;pointer-events:auto;animation:slidein .22s ease-out;overflow:hidden}
+.sheet[hidden]{display:none}
+@keyframes slidein{from{opacity:0;transform:translateX(24px)}}
+.sh-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.sh-head h2{font:400 22px/1 var(--title);flex:1}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:18px;padding:0}
+#shBody{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.pane{display:flex;flex-direction:column;gap:12px}
+.pane[hidden]{display:none}
+.hero{display:flex;gap:12px;align-items:center}
+.medal{--tc:#5bd16f;flex:none;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:40px;color:var(--tc);background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--tc) 35%,#0b3340),#06222b);border:2px solid color-mix(in srgb,var(--tc) 55%,transparent)}
+.hero h3{font:400 20px/1.1 var(--title)}
+.hero p{font-size:13px;color:var(--dim);margin-top:3px}
+.pop{margin-left:auto;text-align:right;flex:none}
+.pop b{display:block;font:500 20px/1 var(--mono)}
+.chip{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:99px;font-size:11px;font-weight:600;background:rgba(255,255,255,.1);color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.chip.up{background:#12482e;color:var(--good)}
+.chip.down{background:#4a1d17;color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.stats div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px 8px;min-width:0}
+.stats dt{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.stats dd{margin:2px 0 0;font:500 14px var(--mono);overflow:hidden;text-overflow:ellipsis}
+.ups{display:flex;flex-direction:column;gap:8px}
+.up{display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(255,255,255,.05);border-radius:12px;padding:8px 8px 8px 12px}
+.up-main{min-width:0}
+.up-name{font-weight:600;font-size:15px}
+.lv{font:11px var(--mono);color:var(--dim);margin-left:6px}
+.up-eff{font-size:12.5px;color:var(--dim)}
+.pill{display:inline-block;margin-top:3px;padding:0 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.1);color:var(--dim)}
+.pill.good{background:#12482e;color:var(--good)}
+.pill.warn{background:#4a1d17;color:var(--warn)}
+.pill.hint{background:#493a0e;color:var(--accent)}
+.buy{flex:none;min-width:88px;font-family:var(--mono);font-weight:500}
+.lockbox{display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.05);border-radius:12px;padding:12px}
+.lockbox p{font-size:13.5px;color:var(--dim)}
+.lockbox p b{color:var(--good)}
+.lockbox p b.bad{color:var(--warn)}
+.note{font-size:13px;color:var(--dim)}
+.evo-big{font:400 40px/1 var(--title);color:var(--accent);text-shadow:0 2px 0 #7a4b00}
+.sec{font:400 13px var(--title);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.share{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.08)}
+.share span{display:block;height:100%;transition:width .4s}
+</style>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="hud" hidden>
+  <header class="bar">
+    <div class="bank glass" id="bank"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2C9 7 5 10.5 5 15a7 7 0 0014 0c0-4.5-4-8-7-13z"/></svg><div><b id="bio">0</b><small><span id="inc" class="num">0</span> /s</small></div></div>
+    <div class="qbtns">
+      <button class="qbtn glass" id="bPond" aria-label="Pond upgrades" title="Pond"></button>
+      <button class="qbtn glass" id="bEvolve" aria-label="Evolve" title="Evolve"><span class="badge" id="evoBadge" hidden>!</span></button>
+      <button class="qbtn glass" id="bChart" aria-label="Population chart" title="Chart"></button>
+      <button class="qbtn glass" id="bSound" aria-label="Sound" title="Sound"></button>
+      <button class="qbtn glass" id="bMenu" aria-label="Menu" title="Menu"></button>
+    </div>
+  </header>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="stack" id="stack">
+    <section class="goal glass" id="goal" aria-live="polite">
+      <div class="g-top"><span class="g-tag">GOAL</span><span id="gText"></span></div>
+      <div class="meter"><i id="gFill"></i><span id="gNum"></span></div>
+      <div id="gRew"></div>
+    </section>
+    <button class="warn-bar" id="warn" hidden></button>
+    <div class="buffs" id="buffs"></div>
+  </div>
+  <div class="tip" id="tip" hidden>Tap the water</div>
+  <div class="spacer"></div>
+
+  <aside class="sheet glass" id="sheet" hidden>
+    <header class="sh-head"><h2 id="shTitle"></h2><button class="x" id="shClose" aria-label="Close panel"></button></header>
+    <div id="shBody"><div class="pane" data-pane="chart" hidden><canvas id="chart" style="display:block;width:100%;height:190px" aria-label="Population chart"></canvas><div class="legend" id="legend"></div><p class="note">Log scale, last 3 minutes. A line that falls toward zero is a species that is starving.</p></div></div>
+  </aside>
+
+  <nav class="dock glass" id="dock" aria-label="Species"></nav>
+</div>
+
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.toasts{position:absolute;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));width:min(380px,calc(100vw - 20px));z-index:30;display:flex;flex-direction:column;gap:8px;pointer-events:none!important}
+.toasts:empty{display:none}
+.toast{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background:var(--glass-hi);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:600;font-size:14px;box-shadow:0 8px 24px #0009;animation:tin .25s ease-out;display:flex;gap:10px;align-items:center}
+.toast .ico{font-size:22px;color:var(--accent);flex:none}
+@keyframes tin{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.veil{position:fixed;inset:0;background:rgba(2,10,14,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:40}
+.veil[hidden]{display:none}
+.modal{width:min(520px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.mtabs{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.mtabs button{flex:1;border:0;background:none;border-radius:10px;padding:8px;color:var(--dim);font-weight:600}
+.mtabs button[aria-selected="true"]{background:rgba(255,255,255,.1);color:var(--ink)}
+.mbody{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.trophies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tro{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);opacity:.5}
+.tro.got{opacity:1;background:linear-gradient(135deg,#4a3a0e,#2b2a12);border:1px solid #8a6b16}
+.tro .ico{font-size:26px;color:var(--accent);flex:none}
+.tro b{display:block;font-size:13.5px;line-height:1.15}
+.tro span{font-size:11.5px;color:var(--dim);line-height:1.2;display:block}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 14px;font-size:14px}
+.kv span:nth-child(odd){color:var(--dim)}
+.kv span:nth-child(even){font-family:var(--mono);text-align:right}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.sw{position:relative;width:48px;height:28px;border-radius:14px;border:0;background:#26454d;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#9bb;transition:transform .15s}
+.sw[aria-pressed="true"]{background:#2e9f5d}
+.sw[aria-pressed="true"]::after{transform:translateX(20px);background:#fff}
+input[type=range]{width:140px;accent-color:var(--accent)}
+textarea{width:100%;min-height:70px;background:#031116;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:12px var(--mono);resize:vertical}
+
+#title{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(4,20,26,.15),rgba(4,20,26,.78));transition:opacity .6s}
+#title.gone{opacity:0;pointer-events:none}
+#title h1{font:400 clamp(52px,12vw,112px)/.92 var(--title);color:#fff;text-shadow:0 4px 0 #0b5b72,0 8px 0 #07313f,0 0 50px #5bd1ffaa;letter-spacing:.01em;transform:rotate(-2deg)}
+#title h1 em{display:block;font-style:normal;color:var(--accent);text-shadow:0 4px 0 #8a5600,0 8px 0 #4b2f00,0 0 50px #ffb82e99}
+#title p{color:var(--dim);font-size:17px;max-width:420px}
+#title .gbtn{font-size:24px;padding:12px 44px;min-height:62px;border-radius:18px;box-shadow:0 6px 0 var(--accent-d),0 12px 20px rgba(0,0,0,.4)}
+#title .sub{font-size:13px;color:var(--faint)}
+</style>
+
+<style>
+.spacer{display:none}
+.bank{flex:none}
+@media (min-width:901px),(max-height:520px){ .stack .toasts{position:static;transform:none;width:auto;left:auto} }
+@media (max-width:900px) and (min-height:521px){
+  #hud{display:flex;flex-direction:column}
+  .bar{position:static;margin:calc(10px + env(safe-area-inset-top)) 10px 0;flex:none}
+  .stack{position:static;transform:none;width:auto;margin:8px 10px 0;flex:none}
+  .spacer{display:block;flex:1 1 auto;min-height:70px;pointer-events:none}
+  .sheet{position:static;width:auto;margin:0 8px 8px;flex:0 1 auto;min-height:0;animation-name:slideup}
+  .dock{position:static;transform:none;margin:0 8px calc(10px + env(safe-area-inset-bottom));flex:none;justify-content:center;max-width:none}
+  @keyframes slideup{from{opacity:0;transform:translateY(24px)}}
+  .goal{padding:6px 10px}
+  .meter{margin-top:4px;height:12px}
+  .meter span{font-size:9.5px;line-height:12px}
+  #gRew{display:none}
+}
+@media (max-width:560px){
+  .bank{min-width:0;padding:6px 10px 6px 8px;gap:7px}
+  .bank .ico{font-size:26px}
+  .bank b{font-size:24px}
+  .qbtns{gap:5px}
+  .qbtn{width:38px;height:38px;font-size:20px;border-radius:12px}
+  .tok{height:66px;border-radius:14px}
+  .tok .ico{font-size:26px}
+  .tok-n{font-size:10.5px}
+  .tok-s{display:none}
+  .dock{gap:5px;padding:7px}
+  .hero{gap:10px}
+  .medal{width:52px;height:52px;font-size:32px;border-radius:16px}
+  .hero h3{font-size:18px}
+  .stats dd{font-size:13px}
+  .up{padding:8px 8px 8px 10px}
+  .buy{min-width:76px}
+}
+@media (max-width:380px){
+  .qbtn{width:35px;height:35px;font-size:18px}.qbtns{gap:4px}.bank b{font-size:21px}
+}
+@media (max-height:520px){
+  .stack{width:min(340px,32vw);top:calc(82px + env(safe-area-inset-top))}
+  .toasts{top:calc(60px + env(safe-area-inset-top))}
+  .tok{height:54px;width:58px;flex-basis:58px}.tok-s{display:none}.tok .ico{font-size:24px}
+  .goal{padding:5px 10px}#gRew{display:none}
+  .sheet{top:calc(60px + env(safe-area-inset-top))}
+}
+</style>
+<div class="veil" id="menu" hidden>
+  <div class="modal glass" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="mtabs" role="tablist">
+      <button role="tab" aria-selected="true" data-m="stats">Stats</button>
+      <button role="tab" aria-selected="false" data-m="trophies">Trophies</button>
+      <button role="tab" aria-selected="false" data-m="settings">Settings</button>
+      <button class="x" id="menuClose" aria-label="Close menu" style="flex:none;width:40px"></button>
+    </div>
+    <div class="mbody" id="mStats"></div>
+    <div class="mbody" id="mTrophies" hidden></div>
+    <div class="mbody" id="mSettings" hidden></div>
+  </div>
+</div>
+
+<div class="veil" id="confirm" hidden>
+  <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="cTitle" style="padding:18px;gap:12px;width:min(420px,100%)">
+    <h2 id="cTitle" style="font:400 24px var(--title)">Evolve the pond?</h2>
+    <p id="cBody" class="note"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="gbtn ghost" id="cNo">Keep playing</button><button class="gbtn" id="cYes">Evolve</button></div>
+  </div>
+</div>
+
+<div id="title">
+  <h1>Tiny<em>Ecosystem</em></h1>
+  <p>Grow a pond from a speck of algae to a sky full of eagles. Keep everyone fed.</p>
+  <button class="gbtn" id="playBtn">Play</button>
+  <div class="sub" id="titleSub">Tap the water, buy upgrades, catch fireflies.</div>
+</div>
+
+<script>
+/*__MODEL__*/
+</script>
+<script>
+/*__GAME__*/
+</script>
+</body>
+</html>
