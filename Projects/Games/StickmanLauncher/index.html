@@ -787,8 +787,14 @@ const CrazySDK = {
             return;
         }
         window.CrazyGames.SDK.init().then(() => {
+            // init() also succeeds on other sites, with the SDK 'disabled': every call then throws.
+            const env = window.CrazyGames.SDK.environment;
+            if (env !== 'crazygames' && env !== 'local') {
+                console.warn('[CrazySDK] disabled on this domain -- running standalone.');
+                return;
+            }
             this.ready = true;
-            console.log('[CrazySDK] ready, environment:', window.CrazyGames.SDK.environment);
+            console.log('[CrazySDK] ready, environment:', env);
             this.loadingStart();
             loadGame();
             applyCharacterStats();
