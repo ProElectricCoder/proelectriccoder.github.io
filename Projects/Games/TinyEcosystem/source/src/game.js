@@ -96,7 +96,7 @@
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'snails', 'snailMode', 'S'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
@@ -139,22 +139,22 @@
 
   /* ---------- goals and trophies ---------- */
   var OBJ = [
-    { t: 'Stir the pond 10 times', v: function () { return st.clicks; }, g: 10 },
-    { t: 'Buy a Pond size upgrade', v: function () { return st.up.pond; }, g: 1, flag: 1 },
-    { t: 'Introduce water fleas', v: function () { return st.tiers; }, g: 2, flag: 1 },
-    { t: 'Earn 5K biomass', v: function () { return st.earnedAll; }, g: 5e3 },
-    { t: 'Catch a firefly', v: function () { return st.fireflies; }, g: 1, flag: 1 },
-    { t: 'Introduce minnows', v: function () { return st.tiers; }, g: 3, flag: 1 },
-    { t: 'Keep every species alive for 1 minute', v: function () { return Math.min(st.stableT, 60); }, g: 60, secs: 1 },
-    { t: 'Earn 5M biomass', v: function () { return st.earnedAll; }, g: 5e6 },
-    { t: 'Introduce frogs', v: function () { return st.tiers; }, g: 4, flag: 1 },
-    { t: 'Earn 5B biomass', v: function () { return st.earnedAll; }, g: 5e9 },
-    { t: 'Introduce herons', v: function () { return st.tiers; }, g: 5, flag: 1 },
-    { t: 'Evolve the pond for the first time', v: function () { return st.evolutions; }, g: 1, flag: 1 },
-    { t: 'Welcome the eagles', v: function () { return st.tiers; }, g: 6, flag: 1 },
-    { t: 'Earn 1T biomass', v: function () { return st.earnedAll; }, g: 1e12 },
-    { t: 'Evolve 3 times', v: function () { return st.evolutions; }, g: 3 },
-    { t: 'Earn 1Qa biomass', v: function () { return st.earnedAll; }, g: 1e15 }
+    { t: 'Stir the pond 10 times', go: 'water', v: function () { return st.clicks; }, g: 10 },
+    { t: 'Buy a Pond size upgrade', go: 'pond:pond', v: function () { return st.up.pond; }, g: 1, flag: 1 },
+    { t: 'Introduce water fleas', go: 't1', v: function () { return st.tiers; }, g: 2, flag: 1 },
+    { t: 'Earn 5K biomass', go: 'water', v: function () { return st.earnedAll; }, g: 5e3 },
+    { t: 'Catch a firefly', go: 'firefly', v: function () { return st.fireflies; }, g: 1, flag: 1 },
+    { t: 'Introduce minnows', go: 't2', v: function () { return st.tiers; }, g: 3, flag: 1 },
+    { t: 'Keep every species alive for 1 minute', go: 'chart', v: function () { return Math.min(st.stableT, 60); }, g: 60, secs: 1 },
+    { t: 'Earn 5M biomass', go: 'pond', v: function () { return st.earnedAll; }, g: 5e6 },
+    { t: 'Introduce frogs', go: 't3', v: function () { return st.tiers; }, g: 4, flag: 1 },
+    { t: 'Earn 5B biomass', go: 'pond', v: function () { return st.earnedAll; }, g: 5e9 },
+    { t: 'Introduce herons', go: 't4', v: function () { return st.tiers; }, g: 5, flag: 1 },
+    { t: 'Evolve the pond for the first time', go: 'evolve', v: function () { return st.evolutions; }, g: 1, flag: 1 },
+    { t: 'Welcome the eagles', go: 't5', v: function () { return st.tiers; }, g: 6, flag: 1 },
+    { t: 'Earn 1T biomass', go: 'pond', v: function () { return st.earnedAll; }, g: 1e12 },
+    { t: 'Evolve 3 times', go: 'evolve', v: function () { return st.evolutions; }, g: 3 },
+    { t: 'Earn 1Qa biomass', go: 'pond', v: function () { return st.earnedAll; }, g: 1e15 }
   ];
   var ACH = [
     { id: 'stir50', n: 'Ripples', d: 'Stir the pond 50 times', t: function () { return st.clicks >= 50; } },
@@ -180,18 +180,25 @@
   function currentIncome() { var p = derive(st); return incomeOf(p, st.N, st.S); }
   function addBio(x) { st.bio += x; st.earned += x; st.earnedAll += x; }
   var toastQ = 0;
-  function toast(title, text, icon) {
+  // Phones have little room: while a panel is open, show one notice, over the top bar.
+  function placeToasts() {
+    var host = $('#toasts'), stk = $('#stack'), mobL = window.matchMedia('(max-width:900px) and (min-height:521px)').matches;
+    if (mobL) {
+      if (host.parentNode === stk) $('#hud').insertBefore(host, stk);
+      host.style.top = (activeSheet ? $('.bar').getBoundingClientRect().top : stk.getBoundingClientRect().bottom + 8) + 'px';
+    } else { if (host.parentNode !== stk) stk.appendChild(host); host.style.top = ''; }
+    while (host.children.length > (window.innerHeight < 700 || (mobL && activeSheet) ? 1 : 2)) host.firstChild.remove();
+  }
+  function toast(title, text, icon, ms) {
     var t = el('div', 'toast', ico(icon || 'spark') + '<div><div>' + title + '</div>' + (text ? '<div style="font-weight:400;font-size:12.5px;color:var(--dim)">' + text + '</div>' : '') + '</div>');
     var host = $('#toasts'); host.appendChild(t);
-    var mobL = window.matchMedia('(max-width:900px) and (min-height:521px)').matches, stk = $('#stack');
-    if (mobL) { if (host.parentNode === stk) $('#hud').insertBefore(host, stk); host.style.top = (stk.getBoundingClientRect().bottom + 8) + 'px'; } else { if (host.parentNode !== stk) stk.appendChild(host); host.style.top = ''; }
-    while (host.children.length > (window.innerHeight < 700 ? 1 : 2)) host.firstChild.remove();
-    setTimeout(function () { t.remove(); }, 3400);
+    placeToasts();
+    setTimeout(function () { t.remove(); }, ms || 3400);
   }
 
   /* ---------- HUD ---------- */
   var refs = { tok: [], pane: {}, ups: {}, traits: {}, flags: {} };
-  var activeSheet = null, rates = [0, 0, 0, 0, 0, 0], snapN = null, snapT = 0, hist = [];
+  var warnGo = null, activeSheet = null, rates = [0, 0, 0, 0, 0, 0], snapN = null, snapT = 0, hist = [];
   function resetHist() { hist = []; for (var i = 0; i < NT; i++) hist.push([]); snapN = null; }
   resetHist();
   var KIND_NAME = { eff: 'Better digestion', vit: 'Longer lives', shel: 'Hiding places' };
@@ -202,9 +209,21 @@
     var row = el('div', 'up', '<div class="up-main"><span class="up-name">' + name + '</span><span class="lv" data-r="lv"></span><p class="up-eff">' + u.verb + '</p><span class="pill" data-r="pill"></span></div><button class="gbtn buy" data-r="btn"></button>');
     host.appendChild(row);
     var r = { lv: $('[data-r=lv]', row), pill: $('[data-r=pill]', row), btn: $('[data-r=btn]', row), tier: u.tier };
-    r.btn.addEventListener('click', function () {
-      if (buyUp(st, id)) { noteUp(id); Snd.buy(); buzz(12); bumpBank(); spark(window.innerWidth * 0.5, window.innerHeight * 0.55, 10, '#ffd04d'); refresh(); } else Snd.nope();
+    function purchase() {
+      if (!buyUp(st, id)) return false;
+      noteUp(id); Snd.buy(); buzz(12); bumpBank(); spark(window.innerWidth * 0.5, window.innerHeight * 0.55, 10, '#ffd04d'); refresh(); return true;
+    }
+    var wait = 0, rep = 0, held = false;
+    function stop() { clearTimeout(wait); clearInterval(rep); wait = rep = 0; }
+    r.btn.addEventListener('pointerdown', function () {
+      stop(); held = false;
+      wait = setTimeout(function () { rep = setInterval(function () { if (purchase()) held = true; else stop(); }, 140); }, 350);
     });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { r.btn.addEventListener(ev, stop); });
+    window.addEventListener('pointerup', stop);
+    r.btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    r.btn.addEventListener('click', function () { if (held) { held = false; return; } if (!purchase()) Snd.nope(); });
+    r.row = row;
     refs.ups[id] = r;
   }
 
@@ -229,7 +248,9 @@
     $('#bSound').addEventListener('click', function () { S.sound = !S.sound; saveSettings(); Snd.init(); Snd.apply(); paintSound(); buildSettings(); });
     $('#bMenu').addEventListener('click', function () { openMenu(); });
     $('#shClose').addEventListener('click', function () { closeSheet(); });
-    $('#warn').addEventListener('click', function () { if (this.dataset.k) openSheet(this.dataset.k); });
+    $('#warn').addEventListener('click', function () { if (warnGo) showRow(warnGo[0], warnGo[1]); });
+    $('#goal').addEventListener('click', goGoal);
+    $('#goal').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goGoal(); } });
     paintSound();
 
     // panes in the drawer
@@ -310,9 +331,9 @@
     $('#shTitle').textContent = title; $('#sheet').hidden = false;
     for (var key in refs.pane) refs.pane[key].pane.hidden = key !== k;
     $('#shBody').scrollTop = 0;
-    syncSel(); refresh(); drawChart();
+    syncSel(); refresh(); drawChart(); placeToasts();
   }
-  function closeSheet() { activeSheet = null; $('#sheet').hidden = true; syncSel(); }
+  function closeSheet() { activeSheet = null; $('#sheet').hidden = true; syncSel(); placeToasts(); }
   function toggleSheet(k) { if (activeSheet === k) closeSheet(); else openSheet(k); }
   function syncSel() {
     refs.tok.forEach(function (r, i) { r.b.classList.toggle('sel', activeSheet === 't' + i); });
@@ -337,6 +358,38 @@
   function buyBest(tier) {
     var u = bestUpgrade(tier);
     if (u && buyUp(st, u.id)) { noteUp(u.id); Snd.buy(); buzz(12); bumpBank(); spark(window.innerWidth * 0.5, window.innerHeight * 0.5, 10, '#ffd04d'); refresh(); } else Snd.nope();
+  }
+
+  function etaText(s) { return s >= 86400 ? 'over a day away' : 'in ' + (s < 60 ? Math.ceil(s) + 's' : fmtTime(s)); }
+
+  // Jump to a panel and point at one upgrade in it.
+  function showRow(key, id) {
+    openSheet(key);
+    var row = id && refs.ups[id] && refs.ups[id].row;
+    if (!row) return;
+    row.classList.remove('hl'); void row.offsetWidth; row.classList.add('hl');
+    var body = $('#shBody'); body.scrollTop += row.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+  }
+  function upName(u) { return u.kind ? TIERS[u.tier].name + ': ' + (u.kind === 'shel' && u.tier === 0 ? 'algae mats' : KIND_NAME[u.kind].toLowerCase()) : u.name; }
+
+  // The most useful single step against a starving tier: something affordable if there is one, otherwise the cheapest.
+  function fixFor(eq) {
+    var k, i;
+    if (st.snails) for (i = 0; i < SNAIL.modes.length; i++) if (i !== st.snailMode && snailOutlook(st, i).top > eq.top) return { key: 't3', text: 'keep ' + (i === 0 ? 'no' : SNAIL.modes[i].name.toLowerCase()) + ' snails (free)' };
+    var best = null, bestScore = 0, cheap = null, cheapCost = Infinity;
+    for (k = 0; k < UPGRADES.length; k++) {
+      var u = UPGRADES[k];
+      if (u.tier >= st.tiers || st.up[u.id] >= maxLevel(st, u.id)) continue;
+      st.up[u.id]++; var e = equilibrium(derive(st), st.tiers); st.up[u.id]--;
+      var score = e.top > eq.top || e.limit === null ? 100 : (e.limit === eq.limit && eq.margin > 0 ? Math.log(e.margin / eq.margin) : 0);
+      if (!(score > 1e-6)) continue;
+      var c = upCost(u.id, st.up[u.id]);
+      if (c <= st.bio && score > bestScore) { best = u; bestScore = score; }
+      if (c < cheapCost) { cheap = u; cheapCost = c; }
+    }
+    var pick = best || cheap;
+    if (!pick) return null;
+    return { key: pick.tier < 0 ? 'pond' : 't' + pick.tier, id: pick.id, text: upName(pick) + ' \u00b7 ' + fmt(upCost(pick.id, st.up[pick.id])) };
   }
 
   function pillFor(id) {
@@ -400,7 +453,7 @@
       r.lv.textContent = lvl + '/' + mx;
       if (lvl >= mx) { r.btn.textContent = 'Max'; r.btn.disabled = true; r.btn.classList.add('max'); r.pill.textContent = 'Fully upgraded'; r.pill.className = 'pill'; return; }
       r.btn.classList.remove('max'); r.btn.textContent = fmt(c); r.btn.disabled = !can;
-      r.pill.className = 'pill ' + pf[0]; r.pill.textContent = pf[1];
+      r.pill.className = 'pill ' + pf[0]; r.pill.textContent = pf[1] + (can || !(inc > 0) ? '' : ' \u00b7 ' + etaText((c - st.bio) / inc));
     });
 
     // dock tokens + species panes
@@ -414,13 +467,13 @@
       tk.b.classList.toggle('next', next && !evoLock);
       var rt = rates[i], N = st.N[i], label = 'Steady', cls = '';
       if (unlocked) {
-        if (N < 0.5) { label = 'Dying'; cls = 'down'; }
-        else if (rt > 0.03) { label = 'Booming'; cls = 'up'; }
-        else if (rt > 0.006) { label = 'Growing'; cls = 'up'; }
-        else if (rt < -0.03) { label = 'Crashing'; cls = 'down'; }
-        else if (rt < -0.006) { label = 'Falling'; cls = 'down'; }
+        if (N < 0.5) { label = 'Dying'; cls = 'falling'; }
+        else if (rt > 0.03) { label = 'Booming'; cls = 'rising'; }
+        else if (rt > 0.006) { label = 'Growing'; cls = 'rising'; }
+        else if (rt < -0.03) { label = 'Crashing'; cls = 'falling'; }
+        else if (rt < -0.006) { label = 'Falling'; cls = 'falling'; }
       }
-      tk.b.classList.remove('up', 'down'); if (unlocked && cls) tk.b.classList.add(cls);
+      tk.b.classList.remove('rising', 'falling'); if (unlocked && cls) tk.b.classList.add(cls);
       tk.n.textContent = unlocked ? fmt(N) : (next ? (evoLock ? 'Evolve' : fmt(t.unlock)) : '???');
       tk.s.textContent = unlocked ? label : (next ? (evoLock ? 'Locked' : 'New') : 'Locked');
       tk.b.classList.toggle('afford', next && !evoLock && st.bio >= t.unlock);
@@ -459,7 +512,7 @@
     var gain = evoGain(st);
     $('#evoBadge').hidden = gain < 1;
     $('#evoGain').textContent = fmt(gain);
-    $('#evoNote').textContent = gain >= 1 ? 'From ' + fmt(st.earned) + ' biomass earned this run. Earning more first gives more points.' : 'You need about ' + fmt(1e10) + ' biomass earned in one run for your first point (' + fmt(st.earned) + ' so far).';
+    $('#evoNote').textContent = gain >= 1 ? 'From ' + fmt(st.earned) + ' biomass earned this run. The next point comes at ' + fmt((gain + 1) * (gain + 1) * 1e10) + '.' : 'You need about ' + fmt(1e10) + ' biomass earned in one run for your first point (' + fmt(st.earned) + ' so far).';
     $('#evoBtn').disabled = gain < 1;
     $('#evoSpare').textContent = fmt(st.ep); $('#evoCount').textContent = st.evolutions;
     TRAITS.forEach(function (t) {
@@ -473,14 +526,17 @@
     var w = $('#warn');
     if (st.tiers >= 2 && eq.limit !== null && !titleOn) {
       var lt2 = limitText(eq.limit, eq.margin);
-      w.hidden = false; w.dataset.k = 't' + eq.limit;
-      w.innerHTML = ico('warn') + '<div>' + lt2.head + '<small>Tap to fix it</small></div>';
+      var fix = fixFor(eq);
+      warnGo = fix ? [fix.key, fix.id] : ['t' + eq.limit];
+      w.hidden = false;
+      var wh = ico('warn') + '<div>' + lt2.head + '<small>' + (fix ? 'Best fix: ' + fix.text : 'Tap to see why') + '</small></div>';
+      if (w.innerHTML !== wh) w.innerHTML = wh;
     } else w.hidden = true;
 
     // buffs
     var bh = '';
     if (st.buffT > 0) bh += '<span class="buff gold">' + ico('spark') + 'Feeding frenzy \u00d7' + st.buffMult + ' \u00b7 ' + Math.ceil(st.buffT) + 's</span>';
-    if (st.eventT > 0 && EVENTS[st.event]) bh += '<span class="buff ' + (st.event === 'drought' ? 'brown' : st.event === 'rain' ? 'blue' : 'green') + '">' + EVENTS[st.event].name + ': ' + EVENTS[st.event].text + ' \u00b7 ' + Math.ceil(st.eventT) + 's</span>';
+    if (st.eventT > 0 && EVENTS[st.event]) bh += '<span class="buff ' + (st.event === 'drought' ? 'brown' : st.event === 'rain' ? 'blue' : 'green') + '">' + EVENTS[st.event].name + ': ' + (st.event === 'drought' ? 'stir to cool ' + st.cool + '/' + COOL : 'stirs \u00d73') + ' \u00b7 ' + Math.ceil(st.eventT) + 's</span>';
     $('#buffs').innerHTML = bh;
     paintGoal();
     if (!$('#menu').hidden) paintMenuStats();
@@ -496,7 +552,15 @@
     $('#gText').textContent = o.t;
     $('#gFill').style.width = (f * 100).toFixed(1) + '%';
     $('#gNum').textContent = o.flag ? '' : (o.secs ? Math.floor(v) + ' / ' + o.g + ' s' : fmt(v) + ' / ' + fmt(o.g));
-    $('#gRew').textContent = 'Reward: ' + fmt(rewardNow()) + ' biomass';
+    $('#gRew').textContent = 'Reward: ' + fmt(rewardNow()) + ' biomass \u00b7 tap to go there';
+  }
+  function goGoal() {
+    var o = OBJ[st.obj]; if (!o) return;
+    Snd.tick();
+    if (o.go === 'water') { closeSheet(); toast('Tap the water', 'Every stir collects biomass.', 'pond'); }
+    else if (o.go === 'firefly') { closeSheet(); toast('Watch for a firefly', 'One drifts by every minute or two. Tap it.', 'spark'); }
+    else if (o.go === 'pond:pond') showRow('pond', 'pond');
+    else openSheet(o.go);
   }
   function rewardNow() { return Math.max(30, currentIncome() * 100); }
   function checkGoals() {
@@ -547,6 +611,7 @@
       setRow('Volume', '<input type="range" id="rgVol" min="0" max="100" value="' + Math.round(S.vol * 100) + '" aria-label="Volume">') +
       setRow('Vibration', '<button class="sw" id="swHap" aria-pressed="' + S.haptics + '" aria-label="Vibration"></button>') +
       setRow('Animations', '<button class="sw" id="swMotion" aria-pressed="' + S.motion + '" aria-label="Animations"></button>') +
+      '<p class="note">Keys: Space stirs, 1\u20136 species, P pond, E evolve, C chart. Hold a price button to keep buying.</p>' +
       '<div style="margin-top:6px"><div class="sec" style="margin-bottom:6px">Save code</div><textarea id="exportBox" readonly aria-label="Save code"></textarea>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="gbtn ghost" id="copyBtn">Copy</button></div></div>' +
       '<div><textarea id="importBox" placeholder="Paste a save code here" aria-label="Paste save code"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="gbtn ghost" id="importBtn">Load code</button><span class="note" id="saveMsg"></span></div></div>' +
@@ -581,12 +646,22 @@
   });
   $('#menuClose').addEventListener('click', function () { $('#menu').hidden = true; });
   $('#menu').addEventListener('pointerdown', function (e) { if (e.target === this) this.hidden = true; });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('#menu').hidden = true; $('#confirm').hidden = true; closeSheet(); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { $('#menu').hidden = true; $('#confirm').hidden = true; closeSheet(); return; }
+    if (titleOn || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !$('#menu').hidden || !$('#confirm').hidden || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    var k = e.key.toLowerCase();
+    if (k >= '1' && k <= '6') toggleSheet('t' + (+k - 1));
+    else if (k === 'p') toggleSheet('pond');
+    else if (k === 'e') toggleSheet('evolve');
+    else if (k === 'c') toggleSheet('chart');
+    else if (k === ' ' && e.target === document.body) { e.preventDefault(); stir(rnd(W * 0.3, W * 0.7), rnd(SURF + 40, SURF + (GY - SURF) * 0.5)); }
+  });
 
   /* ---------- scene ---------- */
   var cv = $('#scene'), cx = cv.getContext('2d'), fv = $('#fx'), fxc = fv.getContext('2d'), fxDirty = false;
   var W = 800, H = 600, DPR = 1, SURF = 100, GY = 500, sc = 1, dockH = 96;
   var ents = [], stars = [], reeds = [], pads = [], amb = [], eatT = 0, parts = [], floats = [], ripples = [], ff = null, ffNext = 45, evNext = 150, shake = 0, clock = 0, combo = 0, lastStir = 0;
+  var COOL = 10;
   var DEMO = [2e4, 3e3, 400, 60, 8, 3];
   var DIVE = 2.8, CAMX = 260, cam = 0, camT = 0, lookSeen = 0;
   try { lookSeen = +localStorage.getItem('tinyEcosystem.look') || 0; } catch (e) {}
@@ -1199,12 +1274,17 @@
   /* ---------- input on the pond ---------- */
   function stir(x, y) {
     var now = performance.now(); combo = now - lastStir < 700 ? combo + 1 : 0; lastStir = now;
-    var gain = Math.max(1, 0.05 * currentIncome());
+    var wet = st.eventT > 0 && (st.event === 'bloom' || st.event === 'rain');
+    var gain = Math.max(1, 0.05 * currentIncome()) * (wet ? 3 : 1);
     addBio(gain); st.clicks++;
     ripples.push({ x: x, y: Math.max(y, SURF + 6), r: 4, a: 0.85 }); if (ripples.length > 24) ripples.shift();
     floatText(x, y - 10, '+' + fmt(gain)); spark(x, y, 6, '#ffe9a0');
     Snd.init(); Snd.stir(combo); buzz(6); bumpBank();
     if (st.clicks >= 5) $('#tip').hidden = true;
+    if (st.eventT > 0 && st.event === 'drought' && ++st.cool >= COOL) {
+      var r = Math.max(50, currentIncome() * 30); addBio(r); st.event = ''; st.eventT = 0;
+      toast('You cooled the pond!', 'The hot day is over. +' + fmt(r) + ' biomass', 'pond'); Snd.goal(); spark(x, y, 24, '#9fe8ff');
+    }
     refresh();
   }
   var drag = null;
@@ -1240,7 +1320,8 @@
   }
   function startEvent() {
     var ids = ['bloom', 'rain', 'bloom', 'rain', 'drought'], id = ids[Math.floor(Math.random() * ids.length)], ev = EVENTS[id];
-    st.event = id; st.eventT = ev.secs; Snd.event(); toast(ev.name, ev.text + ' for ' + ev.secs + ' seconds', 'pond');
+    st.event = id; st.eventT = ev.secs; st.cool = 0; Snd.event();
+    toast(ev.name, ev.text + '. ' + (id === 'drought' ? 'Stir ' + COOL + ' times to cool it.' : 'Stirs collect \u00d73 while it lasts.'), 'pond', 5000);
   }
 
   /* ---------- chart ---------- */
@@ -1281,7 +1362,7 @@
   }
   function flushAway() {
     if (!pendingAway) return; var m = Math.round(pendingAway.secs / 60);
-    toast('Welcome back!', 'Away for ' + (m >= 90 ? (m / 60).toFixed(1) + ' hours' : m + ' min') + '. The pond earned ' + fmt(pendingAway.gained) + ' biomass.', 'pond');
+    toast('Welcome back!', 'Away for ' + (m >= 90 ? (m / 60).toFixed(1) + ' hours' : m + ' min') + '. The pond earned ' + fmt(pendingAway.gained) + ' biomass.', 'pond', 8000);
     pendingAway = null;
   }
   function second() {

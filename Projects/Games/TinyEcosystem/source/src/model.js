@@ -95,6 +95,7 @@ function newState() {
     snails: 0, snailMode: 0, S: 0,
     buffT: 0, buffMult: 1,  // firefly frenzy
     event: '', eventT: 0,   // pond event in progress
+    cool: 0,                // stirs made during a hot day
   };
   st.N[0] = 4;
   UPGRADES.forEach(u => { st.up[u.id] = 0; });

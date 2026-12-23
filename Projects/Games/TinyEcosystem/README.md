@@ -5,3 +5,8 @@ Upgrade the lower tiers so the predators above them can survive.
 
 - Play: open `index.html` (single self-contained file).
 - Edit: change files in `source/src/`, then run `node source/build.js` to rebuild `index.html`.
+
+## Controls
+- Tap the water to stir it. Hold a price button to keep buying.
+- Tap the goal or the starving warning to jump to the right upgrade.
+- Keys: Space stirs, 1–6 species, P pond, E evolve, C chart, Esc closes.
