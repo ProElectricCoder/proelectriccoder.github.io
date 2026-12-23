@@ -587,7 +587,7 @@
     switch (t) {
       case 0: return { x: rnd(0, W), h: rnd(0.07, 0.2) * (GY - SURF), ph: rnd(0, 6.28), w: rnd(2, 3.6) * sc };
       case 1: return { x: rnd(0, W), y: rnd(wy, GY - 30), vx: rnd(-14, 14), vy: rnd(-14, 14), ph: rnd(0, 6.28), fade: 1, dash: 0 };
-      case 2: return { x: rnd(0, W), y: rnd(wy + 30, GY - 50), d: Math.random() < 0.5 ? -1 : 1, sp: rnd(24, 52), ph: rnd(0, 6.28), fade: 1, cool: rnd(0, 2), gulp: 0, tg: null };
+      case 2: return { x: rnd(0, W), y: rnd(wy + 30, GY - 50), d: Math.random() < 0.5 ? -1 : 1, sp: rnd(24, 52), ph: rnd(0, 6.28), fade: 1, cool: rnd(2, 20), gulp: 0, tg: null };
       case 3: return { x: rnd(0.06, 0.94) * W, y: SURF + 2, hop: 0, hx: 0, next: rnd(1, 4), tt: 0, ate: 0, tm: null, tx: 0, ty: 0, gulp: 0, f: Math.random() < 0.5 ? -1 : 1, hopk: 0 };
       case 4: return { x: rnd(0.06, 0.94) * W, ph: rnd(0, 6.28), strike: 0, next: rnd(2, 6), ate: 0, tm: null, tx: 0, ty: 0 };
       default: return { ph: rnd(0, 6.28), r: rnd(0.2, 0.42), cy: rnd(0.25, 0.6), dive: 0, next: rnd(6, 14), sp: rnd(0.25, 0.4), ate: 0 };
@@ -615,9 +615,13 @@
     if (!surface) for (n = 0; n < 3; n++) parts.push({ k: 'b', x: x + rnd(-6, 6), y: y, vx: rnd(-8, 8), vy: -rnd(22, 46), l: 0, m: rnd(1.2, 2.4), r: rnd(1.5, 3), c: '' });
     else ripples.push({ x: x, y: SURF + 3, r: 3, a: 0.55, rain: 1 });
     if (prey) {
-      if (tier === 1) { prey.x = Math.random() < 0.5 ? -8 : W + 8; prey.y = rnd(SURF + 20, GY - 40); prey.vx = prey.x < 0 ? 14 : -14; }
+      if (tier === 1) {
+        var others = ents[1].filter(function (o) { return o !== prey && o.fade >= 1; }), par = others.length ? others[Math.floor(Math.random() * others.length)] : null;
+        prey.x = clamp(par ? par.x + rnd(-24, 24) : rnd(20, W - 20), 10, W - 10); prey.y = clamp(par ? par.y + rnd(-24, 24) : rnd(SURF + 30, GY - 40), SURF + 20, GY - 30);
+        prey.vx = rnd(-10, 10); prey.vy = rnd(-10, 10);
+      }
       else { prey.x = prey.d > 0 ? -20 : W + 20; prey.y = rnd(SURF + 40, GY - 50); }
-      prey.fade = 0; prey.dash = 0;
+      prey.fade = tier === 1 ? -3.5 : -1; prey.dash = 0;
     }
     buzz(3);
   }
@@ -635,20 +639,20 @@
       if (e.dash > 0) e.dash -= dt;
       var lim = e.dash > 0 ? 80 : 18;
       e.vx = clamp(e.vx, -lim, lim); e.vy = clamp(e.vy, -lim, lim); e.x += e.vx * dt; e.y += e.vy * dt;
-      if (e.x < 0 && e.fade >= 1) e.x = W; if (e.x > W && e.fade >= 1) e.x = 0;
+      if (e.x < 8) e.vx = Math.abs(e.vx); if (e.x > W - 8) e.vx = -Math.abs(e.vx);
       if (e.y < SURF + 14) e.vy = Math.abs(e.vy); if (e.y > GY - 24) e.vy = -Math.abs(e.vy);
     }
     for (i = 0; i < ents[2].length; i++) {
       m = ents[2][i]; m.ph += dt * 7; m.fade = Math.min(1, m.fade + dt * 1.4); m.cool = Math.max(0, m.cool - dt); m.gulp = Math.max(0, m.gulp - dt);
       var hunt = ents[1].length > 0 && m.cool <= 0 && m.fade >= 1;
-      if (hunt && (!m.tg || m.tg.fade < 0.9)) m.tg = nearest(ents[1], m.x, m.y, 300 * sc, 0.9);
+      if (hunt && (!m.tg || m.tg.fade < 0.9)) m.tg = nearest(ents[1], m.x, m.y, 170 * sc, 0.9);
       if (!hunt || !m.tg) m.tg = null;
       if (m.tg) {
-        f = m.tg; var dx = f.x - m.x, dy = f.y - m.y, dist = Math.hypot(dx, dy) || 1, v = m.sp * 2.1;
+        f = m.tg; var dx = f.x - m.x, dy = f.y - m.y, dist = Math.hypot(dx, dy) || 1, v = m.sp * 1.5;
         if (Math.abs(dx) > 7) m.d = dx > 0 ? 1 : -1;
         m.x += dx / dist * v * dt; m.y += dy / dist * v * 0.8 * dt;
         if (dist < 120 * sc && f.dash <= 0) { f.dash = 0.6; f.vx = -dx / dist * 70; f.vy = -dy / dist * 70; }
-        if (dist < 13 * sc) { eatPrey(1, f, f.x, f.y, false); m.gulp = 0.32; m.cool = rnd(0.7, 2.2); m.tg = null; }
+        if (dist < 13 * sc) { eatPrey(1, f, f.x, f.y, false); m.gulp = 0.32; m.cool = rnd(12, 22); m.tg = null; }
       } else m.x += m.d * m.sp * dt;
       m.y = clamp(m.y, SURF + 22, GY - 30);
       if (m.x < -24) { m.x = -24; m.d = 1; } if (m.x > W + 24) { m.x = W + 24; m.d = -1; }
@@ -656,14 +660,14 @@
     for (i = 0; i < ents[3].length; i++) {
       e = ents[3][i]; e.next -= dt; e.gulp = Math.max(0, e.gulp - dt); e.ph = (e.ph || rnd(0, 6.28)) + dt * 2.2;
       if (e.tt > 0) {
-        e.tt += dt / 0.55;
+        e.tt += dt / 0.7;
         if (e.tt < 0.5 && e.tm) { e.tx = e.tm.x; e.ty = e.tm.y; }
         if (e.tt >= 0.5 && !e.ate) { e.ate = 1; eatPrey(2, e.tm, e.tx, e.ty, false); e.gulp = 0.3; }
         if (e.tt >= 1) { e.tt = 0; e.tm = null; }
       } else if (e.hop > 0) { e.hop -= dt; if (e.hop <= 0) { e.x = e.hx; e.hop = 0; } }
       else if (e.next <= 0) {
-        var prey = Math.random() < 0.8 ? nearest(ents[2], e.x, SURF + 6, 200 * sc, 1) : null;
-        if (prey) { e.tt = 0.01; e.ate = 0; e.tm = prey; e.tx = prey.x; e.ty = prey.y; e.f = prey.x >= e.x ? 1 : -1; e.next = rnd(1.8, 4); }
+        var prey = Math.random() < 0.8 ? nearest(ents[2], e.x, SURF, 90 * sc, 1) : null;
+        if (prey) { e.tt = 0.01; e.ate = 0; e.tm = prey; e.tx = prey.x; e.ty = prey.y; e.f = prey.x >= e.x ? 1 : -1; e.next = rnd(6, 12); }
         else { e.hop = 0.6; e.hx = clamp(e.x + rnd(-80, 80), 20, W - 20); e.f = e.hx >= e.x ? 1 : -1; e.next = rnd(2, 5); }
       }
     }
@@ -674,8 +678,8 @@
         if (pr < 0.5 && e.tm) { e.tx = e.tm.x; e.ty = e.tm.y; }
         if (pr >= 0.5 && !e.ate) { e.ate = 1; eatPrey(2, e.tm, e.tx, e.ty, false); ripples.push({ x: e.tx, y: SURF + 3, r: 3, a: 0.6, rain: 1 }); }
       } else if (e.next <= 0) {
-        var fish = nearest(ents[2], e.x + 6 * q, SURF + 20 * q, 230 * sc, 1, SURF + 180 * sc);
-        if (fish) { e.strike = 1.0; e.ate = 0; e.tm = fish; e.tx = fish.x; e.ty = fish.y; e.next = rnd(3, 7); } else e.next = rnd(0.8, 2);
+        var fish = nearest(ents[2], e.x + 6 * q, SURF + 10, 85 * sc, 1, SURF + 70 * sc);
+        if (fish) { e.strike = 1.0; e.ate = 0; e.tm = fish; e.tx = fish.x; e.ty = fish.y; e.next = rnd(10, 18); } else e.next = rnd(1.5, 3);
       }
     }
     for (i = 0; i < ents[5].length; i++) {
@@ -945,7 +949,7 @@
     }
     // fleas
     for (i = 0; i < ents[1].length; i++) {
-      e = ents[1][i]; cx.globalAlpha = Math.min(1, e.fade);
+      e = ents[1][i]; cx.globalAlpha = clamp(e.fade, 0, 1);
       cx.fillStyle = 'rgba(255,143,94,.22)'; cx.beginPath(); cx.arc(e.x, e.y, 5.5 * sc, 0, 6.28); cx.fill();
       cx.fillStyle = TIERS[1].color; cx.beginPath(); cx.arc(e.x, e.y, 2.4 * sc, 0, 6.28); cx.fill();
       cx.strokeStyle = 'rgba(255,200,170,.8)'; cx.lineWidth = 1;
@@ -956,7 +960,7 @@
     for (i = 0; i < ents[2].length; i++) {
       e = ents[2][i]; var yy = e.y + Math.sin(e.ph * 0.25) * 8, tw = Math.sin(e.ph) * 3.2;
       var gl = e.gulp > 0 ? e.gulp / 0.32 : 0, ch = e.tg ? 1.35 : 1;
-      cx.save(); cx.globalAlpha = Math.min(1, e.fade); cx.translate(e.x, yy); cx.scale(e.d * sc * (1 + gl * 0.35), sc * (1 + gl * 0.3));
+      cx.save(); cx.globalAlpha = clamp(e.fade, 0, 1); cx.translate(e.x, yy); cx.scale(e.d * sc * (1 + gl * 0.35), sc * (1 + gl * 0.3));
       var fg = cx.createLinearGradient(0, -4, 0, 4); fg.addColorStop(0, '#58b4ff'); fg.addColorStop(1, '#d6efff');
       cx.fillStyle = fg; cx.beginPath(); cx.ellipse(0, 0, 8, 3.4, 0, 0, 6.28); cx.fill();
       cx.beginPath(); cx.moveTo(-7, 0); cx.lineTo(-14 * ch, -4 + tw * ch); cx.lineTo(-14 * ch, 4 + tw * ch); cx.closePath(); cx.fillStyle = '#4aa2ec'; cx.fill();
