@@ -505,6 +505,15 @@
   .overlay-panel { visibility: hidden; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
   .overlay-panel.show { visibility: visible; transition: opacity 0.2s ease; }
 
+  /* short screens: two columns, so every menu choice is in view */
+  @media (max-height: 500px) and (min-width: 520px) {
+    #mode-menu .menu-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #mode-menu .menu-btn { min-height: 48px; padding: 8px 12px; }
+  }
+  #confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+  #confetti i { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 2px; animation: confetti-fall linear forwards; }
+  @keyframes confetti-fall { to { transform: translate(var(--dx), 110vh) rotate(720deg); } }
+
   /* ---- Levels ---- */
   #goal-bar {
     display: none; align-self: center;
@@ -518,6 +527,10 @@
   .goal-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 0.68rem; color: #9aa5bd; margin-bottom: 3px; }
   .goal-head span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .goal-head b { color: var(--gold); }
+  .goal-head span:nth-child(2) { flex: none; white-space: nowrap; }
+  .goal-head span:first-child { min-width: 0; }
+  .goal-retry { pointer-events: auto; flex: none; width: 30px; height: 24px; margin: -5px -5px -3px 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: rgba(255, 255, 255, .1); color: var(--paper); }
+  .goal-head span:first-child { margin-right: auto; }
   .goal-row { padding: 3px 0; }
   .goal-line { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 700; }
   .goal-ico { display: inline-flex; color: var(--teal); }
@@ -543,6 +556,10 @@
   .menu-sub { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; opacity: 0.75; }
 
   .lvl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
+  .star-next { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border-radius: 10px; background: var(--ink-deep); font-size: .8rem; color: #b6bfd3; }
+  .star-next b { color: var(--gold); font-family: var(--font-mono); }
+  .star-next span { margin-left: auto; text-align: right; }
+  .star-next .star { width: 18px; height: 18px; flex: none; }
   .lvl-card {
     pointer-events: auto; cursor: pointer; border: none;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -697,6 +714,7 @@
       <div class="menu-stack">
         <button id="menu-resume" class="menu-btn">Resume<span class="menu-sub" id="menu-resume-sub"></span></button>
         <button id="menu-levels" class="menu-btn primary">Levels<span class="menu-sub" id="menu-levels-sub"></span></button>
+        <button id="menu-daily" class="menu-btn">Daily Fort<span class="menu-sub" id="menu-daily-sub"></span></button>
         <button id="menu-restart" class="menu-btn">Restart level<span class="menu-sub">Start this level over</span></button>
         <button id="menu-endless" class="menu-btn">Endless<span class="menu-sub" id="menu-endless-sub"></span></button>
         <button id="menu-review" class="menu-btn" style="display:none">Review the game<span class="menu-sub">Rate Stickman Launcher</span></button>
@@ -713,6 +731,7 @@
   </div>
 
   <div id="level-result" class="overlay-panel">
+    <div id="confetti" aria-hidden="true"></div>
     <div class="overlay-card">
       <div class="overlay-header"><span id="lr-title">Level complete!</span></div>
       <div id="lr-stars" class="lr-stars"></div>
@@ -1212,6 +1231,7 @@ const COSTUME_HAT_COLORS = { 'hat-red': '#ef4444', 'hat-blue': '#3b82f6' };
 const ICE_BREAK_MULT = 2.2;     // ice needs a much harder hit than other blocks
 const DAILY_REWARD = 180;       // 3x the old 60
 Object.assign(COSTUMES, {
+    crown:           { name: 'Champion Crown', desc: 'Earned: collect 60 level stars.', unlockCost: 0, rarity: 'legendary', earned: true },
     'legend-neon':   { name: 'Neon Warrior',    desc: 'Electric cyan-and-magenta neon outline. Wednesdays only.', unlockCost: 500, rarity: 'legendary', day: 3 },
     'legend-galaxy': { name: 'Galaxy Stickman', desc: 'A swirling starfield aura. Saturdays only.', unlockCost: 500, rarity: 'legendary', day: 6 },
     'mythic-aura':   { name: 'Mythic Glow',     desc: 'A rainbow aura. Earned: finish in your weekly top 10 with 20+ runs that week.', unlockCost: 0, rarity: 'mythic', earned: true },
@@ -1297,7 +1317,7 @@ let lastAimDx = 0, lastAimDy = 0, hasLastAim = false;
 
 // 0 = standing beside the cannon, 1 = loaded into the barrel -- eased
 // toward isDragging each tick during AIMING (see update()).
-let cannonEnterProgress = 0;
+let cannonEnterProgress = 0, cannonKick = 0;
 
 // Slow-motion + camera zoom when flying very near a guard.
 let nearGuardFactor = 0; // 0..1, eased -- how "close" the player currently is
@@ -2642,10 +2662,29 @@ window.addEventListener('touchmove', (e) => {
 
 window.addEventListener('touchend', endDrag);
 
+canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); cancelDrag(); });
+
+function pressEscape() {
+    if (isDragging) { cancelDrag(); return; }
+    const panel = ALL_OVERLAYS.find((el) => el.classList.contains('show'));
+    if (panel) closeOverlay(panel);
+    else if (levelSelectEl.classList.contains('show')) openModeMenu();
+    else if (modeMenuEl.classList.contains('show') && worldLoaded) closeMenus();
+}
+
 window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space') {
-        thrustHeld = true;
-        if (e.cancelable) e.preventDefault();
+    const onButton = e.target && e.target.tagName === 'BUTTON';
+    if (e.code === 'Space' || (e.code === 'Enter' && !onButton)) {
+        if (keyAiming && !e.repeat) endDrag();
+        else if (state === 'LANDED') skipLanding();
+        else if (e.code === 'Space') thrustHeld = true;
+        if (e.cancelable && !onButton) e.preventDefault();
+    } else if (e.code.startsWith('Arrow')) {
+        if (!gamePaused) { aimWithKeys(e.code); if (e.cancelable) e.preventDefault(); }
+    } else if (e.code === 'Escape') {
+        pressEscape();
+    } else if (e.code === 'KeyR' && !e.repeat) {
+        if (curLevel && !gamePaused) startLevel(levelIdx);
     } else if (e.code === 'KeyP' && !e.repeat) {
         togglePauseKey();
     } else if (e.code === 'KeyB') {
@@ -2658,7 +2697,34 @@ window.addEventListener('keyup', (e) => {
     if (e.code === 'Space') thrustHeld = false;
 });
 
+let keyAiming = false, keyAim = { deg: 45, power: 0.75 };
+
+function cancelDrag() { isDragging = false; keyAiming = false; thrustHeld = false; }
+
+// Any press once the flight is over jumps straight to the next one.
+function skipLanding() {
+    if (state === 'LANDED' && !gamePaused && landingTimer < 75 && landingTimer > 1) landingTimer = 1;
+}
+
+// Arrow keys aim: up/down changes the angle, left/right the power.
+function aimWithKeys(code) {
+    if (state !== 'AIMING' || gamePaused) return;
+    if (!isDragging) { startDrag({ clientX: 0, clientY: 0 }); keyAiming = true; }
+    else if (keyAiming) {
+        if (code === 'ArrowUp') keyAim.deg = Math.min(85, keyAim.deg + 2);
+        if (code === 'ArrowDown') keyAim.deg = Math.max(0, keyAim.deg - 2);
+        if (code === 'ArrowRight') keyAim.power = Math.min(1, keyAim.power + 0.025);
+        if (code === 'ArrowLeft') keyAim.power = Math.max(0.15, keyAim.power - 0.025);
+    } else return;
+    const a = keyAim.deg * Math.PI / 180, d = keyAim.power * 200;
+    dragStartX = 0; dragStartY = 0;
+    dragCurrentX = -Math.cos(a) * d; dragCurrentY = Math.sin(a) * d;
+}
+
 function startDrag(e) {
+    if (e && e.button === 2) return;
+    if (state === 'LANDED') { skipLanding(); return; }
+    keyAiming = false;
     if (state === 'FLYING') {
         ensureAudio();
         thrustHeld = true;
@@ -2678,12 +2744,14 @@ function startDrag(e) {
 }
 
 function doDrag(e) {
-    if (!isDragging || state !== 'AIMING') return;
+    if (!isDragging || state !== 'AIMING' || keyAiming) return;
     dragCurrentX = e.clientX;
     dragCurrentY = e.clientY;
 }
 
-function endDrag() {
+function endDrag(e) {
+    if (keyAiming && e) return;   // a stray mouse release mustn't fire a keyboard aim
+    keyAiming = false;
     thrustHeld = false;
     if (!isDragging || state !== 'AIMING') return;
     isDragging = false;
@@ -2708,6 +2776,12 @@ function endDrag() {
     physLaunchPlayer();
     aimHint.classList.add('hidden');
     playLaunch();
+    cannonKick = 1;
+    const mx = player.startX + Math.cos(Math.atan2(launch.dy, launch.dx)) * CANNON_BARREL_LENGTH;
+    const my = player.groundY - 10 + Math.sin(Math.atan2(launch.dy, launch.dx)) * CANNON_BARREL_LENGTH;
+    spawnDust(mx, my, 10, '#e5e7eb');
+    spawnDust(mx, my, 8, '#FF8A3D');
+    triggerShake(3);
 
     if (recordArmed && canRecord()) startRecording();
 
@@ -2815,6 +2889,7 @@ function update() {
     updateParticles();
     updateMovingBlocks();
     updateV4Frame();
+    cannonKick = cannonKick > 0.02 ? cannonKick * 0.88 : 0;
     updateFloaters();
     updateLimbs();
     updateFortPhysics();
@@ -3755,6 +3830,7 @@ function drawCannonBarrel(angle) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
+    ctx.translate(-10 * cannonKick, 0);
     ctx.fillStyle = '#2f3a52';
     roundedRectPath(-6, -10, CANNON_BARREL_LENGTH, 20, 6);
     ctx.fill();
@@ -3945,7 +4021,7 @@ function draw() {
         }
     }
 
-    let liveBarrelAngle = (state === 'AIMING' && isDragging) ? (() => { let d = getDragVelocity(); return Math.atan2(d.dy, d.dx); })() : CANNON_IDLE_ANGLE;
+    let liveBarrelAngle = (state === 'AIMING' && isDragging) ? (() => { let d = getDragVelocity(); return Math.atan2(d.dy, d.dx); })() : cannonKick > 0.05 ? Math.atan2(lastAimDy, lastAimDx) : CANNON_IDLE_ANGLE;
     drawCannonMount();
 
     if (state === 'AIMING' && hasLastAim) {
@@ -4192,6 +4268,21 @@ function drawStickman(x, y, rot, scale, costume) {
     drawRigidLimb(hipX, hipY, limbs.rf);
 
     ctx.shadowBlur = 0;
+    if (costume === 'crown') {
+        // (dirX, dirY) points out of the top of the head; (-dirY, dirX) runs across it.
+        const at = (across, up) => [headX - dirY * across + dirX * up, headY + dirX * across + dirY * up];
+        ctx.fillStyle = '#FFC94C';
+        ctx.beginPath();
+        [[6, 6], [8, 14], [3, 10], [0, 16], [-3, 10], [-8, 14], [-6, 6]].forEach(([a, u], k) => {
+            const [px, py] = at(a, u);
+            if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
     if (costume.indexOf('hat-') === 0 && COSTUME_HAT_COLORS[costume]) {
         ctx.fillStyle = COSTUME_HAT_COLORS[costume];
         ctx.beginPath();
@@ -4375,6 +4466,8 @@ muteBtn.addEventListener('click', () => {
 
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+        cancelDrag();
+        if (state === 'FLYING' && !gamePaused) openModeMenu();   // don't finish a flight nobody is watching
         CrazySDK.gameplayStop();
     } else {
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
@@ -4580,16 +4673,18 @@ function drawPowerLine(dx, dy) {
     ctx.lineCap = 'butt';
     // "Est. 450m" tooltip at the pulled-back end of the line.
     let est = Math.max(0, Math.round((getAimArc().landX - player.startX) / pixelsPerMeter));
-    let text = `Est. ${est}m`;
+    let deg = Math.round(Math.atan2(-dy, dx) * 180 / Math.PI);
+    let text = `${deg}\u00b0 \u00b7 ${Math.round(f * 100)}% \u00b7 ${est}m`;
     ctx.font = 'bold 14px ui-monospace, monospace';
     let w = ctx.measureText(text).width + 14;
-    let bx = ex - w / 2, by = ey - 44;
+    let bx = clamp(ex - w / 2, camera.x + 6, camera.x + width / camera.zoom - w - 6);
+    let by = clamp(ey - 44, camera.y + 6, camera.y + height / camera.zoom - 30);
     ctx.fillStyle = 'rgba(11, 15, 26, 0.82)';
     roundedRectPath(bx, by, w, 24, 8);
     ctx.fill();
     ctx.fillStyle = powerColor(f);
     ctx.textAlign = 'center';
-    ctx.fillText(text, ex, by + 17);
+    ctx.fillText(text, bx + w / 2, by + 17);
 }
 
 // ---- Leaderboard (this device) ---------------------------------------------------------------------------
@@ -5131,6 +5226,9 @@ const LEVEL_PRESETS = {
     spiked:   ['xwwwwww', '.wwtwww', '.wwwwww', '.wwwww.'],
     springs:  ['pwwtwwp', '.wwwww.', '.wwwww.', '..www..'],
     keep:     ['wwwtwtwww', 'swwwwwwws', 'swwwwwwws', 'sww.t.wws', 's.w...w.s'],
+    igloo:    ['iiiii', 'iwtwi', 'iiiii', '.iii.'],
+    lift:     ['wwwww', 'wtwtw', 'wwwww', 'm...m'],
+    thorn:    ['xwwwww', '.wwtww', '.wwwww', '.wwwww', '.w.w.w'],
     stronghold: ['sswwtwtwwss', 'sswwwwwwwss', 'swwwwtwwwws', 's.wwwwwww.s', '....www....'],
 };
 function resolvePreset(p) { return Array.isArray(p) ? p : typeof p === 'string' && LEVEL_PRESETS[p] ? LEVEL_PRESETS[p] : FORT_PRESETS[p]; }
@@ -5182,8 +5280,41 @@ const LEVELS = [
       goals: [{ t: 'kill', n: 6 }], forts: [{ m: 40, preset: 'silo', guards: ['shooter'] }, { m: 50, preset: 'barn', guards: ['passive', 'shooter'] }, { m: 68, preset: 'powder', guards: ['shooter'] }, { m: 80, preset: 'keep', guards: ['passive', 'passive'] }] },
     { name: 'The Warlord', power: 15, hills: 0.3, par: 3, reward: 500, gives: 'bomb',
       goals: [{ t: 'destroy', of: 'boss' }, { t: 'reach', m: 100 }], forts: [{ m: 68, boss: true, cols: 8, scale: 0.5, guardEvery: 2 }] },
+
+    // ---- Frozen Peaks: everything at once ----------------------------------------------------
+    { ch: 'Frozen Peaks', name: 'Igloo Village', power: 13, hills: 0.2, par: 3, reward: 420, tip: 'TNT hides inside the ice.',
+      goals: [{ t: 'destroy', n: 3 }], forts: [{ m: 44, preset: 'igloo', guards: ['passive'] }, { m: 51, preset: 'igloo' }, { m: 58, preset: 'igloo', guards: ['passive'] }] },
+    { name: 'Drift Works', power: 14, hills: 0.3, par: 2, reward: 440, gives: 'bomb', tip: 'The blue platforms drift and never break.',
+      goals: [{ t: 'kill', n: 3 }], forts: [{ m: 48, preset: 'lift', guards: ['passive'] }, { m: 64, preset: 'lift', guards: ['shooter', 'passive'] }] },
+    { name: 'Ski Jump', power: 17, hills: 0.6, par: 2, reward: 460, gives: 'rocket',
+      goals: [{ t: 'reach', m: 110 }, { t: 'kill', n: 2 }], forts: [{ m: 58, preset: 'stack', guards: ['passive'] }, { m: 82, preset: 'barn', guards: ['shooter'] }] },
+    { name: 'Thorn Gate', power: 15, hills: 0.3, par: 3, reward: 480, gives: 'bomb',
+      goals: [{ t: 'destroy', n: 2 }, { t: 'kill', n: 3 }], forts: [{ m: 52, preset: 'thorn', guards: ['shooter'] }, { m: 66, preset: 'powder', guards: ['passive'] }, { m: 76, preset: 'thorn', guards: ['shooter'] }] },
+    { name: 'Ice Cloud', power: 15, hills: 0.3, par: 3, reward: 500, gives: 'rocket',
+      goals: [{ t: 'reach', island: true }, { t: 'destroy', n: 2 }], forts: [{ m: 48, preset: 'keep', guards: ['shooter'] }, { m: 76, island: true, heightM: 10, preset: 'igloo', guards: ['passive'] }, { m: 92, preset: 'igloo', guards: ['shooter'] }] },
+    { name: 'The Frost King', power: 16, hills: 0.3, par: 3, reward: 700, gives: 'bomb',
+      goals: [{ t: 'destroy', of: 'boss' }, { t: 'kill', n: 4 }], forts: [{ m: 46, preset: 'lift', guards: ['passive'] }, { m: 74, boss: true, cols: 10, scale: 0.55, guardEvery: 2 }] },
 ];
 LEVELS.forEach((l, i) => { l.seed = 1000 + i * 37; });
+
+// ---- Daily Fort: one new fort a day, the same for everyone on that date ------------------------
+const DAILY_IDX = -3, DAILY_FORT_REWARD = 250;
+const DAILY_PRESETS = ['post', 'stack', 'wall', 'powder', 'barn', 'silo', 'igloo', 'springs'];
+function makeDailyLevel(key) {
+    let hash = 0;
+    for (const c of key) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+    const r = seededRandom(hash), n = r() < 0.6 ? 2 : 3;
+    const forts = [];
+    for (let k = 0; k < n; k++) {
+        forts.push({ m: 42 + k * 11 + Math.floor(r() * 4), preset: DAILY_PRESETS[Math.floor(r() * DAILY_PRESETS.length)], guards: [r() < 0.6 ? 'passive' : 'shooter'] });
+    }
+    return {
+        daily: key, name: 'Daily Fort', power: 13, hills: 0.2, par: 2, seed: hash, reward: DAILY_FORT_REWARD,
+        gives: r() < 0.5 ? 'bomb' : 'rocket', forts,
+        goals: [r() < 0.5 ? { t: 'destroy', n } : { t: 'kill', n }],
+    };
+}
+function levelLabel() { return curLevel.daily ? 'Today' : curLevel.test ? 'Test' : 'Level ' + (levelIdx + 1); }
 
 function levelLimit(l) { return l.par + LEVEL_PAR_EXTRA; }
 function levelStars(l, used) { return used <= l.par ? 3 : used <= l.par + 1 ? 2 : 1; }
@@ -5303,11 +5434,19 @@ function levelCheckWin() {
     let old = levelStarsEarned(levelIdx);
     levelRun.stars = stars;
     levelRun.bonus = 0;
-    if (stars > old && !curLevel.test) {
+    if (curLevel.daily) {
+        ensureDaily();
+        if (dailyState.dailyFortDone !== curLevel.daily) {
+            dailyState.dailyFortDone = curLevel.daily;
+            levelRun.bonus = curLevel.reward;
+            cash += levelRun.bonus;
+        }
+    } else if (stars > old && !curLevel.test) {
         // The level's reward is for a full 3-star clear; improving only pays the difference.
         levelRun.bonus = Math.round((curLevel.reward * (stars - old)) / 3);
         cash += levelRun.bonus;
         levelProgress[lvlKey(levelIdx)] = { stars };
+        checkStarRewards();
     }
     CrazySDK.happytime();
 }
@@ -5429,7 +5568,7 @@ function loadWorld() {
     updateGoalBar(true);
     updateShopUI();
     lastShot = []; debris = []; caveSlowUntil = 0; recordingShot = false;
-    introTicks = curLevel && levelIdx > 0 && forts.length && !introSeen[levelIdx] ? INTRO_TICKS : 0;
+    introTicks = curLevel && levelIdx !== 0 && forts.length && !introSeen[levelIdx] ? INTRO_TICKS : 0;
     if (curLevel) introSeen[levelIdx] = true;
     if (curLevel && curLevel.tip) showTip(curLevel.tip, 4500);
 }
@@ -5478,12 +5617,13 @@ function bootTestLevel() {
     startLevel(TEST_IDX);
     return true;
 }
-function startLevel(i) { curLevel = i === TEST_IDX ? testLevel : LEVELS[i]; levelIdx = i; loadWorld(); }
+function startLevel(i) { curLevel = i === TEST_IDX ? testLevel : i === DAILY_IDX ? makeDailyLevel(new Date().toDateString()) : LEVELS[i]; levelIdx = i; loadWorld(); }
 function startEndless() { curLevel = null; levelIdx = -1; loadWorld(); }
 
 // ---- Goal tracker (HUD) ---------------------------------------------------------
 const ICON_FLAG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6" fill="currentColor"/></svg>';
 const ICON_KILL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+const ICON_RETRY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 3v5h5"/></svg>';
 const STAR_PATH = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
 function starIcon(on) { return `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`; }
 function goalIcon(g) { return g.t === 'reach' ? ICON_FLAG : g.t === 'destroy' ? ICON_BOMB : ICON_KILL; }
@@ -5499,7 +5639,7 @@ function updateGoalBar(force) {
     let key = left + '|' + sts.map((s) => s.cur + (s.done ? 'd' : '')).join(',');
     if (!force && key === _goalKey) return;
     _goalKey = key;
-    goalHeadEl.innerHTML = `<span>${curLevel.test ? 'Test' : 'Level ' + (levelIdx + 1)} &middot; ${curLevel.name}</span><span>Launches left <b>${Math.max(0, left)}</b></span>`;
+    goalHeadEl.innerHTML = `<span>${levelLabel()} &middot; ${curLevel.name}</span><span>Launches left <b>${Math.max(0, left)}</b></span><button class="goal-retry" type="button" aria-label="Restart level (R)" title="Restart level (R)">${ICON_RETRY}</button>`;
     goalListEl.innerHTML = curLevel.goals.map((g, i) => {
         let s = sts[i], pct = Math.round((s.cur / s.tgt) * 100);
         let count = s.tgt > 1 ? `${s.cur}${s.unit}/${s.tgt}${s.unit}` : (s.done ? 'Done' : '');
@@ -5509,6 +5649,7 @@ function updateGoalBar(force) {
 
 // A save can arrive after play has begun: move to the player's next level only if they haven't launched yet.
 function resumeFromSave() {
+    checkStarRewards();
     if (state !== 'AIMING' || isDragging || levelIdx !== 0 || (levelRun && levelRun.used)) return;
     if (nextLevelIndex() > 0) startLevel(nextLevelIndex());
 }
@@ -5543,14 +5684,36 @@ function refreshModeMenu() {
     document.getElementById('menu-levels-sub').textContent = `Level ${next + 1} · ${totalStars()}/${LEVELS.length * 3} stars`;
     document.getElementById('menu-endless-sub').textContent = bestRunX > player.startX
         ? `Best: ${Math.round((bestRunX - player.startX) / pixelsPerMeter)}m` : 'Fly as far as you can';
+    ensureDaily();
+    document.getElementById('menu-daily-sub').textContent = dailyState.dailyFortDone === dailyState.dayKey
+        ? 'Done today. New fort tomorrow.' : `A new fort every day · +$${DAILY_FORT_REWARD}`;
     document.getElementById('menu-resume').style.display = worldLoaded ? '' : 'none';
-    document.getElementById('menu-resume-sub').textContent = curLevel ? `${curLevel.test ? 'Test' : 'Level ' + (levelIdx + 1)} · ${curLevel.name}` : 'Endless';
+    document.getElementById('menu-resume-sub').textContent = curLevel ? `${levelLabel()} · ${curLevel.name}` : 'Endless';
     document.getElementById('menu-restart').style.display = curLevel ? '' : 'none';
     renderPauseStats();
 }
 
+const STAR_REWARDS = [
+    { at: 8, kind: 'costume', key: 'hat-red' },
+    { at: 18, kind: 'trail', key: 'stardust' },
+    { at: 30, kind: 'costume', key: 'cape-gold' },
+    { at: 45, kind: 'costume', key: 'glow-gold' },
+    { at: 60, kind: 'costume', key: 'crown' },
+];
+function rewardName(rw) { return (rw.kind === 'trail' ? TRAILS : COSTUMES)[rw.key].name + (rw.kind === 'trail' ? ' trail' : ''); }
+function checkStarRewards() {
+    const have = totalStars(), got = [];
+    STAR_REWARDS.forEach((rw) => {
+        const list = rw.kind === 'trail' ? unlockedTrails : unlockedCostumes;
+        if (have >= rw.at && !list.includes(rw.key)) { list.push(rw.key); got.push(rewardName(rw)); }
+    });
+    if (got.length) showUnlockToast('Star reward!', got.join(', '));
+}
+
 function renderLevelSelect() {
-    let html = '', open = false;
+    const next = STAR_REWARDS.find((rw) => totalStars() < rw.at);
+    let html = `<div class="star-next">${starIcon(true)}<b>${totalStars()}/${LEVELS.length * 3}</b><span>${next ? `${rewardName(next)} at ${next.at} stars` : 'All star rewards earned'}</span></div>`;
+    let open = false;
     LEVELS.forEach((l, i) => {
         if (l.ch) {
             if (open) html += '</div>';
@@ -5571,13 +5734,14 @@ function renderLevelSelect() {
 }
 
 function showLevelResult() {
-    let won = levelRun.won, last = levelIdx >= LEVELS.length - 1 || curLevel.test;
+    let won = levelRun.won, last = levelIdx >= LEVELS.length - 1 || curLevel.test || curLevel.daily;
     document.getElementById('lr-title').textContent = won ? 'Level complete!' : 'Out of launches';
     document.getElementById('lr-stars').innerHTML = won ? starIcon(levelRun.stars >= 1) + starIcon(levelRun.stars >= 2) + starIcon(levelRun.stars >= 3) : '';
     let detail;
     if (won) {
         detail = `Launches used: ${levelRun.used}/${levelLimit(curLevel)}` + (levelRun.bonus ? ` · +$${levelRun.bonus}` : '');
-        if (last) detail += ' · You cleared every level!';
+        if (curLevel.daily) detail += ' · A new fort arrives tomorrow';
+        else if (last) detail += ' · You cleared every level!';
         else if (levelRun.stars < 3) detail += ` · ${curLevel.par} or fewer for 3 stars`;
     } else {
         const left = curLevel.goals.map((g, i) => goalStatus(g, i)).filter((st) => !st.done);
@@ -5587,14 +5751,27 @@ function showLevelResult() {
     document.getElementById('lr-detail').textContent = detail;
     document.getElementById('lr-next').style.display = won && !last ? '' : 'none';
     openMenu(levelResultEl);
+    throwConfetti(won ? levelRun.stars * 30 : 0);
 }
 
+function throwConfetti(n) {
+    const box = document.getElementById('confetti');
+    box.textContent = '';
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#FFC94C', '#43D9C8', '#B79CF2', '#FF8A3D', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+        const bit = document.createElement('i');
+        bit.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % colors.length]};--dx:${(Math.random() - 0.5) * 160}px;animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * 0.5}s`;
+        box.appendChild(bit);
+    }
+}
 function openLevelSelect() { renderLevelSelect(); openMenu(levelSelectEl); }
 function openModeMenu() { refreshModeMenu(); openMenu(modeMenuEl); }
 
 document.getElementById('menu-resume').addEventListener('click', closeMenus);
 document.getElementById('menu-levels').addEventListener('click', openLevelSelect);
 document.getElementById('menu-endless').addEventListener('click', startEndless);
+document.getElementById('menu-daily').addEventListener('click', () => startLevel(DAILY_IDX));
 // Inside another site's frame (a games portal) there is no review button: that build must not collect anything of its own
 if (window.top !== window) document.getElementById('menu-review').style.display = 'none';
 document.getElementById('menu-review').addEventListener('click', () => {
@@ -5608,6 +5785,9 @@ document.getElementById('lr-next').addEventListener('click', () => { CrazySDK.re
 document.getElementById('lr-retry').addEventListener('click', () => { CrazySDK.requestMidgameAd(); startLevel(levelIdx); });
 document.getElementById('lr-levels').addEventListener('click', openLevelSelect);
 menuBtn.addEventListener('click', openModeMenu);
+goalBarEl.addEventListener('click', (e) => {
+    if (e.target.closest('.goal-retry') && !gamePaused) startLevel(levelIdx);
+});
 
 const FIXED_DT = 1000 / 60;
 const MAX_ACCUMULATED = FIXED_DT * 5;
@@ -5636,7 +5816,7 @@ function gameLoop(timestamp) {
     if (gamePaused) CrazySDK.gameplayStop(); else CrazySDK.gameplayStart();
     dragHintEl.classList.toggle('show', !gamePaused && state === 'AIMING' && !isDragging && levelIdx === 0 && !levelStarsEarned(0));
 
-    aimHint.style.visibility = curLevel && levelIdx > 0 ? 'hidden' : '';
+    aimHint.style.visibility = (curLevel && levelIdx !== 0) || shopBar.classList.contains('show') ? 'hidden' : '';
 
     draw();
     requestAnimationFrame(gameLoop);
@@ -5656,6 +5836,7 @@ generateForts();
 updateShopUI();
 ensureDaily();
 renderAchievementsPanel();
+checkStarRewards();
 renderCharactersPanel();
 if (!canRecord() || IS_CRAZYGAMES_BUILD) recordBtn.style.display = 'none';
 aimHint.classList.remove('hidden');
