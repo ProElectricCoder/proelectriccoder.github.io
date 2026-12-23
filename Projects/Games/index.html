@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Games - ProElectricCoder</title>
+	<link rel="icon" href="/Favicon.svg">
+
+	<meta name="title" content="Games - ProElectricCoder">
+	<meta name="description" content="Free browser games by ProElectricCoder: Tiny Ecosystem, Stickman Launcher and Getaway. Play instantly, no install.">
+	<meta name="author" content="ProElectricCoder">
+	<meta property="og:title" content="Games - ProElectricCoder">
+	<meta property="og:description" content="Free browser games by ProElectricCoder: Tiny Ecosystem, Stickman Launcher and Getaway. Play instantly, no install.">
+	<meta property="og:type" content="website">
+	<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/Games/">
+	<meta property="og:image" content="https://proelectriccoder.pages.dev/Preview.png">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="ProElectricCoder preview">
+	<meta property="og:site_name" content="ProElectricCoder">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="Games - ProElectricCoder">
+	<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/Games/">
+
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+
+	<script src="/header.js" defer></script>
+
+	<style>
+		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+		html { scroll-behavior: smooth; }
+		@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+		:root {
+			--cyan:   #00ffff;
+			--border: rgba(0, 255, 255, 0.12);
+			--card:   rgba(0, 255, 255, 0.03);
+			--card-hi: rgba(0, 255, 255, 0.06);
+			--text:   #e8edf8;
+			--dim:    rgba(232, 237, 248, 0.55);
+			--faint:  rgba(232, 237, 248, 0.25);
+		}
+
+		body {
+			font-family: 'DM Sans', sans-serif;
+			color: var(--text);
+			min-height: 100vh;
+			overflow-x: hidden;
+		}
+
+		body::after {
+			content: '';
+			position: fixed;
+			inset: 0;
+			background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+			opacity: 0.03;
+			pointer-events: none;
+			z-index: 0;
+		}
+
+		.page {
+			position: relative;
+			z-index: 1;
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 120px 48px 80px;
+		}
+		@media (max-width: 768px) { .page { padding: 100px 24px 60px; } }
+
+		.eyebrow {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.7rem;
+			letter-spacing: 0.22em;
+			text-transform: uppercase;
+			color: var(--cyan);
+			margin-bottom: 18px;
+			display: flex;
+			align-items: center;
+			gap: 10px;
+		}
+		.eyebrow::before {
+			content: '';
+			width: 28px;
+			height: 1px;
+			background: var(--cyan);
+			box-shadow: 0 0 8px var(--cyan);
+		}
+
+		h1 {
+			font-family: 'Syne', sans-serif;
+			font-size: clamp(2.4rem, 6vw, 4rem);
+			font-weight: 900;
+			letter-spacing: -0.03em;
+			line-height: 1.05;
+			margin-bottom: 16px;
+			background: linear-gradient(135deg, #ffffff 30%, var(--cyan) 100%);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+		}
+		.lead {
+			font-size: 1rem;
+			color: var(--dim);
+			font-weight: 300;
+			line-height: 1.7;
+			max-width: 560px;
+			margin-bottom: 36px;
+		}
+
+		/* ── Filters ── */
+		.filters {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin-bottom: 36px;
+		}
+		.filter {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.74rem;
+			letter-spacing: 0.06em;
+			padding: 8px 16px;
+			border-radius: 999px;
+			border: 1px solid var(--border);
+			background: var(--card);
+			color: var(--dim);
+			cursor: pointer;
+			transition: all 0.2s ease;
+		}
+		.filter:hover { color: var(--cyan); border-color: rgba(0, 255, 255, 0.3); }
+		.filter[aria-pressed="true"] {
+			color: var(--cyan);
+			background: rgba(0, 255, 255, 0.1);
+			border-color: rgba(0, 255, 255, 0.4);
+		}
+		.filter .count { opacity: 0.55; margin-left: 4px; }
+		.search {
+			width: 100%;
+			max-width: 360px;
+			margin-bottom: 14px;
+			padding: 10px 16px;
+			border-radius: 999px;
+			border: 1px solid var(--border);
+			background: var(--card);
+			color: inherit;
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.8rem;
+		}
+		.search:focus { outline: none; border-color: rgba(0, 255, 255, 0.4); }
+		.no-results { color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+
+		/* ── Grid ── */
+		.grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+			gap: 16px;
+		}
+		@media (max-width: 400px) { .grid { grid-template-columns: 1fr; } }
+
+		.card {
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			padding: 26px;
+			text-decoration: none;
+			color: var(--text);
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+			transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+		}
+		.card:hover {
+			background: var(--card-hi);
+			border-color: rgba(0, 255, 255, 0.28);
+			transform: translateY(-4px);
+			box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+		}
+		.card[hidden] { display: none; }
+
+		.thumb {
+			position: relative;
+			aspect-ratio: 1200 / 630;
+			border-radius: 10px;
+			overflow: hidden;
+			border: 1px solid rgba(0, 255, 255, 0.15);
+			background: rgba(0, 255, 255, 0.04);
+		}
+		.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+		.badge {
+			position: absolute;
+			top: 10px;
+			left: 10px;
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.62rem;
+			letter-spacing: 0.14em;
+			text-transform: uppercase;
+			color: var(--cyan);
+			background: rgba(0, 8, 16, 0.78);
+			-webkit-backdrop-filter: blur(6px);
+			backdrop-filter: blur(6px);
+			border: 1px solid rgba(0, 255, 255, 0.3);
+			border-radius: 999px;
+			padding: 4px 10px;
+		}
+		.card-title {
+			font-family: 'Syne', sans-serif;
+			font-weight: 700;
+			font-size: 1.05rem;
+		}
+		.card-desc {
+			font-size: 0.84rem;
+			color: var(--dim);
+			line-height: 1.6;
+			flex: 1;
+		}
+		.tags {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
+		.tags span {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.64rem;
+			letter-spacing: 0.04em;
+			color: var(--faint);
+			border: 1px solid rgba(232, 237, 248, 0.1);
+			border-radius: 6px;
+			padding: 3px 8px;
+		}
+		.card-link {
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.72rem;
+			letter-spacing: 0.08em;
+			color: var(--cyan);
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			margin-top: 2px;
+		}
+		.card-link::after { content: '→'; transition: transform 0.2s; }
+		.card:hover .card-link::after { transform: translateX(4px); }
+
+		footer {
+			position: relative;
+			z-index: 1;
+			text-align: center;
+			padding: 40px 24px;
+			border-top: 1px solid var(--border);
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.72rem;
+			color: var(--faint);
+			letter-spacing: 0.08em;
+		}
+		footer a { color: var(--dim); text-decoration: none; }
+		footer a:hover { color: var(--cyan); }
+
+		::-webkit-scrollbar { width: 5px; }
+		::-webkit-scrollbar-track { background: transparent; }
+		::-webkit-scrollbar-thumb { background: rgba(0, 255, 255, 0.15); border-radius: 4px; }
+	
+		/* ── Games page ── */
+		body { background: #00121f; }
+		.thumb { display: block; }
+		.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+		.actions a { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; letter-spacing: 0.06em; text-decoration: none; color: var(--cyan); border: 1px solid var(--border); border-radius: 999px; padding: 9px 16px; }
+		.actions a.play { background: rgba(0, 255, 255, 0.1); border-color: rgba(0, 255, 255, 0.4); }
+		.actions a:hover, .actions a:focus-visible { border-color: var(--cyan); }
+	</style>
+</head>
+<body>
+
+<div id="header"></div>
+
+<main class="page">
+	<p class="eyebrow">Play in your browser</p>
+	<h1>Games</h1>
+	<p class="lead">Free games, no install and no sign-up needed to start playing.</p>
+
+	<div class="grid">
+
+		<article class="card">
+			<a class="thumb" href="/Projects/Games/TinyEcosystem/" tabindex="-1" aria-hidden="true"><img src="/Projects/Games/TinyEcosystem/Preview.jpg" alt="" width="1200" height="630"></a>
+			<h2 class="card-title">Tiny Ecosystem</h2>
+			<p class="card-desc">An idle game about a pond food web. Grow it from algae to eagles, and strengthen what each creature eats so nothing starves.</p>
+			<div class="tags"><span>Idle</span><span>Ecosystem</span><span>Desktop & mobile</span></div>
+			<div class="actions">
+				<a class="play" href="/Projects/Games/TinyEcosystem/" aria-label="Play Tiny Ecosystem">Play now</a>
+				<a href="https://proelectriccoder.itch.io/tiny-ecosystem" target="_blank" rel="noopener">itch.io page</a>
+			</div>
+		</article>
+		<article class="card">
+			<a class="thumb" href="/Projects/Games/StickmanLauncher/" tabindex="-1" aria-hidden="true"><img src="/Projects/Games/StickmanLauncher/landscape_thumbnail.png" alt="" width="1200" height="630"></a>
+			<h2 class="card-title">Stickman Launcher</h2>
+			<p class="card-desc">Fling a stickman at enemy forts to bring them down, set off TNT chain reactions and take out the guards. Includes an Endless mode.</p>
+			<div class="tags"><span>Physics</span><span>Destruction</span><span>Upgrades</span></div>
+			<div class="actions">
+				<a class="play" href="/Projects/Games/StickmanLauncher/" aria-label="Play Stickman Launcher">Play now</a>
+				<a href="https://proelectriccoder.itch.io/stickman-launcher-fort-destruction" target="_blank" rel="noopener">itch.io page</a>
+			</div>
+		</article>
+		<article class="card">
+			<a class="thumb" href="/Projects/Games/Cards/" tabindex="-1" aria-hidden="true"><img src="/Projects/Games/Cards/Preview.jpg" alt="" width="1200" height="630"></a>
+			<h2 class="card-title">Getaway</h2>
+			<p class="card-desc">A shedding trick-taking card game for 3–10 players. Play solo against bots or online with friends.</p>
+			<div class="tags"><span>Cards</span><span>Bots</span><span>Online</span></div>
+			<div class="actions">
+				<a class="play" href="/Projects/Games/Cards/" aria-label="Play Getaway">Play now</a>
+			</div>
+		</article>
+
+	</div>
+</main>
+
+<footer>
+	ProElectricCoder · <a href="/">Home</a> · <a href="/Projects/">All projects</a> · <a href="/Info/">Info &amp; Legal</a>
+</footer>
+
+<script type="module">
+	import { cubicGradient } from '/ElectronCSS/CubicGradient.js';
+	document.body.style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#004a6a', steps: 32, power: 2 });
+</script>
+</body>
+</html>
