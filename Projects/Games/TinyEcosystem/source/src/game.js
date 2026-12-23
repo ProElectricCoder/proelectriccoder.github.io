@@ -552,7 +552,7 @@
   var W = 800, H = 600, DPR = 1, SURF = 100, GY = 500, sc = 1, dockH = 96;
   var ents = [], stars = [], reeds = [], pads = [], amb = [], eatT = 0, parts = [], floats = [], ripples = [], ff = null, ffNext = 45, evNext = 150, shake = 0, clock = 0, combo = 0, lastStir = 0;
   var DEMO = [2e4, 3e3, 400, 60, 8, 3];
-  var CAMX = 260, cam = 0, camT = 0, lookSeen = 0;
+  var DIVE = 2.8, CAMX = 260, cam = 0, camT = 0, lookSeen = 0;
   try { lookSeen = +localStorage.getItem('tinyEcosystem.look') || 0; } catch (e) {}
   function camBase() { return (!titleOn && st.tiers >= 4) ? Math.round(clamp(H * 0.2, 90, 170)) : 0; }
   function jarCam() { return Math.round(clamp(H * 0.19, 96, 150)); }
@@ -589,7 +589,7 @@
       case 1: return { x: rnd(0, W), y: rnd(wy, GY - 30), vx: rnd(-14, 14), vy: rnd(-14, 14), ph: rnd(0, 6.28), fade: 1, dash: 0 };
       case 2: return { x: rnd(0, W), y: rnd(wy + 30, GY - 50), d: Math.random() < 0.5 ? -1 : 1, sp: rnd(24, 52), ph: rnd(0, 6.28), fade: 1, cool: rnd(2, 20), gulp: 0, tg: null };
       case 3: return { x: rnd(0.06, 0.94) * W, y: SURF + 2, hop: 0, hx: 0, next: rnd(1, 4), tt: 0, ate: 0, tm: null, tx: 0, ty: 0, gulp: 0, f: Math.random() < 0.5 ? -1 : 1, hopk: 0 };
-      case 4: return { x: rnd(0.06, 0.94) * W, ph: rnd(0, 6.28), strike: 0, next: rnd(2, 6), ate: 0, tm: null, tx: 0, ty: 0 };
+      case 4: return { x: rnd(0.06, 0.94) * W, ph: rnd(0, 6.28), strike: 0, next: rnd(2, 6), ate: 0, f: Math.random() < 0.5 ? -1 : 1, goal: null, wait: rnd(1, 6), step: 0, hunted: false, gone: false, tm: null, tx: 0, ty: 0 };
       default: return { ph: rnd(0, 6.28), r: rnd(0.2, 0.42), cy: rnd(0.25, 0.6), dive: 0, next: rnd(6, 14), sp: rnd(0.25, 0.4), ate: 0 };
     }
   }
@@ -673,28 +673,61 @@
     }
     for (i = 0; i < ents[4].length; i++) {
       e = ents[4][i]; e.ph += dt; e.next -= dt;
+      if (e.gone || e.hunted) continue;
       if (e.strike > 0) {
         e.strike -= dt; var pr = 1 - e.strike / 1.0;
         if (pr < 0.5 && e.tm) { e.tx = e.tm.x; e.ty = e.tm.y; }
         if (pr >= 0.5 && !e.ate) { e.ate = 1; eatPrey(2, e.tm, e.tx, e.ty, false); ripples.push({ x: e.tx, y: SURF + 3, r: 3, a: 0.6, rain: 1 }); }
-      } else if (e.next <= 0) {
-        var fish = nearest(ents[2], e.x + 6 * q, SURF + 10, 85 * sc, 1, SURF + 70 * sc);
-        if (fish) { e.strike = 1.0; e.ate = 0; e.tm = fish; e.tx = fish.x; e.ty = fish.y; e.next = rnd(10, 18); } else e.next = rnd(1.5, 3);
+        continue;
+      }
+      if (e.goal !== null) {
+        var gd = e.goal - e.x, stp = 26 * sc * dt; e.f = gd >= 0 ? 1 : -1; e.step += dt * 7;
+        if (Math.abs(gd) <= stp) { e.x = e.goal; e.goal = null; e.step = 0; e.wait = rnd(3, 8); } else e.x += e.f * stp;
+        if (Math.random() < dt * 1.5) ripples.push({ x: e.x, y: SURF + 4, r: 2, a: 0.35, rain: 1 });
+      } else {
+        e.wait -= dt;
+        if (e.wait <= 0) e.goal = clamp(e.x + (Math.random() < 0.5 ? -1 : 1) * rnd(60, 190) * sc, W * 0.05, W * 0.95);
+      }
+      if (e.next <= 0) {
+        var fish = nearest(ents[2], e.x + 6 * q * e.f, SURF + 10, 85 * sc, 1, SURF + 70 * sc);
+        if (fish) { e.strike = 1.0; e.ate = 0; e.tm = fish; e.tx = fish.x; e.ty = fish.y; e.f = fish.x >= e.x ? 1 : -1; e.goal = null; e.step = 0; e.wait = rnd(2, 5); e.next = rnd(10, 18); } else e.next = rnd(1.5, 3);
       }
     }
     for (i = 0; i < ents[5].length; i++) {
       e = ents[5][i]; e.ph += dt * e.sp; e.next -= dt;
       if (e.dive > 0) {
         e.dive -= dt;
-        if (e.dive < 0.9 && !e.ate) { e.ate = 1; var ep = eaglePos(e, i); spark(ep.x, ep.y, 12, TIERS[4].color); shake = Math.max(shake, 3); buzz(8); }
-      } else if (e.next <= 0) { e.dive = 1.8; e.ate = 0; e.next = rnd(9, 18); }
+        var t = e.tg;
+        if (t && !e.ate && 1 - e.dive / DIVE >= 0.45) {
+          e.ate = 1; t.gone = true;
+          var by = SURF - 57 * q;
+          spark(t.x, by, 16, TIERS[4].color); ripples.push({ x: t.x, y: SURF + 4, r: 4, a: 0.9 }); shake = Math.max(shake, 4); buzz(8);
+        }
+        if (e.dive <= 0 && t) {
+          // a new heron wades in from the edge
+          var side = Math.random() < 0.5 ? -1 : 1;
+          t.x = side < 0 ? -40 : W + 40; t.goal = rnd(0.12, 0.88) * W; t.gone = false; t.hunted = false; t.strike = 0; t.next = rnd(6, 12); e.tg = null;
+        }
+      } else if (e.next <= 0) {
+        var free = ents[4].filter(function (h) { return !h.gone && !h.hunted && h.strike <= 0 && h.x > 20 && h.x < W - 20; });
+        if (free.length) {
+          var from = eaglePos(e, i);
+          e.tg = free[Math.floor(Math.random() * free.length)]; e.tg.hunted = true; e.fx0 = from.x; e.fy0 = from.y; e.dive = DIVE; e.ate = 0; e.next = rnd(14, 26);
+        } else e.next = rnd(2, 4);
+      }
     }
   }
   function eaglePos(e, i) {
     var cm = camBase(), q = hq();
     var x = W * 0.5 + Math.cos(e.ph + i * 2.1) * W * 0.42, y = (SURF - cm * 0.5) * (0.2 + e.cy * 0.6) - cm * 0.35 + Math.sin(e.ph * 2) * 8;
-    if (e.dive > 0) y += Math.sin((1 - e.dive / 1.8) * 3.14) * Math.max(60, SURF - 70 * q - y);
-    return { x: x, y: y, dir: -Math.sin(e.ph + i * 2.1) >= 0 ? 1 : -1 };
+    var dir = -Math.sin(e.ph + i * 2.1) >= 0 ? 1 : -1, p = 0;
+    if (e.dive > 0 && e.tg) {
+      p = 1 - e.dive / DIVE;
+      var gx = e.tg.x, gy = SURF - 72 * q, k;
+      if (p < 0.45) { k = p / 0.45; dir = gx >= e.fx0 ? 1 : -1; x = lerp(e.fx0, gx, ease(k)); y = lerp(e.fy0, gy, k * k); }
+      else { k = ease((p - 0.45) / 0.55); dir = x >= gx ? 1 : -1; x = lerp(gx, x, k); y = lerp(gy, y, k); }
+    }
+    return { x: x, y: y, dir: dir, p: p };
   }
 
   function mixc(a, b, t) { return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')'; }
@@ -990,20 +1023,22 @@
     // herons wading at the water's edge: feet in the shallows, body above the water
     var hs = hq();
     for (i = 0; i < ents[4].length; i++) {
-      e = ents[4][i]; var fy2 = SURF + 13 * hs, by = fy2 - 70 * hs, pr = e.strike > 0 ? 1 - e.strike / 1.0 : 0, sk = e.strike > 0 ? Math.sin(pr * 3.14) : 0;
+      e = ents[4][i]; if (e.gone) continue;
+      var f = e.f, lx = e.x + (e.tx - e.x) * f, stride = e.goal !== null && !e.hunted && S.motion ? Math.sin(e.step) : 0, fy2 = SURF + 13 * hs, by = fy2 - 70 * hs, pr = e.strike > 0 ? 1 - e.strike / 1.0 : 0, sk = e.strike > 0 ? Math.sin(pr * 3.14) : 0;
       var legC = mixc([217, 201, 160], [110, 104, 84], nt);
-      cx.strokeStyle = legC; cx.lineWidth = 1.9 * hs; cx.beginPath(); cx.moveTo(e.x - 3 * hs, fy2); cx.lineTo(e.x - 2 * hs, by + 10 * hs); cx.moveTo(e.x + 3 * hs, fy2); cx.lineTo(e.x + 2 * hs, by + 10 * hs); cx.stroke();
+      cx.save(); cx.translate(e.x, 0); cx.scale(f, 1); cx.translate(-e.x, 0);
+      cx.strokeStyle = legC; cx.lineWidth = 1.9 * hs; cx.beginPath(); cx.moveTo(e.x - 3 * hs + stride * 6 * hs, fy2 - Math.max(0, stride) * 5 * hs); cx.lineTo(e.x - 2 * hs, by + 10 * hs); cx.moveTo(e.x + 3 * hs - stride * 6 * hs, fy2 - Math.max(0, -stride) * 5 * hs); cx.lineTo(e.x + 2 * hs, by + 10 * hs); cx.stroke();
       cx.fillStyle = TIERS[4].color; cx.beginPath(); cx.ellipse(e.x, by, 10 * hs, 16 * hs, 0.35, 0, 6.28); cx.fill();
       cx.fillStyle = '#c7d0cf'; cx.beginPath(); cx.ellipse(e.x - 3 * hs, by + 2 * hs, 6 * hs, 11 * hs, 0.35, 0, 6.28); cx.fill();
       var h0x = e.x + 6 * hs, h0y = by - 46 * hs + (S.motion ? Math.sin(e.ph) * 1.5 : 0);
-      var hx = h0x + ((e.strike > 0 ? e.tx : h0x) - h0x) * sk, hy = h0y + ((e.strike > 0 ? Math.max(e.ty, SURF + 8) : h0y) - h0y) * sk;
+      var hx = h0x + ((e.strike > 0 ? lx : h0x) - h0x) * sk, hy = h0y + ((e.strike > 0 ? Math.max(e.ty, SURF + 8) : h0y) - h0y) * sk;
       var ang = e.strike > 0 ? Math.atan2(hy - by, hx - e.x) * sk * 0.7 : 0;
       cx.strokeStyle = TIERS[4].color; cx.lineWidth = 3.4 * hs; cx.beginPath(); cx.moveTo(e.x + 3 * hs, by - 11 * hs); cx.quadraticCurveTo(e.x - 9 * hs + (hx - h0x) * 0.3, (by - 11 * hs + hy) / 2 - 12 * hs * (1 - sk), hx, hy); cx.stroke();
-      cx.save(); cx.translate(hx, hy); cx.rotate(e.strike > 0 ? Math.atan2(e.ty - hy, e.tx - hx) * sk : 0);
+      cx.save(); cx.translate(hx, hy); cx.rotate(e.strike > 0 ? Math.atan2(e.ty - hy, lx - hx) * sk : 0);
       cx.fillStyle = '#ffcf5a'; cx.beginPath(); cx.moveTo(0, -1.6 * hs); cx.lineTo(17 * hs, 1 * hs); cx.lineTo(0, 2.8 * hs); cx.closePath(); cx.fill();
       cx.fillStyle = TIERS[4].color; cx.beginPath(); cx.arc(0, 0, 3.6 * hs, 0, 6.28); cx.fill();
       cx.fillStyle = '#15222a'; cx.beginPath(); cx.arc(1.5 * hs, -0.6 * hs, 0.9 * hs, 0, 6.28); cx.fill();
-      cx.restore();
+      cx.restore(); cx.restore();
       // the legs stand in the water: a light wash over the shallows and rings around the feet
       cx.fillStyle = 'rgba(40,140,160,.30)'; cx.fillRect(e.x - 16 * hs, SURF + 1, 32 * hs, fy2 - SURF + 8 * hs);
       cx.strokeStyle = 'rgba(200,240,245,.5)'; cx.lineWidth = 1.2; var rr2 = (S.motion ? (clock * 7 + i * 3) % 9 : 4) + 4;
@@ -1028,7 +1063,11 @@
     for (i = 0; i < ents[5].length; i++) {
       e = ents[5][i];
       var ep2 = eaglePos(e, i), ex = ep2.x, ey = ep2.y, dir = ep2.dir, fl = S.motion ? Math.sin(clock * 5 + i) : 0.2;
-      cx.save(); cx.translate(ex, ey); cx.scale(dir * sc * 1.15, sc * 1.15);
+      var big = sc * (1.15 + (ep2.p > 0 ? 0.65 * Math.sin(ep2.p * 3.14) : 0));
+      if (ep2.p > 0.3) fl = ep2.p < 0.45 ? 1 : fl;
+      if (e.ate && e.dive > 0) miniCritter(4, ex, ey + 22 * big, big * 1.25, 0.5 * dir);
+      cx.save(); cx.translate(ex, ey); cx.scale(dir * big, big);
+      if (ep2.p > 0.25) { cx.strokeStyle = '#ffcf5a'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(-2, 2); cx.lineTo(0, 8); cx.lineTo(3, 9); cx.moveTo(2, 2); cx.lineTo(4, 7); cx.lineTo(7, 8); cx.stroke(); }
       cx.fillStyle = '#6b4526'; cx.beginPath(); cx.ellipse(0, 0, 8, 3.6, 0, 0, 6.28); cx.fill();
       cx.beginPath(); cx.moveTo(-2, 0); cx.quadraticCurveTo(-14, -12 - fl * 8, -26, -3 - fl * 10); cx.quadraticCurveTo(-15, -2, -2, 3); cx.fill();
       cx.beginPath(); cx.moveTo(2, 0); cx.quadraticCurveTo(14, -12 - fl * 8, 26, -3 - fl * 10); cx.quadraticCurveTo(15, -2, 2, 3); cx.fill();
