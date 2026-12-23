@@ -2930,7 +2930,8 @@ function update() {
         camera.y += (camera.targetY - camera.y) * 0.1;
 
         landingTimer--;
-        if (landingTimer <= 0) {
+        // Let collapses finish first (with a cap, so nothing can stall the game).
+        if (landingTimer <= 0 && (!curLevel || !worldBusy() || landingTimer < -240)) {
             finishLandingAndReset();
         }
     }
@@ -3045,6 +3046,11 @@ function finishLandingAndReset() {
     boardToast.classList.remove('show');
 
     if (isRecording) stopRecording();
+
+    if (curLevel && levelRun && !levelRun.won) {
+        levelCheckWin();
+        if (levelRun.won) saveGame();
+    }
 
     // Level over (won, or out of launches): show the result instead of resetting for another launch.
     if (curLevel && levelRun && (levelRun.won || levelRun.used >= levelLimit(curLevel))) { showLevelResult(); return; }
@@ -5280,7 +5286,18 @@ function levelTrack() {
 
 function levelOnLanding() {
     levelRun.used++;
-    if (!curLevel.goals.every((g, i) => goalStatus(g, i).done)) return;
+    levelCheckWin();
+}
+
+// Anything still in the air that could yet finish a goal.
+function worldBusy() {
+    return rockets.length > 0 || miniShards.length > 0 ||
+        forts.some((f) => f.blocks.some((b) => b.alive && b.vy > 0) || f.guards.some((g) => g.alive && g.vy > 0));
+}
+
+// Checked at landing and again once things settle: collapses and blasts can finish a goal late.
+function levelCheckWin() {
+    if (levelRun.won || !curLevel.goals.every((g, i) => goalStatus(g, i).done)) return;
     levelRun.won = true;
     let stars = levelStars(curLevel, levelRun.used);
     let old = levelStarsEarned(levelIdx);
