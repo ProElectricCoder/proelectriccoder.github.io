@@ -11,6 +11,11 @@ const TIERS = [
   { id: 'eagle',  name: 'Eagles',      short: 'eagles',  color: '#e8a860', value: 45000, unlock: 8e10,  needEvo: 1, blurb: 'Sky hunters that only visit an evolved pond.' },
 ];
 const NT = TIERS.length;
+// Snails are a side branch of the web: they graze algae alongside the fleas, and frogs eat them alongside minnows.
+// The player picks how many to keep. a: algae intake per snail, frog: frog digestion bonus from the richer diet,
+// shell: how much of the frogs' hunting pressure gets through to a snail.
+const SNAIL = { cost: 1e9, value: 20, m: 0.030, c: 12, shell: 0.15, color: '#d9a066',
+  modes: [{ name: 'None', a: 0, e: 0, frog: 1 }, { name: 'Some', a: 1.2, e: 0.06, frog: 1.04 }, { name: 'Many', a: 3.6, e: 0.026, frog: 1.08 }] };
 function zeros() { const a = []; for (let i = 0; i < NT; i++) a.push(0); return a; }
 
 // Base biology of consumers (tiers 1..NT-1).
@@ -87,6 +92,7 @@ function newState() {
     stableT: 0,             // seconds with every unlocked tier surviving
     ach: {},                // earned trophies
     obj: 0,                 // objectives completed
+    snails: 0, snailMode: 0, S: 0,
     buffT: 0, buffMult: 1,  // firefly frenzy
     event: '', eventT: 0,   // pond event in progress
   };
@@ -124,6 +130,9 @@ function derive(st) {
     p.m[i] = b.m * Math.pow(0.92, L('vit' + i));
     p.c[i] = b.c * Math.pow(1.2, L('shel' + (i - 1)));
   }
+  const sm = st.snails && st.tiers >= 4 ? SNAIL.modes[st.snailMode | 0] || SNAIL.modes[0] : SNAIL.modes[0];
+  p.sA = sm.a; p.sE = sm.e;
+  p.e[3] *= sm.frog;
   return p;
 }
 
@@ -131,22 +140,30 @@ function derive(st) {
 // limit: the tier that fails first when every unlocked tier is attempted (0 = algae grazed away)
 // margin: how close it is to surviving (>= 1 means fine, below 1 is the shortfall)
 function equilibrium(p, tiers) {
-  const out = { N: zeros(), top: 0, limit: null, margin: Infinity };
+  const out = { N: zeros(), S: 0, top: 0, limit: null, margin: Infinity };
   for (let top = tiers - 1; top >= 0; top--) {
     const k = zeros();
-    let pressure = 0, ok = true, bad = -1, margin = Infinity;
+    let pressure = 0, frogPressure = 0, ok = true, bad = -1, margin = Infinity;
     for (let i = top; i >= 1; i--) {
       const need = p.m[i] + pressure;
       const ratio = p.e[i] * p.a[i] / need;
       if (ratio <= 1) { ok = false; bad = i; margin = ratio; break; }
       k[i] = (ratio - 1) / p.c[i];
       pressure = need / p.e[i] * k[i];       // loss rate imposed on the tier below
+      if (i === 3) frogPressure = pressure;
     }
-    if (ok && pressure >= p.r0) { ok = false; bad = 0; margin = p.r0 / pressure; }   // algae grazed to nothing
+    let kS = 0, snailGraze = 0;
+    if (ok && p.sA > 0) {
+      const ratio = p.sE * p.sA / (SNAIL.m + frogPressure * SNAIL.shell);
+      if (ratio > 1) { kS = (ratio - 1) / SNAIL.c; snailGraze = p.sA * kS / (1 + SNAIL.c * kS); }
+    }
+    const graze = pressure + snailGraze;
+    if (ok && graze >= p.r0) { ok = false; bad = 0; margin = p.r0 / graze; }   // algae grazed to nothing
     if (!ok) { if (out.limit === null) { out.limit = bad; out.margin = margin; } continue; }
     const N = zeros();
-    N[0] = p.K0 * (1 - pressure / p.r0);
-    for (let i = 1; i <= top; i++) N[i] = N[i - 1] * k[i];
+    N[0] = p.K0 * (1 - graze / p.r0);
+    out.S = kS * N[0];
+    for (let i = 1; i <= top; i++) N[i] = (N[i - 1] + (i === 3 ? out.S : 0)) * k[i];
     out.N = N; out.top = top;
     if (top === tiers - 1) out.limit = null;
     return out;
@@ -154,8 +171,8 @@ function equilibrium(p, tiers) {
   return out;
 }
 
-function incomeOf(p, N) {
-  let s = 0;
+function incomeOf(p, N, S) {
+  let s = SNAIL.value * (S || 0);
   for (let i = 0; i < NT; i++) s += TIERS[i].value * N[i];
   return s * p.income;
 }
@@ -175,15 +192,26 @@ function step(st, p, dt) {
 function stepOnce(st, p, dt) {
   const n = st.tiers, N = st.N;
   const I = zeros(); I.push(0);   // I[i] = food eaten by tier i per second
+  const S = st.S || 0;
   for (let i = 1; i < n; i++) {
-    const P = N[i - 1], X = N[i];
+    const P = N[i - 1] + (i === 3 ? S : 0), X = N[i];
     const f = P / (P + p.c[i] * X + 1e-12);
     I[i] = p.a[i] * X * f;
   }
   const d = zeros();
   d[0] = p.r0 * N[0] * (1 - N[0] / p.K0) - I[1] + p.imm;
   for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + p.imm;
-  let gain = 0;
+  // the side branch: frog meals are shared between minnows and snails
+  let snailIncome = 0;
+  if (p.sA > 0) {
+    const share = n > 3 ? S / (N[2] + S + 1e-12) : 0;
+    const eaten = p.sA * S * N[0] / (N[0] + SNAIL.c * S + 1e-12);
+    d[0] -= eaten;
+    if (n > 3) d[2] += I[3] * share;
+    snailIncome = SNAIL.value * S;
+    st.S = Math.max(0, S + (p.sE * eaten - SNAIL.m * S - I[3] * share * SNAIL.shell + p.imm) * dt);
+  } else st.S = 0;
+  let gain = snailIncome;
   for (let i = 0; i < n; i++) {
     gain += TIERS[i].value * N[i];
     let v = N[i] + d[i] * dt;
@@ -233,6 +261,26 @@ function unlockTier(st) {
   return true;
 }
 
+function buySnails(st) {
+  if (st.snails || st.tiers < 4 || st.bio < SNAIL.cost) return false;
+  st.bio -= SNAIL.cost; st.snails = 1; setSnails(st, 1);
+  return true;
+}
+function setSnails(st, mode) {
+  if (!st.snails) return;
+  st.snailMode = mode;
+  st.S = mode === 0 ? 0 : Math.max(st.S, st.N[2] * 0.05, 5);
+}
+
+// How one snail setting would turn out in the long run.
+function snailOutlook(st, mode) {
+  const keep = st.snails, keepMode = st.snailMode;
+  st.snails = 1; st.snailMode = mode;
+  const p = derive(st), e = equilibrium(p, st.tiers);
+  st.snails = keep; st.snailMode = keepMode;
+  return { income: incomeOf(p, e.N, e.S), top: e.top, S: e.S };
+}
+
 function buyUp(st, id) {
   if (st.up[id] >= maxLevel(st, id)) return false;
   const c = upCost(id, st.up[id]);
@@ -245,13 +293,13 @@ function buyUp(st, id) {
 function preview(st, id) {
   const p0 = derive(st);
   const e0 = equilibrium(p0, st.tiers);
-  const i0 = incomeOf(p0, e0.N);
+  const i0 = incomeOf(p0, e0.N, e0.S);
   st.up[id]++;
   const p1 = derive(st);
   st.up[id]--;
   const e1 = equilibrium(p1, st.tiers);
-  const i1 = incomeOf(p1, e1.N);
+  const i1 = incomeOf(p1, e1.N, e1.S);
   return { before: i0, after: i1, top0: e0.top, top1: e1.top, margin0: e0.margin, margin1: e1.margin, limit0: e0.limit };
 }
 
-if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
+if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };

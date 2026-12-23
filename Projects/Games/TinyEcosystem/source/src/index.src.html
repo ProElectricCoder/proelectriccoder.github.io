@@ -131,6 +131,15 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .chip{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:99px;font-size:11px;font-weight:600;background:rgba(255,255,255,.1);color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 .chip.up{background:#12482e;color:var(--good)}
 .chip.down{background:#4a1d17;color:var(--warn)}
+.snail-card{display:flex;flex-direction:column;gap:6px}
+.snail-card [hidden]{display:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg-b{font:inherit;color:var(--ink);background:rgba(255,255,255,.05);border:2px solid transparent;border-radius:10px;padding:6px 4px;cursor:pointer;min-width:0}
+.seg-b.on{border-color:var(--accent);background:rgba(255,208,77,.14)}
+.seg-b b{display:block}
+.seg-b small{display:block;font-size:11px;color:var(--faint)}
+.seg-b small.good{color:#7dffb0}
+.seg-b small.bad{color:#ff8a8a}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
 .stats div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px 8px;min-width:0}
 .stats dt{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}

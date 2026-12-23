@@ -96,11 +96,12 @@
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'snails', 'snailMode', 'S'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
     if (base.buffMult < 1) base.buffMult = 1;
+    base.snails = base.snails ? 1 : 0; base.snailMode = base.snails ? clamp(Math.floor(base.snailMode), 0, 2) : 0;
     if (typeof o.tiers === 'number') base.tiers = clamp(Math.floor(o.tiers), 1, NT);
     if (Array.isArray(o.N)) for (i = 0; i < NT; i++) { var v = o.N[i]; base.N[i] = (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0; }
     if (typeof o.event === 'string' && EVENTS[o.event]) base.event = o.event; else { base.event = ''; base.eventT = 0; }
@@ -176,7 +177,7 @@
   ];
 
   /* ---------- state helpers ---------- */
-  function currentIncome() { var p = derive(st); return incomeOf(p, st.N); }
+  function currentIncome() { var p = derive(st); return incomeOf(p, st.N, st.S); }
   function addBio(x) { st.bio += x; st.earned += x; st.earnedAll += x; }
   var toastQ = 0;
   function toast(title, text, icon) {
@@ -245,12 +246,24 @@
         '<div class="lockbox" data-r="lock"><p data-r="lockMsg"></p><button class="gbtn" data-r="unlock"></button></div>' +
         '<div class="pane" data-r="live"><button class="gbtn blue" data-r="best">Buy best upgrade</button><dl class="stats"><div><dt>Each earns</dt><dd data-r="val"></dd></div><div><dt>Settles near</dt><dd data-r="eq"></dd></div><div><dt>Income share</dt><dd data-r="share"></dd></div></dl><div class="ups" data-r="ups"></div></div>';
       body.appendChild(pane);
+      if (i === 3) {
+        var card = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">Pond snails</span><p class="up-eff" id="snailText"></p></div><button class="gbtn buy" id="snailBuy"></button></div><div class="seg" id="snailSeg" role="group" aria-label="How many snails"></div>');
+        var ups = $('[data-r=ups]', pane); ups.parentNode.insertBefore(card, ups);
+        $('#snailBuy', card).addEventListener('click', function () {
+          if (buySnails(st)) { queueJar(6, 2); Snd.unlock(); buzz([30, 40, 60]); toast('Snails have moved in!', 'Frogs eat them, and they eat algae. Choose how many to keep.', 'frog'); refresh(); } else Snd.nope();
+        });
+        SNAIL.modes.forEach(function (m, k) {
+          var b = el('button', 'seg-b', '<b>' + m.name + '</b><small></small>'); b.type = 'button';
+          b.addEventListener('click', function () { var was = st.snailMode; setSnails(st, k); if (k > was) queueJar(6, k === 2 ? 2 : 1); Snd.buy(); refresh(); });
+          $('#snailSeg', card).appendChild(b);
+        });
+      }
       var q = function (s) { return $('[data-r=' + s + ']', pane); };
       var r = { best: q('best'), pane: pane, pop: q('pop'), status: q('status'), lock: q('lock'), lockMsg: q('lockMsg'), unlock: q('unlock'), live: q('live'), val: q('val'), eq: q('eq'), share: q('share') };
       var ids = i === 0 ? ['shel0'] : (i === NT - 1 ? ['eff' + i, 'vit' + i] : ['eff' + i, 'vit' + i, 'shel' + i]);
       ids.forEach(function (id) { buildUpRow(q('ups'), id); });
       r.unlock.addEventListener('click', function () {
-        if (unlockTier(st)) { queueJar(i, 2); Snd.unlock(); buzz([30, 40, 60]); toast(TIERS[i].name + ' have joined the pond!', TIERS[i].blurb, TIERS[i].id); celebrate(); refresh(); } else Snd.nope();
+        if (unlockTier(st)) { queueJar(i, 2); Snd.unlock(); buzz([30, 40, 60]); toast(TIERS[i].name + ' have joined the pond!', TIERS[i].blurb, TIERS[i].id); if (i === 3) setTimeout(function () { toast('Snails are available', 'Open Frogs to add a snail side branch.', 'frog'); }, 4000); celebrate(); refresh(); } else Snd.nope();
       });
       r.best.addEventListener('click', function () { buyBest(i); });
       refs.pane['t' + i] = r;
@@ -338,19 +351,42 @@
   }
   function limitText(limit, margin) {
     var pct = Math.max(0, Math.round(margin * 100));
-    if (limit === 0) return { head: 'Algae are being grazed away', body: 'Regrowth covers only ' + pct + '% of the grazing. Add sunlight or algae mats.' };
+    if (limit === 0) return { head: 'Algae are being grazed away', body: 'Regrowth covers only ' + pct + '% of the grazing. Add sunlight or algae mats, or keep fewer snails.' };
     var t = TIERS[limit];
     return { head: t.name + ' are starving', body: 'They catch only ' + pct + '% of the food they need. Raise their digestion or longevity, or add hiding places for ' + t.short + '.' };
   }
 
+  function paintSnails(inc) {
+    var owned = !!st.snails, buy = $('#snailBuy'), seg = $('#snailSeg'), txt = $('#snailText');
+    buy.hidden = owned; seg.hidden = !owned;
+    if (!owned) {
+      buy.textContent = fmt(SNAIL.cost); buy.disabled = st.bio < SNAIL.cost;
+      txt.textContent = 'A side branch: snails feed the frogs, but graze the same algae as the fleas.';
+      return;
+    }
+    txt.textContent = fmt(st.S) + ' snails. Frogs eat better with more, but the algae must cope. Switching is free.';
+    var now = snailOutlook(st, st.snailMode).income;
+    Array.prototype.forEach.call(seg.children, function (b, k) {
+      var on = k === st.snailMode, out = snailOutlook(st, k), sm = $('small', b), note = 'Current', cls = '';
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (!on) {
+        if (out.top < st.tiers - 1) { note = TIERS[out.top + 1].name + ' starve'; cls = 'bad'; }
+        else { var d = now > 0 ? Math.round((out.income / now - 1) * 100) : 100; note = (d >= 0 ? '+' : '') + fmt(d) + '% income'; cls = d > 0 ? 'good' : ''; }
+      }
+      sm.textContent = note; sm.className = cls;
+    });
+  }
+
   function refresh() {
-    var p = derive(st), inc = incomeOf(p, st.N), eq = equilibrium(p, st.tiers);
+    var p = derive(st), inc = incomeOf(p, st.N, st.S), eq = equilibrium(p, st.tiers);
     if (inc > st.bestInc) st.bestInc = inc;
     $('#bio').textContent = fmt(st.bio);
     $('#inc').textContent = fmt(inc);
 
     // upgrade rows + affordability flags
     var flags = {};
+    if (!st.snails && st.tiers >= 4 && st.bio >= SNAIL.cost) flags.t3 = true;
+    if (activeSheet === 't3' && st.tiers >= 4) paintSnails(inc);
     Object.keys(refs.ups).forEach(function (id) {
       var u = UP[id], r = refs.ups[id];
       if (u.tier >= st.tiers) return;
@@ -407,7 +443,7 @@
         else if (next) {
           var e2 = equilibrium(p, st.tiers + 1), ok = e2.top === st.tiers;
           pn.unlock.classList.remove('hide'); pn.unlock.textContent = 'Introduce \u00b7 ' + fmt(t.unlock); pn.unlock.disabled = st.bio < t.unlock;
-          var inc2 = incomeOf(p, st.N), eta = st.bio >= t.unlock ? '' : (inc2 > 0 ? ' Affordable in about ' + fmtTime((t.unlock - st.bio) / inc2) + ' at your current income.' : '');
+          var inc2 = incomeOf(p, st.N, st.S), eta = st.bio >= t.unlock ? '' : (inc2 > 0 ? ' Affordable in about ' + fmtTime((t.unlock - st.bio) / inc2) + ' at your current income.' : '');
           if (ok) pn.lockMsg.innerHTML = '<b>The pond can support them.</b> A few will arrive and multiply.' + eta;
           else { var lt = limitText(e2.limit, e2.margin); pn.lockMsg.innerHTML = '<b class="bad">Not sustainable yet.</b> ' + lt.head + '. ' + lt.body; }
         } else { pn.lockMsg.textContent = 'Introduce the species before this one first.'; pn.unlock.classList.add('hide'); }
@@ -780,6 +816,26 @@
     cx.fillStyle = it.col; cx.globalAlpha = 0.42; cx.beginPath(); cx.ellipse(s * 0.2, -s * 0.9, s * 0.5, s * 0.18, 0.2, 0, 6.28); cx.fill(); cx.globalAlpha = 1;
     cx.restore();
   }
+  var snails = [];
+  function drawSnail(x, y, s, f, stretch) {
+    cx.save(); cx.translate(x, y); cx.scale(f * s, s);
+    cx.fillStyle = '#c9b48a'; cx.beginPath(); cx.ellipse(1 + stretch, -1.8, 9 + stretch, 2.6, 0, 0, 6.28); cx.fill();
+    cx.strokeStyle = '#c9b48a'; cx.lineWidth = 1.2; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(8 + stretch * 2, -3); cx.lineTo(11 + stretch * 2, -9); cx.moveTo(6 + stretch * 2, -3); cx.lineTo(7 + stretch * 2, -9); cx.stroke();
+    cx.fillStyle = '#2a1a0c'; cx.beginPath(); cx.arc(11 + stretch * 2, -9, 1.1, 0, 6.28); cx.arc(7 + stretch * 2, -9, 1.1, 0, 6.28); cx.fill();
+    cx.fillStyle = SNAIL.color; cx.beginPath(); cx.arc(-2, -8, 7, 0, 6.28); cx.fill();
+    cx.strokeStyle = '#6e4320'; cx.lineWidth = 1.4; cx.beginPath(); for (var a = 0; a < 11; a += 0.35) { var r = 6.4 - a * 0.55; var px = -2 + Math.cos(a) * r, py = -8 + Math.sin(a) * r; if (a) cx.lineTo(px, py); else cx.moveTo(px, py); } cx.stroke();
+    cx.restore();
+  }
+  function drawSnails(dt) {
+    var want = titleOn || !st.snails || st.S < 0.5 ? 0 : Math.min(st.snailMode === 2 ? 16 : 8, Math.max(2, Math.round(2.2 * Math.log10(st.S + 1))));
+    while (snails.length < want) snails.push({ fx: Math.random(), dy: rnd(0, 12), f: Math.random() < 0.5 ? -1 : 1, ph: rnd(0, 6.28), v: rnd(3, 8) });
+    if (snails.length > want) snails.length = want;
+    for (var i = 0; i < snails.length; i++) {
+      var n = snails[i], st2 = 0;
+      if (S.motion) { n.ph += dt * 1.6; var push = Math.max(0, Math.sin(n.ph)); st2 = push * 1.6; n.fx += n.f * n.v * push * 2 * dt / W; if (n.fx < 0.02) n.f = 1; if (n.fx > 0.98) n.f = -1; }
+      drawSnail(n.fx * W, GY + 2 + n.dy, sc * 1.05, n.f, st2);
+    }
+  }
   function drawEnvBottom() {
     var i, it, x, k;
     for (i = 0; i < env.length; i++) {
@@ -865,6 +921,7 @@
     else if (t === 1) { cx.fillStyle = TIERS[1].color; cx.beginPath(); cx.arc(0, 0, 4.4, 0, 6.28); cx.fill(); cx.strokeStyle = 'rgba(255,200,170,.9)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(-3, 2); cx.lineTo(-7, 5); cx.moveTo(3, 2); cx.lineTo(7, 5); cx.stroke(); }
     else if (t === 2) { cx.fillStyle = '#9fd4ff'; cx.beginPath(); cx.ellipse(0, 0, 9, 3.8, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#4aa2ec'; cx.beginPath(); cx.moveTo(-8, 0); cx.lineTo(-15, -4); cx.lineTo(-15, 4); cx.fill(); cx.fillStyle = '#10303c'; cx.beginPath(); cx.arc(5, -0.8, 1, 0, 6.28); cx.fill(); }
     else if (t === 3) { cx.restore(); drawFrog(x, y + 8 * s, s * 0.6, 1, { air: 1, ph: 0 }); return; }
+    else if (t === 6) { cx.restore(); drawSnail(x, y + 5 * s, s, 1, 0); return; }
     else if (t === 4) { cx.fillStyle = TIERS[4].color; cx.beginPath(); cx.ellipse(0, 2, 6, 9, 0.35, 0, 6.28); cx.fill(); cx.strokeStyle = TIERS[4].color; cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(2, -5); cx.quadraticCurveTo(-4, -14, 4, -18); cx.stroke(); cx.fillStyle = '#ffcf5a'; cx.beginPath(); cx.moveTo(4, -19); cx.lineTo(11, -17); cx.lineTo(4, -16); cx.fill(); }
     else { cx.fillStyle = '#6b4526'; cx.beginPath(); cx.ellipse(0, 0, 8, 3.6, 0, 0, 6.28); cx.fill(); cx.beginPath(); cx.moveTo(-2, 0); cx.quadraticCurveTo(-14, -12, -26, -3); cx.quadraticCurveTo(-15, -2, -2, 3); cx.fill(); cx.beginPath(); cx.moveTo(2, 0); cx.quadraticCurveTo(14, -12, 26, -3); cx.quadraticCurveTo(15, -2, 2, 3); cx.fill(); }
     cx.restore();
@@ -984,7 +1041,7 @@
     drawShafts(nt);
     // mud (painted once in buildMud, then just copied)
     cx.drawImage(mudC, -20, GY - MUD_LIP, W + 40, H - GY + MUD_LIP + 24);
-    drawEnvBottom();
+    drawEnvBottom(); drawSnails(dt);
     // reeds at the shore
     cx.lineCap = 'round';
     for (i = 0; i < reeds.length; i++) {

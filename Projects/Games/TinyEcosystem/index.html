@@ -131,6 +131,15 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .chip{display:inline-block;margin-top:4px;padding:1px 9px;border-radius:99px;font-size:11px;font-weight:600;background:rgba(255,255,255,.1);color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 .chip.up{background:#12482e;color:var(--good)}
 .chip.down{background:#4a1d17;color:var(--warn)}
+.snail-card{display:flex;flex-direction:column;gap:6px}
+.snail-card [hidden]{display:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg-b{font:inherit;color:var(--ink);background:rgba(255,255,255,.05);border:2px solid transparent;border-radius:10px;padding:6px 4px;cursor:pointer;min-width:0}
+.seg-b.on{border-color:var(--accent);background:rgba(255,208,77,.14)}
+.seg-b b{display:block}
+.seg-b small{display:block;font-size:11px;color:var(--faint)}
+.seg-b small.good{color:#7dffb0}
+.seg-b small.bad{color:#ff8a8a}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
 .stats div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px 8px;min-width:0}
 .stats dt{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
@@ -320,6 +329,11 @@ const TIERS = [
   { id: 'eagle',  name: 'Eagles',      short: 'eagles',  color: '#e8a860', value: 45000, unlock: 8e10,  needEvo: 1, blurb: 'Sky hunters that only visit an evolved pond.' },
 ];
 const NT = TIERS.length;
+// Snails are a side branch of the web: they graze algae alongside the fleas, and frogs eat them alongside minnows.
+// The player picks how many to keep. a: algae intake per snail, frog: frog digestion bonus from the richer diet,
+// shell: how much of the frogs' hunting pressure gets through to a snail.
+const SNAIL = { cost: 1e9, value: 20, m: 0.030, c: 12, shell: 0.15, color: '#d9a066',
+  modes: [{ name: 'None', a: 0, e: 0, frog: 1 }, { name: 'Some', a: 1.2, e: 0.06, frog: 1.04 }, { name: 'Many', a: 3.6, e: 0.026, frog: 1.08 }] };
 function zeros() { const a = []; for (let i = 0; i < NT; i++) a.push(0); return a; }
 
 // Base biology of consumers (tiers 1..NT-1).
@@ -396,6 +410,7 @@ function newState() {
     stableT: 0,             // seconds with every unlocked tier surviving
     ach: {},                // earned trophies
     obj: 0,                 // objectives completed
+    snails: 0, snailMode: 0, S: 0,
     buffT: 0, buffMult: 1,  // firefly frenzy
     event: '', eventT: 0,   // pond event in progress
   };
@@ -433,6 +448,9 @@ function derive(st) {
     p.m[i] = b.m * Math.pow(0.92, L('vit' + i));
     p.c[i] = b.c * Math.pow(1.2, L('shel' + (i - 1)));
   }
+  const sm = st.snails && st.tiers >= 4 ? SNAIL.modes[st.snailMode | 0] || SNAIL.modes[0] : SNAIL.modes[0];
+  p.sA = sm.a; p.sE = sm.e;
+  p.e[3] *= sm.frog;
   return p;
 }
 
@@ -440,22 +458,30 @@ function derive(st) {
 // limit: the tier that fails first when every unlocked tier is attempted (0 = algae grazed away)
 // margin: how close it is to surviving (>= 1 means fine, below 1 is the shortfall)
 function equilibrium(p, tiers) {
-  const out = { N: zeros(), top: 0, limit: null, margin: Infinity };
+  const out = { N: zeros(), S: 0, top: 0, limit: null, margin: Infinity };
   for (let top = tiers - 1; top >= 0; top--) {
     const k = zeros();
-    let pressure = 0, ok = true, bad = -1, margin = Infinity;
+    let pressure = 0, frogPressure = 0, ok = true, bad = -1, margin = Infinity;
     for (let i = top; i >= 1; i--) {
       const need = p.m[i] + pressure;
       const ratio = p.e[i] * p.a[i] / need;
       if (ratio <= 1) { ok = false; bad = i; margin = ratio; break; }
       k[i] = (ratio - 1) / p.c[i];
       pressure = need / p.e[i] * k[i];       // loss rate imposed on the tier below
+      if (i === 3) frogPressure = pressure;
     }
-    if (ok && pressure >= p.r0) { ok = false; bad = 0; margin = p.r0 / pressure; }   // algae grazed to nothing
+    let kS = 0, snailGraze = 0;
+    if (ok && p.sA > 0) {
+      const ratio = p.sE * p.sA / (SNAIL.m + frogPressure * SNAIL.shell);
+      if (ratio > 1) { kS = (ratio - 1) / SNAIL.c; snailGraze = p.sA * kS / (1 + SNAIL.c * kS); }
+    }
+    const graze = pressure + snailGraze;
+    if (ok && graze >= p.r0) { ok = false; bad = 0; margin = p.r0 / graze; }   // algae grazed to nothing
     if (!ok) { if (out.limit === null) { out.limit = bad; out.margin = margin; } continue; }
     const N = zeros();
-    N[0] = p.K0 * (1 - pressure / p.r0);
-    for (let i = 1; i <= top; i++) N[i] = N[i - 1] * k[i];
+    N[0] = p.K0 * (1 - graze / p.r0);
+    out.S = kS * N[0];
+    for (let i = 1; i <= top; i++) N[i] = (N[i - 1] + (i === 3 ? out.S : 0)) * k[i];
     out.N = N; out.top = top;
     if (top === tiers - 1) out.limit = null;
     return out;
@@ -463,8 +489,8 @@ function equilibrium(p, tiers) {
   return out;
 }
 
-function incomeOf(p, N) {
-  let s = 0;
+function incomeOf(p, N, S) {
+  let s = SNAIL.value * (S || 0);
   for (let i = 0; i < NT; i++) s += TIERS[i].value * N[i];
   return s * p.income;
 }
@@ -484,15 +510,26 @@ function step(st, p, dt) {
 function stepOnce(st, p, dt) {
   const n = st.tiers, N = st.N;
   const I = zeros(); I.push(0);   // I[i] = food eaten by tier i per second
+  const S = st.S || 0;
   for (let i = 1; i < n; i++) {
-    const P = N[i - 1], X = N[i];
+    const P = N[i - 1] + (i === 3 ? S : 0), X = N[i];
     const f = P / (P + p.c[i] * X + 1e-12);
     I[i] = p.a[i] * X * f;
   }
   const d = zeros();
   d[0] = p.r0 * N[0] * (1 - N[0] / p.K0) - I[1] + p.imm;
   for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + p.imm;
-  let gain = 0;
+  // the side branch: frog meals are shared between minnows and snails
+  let snailIncome = 0;
+  if (p.sA > 0) {
+    const share = n > 3 ? S / (N[2] + S + 1e-12) : 0;
+    const eaten = p.sA * S * N[0] / (N[0] + SNAIL.c * S + 1e-12);
+    d[0] -= eaten;
+    if (n > 3) d[2] += I[3] * share;
+    snailIncome = SNAIL.value * S;
+    st.S = Math.max(0, S + (p.sE * eaten - SNAIL.m * S - I[3] * share * SNAIL.shell + p.imm) * dt);
+  } else st.S = 0;
+  let gain = snailIncome;
   for (let i = 0; i < n; i++) {
     gain += TIERS[i].value * N[i];
     let v = N[i] + d[i] * dt;
@@ -542,6 +579,26 @@ function unlockTier(st) {
   return true;
 }
 
+function buySnails(st) {
+  if (st.snails || st.tiers < 4 || st.bio < SNAIL.cost) return false;
+  st.bio -= SNAIL.cost; st.snails = 1; setSnails(st, 1);
+  return true;
+}
+function setSnails(st, mode) {
+  if (!st.snails) return;
+  st.snailMode = mode;
+  st.S = mode === 0 ? 0 : Math.max(st.S, st.N[2] * 0.05, 5);
+}
+
+// How one snail setting would turn out in the long run.
+function snailOutlook(st, mode) {
+  const keep = st.snails, keepMode = st.snailMode;
+  st.snails = 1; st.snailMode = mode;
+  const p = derive(st), e = equilibrium(p, st.tiers);
+  st.snails = keep; st.snailMode = keepMode;
+  return { income: incomeOf(p, e.N, e.S), top: e.top, S: e.S };
+}
+
 function buyUp(st, id) {
   if (st.up[id] >= maxLevel(st, id)) return false;
   const c = upCost(id, st.up[id]);
@@ -554,16 +611,16 @@ function buyUp(st, id) {
 function preview(st, id) {
   const p0 = derive(st);
   const e0 = equilibrium(p0, st.tiers);
-  const i0 = incomeOf(p0, e0.N);
+  const i0 = incomeOf(p0, e0.N, e0.S);
   st.up[id]++;
   const p1 = derive(st);
   st.up[id]--;
   const e1 = equilibrium(p1, st.tiers);
-  const i1 = incomeOf(p1, e1.N);
+  const i1 = incomeOf(p1, e1.N, e1.S);
   return { before: i0, after: i1, top0: e0.top, top1: e1.top, margin0: e0.margin, margin1: e1.margin, limit0: e0.limit };
 }
 
-if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
+if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
 
 </script>
 <script>
@@ -665,11 +722,12 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'snails', 'snailMode', 'S'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
     if (base.buffMult < 1) base.buffMult = 1;
+    base.snails = base.snails ? 1 : 0; base.snailMode = base.snails ? clamp(Math.floor(base.snailMode), 0, 2) : 0;
     if (typeof o.tiers === 'number') base.tiers = clamp(Math.floor(o.tiers), 1, NT);
     if (Array.isArray(o.N)) for (i = 0; i < NT; i++) { var v = o.N[i]; base.N[i] = (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0; }
     if (typeof o.event === 'string' && EVENTS[o.event]) base.event = o.event; else { base.event = ''; base.eventT = 0; }
@@ -745,7 +803,7 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
   ];
 
   /* ---------- state helpers ---------- */
-  function currentIncome() { var p = derive(st); return incomeOf(p, st.N); }
+  function currentIncome() { var p = derive(st); return incomeOf(p, st.N, st.S); }
   function addBio(x) { st.bio += x; st.earned += x; st.earnedAll += x; }
   var toastQ = 0;
   function toast(title, text, icon) {
@@ -814,12 +872,24 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
         '<div class="lockbox" data-r="lock"><p data-r="lockMsg"></p><button class="gbtn" data-r="unlock"></button></div>' +
         '<div class="pane" data-r="live"><button class="gbtn blue" data-r="best">Buy best upgrade</button><dl class="stats"><div><dt>Each earns</dt><dd data-r="val"></dd></div><div><dt>Settles near</dt><dd data-r="eq"></dd></div><div><dt>Income share</dt><dd data-r="share"></dd></div></dl><div class="ups" data-r="ups"></div></div>';
       body.appendChild(pane);
+      if (i === 3) {
+        var card = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">Pond snails</span><p class="up-eff" id="snailText"></p></div><button class="gbtn buy" id="snailBuy"></button></div><div class="seg" id="snailSeg" role="group" aria-label="How many snails"></div>');
+        var ups = $('[data-r=ups]', pane); ups.parentNode.insertBefore(card, ups);
+        $('#snailBuy', card).addEventListener('click', function () {
+          if (buySnails(st)) { queueJar(6, 2); Snd.unlock(); buzz([30, 40, 60]); toast('Snails have moved in!', 'Frogs eat them, and they eat algae. Choose how many to keep.', 'frog'); refresh(); } else Snd.nope();
+        });
+        SNAIL.modes.forEach(function (m, k) {
+          var b = el('button', 'seg-b', '<b>' + m.name + '</b><small></small>'); b.type = 'button';
+          b.addEventListener('click', function () { var was = st.snailMode; setSnails(st, k); if (k > was) queueJar(6, k === 2 ? 2 : 1); Snd.buy(); refresh(); });
+          $('#snailSeg', card).appendChild(b);
+        });
+      }
       var q = function (s) { return $('[data-r=' + s + ']', pane); };
       var r = { best: q('best'), pane: pane, pop: q('pop'), status: q('status'), lock: q('lock'), lockMsg: q('lockMsg'), unlock: q('unlock'), live: q('live'), val: q('val'), eq: q('eq'), share: q('share') };
       var ids = i === 0 ? ['shel0'] : (i === NT - 1 ? ['eff' + i, 'vit' + i] : ['eff' + i, 'vit' + i, 'shel' + i]);
       ids.forEach(function (id) { buildUpRow(q('ups'), id); });
       r.unlock.addEventListener('click', function () {
-        if (unlockTier(st)) { queueJar(i, 2); Snd.unlock(); buzz([30, 40, 60]); toast(TIERS[i].name + ' have joined the pond!', TIERS[i].blurb, TIERS[i].id); celebrate(); refresh(); } else Snd.nope();
+        if (unlockTier(st)) { queueJar(i, 2); Snd.unlock(); buzz([30, 40, 60]); toast(TIERS[i].name + ' have joined the pond!', TIERS[i].blurb, TIERS[i].id); if (i === 3) setTimeout(function () { toast('Snails are available', 'Open Frogs to add a snail side branch.', 'frog'); }, 4000); celebrate(); refresh(); } else Snd.nope();
       });
       r.best.addEventListener('click', function () { buyBest(i); });
       refs.pane['t' + i] = r;
@@ -907,19 +977,42 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
   }
   function limitText(limit, margin) {
     var pct = Math.max(0, Math.round(margin * 100));
-    if (limit === 0) return { head: 'Algae are being grazed away', body: 'Regrowth covers only ' + pct + '% of the grazing. Add sunlight or algae mats.' };
+    if (limit === 0) return { head: 'Algae are being grazed away', body: 'Regrowth covers only ' + pct + '% of the grazing. Add sunlight or algae mats, or keep fewer snails.' };
     var t = TIERS[limit];
     return { head: t.name + ' are starving', body: 'They catch only ' + pct + '% of the food they need. Raise their digestion or longevity, or add hiding places for ' + t.short + '.' };
   }
 
+  function paintSnails(inc) {
+    var owned = !!st.snails, buy = $('#snailBuy'), seg = $('#snailSeg'), txt = $('#snailText');
+    buy.hidden = owned; seg.hidden = !owned;
+    if (!owned) {
+      buy.textContent = fmt(SNAIL.cost); buy.disabled = st.bio < SNAIL.cost;
+      txt.textContent = 'A side branch: snails feed the frogs, but graze the same algae as the fleas.';
+      return;
+    }
+    txt.textContent = fmt(st.S) + ' snails. Frogs eat better with more, but the algae must cope. Switching is free.';
+    var now = snailOutlook(st, st.snailMode).income;
+    Array.prototype.forEach.call(seg.children, function (b, k) {
+      var on = k === st.snailMode, out = snailOutlook(st, k), sm = $('small', b), note = 'Current', cls = '';
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (!on) {
+        if (out.top < st.tiers - 1) { note = TIERS[out.top + 1].name + ' starve'; cls = 'bad'; }
+        else { var d = now > 0 ? Math.round((out.income / now - 1) * 100) : 100; note = (d >= 0 ? '+' : '') + fmt(d) + '% income'; cls = d > 0 ? 'good' : ''; }
+      }
+      sm.textContent = note; sm.className = cls;
+    });
+  }
+
   function refresh() {
-    var p = derive(st), inc = incomeOf(p, st.N), eq = equilibrium(p, st.tiers);
+    var p = derive(st), inc = incomeOf(p, st.N, st.S), eq = equilibrium(p, st.tiers);
     if (inc > st.bestInc) st.bestInc = inc;
     $('#bio').textContent = fmt(st.bio);
     $('#inc').textContent = fmt(inc);
 
     // upgrade rows + affordability flags
     var flags = {};
+    if (!st.snails && st.tiers >= 4 && st.bio >= SNAIL.cost) flags.t3 = true;
+    if (activeSheet === 't3' && st.tiers >= 4) paintSnails(inc);
     Object.keys(refs.ups).forEach(function (id) {
       var u = UP[id], r = refs.ups[id];
       if (u.tier >= st.tiers) return;
@@ -976,7 +1069,7 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
         else if (next) {
           var e2 = equilibrium(p, st.tiers + 1), ok = e2.top === st.tiers;
           pn.unlock.classList.remove('hide'); pn.unlock.textContent = 'Introduce \u00b7 ' + fmt(t.unlock); pn.unlock.disabled = st.bio < t.unlock;
-          var inc2 = incomeOf(p, st.N), eta = st.bio >= t.unlock ? '' : (inc2 > 0 ? ' Affordable in about ' + fmtTime((t.unlock - st.bio) / inc2) + ' at your current income.' : '');
+          var inc2 = incomeOf(p, st.N, st.S), eta = st.bio >= t.unlock ? '' : (inc2 > 0 ? ' Affordable in about ' + fmtTime((t.unlock - st.bio) / inc2) + ' at your current income.' : '');
           if (ok) pn.lockMsg.innerHTML = '<b>The pond can support them.</b> A few will arrive and multiply.' + eta;
           else { var lt = limitText(e2.limit, e2.margin); pn.lockMsg.innerHTML = '<b class="bad">Not sustainable yet.</b> ' + lt.head + '. ' + lt.body; }
         } else { pn.lockMsg.textContent = 'Introduce the species before this one first.'; pn.unlock.classList.add('hide'); }
@@ -1349,6 +1442,26 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
     cx.fillStyle = it.col; cx.globalAlpha = 0.42; cx.beginPath(); cx.ellipse(s * 0.2, -s * 0.9, s * 0.5, s * 0.18, 0.2, 0, 6.28); cx.fill(); cx.globalAlpha = 1;
     cx.restore();
   }
+  var snails = [];
+  function drawSnail(x, y, s, f, stretch) {
+    cx.save(); cx.translate(x, y); cx.scale(f * s, s);
+    cx.fillStyle = '#c9b48a'; cx.beginPath(); cx.ellipse(1 + stretch, -1.8, 9 + stretch, 2.6, 0, 0, 6.28); cx.fill();
+    cx.strokeStyle = '#c9b48a'; cx.lineWidth = 1.2; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(8 + stretch * 2, -3); cx.lineTo(11 + stretch * 2, -9); cx.moveTo(6 + stretch * 2, -3); cx.lineTo(7 + stretch * 2, -9); cx.stroke();
+    cx.fillStyle = '#2a1a0c'; cx.beginPath(); cx.arc(11 + stretch * 2, -9, 1.1, 0, 6.28); cx.arc(7 + stretch * 2, -9, 1.1, 0, 6.28); cx.fill();
+    cx.fillStyle = SNAIL.color; cx.beginPath(); cx.arc(-2, -8, 7, 0, 6.28); cx.fill();
+    cx.strokeStyle = '#6e4320'; cx.lineWidth = 1.4; cx.beginPath(); for (var a = 0; a < 11; a += 0.35) { var r = 6.4 - a * 0.55; var px = -2 + Math.cos(a) * r, py = -8 + Math.sin(a) * r; if (a) cx.lineTo(px, py); else cx.moveTo(px, py); } cx.stroke();
+    cx.restore();
+  }
+  function drawSnails(dt) {
+    var want = titleOn || !st.snails || st.S < 0.5 ? 0 : Math.min(st.snailMode === 2 ? 16 : 8, Math.max(2, Math.round(2.2 * Math.log10(st.S + 1))));
+    while (snails.length < want) snails.push({ fx: Math.random(), dy: rnd(0, 12), f: Math.random() < 0.5 ? -1 : 1, ph: rnd(0, 6.28), v: rnd(3, 8) });
+    if (snails.length > want) snails.length = want;
+    for (var i = 0; i < snails.length; i++) {
+      var n = snails[i], st2 = 0;
+      if (S.motion) { n.ph += dt * 1.6; var push = Math.max(0, Math.sin(n.ph)); st2 = push * 1.6; n.fx += n.f * n.v * push * 2 * dt / W; if (n.fx < 0.02) n.f = 1; if (n.fx > 0.98) n.f = -1; }
+      drawSnail(n.fx * W, GY + 2 + n.dy, sc * 1.05, n.f, st2);
+    }
+  }
   function drawEnvBottom() {
     var i, it, x, k;
     for (i = 0; i < env.length; i++) {
@@ -1434,6 +1547,7 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
     else if (t === 1) { cx.fillStyle = TIERS[1].color; cx.beginPath(); cx.arc(0, 0, 4.4, 0, 6.28); cx.fill(); cx.strokeStyle = 'rgba(255,200,170,.9)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(-3, 2); cx.lineTo(-7, 5); cx.moveTo(3, 2); cx.lineTo(7, 5); cx.stroke(); }
     else if (t === 2) { cx.fillStyle = '#9fd4ff'; cx.beginPath(); cx.ellipse(0, 0, 9, 3.8, 0, 0, 6.28); cx.fill(); cx.fillStyle = '#4aa2ec'; cx.beginPath(); cx.moveTo(-8, 0); cx.lineTo(-15, -4); cx.lineTo(-15, 4); cx.fill(); cx.fillStyle = '#10303c'; cx.beginPath(); cx.arc(5, -0.8, 1, 0, 6.28); cx.fill(); }
     else if (t === 3) { cx.restore(); drawFrog(x, y + 8 * s, s * 0.6, 1, { air: 1, ph: 0 }); return; }
+    else if (t === 6) { cx.restore(); drawSnail(x, y + 5 * s, s, 1, 0); return; }
     else if (t === 4) { cx.fillStyle = TIERS[4].color; cx.beginPath(); cx.ellipse(0, 2, 6, 9, 0.35, 0, 6.28); cx.fill(); cx.strokeStyle = TIERS[4].color; cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(2, -5); cx.quadraticCurveTo(-4, -14, 4, -18); cx.stroke(); cx.fillStyle = '#ffcf5a'; cx.beginPath(); cx.moveTo(4, -19); cx.lineTo(11, -17); cx.lineTo(4, -16); cx.fill(); }
     else { cx.fillStyle = '#6b4526'; cx.beginPath(); cx.ellipse(0, 0, 8, 3.6, 0, 0, 6.28); cx.fill(); cx.beginPath(); cx.moveTo(-2, 0); cx.quadraticCurveTo(-14, -12, -26, -3); cx.quadraticCurveTo(-15, -2, -2, 3); cx.fill(); cx.beginPath(); cx.moveTo(2, 0); cx.quadraticCurveTo(14, -12, 26, -3); cx.quadraticCurveTo(15, -2, 2, 3); cx.fill(); }
     cx.restore();
@@ -1553,7 +1667,7 @@ if (typeof module !== 'undefined') module.exports = { TIERS, NT, BASE, UPGRADES,
     drawShafts(nt);
     // mud (painted once in buildMud, then just copied)
     cx.drawImage(mudC, -20, GY - MUD_LIP, W + 40, H - GY + MUD_LIP + 24);
-    drawEnvBottom();
+    drawEnvBottom(); drawSnails(dt);
     // reeds at the shore
     cx.lineCap = 'round';
     for (i = 0; i < reeds.length; i++) {
