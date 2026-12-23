@@ -13,7 +13,7 @@
    Layout: the pond fills the screen; HUD floats on top (bank, goal, quick buttons, species dock, drawer). */
 :root{
   --ink:#f2fbf7; --dim:#a4c8ca; --faint:#6f9a9f; --deep:#04141a;
-  --glass:rgba(5,26,34,.76); --glass-hi:rgba(12,48,60,.92); --line:rgba(160,232,238,.24);
+  --glass:rgba(6,28,36,.92); --glass-hi:rgba(12,40,50,.96); --line:rgba(160,232,238,.24);
   --accent:#ffd04d; --accent-d:#c98400; --good:#7dffb0; --warn:#ff9f78; --bad:#ff5d5d;
   --title:"Lilita One","Trebuchet MS",system-ui,sans-serif;
   --ui:"Fredoka","Trebuchet MS",system-ui,sans-serif;
@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 textarea{user-select:text;-webkit-user-select:text}
 svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .hide{display:none!important}
 
 /* chunky buttons */
@@ -87,7 +87,7 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .meter span{position:absolute;inset:0;text-align:center;font:500 10.5px/14px var(--mono);color:#04210f;mix-blend-mode:normal}
 #gRew{margin-top:4px;font-size:12px;color:var(--dim)}
 @media (max-width:560px){.bank{min-width:0;padding:6px 10px 6px 8px;gap:7px}.bank .ico{font-size:26px}.bank b{font-size:24px}.qbtns{gap:5px}.qbtn{width:38px;height:38px;font-size:20px;border-radius:12px}.goal{top:calc(60px + env(safe-area-inset-top))!important}}
-.warn-bar{width:100%;text-align:left;color:var(--ink);padding:8px 14px 8px 12px;border-radius:14px;border:2px solid var(--bad);background:rgba(60,12,12,.88);display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;animation:warnp 1.4s infinite}
+.warn-bar{width:100%;text-align:left;color:var(--ink);padding:8px 14px 8px 12px;border-radius:14px;border:2px solid var(--bad);background:rgba(60,12,12,.88);display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;animation:warnp 1.4s 3}
 @keyframes warnp{50%{box-shadow:0 0 0 6px #ff5d5d33,0 0 26px #ff5d5d66}}
 .warn-bar[hidden]{display:none}
 .warn-bar .ico{font-size:22px;color:var(--bad);flex:none}
@@ -106,7 +106,7 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .tok-s{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .tok.up .tok-s{color:var(--good)}
 .tok.down .tok-s{color:var(--bad)}
-.tok.down{animation:warnp 1.4s infinite}
+.tok.down{animation:warnp 1.4s 3}
 .tok.lockd{color:#3d6b73;border-color:rgba(160,232,238,.1)}
 .tok.lockd .tok-n{color:var(--faint)}
 .tok.next{border-style:dashed}
@@ -195,7 +195,7 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .toasts{position:absolute;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top));width:min(380px,calc(100vw - 20px));z-index:30;display:flex;flex-direction:column;gap:8px;pointer-events:none!important}
 .toasts:empty{display:none}
-.toast{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background:var(--glass-hi);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:600;font-size:14px;box-shadow:0 8px 24px #0009;animation:tin .25s ease-out;display:flex;gap:10px;align-items:center}
+.toast{;background:var(--glass-hi);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:600;font-size:14px;box-shadow:0 8px 24px #0009;animation:tin .25s ease-out;display:flex;gap:10px;align-items:center}
 .toast .ico{font-size:22px;color:var(--accent);flex:none}
 @keyframes tin{from{opacity:0;transform:translateY(10px) scale(.96)}}
 .veil{position:fixed;inset:0;background:rgba(2,10,14,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:40}

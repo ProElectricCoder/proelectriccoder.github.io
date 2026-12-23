@@ -567,15 +567,15 @@
   ents = newEnts();
 
   function sizeScene() {
-    DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+    DPR = Math.min(window.devicePixelRatio || 1, 1.25);
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
     fv.width = cv.width; fv.height = cv.height; fxc.setTransform(DPR, 0, 0, DPR, 0, 0);
     var d = $('#dock'); dockH = (d && d.offsetHeight ? d.offsetHeight + 20 : 96);
     document.documentElement.style.setProperty('--dockH', dockH + 'px');
-    SURF = Math.max(96, H * 0.16); GY = H - dockH + 6; sc = clamp(Math.min(W, H * 1.5) / 900, 0.75, 1.25);
-    ents = newEnts();
+    SURF = Math.max(96, H * 0.16); GY = H - dockH - 22; sc = clamp(Math.min(W, H * 1.5) / 900, 0.75, 1.25);
+    ents = newEnts(); buildMud();
     stars = []; for (var i = 0; i < 46; i++) stars.push({ x: Math.random() * W, y: rnd(-CAMX, SURF * 0.9), r: rnd(0.5, 1.4), ph: rnd(0, 6.28) });
     pads = []; for (var pI = 0; pI < 6; pI++) pads.push({ x: rnd(0.04, 0.96) * W, s: rnd(0.7, 1.2) });
     amb = []; for (var aI = 0; aI < 14; aI++) amb.push({ x: rnd(0, W), y: rnd(SURF * 0.3 - 120, SURF * 0.95), ph: rnd(0, 6.28), sp: rnd(0.3, 0.8) });
@@ -936,6 +936,30 @@
     cx.restore();
   }
 
+  var mudC = document.createElement('canvas'), MUD_LIP = 14;
+  function buildMud() {
+    var w = W + 40, h = Math.max(20, H - GY + MUD_LIP + 24), x, i, n;
+    mudC.width = Math.round(w * DPR); mudC.height = Math.round(h * DPR);
+    var m = mudC.getContext('2d'); m.setTransform(DPR, 0, 0, DPR, 0, 0); m.clearRect(0, 0, w, h);
+    function top(px) { return MUD_LIP + Math.sin(px * 0.013) * 5 + Math.sin(px * 0.047 + 2) * 2.5; }
+    m.beginPath(); m.moveTo(0, h); for (x = 0; x <= w + 8; x += 8) m.lineTo(x, top(x)); m.lineTo(w, h); m.closePath();
+    var g = m.createLinearGradient(0, MUD_LIP, 0, h); g.addColorStop(0, '#6b4a2b'); g.addColorStop(0.35, '#4a311d'); g.addColorStop(1, '#22160d');
+    m.fillStyle = g; m.fill();
+    m.save(); m.clip();
+    // soft lumps and darker hollows
+    n = Math.round(w / 14);
+    for (i = 0; i < n; i++) { m.fillStyle = Math.random() < 0.5 ? 'rgba(30,18,8,.35)' : 'rgba(150,108,62,.22)'; m.beginPath(); m.ellipse(rnd(0, w), rnd(MUD_LIP, h), rnd(8, 30), rnd(3, 9), rnd(-0.2, 0.2), 0, 6.28); m.fill(); }
+    // grit
+    n = Math.round(w * h / 140);
+    for (i = 0; i < n; i++) { m.fillStyle = Math.random() < 0.6 ? 'rgba(18,10,4,.45)' : 'rgba(196,152,98,.35)'; m.fillRect(rnd(0, w), rnd(MUD_LIP - 4, h), rnd(1, 2.4), rnd(1, 2)); }
+    // half-buried pebbles
+    n = Math.round(w / 55);
+    for (i = 0; i < n; i++) { var px = rnd(0, w), py = rnd(top(px) + 5, h - 4), r = rnd(2.5, 6.5); m.fillStyle = ['#7d6a55', '#5d5348', '#8a7a62'][i % 3]; m.beginPath(); m.ellipse(px, py, r * 1.35, r * 0.8, 0, 0, 6.28); m.fill(); m.fillStyle = 'rgba(255,235,200,.22)'; m.beginPath(); m.ellipse(px - r * 0.3, py - r * 0.3, r * 0.6, r * 0.25, 0, 0, 6.28); m.fill(); }
+    m.restore();
+    // wet sheen along the top edge
+    m.strokeStyle = 'rgba(190,146,92,.55)'; m.lineWidth = 2; m.beginPath(); for (x = 0; x <= w + 8; x += 8) { if (x) m.lineTo(x, top(x)); else m.moveTo(x, top(x)); } m.stroke();
+  }
+
   function drawScene(dt) {
     var night = 0.5 + 0.5 * Math.sin(clock * Math.PI * 2 / 240 + 0.9), nt = clamp((night - 0.3) / 0.4, 0, 1);
     var i, e, k;
@@ -958,9 +982,8 @@
     cx.fillStyle = wg; cx.fillRect(-20, SURF, W + 40, H - SURF + 20);
     // light shafts (every sunlight upgrade adds one)
     drawShafts(nt);
-    // mud
-    var mg = cx.createLinearGradient(0, GY, 0, H); mg.addColorStop(0, '#0b1f1c'); mg.addColorStop(1, '#03100f');
-    cx.fillStyle = mg; cx.fillRect(-20, GY, W + 40, H - GY + 20);
+    // mud (painted once in buildMud, then just copied)
+    cx.drawImage(mudC, -20, GY - MUD_LIP, W + 40, H - GY + MUD_LIP + 24);
     drawEnvBottom();
     // reeds at the shore
     cx.lineCap = 'round';
@@ -1230,7 +1253,13 @@
     if (saveAcc >= 10) { saveAcc = 0; save(); }
   }
   var lastF = performance.now();
+  var nextF = 0, lastInput = performance.now();
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { lastInput = performance.now(); }, { passive: true, capture: true }); });
   function frame(now) {
+    // high-refresh screens would otherwise redraw 144-165 times a second
+    var gap = 1000 / (now - lastInput < 15000 || jar ? 60 : 30);
+    if (now < nextF - 2) { requestAnimationFrame(frame); return; }
+    nextF = now - nextF > gap ? now + gap : nextF + gap;
     var dt = Math.min(0.1, (now - lastF) / 1000); lastF = now; clock += dt;
     if (shake > 0) shake = Math.max(0, shake - 22 * dt);
     if (!titleOn) { /* camera limits follow the jar too */ }
