@@ -7,10 +7,10 @@
 	<link rel="icon" href="/Favicon.svg">
 
 	<meta name="title" content="Games - ProElectricCoder">
-	<meta name="description" content="Free browser games by ProElectricCoder: Tiny Ecosystem, Stickman Launcher and Getaway. Play instantly, no install.">
+	<meta name="description" content="Free browser games by ProElectricCoder: Tiny Ecosystem, Stickman Launcher and Getaway. Screenshots, how to play, controls and reviews.">
 	<meta name="author" content="ProElectricCoder">
 	<meta property="og:title" content="Games - ProElectricCoder">
-	<meta property="og:description" content="Free browser games by ProElectricCoder: Tiny Ecosystem, Stickman Launcher and Getaway. Play instantly, no install.">
+	<meta property="og:description" content="Free browser games by ProElectricCoder: Tiny Ecosystem, Stickman Launcher and Getaway. Screenshots, how to play, controls and reviews.">
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="https://proelectriccoder.pages.dev/Projects/Games/">
 	<meta property="og:image" content="https://proelectriccoder.pages.dev/Preview.png">
@@ -31,241 +31,62 @@
 	<style>
 		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 		html { scroll-behavior: smooth; }
-		@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+		@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+		:root { --cyan: #00ffff; --text: #e8edf8; --dim: rgba(232,237,248,.72); --faint: rgba(232,237,248,.5); --line: rgba(232,237,248,.12); }
+		body { font-family: 'DM Sans', system-ui, sans-serif; color: var(--text); background: #00121f; min-height: 100vh; overflow-x: hidden; line-height: 1.6; }
+		.page { max-width: 1200px; margin: 0 auto; padding: 116px 32px 64px; }
+		h1, h2, h3 { font-family: 'Syne', system-ui, sans-serif; line-height: 1.15; }
+		h1 { font-size: clamp(2.4rem, 6vw, 3.8rem); font-weight: 800; letter-spacing: -.02em; }
+		.lead { color: var(--dim); margin: 10px 0 28px; max-width: 60ch; }
+		.jump { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+		.jump a { display: block; color: var(--text); text-decoration: none; font-family: 'Syne', system-ui, sans-serif; font-weight: 700; }
+		.jump img { display: block; width: 100%; height: auto; border-radius: 10px; border: 2px solid var(--line); margin-bottom: 8px; }
+		.jump a:hover img, .jump a:focus-visible img { border-color: var(--accent); }
 
-		:root {
-			--cyan:   #00ffff;
-			--border: rgba(0, 255, 255, 0.12);
-			--card:   rgba(0, 255, 255, 0.03);
-			--card-hi: rgba(0, 255, 255, 0.06);
-			--text:   #e8edf8;
-			--dim:    rgba(232, 237, 248, 0.55);
-			--faint:  rgba(232, 237, 248, 0.25);
-		}
+		.game { padding-top: 56px; margin-top: 56px; border-top: 1px solid var(--line); scroll-margin-top: 40px; }
+		.top { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+		.media button { display: block; width: 100%; padding: 0; background: none; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; }
+		.media img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+		.stage { cursor: zoom-in !important; }
+		.thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+		.thumbs .thumb { border-radius: 8px; opacity: .6; }
+		.thumbs .thumb:hover, .thumbs .thumb:focus-visible { opacity: 1; }
+		.thumbs .thumb[aria-pressed="true"] { opacity: 1; border-color: var(--accent); }
+		h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); font-weight: 800; color: var(--accent); margin-bottom: 10px; }
+		.pitch { font-size: 1.15rem; font-weight: 500; line-height: 1.45; margin-bottom: 12px; }
+		.about { color: var(--dim); margin-bottom: 12px; }
+		.facts { color: var(--faint); font-size: .86rem; margin-bottom: 20px; }
+		.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+		.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: rgba(232,237,248,.05); color: var(--text); font: 500 .9rem 'DM Sans', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+		.btn:hover { border-color: var(--accent); }
+		.btn svg { width: 17px; height: 17px; flex: none; }
+		.btn.play { flex-basis: 100%; justify-content: center; min-height: 52px; background: var(--accent); border-color: var(--accent); color: #07131c; font-weight: 700; font-size: 1rem; }
+		.btn.play:hover { filter: brightness(1.08); }
+		:focus-visible { outline: 3px solid var(--accent, var(--cyan)); outline-offset: 3px; }
 
-		body {
-			font-family: 'DM Sans', sans-serif;
-			color: var(--text);
-			min-height: 100vh;
-			overflow-x: hidden;
-		}
+		.details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 34px; }
+		h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; }
+		.details ol { padding-left: 20px; color: var(--dim); font-size: .92rem; }
+		.details li { margin-bottom: 8px; }
+		.details li::marker { color: var(--accent); font-weight: 700; }
+		.inside > div { margin-bottom: 10px; font-size: .92rem; }
+		.inside dt { font-weight: 700; }
+		.inside dd { color: var(--dim); }
+		.keys > div { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+		.keys dt { flex: 0 0 96px; display: flex; flex-wrap: wrap; gap: 4px; }
+		.keys dd { color: var(--dim); }
+		kbd { font: 500 .74rem 'JetBrains Mono', monospace; color: var(--text); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 1px 7px; }
 
-		body::after {
-			content: '';
-			position: fixed;
-			inset: 0;
-			background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-			opacity: 0.03;
-			pointer-events: none;
-			z-index: 0;
-		}
+		dialog { margin: auto; border: 0; padding: 0; background: transparent; max-width: min(96vw, 1280px); max-height: 94vh; overflow: visible; }
+		dialog::backdrop { background: rgba(0,6,12,.9); }
+		dialog img { display: block; max-width: 100%; max-height: 84vh; border-radius: 12px; }
+		dialog button { display: flex; margin: 0 0 8px auto; }
 
-		.page {
-			position: relative;
-			z-index: 1;
-			max-width: 1200px;
-			margin: 0 auto;
-			padding: 120px 48px 80px;
-		}
-		@media (max-width: 768px) { .page { padding: 100px 24px 60px; } }
+		footer { text-align: center; padding: 36px 24px; border-top: 1px solid var(--line); font-size: .84rem; color: var(--faint); }
+		footer a { color: var(--dim); margin: 0 8px; }
 
-		.eyebrow {
-			font-family: 'JetBrains Mono', monospace;
-			font-size: 0.7rem;
-			letter-spacing: 0.22em;
-			text-transform: uppercase;
-			color: var(--cyan);
-			margin-bottom: 18px;
-			display: flex;
-			align-items: center;
-			gap: 10px;
-		}
-		.eyebrow::before {
-			content: '';
-			width: 28px;
-			height: 1px;
-			background: var(--cyan);
-			box-shadow: 0 0 8px var(--cyan);
-		}
-
-		h1 {
-			font-family: 'Syne', sans-serif;
-			font-size: clamp(2.4rem, 6vw, 4rem);
-			font-weight: 900;
-			letter-spacing: -0.03em;
-			line-height: 1.05;
-			margin-bottom: 16px;
-			background: linear-gradient(135deg, #ffffff 30%, var(--cyan) 100%);
-			-webkit-background-clip: text;
-			-webkit-text-fill-color: transparent;
-			background-clip: text;
-		}
-		.lead {
-			font-size: 1rem;
-			color: var(--dim);
-			font-weight: 300;
-			line-height: 1.7;
-			max-width: 560px;
-			margin-bottom: 36px;
-		}
-
-		/* ── Filters ── */
-		.filters {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 8px;
-			margin-bottom: 36px;
-		}
-		.filter {
-			font-family: 'JetBrains Mono', monospace;
-			font-size: 0.74rem;
-			letter-spacing: 0.06em;
-			padding: 8px 16px;
-			border-radius: 999px;
-			border: 1px solid var(--border);
-			background: var(--card);
-			color: var(--dim);
-			cursor: pointer;
-			transition: all 0.2s ease;
-		}
-		.filter:hover { color: var(--cyan); border-color: rgba(0, 255, 255, 0.3); }
-		.filter[aria-pressed="true"] {
-			color: var(--cyan);
-			background: rgba(0, 255, 255, 0.1);
-			border-color: rgba(0, 255, 255, 0.4);
-		}
-		.filter .count { opacity: 0.55; margin-left: 4px; }
-		.search {
-			width: 100%;
-			max-width: 360px;
-			margin-bottom: 14px;
-			padding: 10px 16px;
-			border-radius: 999px;
-			border: 1px solid var(--border);
-			background: var(--card);
-			color: inherit;
-			font-family: 'JetBrains Mono', monospace;
-			font-size: 0.8rem;
-		}
-		.search:focus { outline: none; border-color: rgba(0, 255, 255, 0.4); }
-		.no-results { color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
-
-		/* ── Grid ── */
-		.grid {
-			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-			gap: 16px;
-		}
-		@media (max-width: 400px) { .grid { grid-template-columns: 1fr; } }
-
-		.card {
-			background: var(--card);
-			border: 1px solid var(--border);
-			border-radius: 14px;
-			padding: 26px;
-			text-decoration: none;
-			color: var(--text);
-			display: flex;
-			flex-direction: column;
-			gap: 12px;
-			transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
-		}
-		.card:hover {
-			background: var(--card-hi);
-			border-color: rgba(0, 255, 255, 0.28);
-			transform: translateY(-4px);
-			box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
-		}
-		.card[hidden] { display: none; }
-
-		.thumb {
-			position: relative;
-			aspect-ratio: 1200 / 630;
-			border-radius: 10px;
-			overflow: hidden;
-			border: 1px solid rgba(0, 255, 255, 0.15);
-			background: rgba(0, 255, 255, 0.04);
-		}
-		.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-		.badge {
-			position: absolute;
-			top: 10px;
-			left: 10px;
-			font-family: 'JetBrains Mono', monospace;
-			font-size: 0.62rem;
-			letter-spacing: 0.14em;
-			text-transform: uppercase;
-			color: var(--cyan);
-			background: rgba(0, 8, 16, 0.78);
-			-webkit-backdrop-filter: blur(6px);
-			backdrop-filter: blur(6px);
-			border: 1px solid rgba(0, 255, 255, 0.3);
-			border-radius: 999px;
-			padding: 4px 10px;
-		}
-		.card-title {
-			font-family: 'Syne', sans-serif;
-			font-weight: 700;
-			font-size: 1.05rem;
-		}
-		.card-desc {
-			font-size: 0.84rem;
-			color: var(--dim);
-			line-height: 1.6;
-			flex: 1;
-		}
-		.tags {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 6px;
-		}
-		.tags span {
-			font-family: 'JetBrains Mono', monospace;
-			font-size: 0.64rem;
-			letter-spacing: 0.04em;
-			color: var(--faint);
-			border: 1px solid rgba(232, 237, 248, 0.1);
-			border-radius: 6px;
-			padding: 3px 8px;
-		}
-		.card-link {
-			font-family: 'JetBrains Mono', monospace;
-			font-size: 0.72rem;
-			letter-spacing: 0.08em;
-			color: var(--cyan);
-			display: flex;
-			align-items: center;
-			gap: 6px;
-			margin-top: 2px;
-		}
-		.card-link::after { content: '→'; transition: transform 0.2s; }
-		.card:hover .card-link::after { transform: translateX(4px); }
-
-		footer {
-			position: relative;
-			z-index: 1;
-			text-align: center;
-			padding: 40px 24px;
-			border-top: 1px solid var(--border);
-			font-family: 'JetBrains Mono', monospace;
-			font-size: 0.72rem;
-			color: var(--faint);
-			letter-spacing: 0.08em;
-		}
-		footer a { color: var(--dim); text-decoration: none; }
-		footer a:hover { color: var(--cyan); }
-
-		::-webkit-scrollbar { width: 5px; }
-		::-webkit-scrollbar-track { background: transparent; }
-		::-webkit-scrollbar-thumb { background: rgba(0, 255, 255, 0.15); border-radius: 4px; }
-	
-		/* ── Games page ── */
-		body { background: #00121f; }
-		.thumb { display: block; }
-		.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
-		.actions a { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; letter-spacing: 0.06em; text-decoration: none; color: var(--cyan); border: 1px solid var(--border); border-radius: 999px; padding: 9px 16px; }
-		.actions a.play { background: rgba(0, 255, 255, 0.1); border-color: rgba(0, 255, 255, 0.4); }
-		.actions a:hover, .actions a:focus-visible { border-color: var(--cyan); }
+		@media (max-width: 900px) { .top { grid-template-columns: minmax(0, 1fr); gap: 22px; } .details { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+		@media (max-width: 620px) { .page { padding: 96px 18px 48px; } .details { grid-template-columns: minmax(0, 1fr); } .jump { gap: 8px; } .jump a { font-size: .74rem; line-height: 1.3; } .game { padding-top: 36px; margin-top: 36px; } }
 	</style>
 </head>
 <body>
@@ -273,49 +94,115 @@
 <div id="header"></div>
 
 <main class="page">
-	<p class="eyebrow">Play in your browser</p>
 	<h1>Games</h1>
-	<p class="lead">Free games, no install and no sign-up needed to start playing.</p>
+	<p class="lead">Three free games that run in your browser. No install, and no sign-up to start playing.</p>
+	<nav class="jump" aria-label="Jump to a game"><a href="#tiny-ecosystem" style="--accent:#ffd04a"><img src="/Projects/Games/shots/tiny-1.jpg" alt="" width="1280" height="720"><span>Tiny Ecosystem</span></a><a href="#stickman-launcher" style="--accent:#ff9a3c"><img src="/Projects/Games/shots/stickman-1.jpg" alt="" width="1280" height="720"><span>Stickman Launcher</span></a><a href="#getaway" style="--accent:#00ffff"><img src="/Projects/Games/shots/getaway-1.jpg" alt="" width="1280" height="720"><span>Getaway</span></a></nav>
 
-	<div class="grid">
-
-		<article class="card">
-			<a class="thumb" href="/Projects/Games/TinyEcosystem/" tabindex="-1" aria-hidden="true"><img src="/Projects/Games/TinyEcosystem/Preview.jpg" alt="" width="1200" height="630"></a>
-			<h2 class="card-title">Tiny Ecosystem</h2>
-			<p class="card-desc">An idle game about a pond food web. Grow it from algae to eagles, and strengthen what each creature eats so nothing starves.</p>
-			<div class="tags"><span>Idle</span><span>Ecosystem</span><span>Desktop & mobile</span></div>
-			<div class="actions">
-				<a class="play" href="/Projects/Games/TinyEcosystem/" aria-label="Play Tiny Ecosystem">Play now</a>
-				<a href="https://proelectriccoder.itch.io/tiny-ecosystem" target="_blank" rel="noopener">itch.io page</a>
+	<section class="game" id="tiny-ecosystem" style="--accent:#ffd04a" aria-labelledby="tiny-ecosystem-h">
+		<div class="top">
+			<div class="media">
+				<button type="button" class="stage" aria-label="Enlarge screenshot"><img src="/Projects/Games/shots/tiny-1.jpg" alt="A busy evolved pond with fish, frogs and a heron" width="1280" height="720"></button>
+				<div class="thumbs"><button type="button" class="thumb" data-src="/Projects/Games/shots/tiny-1.jpg" data-alt="A busy evolved pond with fish, frogs and a heron" aria-pressed="true" aria-label="Show screenshot: A busy evolved pond with fish, frogs and a heron"><img src="/Projects/Games/shots/tiny-1.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/tiny-2.jpg" data-alt="The minnow upgrade panel" aria-pressed="false" aria-label="Show screenshot: The minnow upgrade panel"><img src="/Projects/Games/shots/tiny-2.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/tiny-3.jpg" data-alt="The title screen" aria-pressed="false" aria-label="Show screenshot: The title screen"><img src="/Projects/Games/shots/tiny-3.jpg" alt="" width="1280" height="720" loading="lazy"></button></div>
 			</div>
-		</article>
-		<article class="card">
-			<a class="thumb" href="/Projects/Games/StickmanLauncher/" tabindex="-1" aria-hidden="true"><img src="/Projects/Games/StickmanLauncher/landscape_thumbnail.png" alt="" width="1200" height="630"></a>
-			<h2 class="card-title">Stickman Launcher</h2>
-			<p class="card-desc">Fling a stickman at enemy forts to bring them down, set off TNT chain reactions and take out the guards. 30 levels, a new Daily Fort every day and an Endless mode.</p>
-			<div class="tags"><span>Physics</span><span>Destruction</span><span>Upgrades</span></div>
-			<div class="actions">
-				<a class="play" href="/Projects/Games/StickmanLauncher/" aria-label="Play Stickman Launcher">Play now</a>
-				<a href="https://proelectriccoder.itch.io/stickman-launcher-fort-destruction" target="_blank" rel="noopener">itch.io page</a>
+			<div class="intro">
+				<h2 id="tiny-ecosystem-h">Tiny Ecosystem</h2>
+				<p class="pitch">Grow a pond from a speck of algae to a sky full of eagles, and keep everyone fed.</p>
+				<p class="about">An idle game about a food web. Each creature eats the one below it, so growing too fast at the top starves the whole pond. Strengthen the lower tiers first and the income climbs.</p>
+				<p class="facts">Idle game for desktop and mobile. Saves in your browser and keeps earning while you are away.</p>
+				<div class="actions">
+					<a class="btn play" href="/Projects/Games/TinyEcosystem/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.500z"/></svg>Play Tiny Ecosystem</a>
+					<a class="btn" href="https://proelectriccoder.itch.io/tiny-ecosystem" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>itch.io page</a>
+					<button type="button" class="btn" data-review="tiny-ecosystem" data-name="Tiny Ecosystem"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.700 5.600 6.100.800-4.500 4.200 1.200 6L12 16.700 6.500 19.600l1.200-6L3.200 9.400l6.100-.800z"/></svg>Reviews</button>
+					<button type="button" class="btn" data-copy="/Projects/Games/TinyEcosystem/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 .400l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.400l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/></svg><span>Copy link</span></button>
+				</div>
 			</div>
-		</article>
-		<article class="card">
-			<a class="thumb" href="/Projects/Games/Cards/" tabindex="-1" aria-hidden="true"><img src="/Projects/Games/Cards/Preview.jpg" alt="" width="1200" height="630"></a>
-			<h2 class="card-title">Getaway</h2>
-			<p class="card-desc">A shedding trick-taking card game for 3–10 players. Play solo against bots or online with friends.</p>
-			<div class="tags"><span>Cards</span><span>Bots</span><span>Online</span></div>
-			<div class="actions">
-				<a class="play" href="/Projects/Games/Cards/" aria-label="Play Getaway">Play now</a>
+		</div>
+		<div class="details">
+			<div><h3>How to play</h3><ol><li>Tap the water to stir up biomass, the currency.</li><li>Buy upgrades and unlock the next creature: water fleas, minnows, frogs, herons, then eagles.</li><li>Watch for starving warnings. Tap one to jump to the upgrade that fixes it.</li><li>Evolve to restart the pond with permanent traits.</li></ol></div>
+			<div><h3>What's in the game</h3><dl class="inside"><div><dt>Six species</dt><dd>A food chain from algae up to eagles.</dd></div><div><dt>Side branches</dt><dd>Pond snails once frogs arrive, and pike after the second evolution. Pike raise income but hunt minnows and frogs.</dd></div><div><dt>Challenges</dt><dd>After your first evolution, they pay extra evolution points.</dd></div><div><dt>More</dt><dd>Pond journal, goals, population chart, weather events, fireflies to catch and a save code you can copy.</dd></div></dl></div>
+			<div><h3>Controls</h3><dl class="keys"><div><dt><kbd>Tap</kbd></dt><dd>Stir the water</dd></div><div><dt><kbd>Hold</kbd></dt><dd>Keep buying from a price button</dd></div><div><dt><kbd>Space</kbd></dt><dd>Stir</dd></div><div><dt><kbd>1</kbd><kbd>to</kbd><kbd>6</kbd></dt><dd>Open a species</dd></div><div><dt><kbd>P</kbd></dt><dd>Pond</dd></div><div><dt><kbd>E</kbd></dt><dd>Evolve</dd></div><div><dt><kbd>C</kbd></dt><dd>Chart</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close a panel</dd></div></dl></div>
+		</div>
+	</section>
+	<section class="game" id="stickman-launcher" style="--accent:#ff9a3c" aria-labelledby="stickman-launcher-h">
+		<div class="top">
+			<div class="media">
+				<button type="button" class="stage" aria-label="Enlarge screenshot"><img src="/Projects/Games/shots/stickman-1.jpg" alt="Stickman Launcher key art" width="1280" height="720" loading="lazy"></button>
+				<div class="thumbs"><button type="button" class="thumb" data-src="/Projects/Games/shots/stickman-1.jpg" data-alt="Stickman Launcher key art" aria-pressed="true" aria-label="Show screenshot: Stickman Launcher key art"><img src="/Projects/Games/shots/stickman-1.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/stickman-2.jpg" data-alt="The Warlord boss fort being hit" aria-pressed="false" aria-label="Show screenshot: The Warlord boss fort being hit"><img src="/Projects/Games/shots/stickman-2.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/stickman-3.jpg" data-alt="The Frost King fort with TNT and guards" aria-pressed="false" aria-label="Show screenshot: The Frost King fort with TNT and guards"><img src="/Projects/Games/shots/stickman-3.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/stickman-4.jpg" data-alt="A three star level result" aria-pressed="false" aria-label="Show screenshot: A three star level result"><img src="/Projects/Games/shots/stickman-4.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/stickman-5.jpg" data-alt="The level select screen" aria-pressed="false" aria-label="Show screenshot: The level select screen"><img src="/Projects/Games/shots/stickman-5.jpg" alt="" width="1280" height="720" loading="lazy"></button></div>
 			</div>
-		</article>
-
-	</div>
+			<div class="intro">
+				<h2 id="stickman-launcher-h">Stickman Launcher</h2>
+				<p class="pitch">Fire a stickman from a cannon and bring enemy forts crashing down.</p>
+				<p class="about">Drag back, aim and let go. Knock out the blocks, set off TNT chain reactions, take down the guards and clear each level in as few launches as you can for three stars.</p>
+				<p class="facts">Physics destruction game for desktop and mobile, with 30 levels, a Daily Fort and an Endless mode.</p>
+				<div class="actions">
+					<a class="btn play" href="/Projects/Games/StickmanLauncher/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.500z"/></svg>Play Stickman Launcher</a>
+					<a class="btn" href="https://proelectriccoder.itch.io/stickman-launcher-fort-destruction" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>itch.io page</a>
+					<button type="button" class="btn" data-review="stickman-launcher" data-name="Stickman Launcher"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.700 5.600 6.100.800-4.500 4.200 1.200 6L12 16.700 6.500 19.600l1.200-6L3.200 9.400l6.100-.800z"/></svg>Reviews</button>
+					<button type="button" class="btn" data-copy="/Projects/Games/StickmanLauncher/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 .400l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.400l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/></svg><span>Copy link</span></button>
+				</div>
+			</div>
+		</div>
+		<div class="details">
+			<div><h3>How to play</h3><ol><li>Drag back from the stickman to set angle and power, then release.</li><li>Finish the goals at the top: reach the flag, wreck forts or take out guards.</li><li>Use your jetpack, bombs or rockets in flight when a level gives you them.</li><li>Spend coins on upgrades between launches.</li></ol></div>
+			<div><h3>What's in the game</h3><dl class="inside"><div><dt>Five chapters</dt><dd>Rookie Range, Fort Country, Warlord's Realm, Frozen Peaks and Broken Ground, with boss forts.</dd></div><div><dt>Daily Fort</dt><dd>A new fort every day, with a bonus for playing day after day.</dd></div><div><dt>Stickman types</dt><dd>Classic, Bombhead, Heavy Brick, Minis and Light.</dd></div><div><dt>Rewards</dt><dd>Upgrades, costumes and trails, some earned only with stars, plus achievements.</dd></div></dl></div>
+			<div><h3>Controls</h3><dl class="keys"><div><dt><kbd>Drag</kbd></dt><dd>Aim and launch</dd></div><div><dt><kbd>Arrows</kbd></dt><dd>Aim from the keyboard</dd></div><div><dt><kbd>Space</kbd></dt><dd>Launch, then hold for the jetpack</dd></div><div><dt><kbd>B</kbd></dt><dd>Bomb or rocket</dd></div><div><dt><kbd>R</kbd></dt><dd>Restart the level</dd></div><div><dt><kbd>P</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Cancel the aim</dd></div></dl></div>
+		</div>
+	</section>
+	<section class="game" id="getaway" style="--accent:#00ffff" aria-labelledby="getaway-h">
+		<div class="top">
+			<div class="media">
+				<button type="button" class="stage" aria-label="Enlarge screenshot"><img src="/Projects/Games/shots/getaway-1.jpg" alt="A trick in progress against five bots" width="1280" height="720" loading="lazy"></button>
+				<div class="thumbs"><button type="button" class="thumb" data-src="/Projects/Games/shots/getaway-1.jpg" data-alt="A trick in progress against five bots" aria-pressed="true" aria-label="Show screenshot: A trick in progress against five bots"><img src="/Projects/Games/shots/getaway-1.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/getaway-2.jpg" data-alt="Choosing how many players" aria-pressed="false" aria-label="Show screenshot: Choosing how many players"><img src="/Projects/Games/shots/getaway-2.jpg" alt="" width="1280" height="720" loading="lazy"></button><button type="button" class="thumb" data-src="/Projects/Games/shots/getaway-3.jpg" data-alt="The built-in rules panel" aria-pressed="false" aria-label="Show screenshot: The built-in rules panel"><img src="/Projects/Games/shots/getaway-3.jpg" alt="" width="1280" height="720" loading="lazy"></button></div>
+			</div>
+			<div class="intro">
+				<h2 id="getaway-h">Getaway</h2>
+				<p class="pitch">A card game where the only goal is to not be the last one holding cards.</p>
+				<p class="about">A shedding trick-taking game for 3 to 10 players. Follow suit, or cut the trick with any card and leave whoever played highest to pick up the pile.</p>
+				<p class="facts">Play solo against bots, or online with friends. Joining a room needs no account.</p>
+				<div class="actions">
+					<a class="btn play" href="/Projects/Games/Cards/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.500z"/></svg>Play Getaway</a>
+					
+					<button type="button" class="btn" data-review="getaway" data-name="Getaway"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.700 5.600 6.100.800-4.500 4.200 1.200 6L12 16.700 6.500 19.600l1.200-6L3.200 9.400l6.100-.800z"/></svg>Reviews</button>
+					<button type="button" class="btn" data-copy="/Projects/Games/Cards/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 .400l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.400l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/></svg><span>Copy link</span></button>
+				</div>
+			</div>
+		</div>
+		<div class="details">
+			<div><h3>How to play</h3><ol><li>The Ace of Spades opens. That first trick is removed from the game for good.</li><li>After that, follow the suit that was led if you can.</li><li>Cannot follow? Throw any card. The trick ends at once, and the highest card of the led suit picks it all up.</li><li>Shed your last card to escape. The last player holding cards loses.</li></ol></div>
+			<div><h3>What's in the game</h3><dl class="inside"><div><dt>Against bots</dt><dd>3 to 10 players at the table, dealt from one 52-card deck.</dd></div><div><dt>Quick Join</dt><dd>Drops you into an open room, with bots filling empty seats.</dd></div><div><dt>Your own room</dt><dd>Sign in with a ProAccount to host, then send friends the invite link.</dd></div><div><dt>Room chat</dt><dd>Talk while you play, and read the game log to follow each trick.</dd></div></dl></div>
+			<div><h3>Controls</h3><dl class="keys"><div><dt><kbd>Click</kbd></dt><dd>Play a highlighted card</dd></div><div><dt><kbd>Rules</kbd></dt><dd>Open the full rules during a game</dd></div></dl></div>
+		</div>
+	</section>
 </main>
 
-<footer>
-	ProElectricCoder · <a href="/">Home</a> · <a href="/Projects/">All projects</a> · <a href="/Info/">Info &amp; Legal</a>
-</footer>
+<dialog id="zoom" aria-label="Screenshot">
+	<button type="button" class="btn" id="zoomClose"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button>
+	<img alt="" width="1280" height="720">
+</dialog>
 
+<footer>ProElectricCoder <a href="/">Home</a> <a href="/Projects/">All projects</a> <a href="/Info/">Info &amp; Legal</a></footer>
+
+<script src="/Reviews/reviews.js" defer></script>
+<script>
+	const zoom = document.getElementById('zoom'), big = zoom.querySelector('img');
+	document.querySelectorAll('.media').forEach(media => {
+		const img = media.querySelector('.stage img'), thumbs = media.querySelectorAll('.thumb');
+		thumbs.forEach(t => t.addEventListener('click', () => {
+			img.src = t.dataset.src; img.alt = t.dataset.alt;
+			thumbs.forEach(o => o.setAttribute('aria-pressed', String(o === t)));
+		}));
+		media.querySelector('.stage').addEventListener('click', () => { big.src = img.src; big.alt = img.alt; zoom.showModal(); });
+	});
+	document.getElementById('zoomClose').addEventListener('click', () => zoom.close());
+	zoom.addEventListener('click', e => { if (e.target === zoom) zoom.close(); });
+	document.querySelectorAll('[data-review]').forEach(b => b.addEventListener('click', () => window.PECReviews && PECReviews.open(b.dataset.review, b.dataset.name)));
+	document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+		const url = new URL(b.dataset.copy, location.origin).href, label = b.querySelector('span');
+		try { await navigator.clipboard.writeText(url); label.textContent = 'Link copied'; }
+		catch (e) { prompt('Copy this link', url); return; }
+		setTimeout(() => label.textContent = 'Copy link', 2000);
+	}));
+</script>
 <script type="module">
 	import { cubicGradient } from '/ElectronCSS/CubicGradient.js';
 	document.body.style.background = cubicGradient({ direction: 'to bottom right', start: '#000000', end: '#004a6a', steps: 32, power: 2 });
