@@ -1716,12 +1716,14 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
   function drawPikes(dt) {
     var want = titleOn || !st.pike || st.tiers < 4 || st.N[2] < 1 ? 0 : st.pikeMode | 0;
-    while (pikes.length < want) { var hx = pikeHome(pikes.length); pikes.push({ x: hx, y: GY - 34 * sc, hx: hx, f: Math.random() < 0.5 ? -1 : 1, next: rnd(2, 6), tg: null, gulp: 0, ph: rnd(0, 6.28) }); }
+    while (pikes.length < want) { var hx = pikeHome(pikes.length); pikes.push({ x: hx, y: GY - 34 * sc, hx: hx, f: Math.random() < 0.5 ? -1 : 1, next: rnd(2, 6), move: rnd(2, 5), lift: 34 + pikes.length * 16, tg: null, gulp: 0, ph: rnd(0, 6.28) }); }
     if (pikes.length > want) pikes.length = want;
     for (var i = 0; i < pikes.length; i++) {
       var k = pikes[i], reach = 52 * sc;
       if (S.motion) {
-        k.ph += dt * (k.tg ? 13 : 2); k.next -= dt; k.gulp = Math.max(0, k.gulp - dt);
+        k.ph += dt * (k.tg ? 13 : 2 + Math.min(6, Math.abs(k.hx - k.x) / 30)); k.next -= dt; k.move -= dt;
+        // every few seconds it swims off to a new lurking spot
+        if (k.move <= 0 && !k.tg) { k.move = rnd(2, 5); k.hx = clamp(k.x + (Math.random() < 0.5 ? -1 : 1) * rnd(60, 220) * sc, W * 0.08, W * 0.92); k.lift = rnd(26, 130); } k.gulp = Math.max(0, k.gulp - dt);
         if (!k.tg && k.next <= 0) { k.tg = nearest(ents[2], k.x, k.y, 300 * sc, 0.9); k.next = k.tg ? rnd(6, 11) : 1; k.chase = 0; }
         if (k.tg) {
           var ty = k.tg.y + Math.sin(k.tg.ph * 0.25) * 8, dx = k.tg.x - k.x, dy = ty - k.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -1730,7 +1732,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
           else if (k.tg.fade < 0.9 || k.chase > 1.6) k.tg = null;
           else { k.x += dx / d * 340 * sc * dt; k.y += dy / d * 340 * sc * dt; }
         } else {
-          var hy = GY - (34 + i * 16) * sc + Math.sin(k.ph * 0.5) * 3, bx = k.hx - k.x;
+          var hy = Math.max(SURF + 30, GY - k.lift * sc) + Math.sin(k.ph * 0.5) * 3, bx = k.hx - k.x;
           if (Math.abs(bx) > 6) k.f = bx < 0 ? -1 : 1;
           k.x += bx * Math.min(1, dt * 0.9); k.y += (hy - k.y) * Math.min(1, dt * 0.9);
         }
