@@ -96,12 +96,13 @@
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
     if (base.buffMult < 1) base.buffMult = 1;
     base.snails = base.snails ? 1 : 0; base.snailMode = base.snails ? clamp(Math.floor(base.snailMode), 0, 2) : 0;
+    base.pike = base.pike ? 1 : 0; base.pikeMode = base.pike ? clamp(Math.floor(base.pikeMode), 0, 2) : 0;
     if (typeof o.tiers === 'number') base.tiers = clamp(Math.floor(o.tiers), 1, NT);
     if (Array.isArray(o.N)) for (i = 0; i < NT; i++) { var v = o.N[i]; base.N[i] = (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0; }
     if (typeof o.event === 'string' && EVENTS[o.event]) base.event = o.event; else { base.event = ''; base.eventT = 0; }
@@ -173,6 +174,7 @@
     { id: 'crowd', n: 'Crowded pond', d: 'Reach a million of any one species', t: function () { for (var i = 0; i < NT; i++) if (st.N[i] >= 1e6) return true; return false; } },
     { id: 'evo1', n: 'Evolved', d: 'Evolve the pond once', t: function () { return st.evolutions >= 1; } },
     { id: 'evo5', n: 'Many forms', d: 'Evolve five times', t: function () { return st.evolutions >= 5; } },
+    { id: 'pike', n: 'Big fish', d: 'Let a pike into the pond', t: function () { return !!st.pike; } },
     { id: 'sit', n: 'Pond sitter', d: 'Play for one hour in total', t: function () { return st.timeAll >= 3600; } }
   ];
 
@@ -294,6 +296,16 @@
     pp.hidden = true;
     pp.innerHTML = '<div class="hero"><div class="medal" style="--tc:#58b4ff">' + ico('pond') + '</div><div><h3>The pond</h3><p>Everything lives off the algae. A bigger, sunnier pond lifts every tier at once.</p></div></div><button class="gbtn blue" id="bestPond">Buy best upgrade</button><div class="ups" id="pondUps"></div><dl class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>Algae capacity</dt><dd id="pK">0</dd></div><div><dt>Algae regrowth</dt><dd id="pR">0</dd></div></dl><div><div class="sec" style="margin-bottom:6px">Where income comes from</div><div class="share" id="shareBar"></div></div>';
     body.appendChild(pp); refs.pane.pond = { pane: pp };
+    var pk = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">Pike</span><p class="up-eff" id="pikeText"></p></div><button class="gbtn buy" id="pikeBuy"></button></div><div class="seg" id="pikeSeg" role="group" aria-label="How many pike"></div>');
+    $('#pondUps', pp).parentNode.insertBefore(pk, $('#pondUps', pp).nextSibling);
+    $('#pikeBuy', pk).addEventListener('click', function () {
+      if (buyPike(st)) { Snd.unlock(); buzz([30, 40, 60]); shake = Math.max(shake, 6); toast('A pike is lurking!', 'Visitors pay to see it, but it hunts minnows and frogs.', 'minnow'); celebrate(); refresh(); } else Snd.nope();
+    });
+    PIKE.modes.forEach(function (m, k) {
+      var b = el('button', 'seg-b', '<b>' + m.name + '</b><small></small>'); b.type = 'button';
+      b.addEventListener('click', function () { setPike(st, k); pikeCache = null; Snd.buy(); refresh(); });
+      $('#pikeSeg', pk).appendChild(b);
+    });
     buildUpRow($('#pondUps', pp), 'pond'); buildUpRow($('#pondUps', pp), 'sun');
     $('#bestPond', pp).addEventListener('click', function () { buyBest(-1); });
     // evolve pane
@@ -376,6 +388,10 @@
   function fixFor(eq) {
     var k, i;
     if (st.snails) for (i = 0; i < SNAIL.modes.length; i++) if (i !== st.snailMode && snailOutlook(st, i).top > eq.top) return { key: 't3', text: 'keep ' + (i === 0 ? 'no' : SNAIL.modes[i].name.toLowerCase()) + ' snails (free)' };
+    if (st.pike) for (i = st.pikeMode - 1; i >= 0; i--) {
+      var keep = st.pikeMode; st.pikeMode = i; var e2 = equilibrium(derive(st), st.tiers); st.pikeMode = keep;
+      if (e2.top > eq.top) return { key: 'pond', text: 'keep ' + (i === 0 ? 'no' : 'only one') + ' pike (free)' };
+    }
     var best = null, bestScore = 0, cheap = null, cheapCost = Infinity;
     for (k = 0; k < UPGRADES.length; k++) {
       var u = UPGRADES[k];
@@ -430,6 +446,39 @@
     });
   }
 
+  // Each forecast runs half an hour of pond life, so it is only redone when something changes or every few seconds.
+  var pikeCache = null;
+  function pikeForecast() {
+    var key = [st.pikeMode, st.snailMode, st.tiers, st.evolutions].concat(UPGRADES.map(function (u) { return st.up[u.id]; })).join();
+    if (!pikeCache || pikeCache.key !== key || clock - pikeCache.at > 4) pikeCache = { key: key, at: clock, out: PIKE.modes.map(function (m, k) { return pikeOutlook(st, k); }) };
+    return pikeCache.out;
+  }
+  function paintPike() {
+    var owned = !!st.pike, buy = $('#pikeBuy'), seg = $('#pikeSeg'), txt = $('#pikeText');
+    buy.hidden = owned || !canPike(st); seg.hidden = !owned || st.tiers < 4;
+    if (owned) {
+      txt.textContent = st.tiers < 4 ? 'The pike is waiting for frogs to return.' : 'Visitors come to see it, so the whole pond earns more. It hunts minnows and frogs, so keep them strong. Switching is free.';
+    } else if ((st.evolutions | 0) < PIKE.needEvo) {
+      txt.textContent = 'A big hunter that draws visitors. It arrives after your second evolution.';
+    } else if (st.tiers < 4) {
+      txt.textContent = 'A big hunter that draws visitors. Introduce frogs first.';
+    } else {
+      txt.textContent = 'The whole pond earns more, but the pike hunts minnows and frogs.';
+      buy.textContent = fmt(PIKE.cost); buy.disabled = st.bio < PIKE.cost;
+    }
+    if (seg.hidden) return;
+    var out = pikeForecast(), now = out[st.pikeMode];
+    Array.prototype.forEach.call(seg.children, function (b, k) {
+      var on = k === st.pikeMode, o = out[k], sm = $('small', b), note = 'Current', cls = '';
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (!on) {
+        if (o.top < now.top) { note = TIERS[o.top + 1].name + ' starve'; cls = 'bad'; }
+        else { var d = now.income > 0 ? Math.round((o.income / now.income - 1) * 100) : 100; note = (d >= 0 ? '+' : '') + fmt(d) + '% income'; cls = d > 0 ? 'good' : ''; }
+      }
+      sm.textContent = note; sm.className = cls;
+    });
+  }
+
   function refresh() {
     var p = derive(st), inc = incomeOf(p, st.N, st.S), eq = equilibrium(p, st.tiers);
     if (inc > st.bestInc) st.bestInc = inc;
@@ -439,6 +488,8 @@
     // upgrade rows + affordability flags
     var flags = {};
     if (!st.snails && st.tiers >= 4 && st.bio >= SNAIL.cost) flags.t3 = true;
+    if (!st.pike && canPike(st) && st.bio >= PIKE.cost) flags.pond = true;
+    if (activeSheet === 'pond') paintPike();
     if (activeSheet === 't3' && st.tiers >= 4) paintSnails(inc);
     Object.keys(refs.ups).forEach(function (id) {
       var u = UP[id], r = refs.ups[id];
@@ -588,6 +639,7 @@
     n.clicks = keep.clicks; n.fireflies = keep.fireflies; n.bestInc = keep.bestInc; n.ach = keep.ach; n.obj = keep.obj;
     st = afterEvolve(n); resetHist(); ents = newEnts(); envReset(); closeSheet();
     Snd.evolve(); shake = 14; celebrate(); toast('The pond evolved!', '+' + g + ' evolution point' + (g === 1 ? '' : 's') + '. Open Evolve to spend them.', 'evolve');
+    if (n.evolutions === PIKE.needEvo) setTimeout(function () { toast('The pike can visit now', 'Introduce frogs, then open the pond to invite it.', 'minnow'); }, 4000);
     save(); refresh();
   }
 
@@ -911,6 +963,53 @@
       drawSnail(n.fx * W, GY + 2 + n.dy, sc * 1.05, n.f, st2);
     }
   }
+  // The pike waits low among the rocks, lunges at a passing minnow, then drifts back.
+  var pikes = [];
+  function pikeHome(i) {
+    var rocks = env.filter(function (it) { return it.k === 'rock'; });
+    var fx = rocks.length ? rocks[(i * 7 + 1) % rocks.length].fx : (i ? 0.78 : 0.24);
+    if (i && pikes.length && Math.abs(fx - pikes[0].hx / W) < 0.25) fx = (pikes[0].hx / W + 0.5) % 1;
+    return clamp(fx, 0.1, 0.9) * W;
+  }
+  function drawPikes(dt) {
+    var want = titleOn || !st.pike || st.tiers < 4 || st.N[2] < 1 ? 0 : st.pikeMode | 0;
+    while (pikes.length < want) { var hx = pikeHome(pikes.length); pikes.push({ x: hx, y: GY - 34 * sc, hx: hx, f: Math.random() < 0.5 ? -1 : 1, next: rnd(2, 6), tg: null, gulp: 0, ph: rnd(0, 6.28) }); }
+    if (pikes.length > want) pikes.length = want;
+    for (var i = 0; i < pikes.length; i++) {
+      var k = pikes[i], reach = 52 * sc;
+      if (S.motion) {
+        k.ph += dt * (k.tg ? 13 : 2); k.next -= dt; k.gulp = Math.max(0, k.gulp - dt);
+        if (!k.tg && k.next <= 0) { k.tg = nearest(ents[2], k.x, k.y, 300 * sc, 0.9); k.next = k.tg ? rnd(6, 11) : 1; k.chase = 0; }
+        if (k.tg) {
+          var ty = k.tg.y + Math.sin(k.tg.ph * 0.25) * 8, dx = k.tg.x - k.x, dy = ty - k.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+          k.f = dx < 0 ? -1 : 1; k.chase += dt;
+          if (d < reach) { eatPrey(2, k.tg, k.tg.x, ty, false); k.tg = null; k.gulp = 0.4; }
+          else if (k.tg.fade < 0.9 || k.chase > 1.6) k.tg = null;
+          else { k.x += dx / d * 340 * sc * dt; k.y += dy / d * 340 * sc * dt; }
+        } else {
+          var hy = GY - (34 + i * 16) * sc + Math.sin(k.ph * 0.5) * 3, bx = k.hx - k.x;
+          if (Math.abs(bx) > 6) k.f = bx < 0 ? -1 : 1;
+          k.x += bx * Math.min(1, dt * 0.9); k.y += (hy - k.y) * Math.min(1, dt * 0.9);
+        }
+      }
+      drawPike(k.x, k.y, sc * 1.5, k.f, Math.sin(k.ph) * (k.tg ? 4 : 2), k.gulp > 0 || !!k.tg);
+    }
+  }
+  function drawPike(x, y, s, f, tw, open) {
+    cx.save(); cx.translate(x, y); cx.scale(f * s, s);
+    cx.fillStyle = '#4d6b2c';
+    cx.beginPath(); cx.moveTo(-22, 0); cx.lineTo(-36, -9 + tw); cx.lineTo(-31, tw * 0.6); cx.lineTo(-36, 9 + tw); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(-18, -6); cx.lineTo(-12, -14); cx.lineTo(-5, -7); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(-17, 5); cx.lineTo(-13, 12); cx.lineTo(-6, 7); cx.closePath(); cx.fill();
+    var g = cx.createLinearGradient(0, -9, 0, 9); g.addColorStop(0, '#3f5a24'); g.addColorStop(0.55, '#83a043'); g.addColorStop(1, '#e3e4b4');
+    cx.fillStyle = g; cx.beginPath(); cx.moveTo(-24, 0); cx.quadraticCurveTo(-8, -11, 14, -7); cx.lineTo(33, -1.5); cx.lineTo(19, 1);
+    cx.lineTo(32, open ? 7 : 2.5); cx.quadraticCurveTo(8, 11, -24, 0); cx.fill();
+    cx.fillStyle = 'rgba(236,240,170,.55)';
+    for (var i = 0; i < 9; i++) { cx.beginPath(); cx.ellipse(-18 + i * 3.8, (i % 3) * 3 - 3, 1.8, 0.9, 0.4, 0, 6.28); cx.fill(); }
+    cx.fillStyle = '#ffd04d'; cx.beginPath(); cx.arc(18, -3.6, 2.2, 0, 6.28); cx.fill();
+    cx.fillStyle = '#14210c'; cx.beginPath(); cx.arc(18.5, -3.6, 1.1, 0, 6.28); cx.fill();
+    cx.restore();
+  }
   function drawEnvBottom() {
     var i, it, x, k;
     for (i = 0; i < env.length; i++) {
@@ -1156,6 +1255,7 @@
       if (gl > 0) { cx.fillStyle = '#ff9a8a'; cx.beginPath(); cx.arc(8.2, 0.4, 1.6, 0, 6.28); cx.fill(); }
       cx.restore();
     }
+    drawPikes(dt);
     drawEnvOrbs();
     // lily pads and frogs
     for (i = 0; i < ents[3].length; i++) {
