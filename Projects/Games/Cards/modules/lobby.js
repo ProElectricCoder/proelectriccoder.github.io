@@ -10,20 +10,26 @@ const roster = new Map(); // gid -> { name, seatIdx, avatarUrl }
 let hostName = 'You';
 let hostAvatarUrl = null;
 let started = false;
+let quickEndsAt = 0;       // set for Quick Join rooms
 
-export async function createHostedRoom(numSeats, name) {
+export function playerCount() { return roster.size + 1; }
+export function isStarted() { return started; }
+
+export async function createHostedRoom(numSeats, name, { quick = false, endsAt = 0 } = {}) {
+	quickEndsAt = quick ? endsAt : 0;
 	hostName = (name || '').trim() || 'You';
 	hostAvatarUrl = firebase.auth().currentUser?.photoURL || null;
 	roster.clear();
 	started = false;
 	S.mode = 'host';
+	S.phase = 'lobby';
 	Chat.clearMessages();
 
 	Net.onNet('peer-connected', () => {}); // seat assignment waits for their 'hello' (need a name first)
 	Net.onNet('peer-disconnected', ({ gid }) => onPeerLeft(gid));
 	Net.onNet('peer-message', ({ gid, data }) => onPeerMessage(gid, data));
 
-	const roomId = await Net.hostRoom();
+	const roomId = await Net.hostRoom({ quick });
 	S.roomId = roomId;
 	S.maxSeats = numSeats;
 	broadcastRoster();
@@ -32,7 +38,7 @@ export async function createHostedRoom(numSeats, name) {
 	// (e.g. Firestore rules for `openRooms` aren't set up yet) — that
 	// must never block the room itself from working via a direct code.
 	RoomDirectory.publishRoom(roomId, {
-		hostName, maxSeats: numSeats, hostUid: firebase.auth().currentUser?.uid || null,
+		hostName, maxSeats: numSeats, hostUid: firebase.auth().currentUser?.uid || null, quick,
 	}).catch(e => console.warn('[RoomDirectory] publish failed — Quick Join won\'t find this room:', e));
 
 	return roomId;
@@ -48,7 +54,10 @@ function onPeerMessage(gid, data) {
 	if (data.type === 'hello') {
 		if (started) return; // room already underway — no late joins for now
 		if (roster.size >= S.maxSeats - 1) { Net.sendTo(gid, { type: 'full' }); return; }
-		const seatIdx = roster.size + 1; // seat 0 is always the host
+		if (roster.has(gid)) return;
+		const taken = new Set([...roster.values()].map(e => e.seatIdx));
+		let seatIdx = 1; // seat 0 is always the host; take the lowest free one, so a leaver's seat is reused
+		while (taken.has(seatIdx)) seatIdx++;
 		const name = (typeof data.name === 'string' ? data.name.trim().slice(0, 24) : '') || `Player ${seatIdx}`;
 		const avatarUrl = typeof data.avatarUrl === 'string' && /^https:\/\//i.test(data.avatarUrl) && data.avatarUrl.length <= 400 ? data.avatarUrl : null;
 		roster.set(gid, { name, seatIdx, avatarUrl });
@@ -91,7 +100,8 @@ function rosterSeats() {
 
 function broadcastRoster() {
 	Render.renderLobby({ roomId: S.roomId, maxSeats: S.maxSeats, seats: rosterSeats(), isHost: true, started });
-	Net.broadcast({ type: 'lobby', roomId: S.roomId, maxSeats: S.maxSeats, seats: rosterSeats() });
+	const startsIn = quickEndsAt ? Math.max(0, Math.ceil((quickEndsAt - Date.now()) / 1000)) : null;
+	Net.broadcast({ type: 'lobby', roomId: S.roomId, maxSeats: S.maxSeats, seats: rosterSeats(), startsIn });
 }
 
 export function startHostedGame() {

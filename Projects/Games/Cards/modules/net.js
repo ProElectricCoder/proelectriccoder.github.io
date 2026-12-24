@@ -31,8 +31,9 @@ function newRoomId() {
 }
 
 // ── Host ──────────────────────────────────────────────────────────────
-export async function hostRoom() {
-	if (!Auth.isRealUser()) throw new Error('Sign in first to host a room');
+// A room opened by Quick Join may be hosted by a guest; a room hosted by hand needs a real account.
+export async function hostRoom({ quick = false } = {}) {
+	if (!quick && !Auth.isRealUser()) throw new Error('Sign in first to host a room');
 	const token = await Auth.getIdToken();
 	if (!token) throw new Error('Sign in first');
 	const Engine = await loadEngineClass();

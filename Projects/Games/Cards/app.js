@@ -14,6 +14,7 @@ import * as Lobby from './modules/lobby.js';
 import * as Guest from './modules/guest-client.js';
 import * as Chat from './modules/chat.js';
 import * as RoomDirectory from './modules/room-directory.js';
+import * as QuickMatch from './modules/quickmatch.js';
 
 firebase.initializeApp(FB_CFG);
 
@@ -28,11 +29,13 @@ window.CardsApp = {
 	openRules() { UI.toggleRules(true); },
 	closeRules() { UI.toggleRules(false); },
 	newGame() {
+		QuickMatch.cancel();
 		if (onlineRole) { Net.disconnectNet(); onlineRole = null; }
 		UI.showSetupScreen();
 	},
 	playAgain() {
 		document.getElementById('gameOverModal')?.classList.remove('open');
+		QuickMatch.cancel();
 		if (onlineRole) { Net.disconnectNet(); onlineRole = null; }
 		UI.showSetupScreen();
 	},
@@ -97,12 +100,7 @@ window.CardsApp = {
 		const btn = document.getElementById('quickJoinBtn');
 		if (btn) { btn.disabled = true; btn.textContent = 'Finding a room…'; }
 		try {
-			await Auth.ensureGuestAuth();
-			const roomId = await RoomDirectory.findOpenRoom(firebase.auth().currentUser?.uid);
-			if (!roomId) { alert("No open rooms right now — try Host instead, or ask a friend for their room code."); return; }
-			await Guest.joinHostedRoom(roomId, name);
-			onlineRole = 'guest';
-			UI.showLobbyScreen();
+			await QuickMatch.start(name, role => { onlineRole = role; });
 		} catch (e) {
 			alert('Could not quick join: ' + e.message);
 		} finally {
@@ -112,6 +110,7 @@ window.CardsApp = {
 
 	// ── Lobby ────────────────────────────────────────────────────────
 	leaveLobby() {
+		QuickMatch.cancel();
 		if (onlineRole === 'host') Lobby.leaveHostedRoom(); else Net.disconnectNet();
 		onlineRole = null;
 		UI.showSetupScreen();
@@ -134,6 +133,8 @@ window.CardsApp = {
 };
 
 // ── Boot ────────────────────────────────────────────────────────────
+// Don't leave a listed room behind when the host closes the tab.
+window.addEventListener('pagehide', () => { if (onlineRole === 'host' && S.roomId) RoomDirectory.closeRoom(S.roomId).catch(() => {}); });
 Auth.initAuth(user => UI.renderAuthArea(user));
 UI.initSetupScreen((numPlayers, name) => {
 	startLocalGame(numPlayers, name);

@@ -10,7 +10,10 @@ import * as UI from './ui.js';
 import * as Chat from './chat.js';
 import { getLegalMoves } from './rules.js';
 
-export async function joinHostedRoom(roomId, name) {
+// hooks (all optional, used by Quick Join): onSeated(), onFull(), onStartsIn(secs), onLost() -> true to skip the notice
+export async function joinHostedRoom(roomId, name, hooks = {}) {
+	lobbyHooks = hooks;
+	S.phase = 'lobby';
 	S.roomId = roomId;
 	S.mode = 'guest';
 	Chat.clearMessages();
@@ -22,6 +25,7 @@ export async function joinHostedRoom(roomId, name) {
 		});
 	});
 	Net.onNet('disconnected', () => {
+		if (hooks.onLost?.()) return;
 		pushLog('Disconnected from the host.');
 		Render.renderLog();
 		Chat.addMessage('System', 'Disconnected from the host.', true);
@@ -31,6 +35,8 @@ export async function joinHostedRoom(roomId, name) {
 	Net.onNet('host-message', ({ data }) => handleHostMessage(data));
 	await Net.joinRoom(roomId);
 }
+
+let lobbyHooks = {};
 
 function applySnapshot(snap) {
 	S.trick = snap.trick;
@@ -66,15 +72,17 @@ function handleHostMessage(data) {
 	if (!data || typeof data !== 'object') return;
 	switch (data.type) {
 		case 'full':
-			UI.showRoomFullMessage();
+			if (lobbyHooks.onFull) lobbyHooks.onFull(); else UI.showRoomFullMessage();
 			break;
 		case 'lobby':
 			S.maxSeats = data.maxSeats;
 			Render.renderLobby({ roomId: data.roomId, maxSeats: data.maxSeats, seats: data.seats, isHost: false, started: false });
 			UI.showLobbyScreen();
+			if (Number.isFinite(data.startsIn)) lobbyHooks.onStartsIn?.(Math.min(60, Math.max(0, data.startsIn)));
 			break;
 		case 'seat':
 			S.localSeatIdx = data.seatIdx;
+			lobbyHooks.onSeated?.();
 			break;
 		case 'hand':
 			if (!Array.isArray(data.hand) || data.hand.length > 60 || !data.hand.every(validCard)) break;
