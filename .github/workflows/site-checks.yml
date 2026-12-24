@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Lock file matches package.json (Cloudflare Pages runs npm ci)
         run: npm ci --dry-run --ignore-scripts
+      - name: Install dependencies (the Cloudflare Functions tests import them)
+        run: npm ci --ignore-scripts
       - name: All tests (site checks, Ampere checks and every project's tests)
         run: npm test
       - name: News pages are up to date
