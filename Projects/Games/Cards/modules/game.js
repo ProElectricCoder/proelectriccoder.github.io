@@ -11,6 +11,8 @@ import { getLegalMoves, isTrickComplete, evaluateTrickOutcome } from './rules.js
 import * as Render from './render.js';
 import * as Net from './net.js';
 import * as UI from './ui.js';
+import * as Score from './score.js';
+import { seeded } from './rng.js';
 
 const BOT_DELAY_MS = 700, FAST_BOT_DELAY_MS = 90;          // spec: 600-800ms normally
 const TRICK_PAUSE_MS = 550, FAST_TRICK_PAUSE_MS = 120;
@@ -44,23 +46,38 @@ function allBotsRemaining() {
 	return !S.players.some(p => p.kind !== 'bot' && p.hand.length > 0);
 }
 
-export function startLocalGame(numPlayers, humanName) {
+let solo = null;       // ranked game against bots: { gid, seed, moves }
+let matchId = null;    // online game id, for the leaderboard
+let random = Math.random;
+let starting = false;
+
+export async function startLocalGame(numPlayers, humanName) {
+	if (starting) return;
+	starting = true;
+	// signed in: the server picks the deal so it can check the result; if that fails the game is just unranked
+	let ranked = null;
+	try { ranked = await Score.startSolo(numPlayers, humanName); } finally { starting = false; }
 	const avatarUrl = firebase.auth().currentUser?.photoURL || null;
 	const specs = [{ name: (humanName || '').trim() || 'You', kind: 'local', avatarUrl }];
 	for (let i = 1; i < numPlayers; i++) specs.push({ name: `Bot ${i}`, kind: 'bot' });
-	beginGame(specs, 'local', 0);
+	beginGame(specs, 'local', 0, ranked);
 }
 
 export function startHostGame(seatSpecs) {
 	beginGame(seatSpecs, 'host', 0);
 }
 
-function beginGame(seatSpecs, mode, localSeatIdx) {
+function beginGame(seatSpecs, mode, localSeatIdx, ranked = null) {
 	resetState(seatSpecs, mode, localSeatIdx);
+	solo = ranked;
+	random = solo ? seeded(solo.seed) : Math.random;
+	matchId = mode === 'host' ? Score.newMatchId() : null;
+	Score.show(mode === 'local' && !solo ? 'This game is not ranked. Sign in to earn leaderboard points.' : '');
+	if (matchId) Score.takeSeat(matchId, S.numPlayers, localSeatIdx, seatSpecs[localSeatIdx].name);
 	seenStates = new Set(); penalized = new Map();
 	UI.showGameScreen();
 
-	const hands = deal(shuffle(createDeck()), S.numPlayers);
+	const hands = deal(shuffle(createDeck(), random), S.numPlayers);
 	hands.forEach((h, i) => { S.players[i].hand = h; S.players[i].count = h.length; });
 
 	const aceHolder = S.players.find(p => p.hand.some(c => c.suit === 'S' && c.rank === 14));
@@ -111,6 +128,7 @@ function snapshot() {
 		discardCount: S.discardPile.length,
 		finishOrder: S.finishOrder,
 		phase: S.phase,
+		matchId,
 		players: S.players.map(p => ({ idx: p.idx, name: p.name, kind: p.kind, count: p.hand.length, avatarUrl: p.avatarUrl || null })),
 		log: S.log.slice(-12),
 	};
@@ -141,7 +159,7 @@ function advanceTurn() {
 			let move;
 			if (S.trickCycleBreak) {
 				const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
-				move = legal[Math.floor(Math.random() * legal.length)];
+				move = legal[Math.floor(random() * legal.length)];
 			} else {
 				const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
 				move = getBotMove(player.hand, S.trick, S.trick.isFirstTrick, isLastToAct(), penalized.get(playerIdx), legal);
@@ -240,6 +258,8 @@ function resolveTrick() {
 		}
 	}
 	Render.renderLog();
+	// once you are out, your moves are all in: no need to wait for the bots to finish
+	if (solo && S.finishOrder.some(f => f.idx === S.localSeatIdx)) Score.finishSolo(solo);
 
 	setTimeout(() => {
 		const remaining = S.players.filter(p => p.hand.length > 0);
@@ -250,6 +270,9 @@ function resolveTrick() {
 			Render.setPrompt('—');
 			const loser = remaining.length <= 1 ? (remaining[0] || null) : [...remaining].sort((a, b) => b.hand.length - a.hand.length)[0];
 			Render.showGameOver(loser);
+			if (solo) Score.finishSolo(solo);
+			if (matchId) Score.reportMatch(matchId, S.finishOrder.map(f => f.idx));
+			Score.show();
 			if (S.mode === 'host') Net.broadcast({ type: 'game-over', finishOrder: S.finishOrder, loserIdx: loser?.idx ?? null, snapshot: snapshot() });
 			return;
 		}
@@ -283,6 +306,7 @@ export function humanPlayById(cardId) {
 	if (!card) return;
 	const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
 	if (!legal.some(c => c.id === card.id)) return;
+	solo?.moves.push(card.id);
 	playCard(playerIdx, card);
 }
 

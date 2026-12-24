@@ -198,6 +198,19 @@
 		.standings-list li{padding:7px 10px;background:rgba(255,255,255,.03);border-radius:7px}
 		.loser-line{color:var(--tr)!important;background:rgba(255,77,109,.08)!important}
 
+		.score-line{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--ta);text-align:center;min-height:1.2em;margin-bottom:10px}
+		.board-overlay{z-index:61}
+		.board-help{font-size:.76rem;color:var(--dim);line-height:1.5;margin-bottom:12px}
+		.board-cols,.board-list li{display:flex;gap:8px;align-items:center;padding:6px 8px}
+		.board-cols{font-family:'JetBrains Mono',monospace;font-size:.58rem;text-transform:uppercase;color:var(--faint)}
+		.board-list{list-style:none;max-height:40vh;overflow-y:auto;font-size:.82rem;color:var(--dim);margin-bottom:12px}
+		.board-list li{background:rgba(255,255,255,.03);border-radius:7px;margin-bottom:4px}
+		.board-list li.me{background:rgba(0,255,255,.1);color:var(--tp)}
+		.b-rank{width:22px;flex-shrink:0}
+		.b-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+		.b-games{width:74px;text-align:right;flex-shrink:0;font-family:'JetBrains Mono',monospace;font-size:.68rem}
+		.b-points{width:46px;text-align:right;flex-shrink:0;font-weight:700;color:var(--text)}
+
 		/* ── Chat widget (Online mode) ── */
 		.chat-widget{position:fixed;right:14px;bottom:14px;z-index:55}
 		.chat-toggle{width:48px;height:48px;border-radius:50%;background:var(--tp);color:#001;border:none;font-size:1.25rem;cursor:pointer;box-shadow:0 4px 16px rgba(0,255,255,.3);position:relative}
@@ -239,6 +252,7 @@
 			<input id="humanNameInput" class="f-in" placeholder="You" maxlength="20">
 			<div class="f-lbl" style="margin-top:14px">Players (you + bots)</div>
 			<div id="playerCountGrid" class="pc-grid"></div>
+			<div id="scoreHint" class="board-help" style="text-align:center"></div>
 			<button id="startGameBtn" class="btn-start">Deal Cards →</button>
 		</div>
 
@@ -285,6 +299,7 @@
 			</div>
 		</div>
 
+		<button class="btn-link" onclick="CardsApp.openBoard()">🏆 Leaderboard</button>
 		<button class="btn-link" onclick="CardsApp.openRules()">How to play</button>
 		<button class="btn-link" onclick="PECReviews&&PECReviews.open('getaway','Getaway')">Review Getaway</button>
 	</div>
@@ -368,6 +383,8 @@
 		<h3>How the bots play</h3>
 		<p>Bots follow the rules mechanically: lead their lowest card (or a low run), play defensively in the middle of a trick (their highest card that still stays under the table), and — as the last to act — throw their highest card of the suit, since by then they can see exactly what's safe. You get to choose for yourself within the same constraints.</p>
 
+		<h3>Points and Leaderboard</h3>
+		<p>Sign in to earn points. For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. If you are the one left holding cards you get nothing. Online games count when at least two signed-in players are in them. Your account name appears on the leaderboard.</p>
 		<h3>Playing Online</h3>
 		<p>Quick Join puts you in an open room, or opens one and waits 30 seconds for others; bots take the empty seats. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play.</p>
 	</div>
@@ -378,7 +395,21 @@
 	<div class="modal-box">
 		<h2 id="gameOverTitle">Game Over</h2>
 		<ol class="standings-list" id="standingsList"></ol>
+		<div class="score-line" id="scoreLine" aria-live="polite"></div>
+		<button class="btn-link" style="margin-bottom:8px" onclick="CardsApp.openBoard()">🏆 Leaderboard</button>
 		<button class="btn-start" onclick="CardsApp.playAgain()">Play Again</button>
+	</div>
+</div>
+
+<!-- ══ LEADERBOARD ════════════════════════════════════════════════ -->
+<div id="boardModal" class="modal-overlay board-overlay">
+	<div class="modal-box">
+		<h2>Leaderboard</h2>
+		<p class="board-help">For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. Your account name is shown here.</p>
+		<div class="board-cols"><span class="b-rank">#</span><span class="b-name">Player</span><span class="b-games">Out / Games</span><span class="b-points">Points</span></div>
+		<ol class="board-list" id="boardList"></ol>
+		<div class="score-line" id="boardMe"></div>
+		<button class="btn-start" onclick="CardsApp.closeBoard()">Close</button>
 	</div>
 </div>
 

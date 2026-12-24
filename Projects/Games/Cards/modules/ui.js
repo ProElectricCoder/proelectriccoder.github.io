@@ -3,6 +3,7 @@ import { S } from './state.js';
 import { escapeHtml, avatarHtml } from './render.js';
 import * as Chat from './chat.js';
 import * as Auth from './auth.js';
+import { onSite } from './score.js';
 
 let onlineSubTab = 'join'; // Join is the no-friction default; Host needs an account
 let chosenLocalCount = 6;
@@ -93,6 +94,17 @@ export function renderAuthArea(user) {
 	const real = !!user && !user.isAnonymous && !needsVerify;
 
 	gate?.classList.toggle('hidden', real);
+	const hint = document.getElementById('scoreHint');
+	if (hint) {
+		hint.textContent = real ? 'Signed in: your games count on the leaderboard.' : 'Sign in to earn leaderboard points. ';
+		if (!real) {
+			const b = document.createElement('button');
+			b.className = 'btn-link'; b.style.padding = '4px 0 0';
+			b.textContent = onSite ? 'Sign in' : 'Use the Host tab under Play Online';
+			b.onclick = () => { if (onSite) window.CardsApp.signIn(); else { setupMode('online'); onlineSub('host'); } };
+			hint.appendChild(b);
+		}
+	}
 	form?.classList.toggle('hidden', !real);
 
 	if (real) {

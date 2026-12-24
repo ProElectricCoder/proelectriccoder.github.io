@@ -2,6 +2,7 @@
 // It is called by Pages Functions such as functions/api/reviews.js and functions/api/ampere-stats.js.
 // Deploy: cd workers/reviews && npx wrangler deploy      (see README.md in this folder)
 import { DurableObject } from 'cloudflare:workers';
+import { Getaway } from './getaway.js';
 
 const MAX_TEXT = 1000;
 const MAX_REPLY = 500;
@@ -108,12 +109,14 @@ export class ReviewsDO extends DurableObject {
 		this.sql.exec('CREATE INDEX IF NOT EXISTS status_checks_at ON status_checks (at)');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS status_days (day INTEGER NOT NULL, key TEXT NOT NULL, total INTEGER NOT NULL, down INTEGER NOT NULL, soft INTEGER NOT NULL, PRIMARY KEY (day, key))');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_new_idx ON ampere_new (voter, at)');
+		this.getaway = new Getaway(this.sql);
 	}
 
 	async fetch(request) {
 		const url = new URL(request.url);
 		await this.armStatusAlarm();
 		try {
+			if (request.method === 'POST' && url.pathname.startsWith('/getaway/')) return json(this.getaway.handle(url.pathname.slice(9), await request.json()));
 			if (request.method === 'POST' && url.pathname === '/submit') return json(this.submit(await request.json(), request.headers.get('x-voter') || ''));
 			if (request.method === 'GET' && url.pathname === '/list') return json(this.list(url.searchParams.get('product') || '', false));
 			if (request.method === 'GET' && url.pathname === '/admin') return json(this.list(url.searchParams.get('product') || '', true));

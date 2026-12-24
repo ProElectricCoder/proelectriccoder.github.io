@@ -25,10 +25,10 @@ export function createDeck() {
 	return deck;
 }
 
-export function shuffle(deck) {
+export function shuffle(deck, rand = Math.random) {
 	const d = deck.slice();
 	for (let i = d.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
+		const j = Math.floor(rand() * (i + 1));
 		[d[i], d[j]] = [d[j], d[i]];
 	}
 	return d;

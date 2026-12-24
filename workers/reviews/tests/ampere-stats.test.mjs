@@ -3,7 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const src = fs.readFileSync(path.join(here, '..', 'index.js'), 'utf8').replace("import { DurableObject } from 'cloudflare:workers';", 'class DurableObject { constructor(c) { this.ctx = c; } }');
+const src = fs.readFileSync(path.join(here, '..', 'index.js'), 'utf8').replace("'./getaway.js'", JSON.stringify(pathToFileURL(path.join(here, '..', 'getaway.js')).href)).replace("import { DurableObject } from 'cloudflare:workers';", 'class DurableObject { constructor(c) { this.ctx = c; } }');
 const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rv-')), 'do.mjs'); fs.writeFileSync(tmp, src);
 const { ReviewsDO } = await import(pathToFileURL(tmp));
 

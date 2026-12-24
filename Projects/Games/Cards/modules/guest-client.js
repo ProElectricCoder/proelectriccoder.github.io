@@ -8,6 +8,7 @@ import * as Net from './net.js';
 import * as Render from './render.js';
 import * as UI from './ui.js';
 import * as Chat from './chat.js';
+import * as Score from './score.js';
 import { getLegalMoves } from './rules.js';
 
 // hooks (all optional, used by Quick Join): onSeated(), onFull(), onStartsIn(secs), onLost() -> true to skip the notice
@@ -99,6 +100,7 @@ function handleHostMessage(data) {
 				applySnapshot(data.snapshot);
 				UI.showGameScreen();
 				Render.renderTable();
+				Score.takeSeat(data.snapshot.matchId, data.snapshot.players.length, S.localSeatIdx, data.snapshot.players[S.localSeatIdx]?.name);
 			} else {
 				applySnapshot(data.snapshot);
 			}
@@ -116,6 +118,8 @@ function handleHostMessage(data) {
 			Render.setHeaderStatus('Game over');
 			Render.setPrompt('—');
 			Render.showGameOver(data.loserIdx != null ? S.players[data.loserIdx] : null);
+			Score.reportMatch(data.snapshot.matchId, data.snapshot.finishOrder.map(f => f.idx));
+			Score.show();
 			break;
 		case 'CHAT_BROADCAST':
 			Chat.addMessage(data.sender, data.text, !!data.system);

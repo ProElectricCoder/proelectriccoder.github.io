@@ -1,0 +1,89 @@
+// The page's side of the leaderboard. Every call may fail (offline, not signed in, not set up): the game never waits on it.
+import * as Auth from './auth.js';
+
+const onSite = /(^|\.)proelectriccoder\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
+const API = (onSite ? '' : 'https://proelectriccoder.pages.dev') + '/api/getaway';
+
+export { onSite };
+
+async function call(body, { method = 'POST', timeout = 8000 } = {}) {
+	const headers = {};
+	if (Auth.isRealUser()) headers.Authorization = 'Bearer ' + await Auth.getIdToken();
+	if (body) headers['Content-Type'] = 'application/json';
+	const stop = new AbortController(), timer = setTimeout(() => stop.abort(), timeout);
+	try {
+		const r = await fetch(API, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: stop.signal });
+		const out = await r.json().catch(() => ({ error: 'The leaderboard is unavailable' }));
+		return r.ok ? out : { error: out.error || 'The leaderboard is unavailable' };
+	} catch { return { error: 'Could not reach the leaderboard' }; }
+	finally { clearTimeout(timer); }
+}
+
+// The line under the standings when a game ends.
+let note = '';
+export function show(text) {
+	if (text !== undefined) note = text;
+	const el = document.getElementById('scoreLine');
+	if (el) el.textContent = note;
+}
+function showAward(out) {
+	if (out.error) show(out.error);
+	else show(out.points ? `+${out.points} leaderboard points (${out.total} in all)` : out.capped ? 'Daily limit for points against bots reached.' : 'No points this time.');
+}
+
+// ── Against bots: the server picks the deal and later replays it ──
+export async function startSolo(n, name) {
+	if (!Auth.isRealUser()) return null;
+	const out = await call({ act: 'start', n, name }, { timeout: 3000 });
+	return out.error ? null : { gid: out.gid, seed: out.seed, moves: [], sent: false };
+}
+export async function finishSolo(game) {
+	if (!game || game.sent) return;
+	game.sent = true;
+	show('Checking your game…');
+	showAward(await call({ act: 'finish', gid: game.gid, moves: game.moves }));
+}
+
+// ── Online: take a seat at the deal, report at the end ──
+let seated = null;   // the match this account holds a seat in
+export function newMatchId() { return crypto.randomUUID(); }
+export async function takeSeat(mid, n, seat, name) {
+	seated = null; show('');
+	if (!mid) return;
+	if (!Auth.isRealUser()) { show('Sign in to earn leaderboard points.'); return; }
+	const promise = call({ act: 'seat', mid, n, seat, name }).then(out => !out.error);
+	seated = { mid, promise };
+}
+export async function reportMatch(mid, order) {
+	const s = seated;
+	if (!s || s.mid !== mid || !await s.promise) return;
+	show('Waiting for the other players’ results…');
+	// paid once enough signed-in players report the same result, so ask a few times
+	for (let tries = 0; tries < 5 && seated === s; tries++) {
+		const out = await call({ act: 'result', mid, order });
+		if (!out.pending) return showAward(out);
+		await new Promise(r => setTimeout(r, 4000 + tries * 3000));
+	}
+	if (seated === s) show('Online games score when two signed-in players finish them.');
+}
+
+// ── The leaderboard itself ──
+export async function openBoard() {
+	const modal = document.getElementById('boardModal'), list = document.getElementById('boardList'), mine = document.getElementById('boardMe');
+	modal.classList.add('open');
+	list.textContent = 'Loading…'; mine.textContent = '';
+	const out = await call(null, { method: 'GET' });
+	list.textContent = '';
+	if (out.error) { list.textContent = out.error; return; }
+	if (!out.top.length) list.textContent = 'No scores yet. Be the first.';
+	out.top.forEach((p, i) => {
+		const li = document.createElement('li');
+		if (out.me && p.id === out.me.id) li.className = 'me';
+		for (const [cls, text] of [['b-rank', i + 1], ['b-name', p.name], ['b-games', `${p.wins}/${p.games}`], ['b-points', p.points]]) {
+			const span = document.createElement('span'); span.className = cls; span.textContent = text; li.appendChild(span);
+		}
+		list.appendChild(li);
+	});
+	mine.textContent = out.me ? `You are #${out.me.rank} with ${out.me.points} points.` : Auth.isRealUser() ? 'Finish a game to get on the board.' : 'Sign in to get on the board.';
+}
+export function closeBoard() { document.getElementById('boardModal').classList.remove('open'); }

@@ -9,6 +9,7 @@ import * as Guest from './guest-client.js';
 import * as Render from './render.js';
 import * as UI from './ui.js';
 import * as RoomDirectory from './room-directory.js';
+import { startLocalGame } from './game.js';
 
 export const WAIT_SECS = 30;
 export const SEATS = 4;
@@ -17,12 +18,14 @@ const REPLY_MS = 7000;   // a room whose host does not answer in this time is tr
 let run = 0;             // bumped by cancel(): anything still running for an older run stops
 let ticker = 0;
 let setRole = () => {};
+let hostName = '';
 
 export function cancel() { run++; clearInterval(ticker); ticker = 0; }
 
 export async function start(name, onRole) {
 	setRole = onRole;
 	cancel();
+	hostName = name;
 	const mine = run;
 	await Auth.ensureGuestAuth();
 	const skip = new Set();
@@ -118,8 +121,10 @@ function countdown(secs, mine) {
 		if (!hosting || (left && Lobby.playerCount() < SEATS)) return;
 		clearInterval(ticker);
 		const alone = Lobby.playerCount() === 1;
-		Lobby.startHostedGame();
-		if (alone) { pushLog('Nobody else joined in time, so you are playing against bots.'); Render.renderLog(); }
+		if (!alone) { Lobby.startHostedGame(); return; }
+		// nobody came: play it as an ordinary game against bots, which also counts for the leaderboard
+		Lobby.leaveHostedRoom(); setRole(null);
+		startLocalGame(SEATS, hostName).then(() => { pushLog('Nobody else joined in time, so you are playing against bots.'); Render.renderLog(); });
 	};
 	ticker = setInterval(tick, 250);
 	tick();

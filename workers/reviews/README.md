@@ -74,3 +74,13 @@ The public `GET /api/ampere-stats` route returns only aggregate installation and
 The same object also records how the site's services are doing, for the `/Status/` page. An alarm runs every 5 minutes (any request to the object sets it up, so it starts by itself after a deploy) and asks the live site about the website, the chat connection, push, reviews, Ampere stats, the Ampere update list and link previews. It keeps every single result for 3 days (to find outages) and one summary per service and day for 35 days. `GET /api/status-history` (a Pages Function) returns the latest answer, 24 hour, 7 day and 30 day uptime, 30 daily summaries and the recent outages (two or more failed checks in a row). Slow and "needs attention" answers count as up. The two connection tests (STUN and TURN) cannot be run from a server and have no history. Set a `STATUS_BASE` variable to check another address (the default is `https://proelectriccoder.pages.dev`). The first checks appear within a minute of the deploy.
 
 Cost: about 2,000 rows written a day, far under the free limits (100,000 rows written a day, and 100,000 Durable Object requests a day), and about 2,000 requests a day to the site itself.
+
+## Getaway points and leaderboard
+
+The same object also holds the Getaway leaderboard (`getaway.js`, its own `gw_*` tables), behind `functions/api/getaway.js` at `/api/getaway`.
+No new binding or secret is needed, but the Worker has to be redeployed once: `cd workers/reviews && npx wrangler deploy`. Until then games play normally and no points are kept.
+
+- Bot games: the server picks the shuffle seed and replays your moves before giving points.
+- Online games: points are given when more than half of the signed-in seats report the same finishing order.
+- Limits: daily caps on scored games. The board shows names and scores only.
+- To hide a name: `DELETE /api/getaway?id=...`, signed in as the reviews admin.

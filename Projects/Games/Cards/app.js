@@ -15,6 +15,7 @@ import * as Guest from './modules/guest-client.js';
 import * as Chat from './modules/chat.js';
 import * as RoomDirectory from './modules/room-directory.js';
 import * as QuickMatch from './modules/quickmatch.js';
+import * as Score from './modules/score.js';
 
 firebase.initializeApp(FB_CFG);
 
@@ -27,6 +28,8 @@ window.CardsApp = {
 		else humanPlayById(cardId);
 	},
 	openRules() { UI.toggleRules(true); },
+	openBoard() { Score.openBoard(); },
+	closeBoard() { Score.closeBoard(); },
 	closeRules() { UI.toggleRules(false); },
 	newGame() {
 		QuickMatch.cancel();
