@@ -928,15 +928,21 @@ const CrazySDK = {
     // CrazyGames' data module survives third-party storage restrictions
     // inside their iframe and syncs across a signed-in player's devices --
     // used by saveGame()/loadGame() below for cash, best run, and upgrades.
+    // A copy always goes to localStorage, so a failed or unreadable SDK save doesn't lose progress.
     saveProgress(data) {
-        if (this.ready) window.CrazyGames.SDK.data.setItem('save', JSON.stringify(data));
-        else try { localStorage.setItem('sl_save', JSON.stringify(data)); } catch (e) { /* storage blocked */ }
+        const json = JSON.stringify(data);
+        try { localStorage.setItem('sl_save', json); } catch (e) { /* storage blocked */ }
+        if (!this.ready) return;
+        try { window.CrazyGames.SDK.data.setItem('save', json); }
+        catch (e) { console.warn('[CrazySDK] save failed, kept in localStorage', e); }
     },
 
     loadProgress() {
         if (this.ready) {
-            const raw = window.CrazyGames.SDK.data.getItem('save');
-            return raw ? JSON.parse(raw) : null;
+            try {
+                const raw = window.CrazyGames.SDK.data.getItem('save');
+                if (raw) return JSON.parse(raw);
+            } catch (e) { console.warn('[CrazySDK] load failed, using localStorage', e); }
         }
         try { return JSON.parse(localStorage.getItem('sl_save')); } catch (e) { return null; }
     },
@@ -2627,7 +2633,7 @@ function saveGame() {
             jetpack: { level: upgrades.jetpack.level, value: upgrades.jetpack.value },
         },
         playerType, unlockedTypes, selectedCostume, unlockedCostumes, selectedTrail, unlockedTrails, leaderboard,
-        lifetimeStats, unlockedAchievements, dailyState, runCount, tutorialProgress, levelProgress,
+        lifetimeStats, unlockedAchievements, dailyState, runCount, tutorialProgress, levelProgress, muted,
     });
 }
 
@@ -2657,6 +2663,7 @@ function loadGame() {
     if (typeof data.runCount === 'number') runCount = data.runCount;
     if (data.tutorialProgress) Object.assign(tutorialProgress, data.tutorialProgress);
     if (data.levelProgress && typeof data.levelProgress === 'object') levelProgress = data.levelProgress;
+    if (typeof data.muted === 'boolean') setMuted(data.muted);
     jetpackFuel = upgrades.jetpack.value; // keep fuel in sync with the loaded upgrade
 }
 
@@ -4475,11 +4482,13 @@ powerAdBtn.addEventListener('click', () => {
 const ICON_SPEAKER = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3,9 8,9 13,4 13,20 8,15 3,15" fill="currentColor" stroke="none"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
 const ICON_SPEAKER_MUTED = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3,9 8,9 13,4 13,20 8,15 3,15" fill="currentColor" stroke="none"/><path d="M16 9l6 6"/><path d="M22 9l-6 6"/></svg>';
 
-muteBtn.addEventListener('click', () => {
-    muted = !muted;
+function setMuted(on) {
+    muted = on;
     muteBtn.innerHTML = muted ? ICON_SPEAKER_MUTED : ICON_SPEAKER;
     muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
-});
+    if (muted) stopJetpackSound();
+}
+muteBtn.addEventListener('click', () => { setMuted(!muted); saveGame(); });
 
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
