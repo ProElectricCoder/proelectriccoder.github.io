@@ -210,6 +210,7 @@
     transition: opacity 0.25s ease, transform 0.25s ease;
     white-space: nowrap;
   }
+  #power-btn { grid-column: 1 / -1; justify-self: end; }
   #power-btn.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
   #power-btn:active { transform: translateY(2px); }
 
@@ -411,7 +412,7 @@
 
   /* Unlock / achievement toast -- top-center, independent of the bottom toasts */
   #unlock-toast {
-    position: absolute; top: 14%; left: 50%; transform: translate(-50%, -10px);
+    position: absolute; bottom: 16%; left: 50%; transform: translate(-50%, 10px);
     z-index: 18;
     background: var(--gold); color: var(--ink-deep);
     padding: 10px 22px; border-radius: 14px;
@@ -510,7 +511,8 @@
     #mode-menu .menu-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     #mode-menu .menu-btn { min-height: 48px; padding: 8px 12px; }
   }
-  #confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+  #confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  #level-result > :not(#confetti) { position: relative; z-index: 1; }
   #confetti i { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 2px; animation: confetti-fall linear forwards; }
   @keyframes confetti-fall { to { transform: translate(var(--dx), 110vh) rotate(720deg); } }
 
@@ -574,7 +576,7 @@
   .lvl-stars, .lr-stars { display: inline-flex; gap: 1px; }
   .star { width: 13px; height: 13px; fill: #3a4256; }
   .star.on { fill: var(--gold); }
-  .lr-stars { justify-content: center; gap: 6px; margin: 8px 0 4px; }
+  .lr-stars { display: flex; justify-content: center; gap: 6px; margin: 8px 0 4px; }
   .lr-stars .star { width: 38px; height: 38px; animation: star-pop .45s cubic-bezier(.3, 1.8, .5, 1) backwards; }
   .lr-stars .star:nth-child(2) { animation-delay: .25s; }
   .lr-stars .star:nth-child(3) { animation-delay: .5s; }
@@ -583,7 +585,7 @@
   @media (max-width: 360px) { .lvl-grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-height: 500px) {
     /* Landscape: float the goal bar between the stats and the buttons instead of pushing the stats down. */
-    #goal-bar { position: fixed; top: 46px; left: 50%; transform: translateX(-50%); width: min(40vw, 290px); padding: 4px 8px 5px; }
+    #goal-bar { position: fixed; top: 46px; left: 50%; transform: translateX(-50%); width: min(44vw, 340px); padding: 4px 8px 5px; }
     .goal-head { margin-bottom: 1px; }
     .goal-line { font-size: 0.72rem; }
   }
@@ -1410,8 +1412,23 @@ function updateLimbs() {
 // ============================================================================
 // Terrain
 // ============================================================================
+// Hand-shaped ground for levels: each feature is a flat top `w` metres wide, `h` metres high
+// (negative digs a pit), with sides `ramp` metres long.
+function levelTerrain(x) {
+    if (!curLevel || !curLevel.terrain) return 0;
+    let y = 0;
+    curLevel.terrain.forEach((f) => {
+        const d = Math.abs(x - (player.startX + f.m * pixelsPerMeter)) - (f.w * pixelsPerMeter) / 2;
+        const ramp = (f.ramp || 3) * pixelsPerMeter;
+        if (d >= ramp) return;
+        const t = d <= 0 ? 1 : 1 - d / ramp;
+        y -= f.h * pixelsPerMeter * t * t * (3 - 2 * t);
+    });
+    return y;
+}
+
 function naturalGroundY(x) {
-    let base = player.groundY;
+    let base = player.groundY + levelTerrain(x);
     if (x <= player.startX + 800) return base;
     let dx = x - (player.startX + 800);
     let h1 = Math.sin(dx * 0.0012) * 200;
@@ -4532,7 +4549,7 @@ function onFortCombo(fort) {
     if (n > SESSION.maxCombo) SESSION.maxCombo = n;
     let top = fort.baseY;
     fort.blocks.forEach((b) => { if (b.y < top) top = b.y; });
-    floaters.push({ x: fort.x, y: top - 30, vy: -0.8, life: 1.6, text: `x${n} COMBO!`, color: '#FFC94C', size: 22 + Math.min(n, 8) * 2 });
+    if (n > 1) floaters.push({ x: fort.x, y: top - 30, vy: -0.8, life: 1.6, text: `x${n} COMBO!`, color: '#FFC94C', size: 22 + Math.min(n, 8) * 2 });
     comboGlows.push({ x: fort.x, y: (top + fort.baseY) / 2, r: 90 + fort.collisionRadius * 0.6, life: 1 });
     if (n >= 4 && n <= 6) { comboFlashEl.classList.remove('go'); void comboFlashEl.offsetWidth; comboFlashEl.classList.add('go'); }
     let f = 440 * Math.pow(1.0595, Math.min(n, 12) * 2);   // pitch climbs a whole tone per combo step
@@ -4928,6 +4945,8 @@ function ensureDaily() {
             streakCount: dailyState.streakCount || 0,
             lastLoginDate: dailyState.lastLoginDate || '',
             lastChallengeTarget: dailyState.lastChallengeTarget || 0,
+            fortStreak: dailyState.fortStreak || 0,
+            fortLast: dailyState.fortLast || '',
         };
         updateStreak();
     }
@@ -5294,6 +5313,23 @@ const LEVELS = [
       goals: [{ t: 'reach', island: true }, { t: 'destroy', n: 2 }], forts: [{ m: 48, preset: 'keep', guards: ['shooter'] }, { m: 76, island: true, heightM: 10, preset: 'igloo', guards: ['passive'] }, { m: 92, preset: 'igloo', guards: ['shooter'] }] },
     { name: 'The Frost King', power: 16, hills: 0.3, par: 3, reward: 700, gives: 'bomb',
       goals: [{ t: 'destroy', of: 'boss' }, { t: 'kill', n: 4 }], forts: [{ m: 46, preset: 'lift', guards: ['passive'] }, { m: 74, boss: true, cols: 10, scale: 0.55, guardEvery: 2 }] },
+
+    // ---- Broken Ground: cliffs, walls and pits -------------------------------------------------
+    { ch: 'Broken Ground', name: 'High Ground', power: 13, hills: 0, par: 2, reward: 500, tip: 'The fort sits on a cliff. Aim higher.',
+      terrain: [{ m: 50, w: 12, h: 4, ramp: 2 }],
+      goals: [{ t: 'destroy', n: 1 }, { t: 'kill', n: 1 }], forts: [{ m: 50, preset: 'barn', guards: ['passive'] }] },
+    { name: 'The Wall', power: 14, hills: 0, par: 2, reward: 520, gives: 'bomb', tip: 'Lob it over the wall.',
+      terrain: [{ m: 36, w: 1.5, h: 5, ramp: 2.5 }],
+      goals: [{ t: 'destroy', n: 2 }], forts: [{ m: 50, preset: 'stack', guards: ['passive'] }, { m: 58, preset: 'powder', guards: ['passive'] }] },
+    { name: 'Sunken Camp', power: 13, hills: 0, par: 2, reward: 540, gives: 'bomb', tip: 'Drop in from above.',
+      terrain: [{ m: 56, w: 18, h: -4, ramp: 3 }],
+      goals: [{ t: 'kill', n: 3 }], forts: [{ m: 51, preset: 'post', guards: ['passive'] }, { m: 57, preset: 'powder', guards: ['shooter'] }, { m: 62, preset: 'post', guards: ['passive'] }] },
+    { name: 'Stepping Stones', power: 15, hills: 0, par: 3, reward: 560, gives: 'rocket',
+      terrain: [{ m: 46, w: 6, h: 2, ramp: 1.5 }, { m: 60, w: 6, h: 4, ramp: 1.5 }, { m: 74, w: 6, h: 6, ramp: 2 }],
+      goals: [{ t: 'destroy', n: 3 }], forts: [{ m: 46, preset: 'stack', guards: ['passive'] }, { m: 60, preset: 'silo' }, { m: 74, preset: 'stack', guards: ['shooter'] }] },
+    { name: 'The Summit', power: 16, hills: 0, par: 3, reward: 900, gives: 'bomb', tip: 'The last fort holds the peak.',
+      terrain: [{ m: 72, w: 18, h: 5, ramp: 8 }],
+      goals: [{ t: 'destroy', of: 'boss' }, { t: 'kill', n: 3 }], forts: [{ m: 72, boss: true, cols: 10, scale: 0.55, guardEvery: 2 }] },
 ];
 LEVELS.forEach((l, i) => { l.seed = 1000 + i * 37; });
 
@@ -5314,6 +5350,7 @@ function makeDailyLevel(key) {
         goals: [r() < 0.5 ? { t: 'destroy', n } : { t: 'kill', n }],
     };
 }
+function fortStreakBonus(days) { return Math.min(days - 1, 6) * 50; }   // +$50 a day in a row, up to $300
 function levelLabel() { return curLevel.daily ? 'Today' : curLevel.test ? 'Test' : 'Level ' + (levelIdx + 1); }
 
 function levelLimit(l) { return l.par + LEVEL_PAR_EXTRA; }
@@ -5437,8 +5474,11 @@ function levelCheckWin() {
     if (curLevel.daily) {
         ensureDaily();
         if (dailyState.dailyFortDone !== curLevel.daily) {
+            const yesterday = new Date(Date.now() - 864e5).toDateString();
+            dailyState.fortStreak = dailyState.fortLast === yesterday ? (dailyState.fortStreak || 0) + 1 : 1;
+            dailyState.fortLast = curLevel.daily;
             dailyState.dailyFortDone = curLevel.daily;
-            levelRun.bonus = curLevel.reward;
+            levelRun.bonus = curLevel.reward + fortStreakBonus(dailyState.fortStreak);
             cash += levelRun.bonus;
         }
     } else if (stars > old && !curLevel.test) {
@@ -5686,7 +5726,8 @@ function refreshModeMenu() {
         ? `Best: ${Math.round((bestRunX - player.startX) / pixelsPerMeter)}m` : 'Fly as far as you can';
     ensureDaily();
     document.getElementById('menu-daily-sub').textContent = dailyState.dailyFortDone === dailyState.dayKey
-        ? 'Done today. New fort tomorrow.' : `A new fort every day · +$${DAILY_FORT_REWARD}`;
+        ? `Done today · ${dailyState.fortStreak || 1}-day streak`
+        : `A new fort every day · +$${DAILY_FORT_REWARD + fortStreakBonus(dailyState.fortLast === new Date(Date.now() - 864e5).toDateString() ? dailyState.fortStreak + 1 : 1)}`;
     document.getElementById('menu-resume').style.display = worldLoaded ? '' : 'none';
     document.getElementById('menu-resume-sub').textContent = curLevel ? `${levelLabel()} · ${curLevel.name}` : 'Endless';
     document.getElementById('menu-restart').style.display = curLevel ? '' : 'none';
@@ -5699,6 +5740,7 @@ const STAR_REWARDS = [
     { at: 30, kind: 'costume', key: 'cape-gold' },
     { at: 45, kind: 'costume', key: 'glow-gold' },
     { at: 60, kind: 'costume', key: 'crown' },
+    { at: 75, kind: 'costume', key: 'legend-neon' },
 ];
 function rewardName(rw) { return (rw.kind === 'trail' ? TRAILS : COSTUMES)[rw.key].name + (rw.kind === 'trail' ? ' trail' : ''); }
 function checkStarRewards() {
@@ -5740,7 +5782,7 @@ function showLevelResult() {
     let detail;
     if (won) {
         detail = `Launches used: ${levelRun.used}/${levelLimit(curLevel)}` + (levelRun.bonus ? ` · +$${levelRun.bonus}` : '');
-        if (curLevel.daily) detail += ' · A new fort arrives tomorrow';
+        if (curLevel.daily) detail += ` · ${dailyState.fortStreak || 1}-day streak. New fort tomorrow`;
         else if (last) detail += ' · You cleared every level!';
         else if (levelRun.stars < 3) detail += ` · ${curLevel.par} or fewer for 3 stars`;
     } else {
