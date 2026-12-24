@@ -216,10 +216,15 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .veil[hidden]{display:none}
 .modal{width:min(520px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
 .mtabs{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
-.mtabs button{flex:1;border:0;background:none;border-radius:10px;padding:8px;color:var(--dim);font-weight:600}
+.mtabs button{flex:1;min-width:0;border:0;background:none;border-radius:10px;padding:8px 4px;color:var(--dim);font-weight:600}
 .mtabs button[aria-selected="true"]{background:rgba(255,255,255,.1);color:var(--ink)}
 .mbody{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.mbody[hidden]{display:none}
+.mbody>*{flex:none}
 .trophies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#mJournal .trophies{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+#bMenu{position:relative}
+#bMenu.fresh::after{content:'';position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid #06222b}
 .tro{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);opacity:.5}
 .tro.got{opacity:1;background:linear-gradient(135deg,#4a3a0e,#2b2a12);border:1px solid #8a6b16}
 .tro .ico{font-size:26px;color:var(--accent);flex:none}
@@ -300,12 +305,14 @@ textarea{width:100%;min-height:70px;background:#031116;color:var(--ink);border:1
   <div class="modal glass" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="mtabs" role="tablist">
       <button role="tab" aria-selected="true" data-m="stats">Stats</button>
-      <button role="tab" aria-selected="false" data-m="trophies">Trophies</button>
+      <button role="tab" aria-selected="false" data-m="trophies">Goals</button>
+      <button role="tab" aria-selected="false" data-m="journal">Journal</button>
       <button role="tab" aria-selected="false" data-m="settings">Settings</button>
       <button class="x" id="menuClose" aria-label="Close menu" style="flex:none;width:40px"></button>
     </div>
     <div class="mbody" id="mStats"></div>
     <div class="mbody" id="mTrophies" hidden></div>
+    <div class="mbody" id="mJournal" hidden></div>
     <div class="mbody" id="mSettings" hidden></div>
   </div>
 </div>
@@ -346,8 +353,9 @@ const SNAIL = { cost: 1e9, value: 20, m: 0.030, c: 12, shell: 0.15, color: '#d9a
   modes: [{ name: 'None', a: 0, e: 0, frog: 1 }, { name: 'Some', a: 1.2, e: 0.06, frog: 1.04 }, { name: 'Many', a: 3.6, e: 0.026, frog: 1.08 }] };
 // The pike is a second side branch: a big hunter that takes minnows and frogs before herons get the chance.
 // Visitors come to see it, so the whole pond earns more. q: extra death rate it causes, bonus: income multiplier.
-const PIKE = { cost: 3e9, needEvo: 2,
-  modes: [{ name: 'None', q: 0, bonus: 1 }, { name: 'One', q: 0.004, bonus: 1.5 }, { name: 'Two', q: 0.009, bonus: 2.1 }] };
+// Hiding places for minnows and frogs also shelter them from the pike (each level leaves `shelter` of the risk).
+const PIKE = { cost: 3e9, needEvo: 2, shelter: 0.8,
+  modes: [{ name: 'None', q: 0, bonus: 1 }, { name: 'One', q: 0.008, bonus: 1.4 }, { name: 'Two', q: 0.045, bonus: 2.2 }] };
 function pikeMode(st) { return st.pike && st.tiers >= 4 ? PIKE.modes[st.pikeMode | 0] || PIKE.modes[0] : PIKE.modes[0]; }
 // The bonus needs something for the pike to hunt.
 function pikeBonus(p, N) { return N[2] >= 1 && N[3] >= 1 ? p.pb : 1; }
@@ -373,7 +381,7 @@ UPGRADES.push({ id: 'pond', tier: -1, name: 'Pond size', verb: '+60% algae capac
 UPGRADES.push({ id: 'sun',  tier: -1, name: 'Sunlight', verb: '+25% algae regrowth', base: 45, growth: 2.2, max: 8 });
 const TIER_COST = [1, 1, 100, 2e4, 2e6, 2e7];
 for (let i = 0; i < NT; i++) {
-  if (i < NT - 1) UPGRADES.push({ id: 'shel' + i, tier: i, kind: 'shel', verb: 'Predators catch ' + TIERS[i].short + ' 20% harder', base: 40 * TIER_COST[i] + 20, growth: 2.2, max: 8 });
+  if (i < NT - 1) UPGRADES.push({ id: 'shel' + i, tier: i, kind: 'shel', verb: 'Predators catch ' + TIERS[i].short + ' 20% harder' + (i === 2 || i === 3 ? ', and pike do too' : ''), base: 40 * TIER_COST[i] + 20, growth: 2.2, max: 8 });
   if (i >= 1) {
     UPGRADES.push({ id: 'eff' + i, tier: i, kind: 'eff', verb: '+12% food turned into ' + TIERS[i].short, base: 30 * TIER_COST[i] + 30, growth: 2.2, max: 10 });
     UPGRADES.push({ id: 'vit' + i, tier: i, kind: 'vit', verb: '8% fewer ' + TIERS[i].short + ' die', base: 35 * TIER_COST[i] + 30, growth: 2.2, max: 10 });
@@ -429,6 +437,9 @@ function newState() {
     obj: 0,                 // objectives completed
     snails: 0, snailMode: 0, S: 0,
     pike: 0, pikeMode: 0,
+    ch: {},                 // finished challenges (kept across evolutions)
+    seen: {},               // journal entries discovered
+    fullT: 0,               // seconds with the whole web, snails and pike included, staying fed
     buffT: 0, buffMult: 1,  // firefly frenzy
     event: '', eventT: 0,   // pond event in progress
     cool: 0,                // stirs made during a hot day
@@ -471,7 +482,7 @@ function derive(st) {
   p.sA = sm.a; p.sE = sm.e;
   p.e[3] *= sm.frog;
   const pm = pikeMode(st);
-  p.q = pm.q; p.pb = pm.bonus;
+  p.q = zeros(); p.q[2] = pm.q * Math.pow(PIKE.shelter, L('shel2')); p.q[3] = pm.q * Math.pow(PIKE.shelter, L('shel3')); p.pb = pm.bonus;
   return p;
 }
 
@@ -484,7 +495,7 @@ function equilibrium(p, tiers) {
     const k = zeros();
     let pressure = 0, frogPressure = 0, ok = true, bad = -1, margin = Infinity;
     for (let i = top; i >= 1; i--) {
-      const need = p.m[i] + pressure + (i === 2 || i === 3 ? p.q : 0);
+      const need = p.m[i] + pressure + p.q[i];
       const ratio = p.e[i] * p.a[i] / need;
       if (ratio <= 1) { ok = false; bad = i; margin = ratio; break; }
       k[i] = (ratio - 1) / p.c[i];
@@ -539,7 +550,7 @@ function stepOnce(st, p, dt) {
   }
   const d = zeros();
   d[0] = p.r0 * N[0] * (1 - N[0] / p.K0) - I[1] + p.imm;
-  for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + p.imm - (i === 2 || i === 3 ? p.q * N[i] : 0);
+  for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + p.imm - p.q[i] * N[i];
   // the side branch: frog meals are shared between minnows and snails
   let snailIncome = 0;
   if (p.sA > 0) {
@@ -764,7 +775,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode', 'fullT'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
@@ -777,6 +788,8 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     if (o.up) for (k in base.up) if (typeof o.up[k] === 'number' && o.up[k] >= 0) base.up[k] = Math.floor(o.up[k]);
     if (o.tr) for (k in base.tr) if (typeof o.tr[k] === 'number' && o.tr[k] >= 0) base.tr[k] = Math.floor(o.tr[k]);
     if (o.ach && typeof o.ach === 'object') for (k in o.ach) if (o.ach[k]) base.ach[k] = 1;
+    if (o.ch && typeof o.ch === 'object') for (k in o.ch) if (o.ch[k]) base.ch[k] = 1;
+    if (o.seen && typeof o.seen === 'object') for (k in o.seen) if (o.seen[k]) base.seen[k] = 1;
     return base;
   }
   function save() { st.saved = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(st)); } catch (e) {} }
@@ -845,6 +858,51 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     { id: 'pike', n: 'Big fish', d: 'Let a pike into the pond', t: function () { return !!st.pike; } },
     { id: 'sit', n: 'Pond sitter', d: 'Play for one hour in total', t: function () { return st.timeAll >= 3600; } }
   ];
+
+  // Challenges open after the first evolution, can be done in any order and pay evolution points.
+  var CHAL = [
+    { id: 'purist', n: 'No snails', d: 'Welcome the eagles in a run without buying snails', ep: 4, t: function () { return st.tiers >= 6 && !st.snails; } },
+    { id: 'gentle', n: 'Quiet waters', d: 'After two evolutions, welcome the eagles without inviting a pike', ep: 4, t: function () { return st.evolutions >= 2 && st.tiers >= 6 && !st.pike; } },
+    { id: 'shade', n: 'Shady pond', d: 'Welcome the eagles in a run without buying Sunlight', ep: 6, t: function () { return st.tiers >= 6 && !st.up.sun; } },
+    { id: 'quick', n: 'Quick pond', d: 'Welcome the eagles within 5 minutes of a new run', ep: 6, t: function () { return st.tiers >= 6 && st.time <= 300; } },
+    { id: 'full', n: 'Whole web', d: 'Keep all six species, snails and pike fed for 2 minutes', ep: 8, t: function () { return st.fullT >= 120; } },
+    { id: 'vast', n: 'Deep waters', d: 'Earn 1Qi biomass in a single run', ep: 10, t: function () { return st.earned >= 1e18; } }
+  ];
+  function nextChallenge() { if (st.evolutions >= 1) for (var i = 0; i < CHAL.length; i++) if (!st.ch[CHAL[i].id]) return CHAL[i]; return null; }
+  function checkChallenges() {
+    if (st.evolutions < 1) return;
+    CHAL.forEach(function (c) {
+      if (!st.ch[c.id] && c.t()) { st.ch[c.id] = 1; st.ep += c.ep; toast('Challenge complete: ' + c.n, '+' + c.ep + ' evolution points', 'evolve', 6000); Snd.goal(); buzz([20, 30, 40]); save(); }
+    });
+  }
+
+  // The journal records everything the player has met.
+  var JOURNAL = [
+    { id: 'algae', n: 'Algae', i: 'algae', d: 'Simple living things that turn sunlight into food. Much of pond life depends on them.', t: function () { return true; } },
+    { id: 'fleas', n: 'Water fleas', i: 'fleas', d: 'Not really fleas: they are tiny relatives of shrimp that row with their antennae.', t: function () { return st.tiers > 1; } },
+    { id: 'minnow', n: 'Minnows', i: 'minnow', d: 'Small schooling fish. Swimming together makes each one harder to catch.', t: function () { return st.tiers > 2; } },
+    { id: 'frog', n: 'Frogs', i: 'frog', d: 'They swallow prey whole, and pull their eyes down to help push it along.', t: function () { return st.tiers > 3; } },
+    { id: 'heron', n: 'Herons', i: 'heron', d: 'They stand very still, then strike with a neck folded into an S.', t: function () { return st.tiers > 4; } },
+    { id: 'eagle', n: 'Eagles', i: 'eagle', d: 'Sharp-eyed hunters. Fish eagles snatch their catch with their talons.', t: function () { return st.tiers > 5; } },
+    { id: 'snail', n: 'Pond snails', i: 'frog', d: 'They scrape up algae with a ribbon of tiny teeth called a radula.', t: function () { return !!st.snails; } },
+    { id: 'pike', n: 'Pike', i: 'minnow', d: 'An ambush hunter whose mottled green sides hide it among water plants.', t: function () { return !!st.pike; } },
+    { id: 'bloom', n: 'Algae bloom', i: 'algae', d: 'With warmth, light and nutrients, algae can multiply very fast.', t: function () { return st.event === 'bloom'; } },
+    { id: 'rain', n: 'Spring rain', i: 'pond', d: 'Rain tops up a pond and washes in nutrients from the land around it.', t: function () { return st.event === 'rain'; } },
+    { id: 'drought', n: 'Hot day', i: 'warn', d: 'Warm water holds less oxygen, and shallow ponds shrink.', t: function () { return st.event === 'drought'; } },
+    { id: 'firefly', n: 'Firefly', i: 'spark', d: 'A beetle, not a fly. It makes its light with a chemical reaction.', t: function () { return st.fireflies >= 1; } },
+    { id: 'evolve', n: 'Evolution', i: 'evolve', d: 'Over generations, the traits that help living things breed become more common.', t: function () { return st.evolutions >= 1; } }
+  ];
+  function checkJournal(quiet) {
+    JOURNAL.forEach(function (j) {
+      if (!st.seen[j.id] && j.t()) { st.seen[j.id] = 1; if (!quiet) $('#bMenu').classList.add('fresh'); }
+    });
+  }
+  // Saves from before the journal: fill in what the player has clearly already met.
+  function backfillJournal() {
+    if (st.evolutions >= 1) ['fleas', 'minnow', 'frog', 'heron'].forEach(function (id) { st.seen[id] = 1; });
+    if (st.ach.sky) st.seen.eagle = 1;
+    checkJournal(true);
+  }
 
   /* ---------- state helpers ---------- */
   function currentIncome() { var p = derive(st); return incomeOf(p, st.N, st.S); }
@@ -1125,7 +1183,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     var owned = !!st.pike, buy = $('#pikeBuy'), seg = $('#pikeSeg'), txt = $('#pikeText');
     buy.hidden = owned || !canPike(st); seg.hidden = !owned || st.tiers < 4;
     if (owned) {
-      txt.textContent = st.tiers < 4 ? 'The pike is waiting for frogs to return.' : 'Visitors come to see it, so the whole pond earns more. It hunts minnows and frogs, so keep them strong. Switching is free.';
+      txt.textContent = st.tiers < 4 ? 'The pike is waiting for frogs to return.' : 'Visitors come to see it, so the whole pond earns more. Hiding places shelter minnows and frogs from it, and two pike need plenty. Switching is free.';
     } else if ((st.evolutions | 0) < PIKE.needEvo) {
       txt.textContent = 'A big hunter that draws visitors. It arrives after your second evolution.';
     } else if (st.tiers < 4) {
@@ -1266,7 +1324,13 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   var goalFlash = 0;
   function paintGoal() {
     var o = OBJ[st.obj], g = $('#goal');
-    if (!o) { $('#gText').textContent = 'All goals complete. Keep evolving!'; $('#gFill').style.width = '100%'; $('#gNum').textContent = ''; $('#gRew').textContent = ''; return; }
+    if (!o) {
+      var c = nextChallenge();
+      $('#gText').textContent = c ? c.d : 'Every goal and challenge is complete!';
+      $('#gFill').style.width = c ? '0%' : '100%'; $('#gNum').textContent = '';
+      $('#gRew').textContent = c ? 'Challenge reward: ' + c.ep + ' evolution points' : '';
+      return;
+    }
     var v = o.v(), f = clamp(v / o.g, 0, 1);
     $('#gText').textContent = o.t;
     $('#gFill').style.width = (f * 100).toFixed(1) + '%';
@@ -1274,7 +1338,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     $('#gRew').textContent = 'Reward: ' + fmt(rewardNow()) + ' biomass \u00b7 tap to go there';
   }
   function goGoal() {
-    var o = OBJ[st.obj]; if (!o) return;
+    var o = OBJ[st.obj]; if (!o) { Snd.tick(); openMenu('trophies'); return; }
     Snd.tick();
     if (o.go === 'water') { closeSheet(); toast('Tap the water', 'Every stir collects biomass.', 'pond'); }
     else if (o.go === 'firefly') { closeSheet(); toast('Watch for a firefly', 'One drifts by every minute or two. Tap it.', 'spark'); }
@@ -1304,7 +1368,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     if (g < 1) return;
     var keep = st, n = newState();
     n.tr = keep.tr; n.ep = keep.ep + g; n.evolutions = keep.evolutions + 1; n.earnedAll = keep.earnedAll; n.timeAll = keep.timeAll;
-    n.clicks = keep.clicks; n.fireflies = keep.fireflies; n.bestInc = keep.bestInc; n.ach = keep.ach; n.obj = keep.obj;
+    n.clicks = keep.clicks; n.fireflies = keep.fireflies; n.bestInc = keep.bestInc; n.ach = keep.ach; n.obj = keep.obj; n.ch = keep.ch; n.seen = keep.seen;
     st = afterEvolve(n); resetHist(); ents = newEnts(); envReset(); closeSheet();
     Snd.evolve(); shake = 14; celebrate(); toast('The pond evolved!', '+' + g + ' evolution point' + (g === 1 ? '' : 's') + '. Open Evolve to spend them.', 'evolve');
     if (n.evolutions === PIKE.needEvo) setTimeout(function () { toast('The pike can visit now', 'Introduce frogs, then open the pond to invite it.', 'minnow'); }, 4000);
@@ -1312,15 +1376,28 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
 
   /* ---------- menu ---------- */
-  function openMenu() { $('#menu').hidden = false; paintMenuStats(); buildTrophies(); buildSettings(); }
+  function showTab(name) {
+    document.querySelectorAll('.mtabs [data-m]').forEach(function (x) { x.setAttribute('aria-selected', x.dataset.m === name ? 'true' : 'false'); });
+    ['stats', 'trophies', 'journal', 'settings'].forEach(function (n) { $('#m' + n[0].toUpperCase() + n.slice(1)).hidden = n !== name; });
+    if (name === 'trophies') buildTrophies();
+    if (name === 'journal') buildJournal();
+  }
+  function openMenu(tab) { $('#menu').hidden = false; paintMenuStats(); buildSettings(); showTab(typeof tab === 'string' ? tab : document.querySelector('.mtabs [aria-selected="true"]').dataset.m); }
+  function card(got, icon, name, text) { return '<div class="tro ' + (got ? 'got' : '') + '">' + ico(icon) + '<div><b>' + name + '</b><span>' + text + '</span></div></div>'; }
+  function buildJournal() {
+    $('#bMenu').classList.remove('fresh');
+    var found = JOURNAL.filter(function (j) { return st.seen[j.id]; }).length;
+    $('#mJournal').innerHTML = '<div class="sec" style="margin-bottom:8px">Discovered ' + found + ' of ' + JOURNAL.length + '</div><div class="trophies">' + JOURNAL.map(function (j) {
+      return st.seen[j.id] ? card(true, j.i, j.n, j.d) : card(false, 'lock', '???', 'Not met yet');
+    }).join('') + '</div>';
+  }
   function paintMenuStats() {
     var kv = [['Play time', fmtTime(st.timeAll)], ['Biomass earned (all time)', fmt(st.earnedAll)], ['Biomass earned (this run)', fmt(st.earned)], ['Best income', fmt(st.bestInc) + '/s'], ['Stirs', fmt(st.clicks)], ['Fireflies caught', st.fireflies], ['Evolutions', st.evolutions], ['Trophies', achCount(st) + ' / ' + ACH.length + '  (+' + achCount(st) * 2 + '% income)'], ['Goals done', Math.min(st.obj, OBJ.length) + ' / ' + OBJ.length]];
     $('#mStats').innerHTML = '<div class="kv">' + kv.map(function (r) { return '<span>' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
   }
   function buildTrophies() {
-    $('#mTrophies').innerHTML = '<div class="trophies">' + ACH.map(function (a) {
-      return '<div class="tro ' + (st.ach[a.id] ? 'got' : '') + '">' + ico('trophy') + '<div><b>' + a.n + '</b><span>' + a.d + '</span></div></div>';
-    }).join('') + '</div>';
+    var chal = st.evolutions >= 1 ? '<div class="trophies">' + CHAL.map(function (c) { return card(!!st.ch[c.id], 'evolve', c.n, c.d + ' \u00b7 ' + (st.ch[c.id] ? 'done' : '+' + c.ep + ' points')); }).join('') + '</div>' : '<p class="note">Evolve the pond once to open challenges.</p>';
+    $('#mTrophies').innerHTML = '<div class="sec" style="margin-bottom:8px">Challenges</div>' + chal + '<div class="sec" style="margin:14px 0 8px">Trophies</div><div class="trophies">' + ACH.map(function (a) { return card(!!st.ach[a.id], 'trophy', a.n, a.d); }).join('') + '</div>';
   }
   function setRow(label, inner) { return '<div class="setrow"><span>' + label + '</span>' + inner + '</div>'; }
   function buildSettings() {
@@ -1347,7 +1424,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
       try { navigator.clipboard.writeText(box.value).then(function () { $('#saveMsg').textContent = 'Copied.'; }, function () { $('#saveMsg').textContent = 'Copy it by hand.'; }); } catch (e) { $('#saveMsg').textContent = 'Copy it by hand.'; }
     };
     $('#importBtn').onclick = function () {
-      try { st = sanitize(decode($('#importBox').value)); save(); resetHist(); ents = newEnts(); envReset(); $('#saveMsg').textContent = 'Loaded.'; refresh(); }
+      try { st = sanitize(decode($('#importBox').value)); backfillJournal(); save(); resetHist(); ents = newEnts(); envReset(); $('#saveMsg').textContent = 'Loaded.'; refresh(); }
       catch (e) { $('#saveMsg').textContent = 'That code did not work. Check you pasted all of it.'; }
     };
     var armed = 0;
@@ -1359,9 +1436,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
   document.querySelectorAll('.mtabs [data-m]').forEach(function (b) {
     b.addEventListener('click', function () {
-      document.querySelectorAll('.mtabs [data-m]').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-      ['stats', 'trophies', 'settings'].forEach(function (n) { $('#m' + n[0].toUpperCase() + n.slice(1)).hidden = n !== b.dataset.m; });
-      if (b.dataset.m === 'trophies') buildTrophies();
+      showTab(b.dataset.m);
     });
   });
   $('#menuClose').addEventListener('click', function () { $('#menu').hidden = true; });
@@ -2141,8 +2216,11 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
       snapN = st.N.slice(); snapT = st.time;
     }
     if (st.tiers >= 3 && eq.limit === null) st.stableT += 1; else st.stableT = 0;
+    var whole = st.tiers >= 6 && st.snails && st.snailMode > 0 && st.pike && st.pikeMode > 0 && eq.limit === null && st.S >= 1;
+    for (i = 0; whole && i < NT; i++) if (st.N[i] < 1) whole = false;
+    st.fullT = whole ? st.fullT + 1 : 0;
     if (!titleOn) {
-      checkGoals(); checkAch();
+      checkGoals(); checkAch(); checkChallenges(); checkJournal(false);
       evNext -= 1; ffNext -= 1;
       if (evNext <= 0) { if (!st.eventT && st.tiers >= 2) startEvent(); evNext = rnd(160, 300); }
       if (ffNext <= 0 && !ff) spawnFirefly();
@@ -2186,7 +2264,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   function start(d) {
     loadSettings();
     var raw = (d && d.save) ? (function () { try { return JSON.parse(d.save); } catch (e) { return null; } })() : readSave();
-    st = sanitize(raw);
+    st = sanitize(raw); backfillJournal();
     buildHUD(); sizeScene(); resetHist(); envReset();
     var secs = raw && raw.saved ? (Date.now() - st.saved) / 1000 : 0;
     if (secs > 20) away(secs);

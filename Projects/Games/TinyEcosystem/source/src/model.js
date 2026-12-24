@@ -18,8 +18,9 @@ const SNAIL = { cost: 1e9, value: 20, m: 0.030, c: 12, shell: 0.15, color: '#d9a
   modes: [{ name: 'None', a: 0, e: 0, frog: 1 }, { name: 'Some', a: 1.2, e: 0.06, frog: 1.04 }, { name: 'Many', a: 3.6, e: 0.026, frog: 1.08 }] };
 // The pike is a second side branch: a big hunter that takes minnows and frogs before herons get the chance.
 // Visitors come to see it, so the whole pond earns more. q: extra death rate it causes, bonus: income multiplier.
-const PIKE = { cost: 3e9, needEvo: 2,
-  modes: [{ name: 'None', q: 0, bonus: 1 }, { name: 'One', q: 0.004, bonus: 1.5 }, { name: 'Two', q: 0.009, bonus: 2.1 }] };
+// Hiding places for minnows and frogs also shelter them from the pike (each level leaves `shelter` of the risk).
+const PIKE = { cost: 3e9, needEvo: 2, shelter: 0.8,
+  modes: [{ name: 'None', q: 0, bonus: 1 }, { name: 'One', q: 0.008, bonus: 1.4 }, { name: 'Two', q: 0.045, bonus: 2.2 }] };
 function pikeMode(st) { return st.pike && st.tiers >= 4 ? PIKE.modes[st.pikeMode | 0] || PIKE.modes[0] : PIKE.modes[0]; }
 // The bonus needs something for the pike to hunt.
 function pikeBonus(p, N) { return N[2] >= 1 && N[3] >= 1 ? p.pb : 1; }
@@ -45,7 +46,7 @@ UPGRADES.push({ id: 'pond', tier: -1, name: 'Pond size', verb: '+60% algae capac
 UPGRADES.push({ id: 'sun',  tier: -1, name: 'Sunlight', verb: '+25% algae regrowth', base: 45, growth: 2.2, max: 8 });
 const TIER_COST = [1, 1, 100, 2e4, 2e6, 2e7];
 for (let i = 0; i < NT; i++) {
-  if (i < NT - 1) UPGRADES.push({ id: 'shel' + i, tier: i, kind: 'shel', verb: 'Predators catch ' + TIERS[i].short + ' 20% harder', base: 40 * TIER_COST[i] + 20, growth: 2.2, max: 8 });
+  if (i < NT - 1) UPGRADES.push({ id: 'shel' + i, tier: i, kind: 'shel', verb: 'Predators catch ' + TIERS[i].short + ' 20% harder' + (i === 2 || i === 3 ? ', and pike do too' : ''), base: 40 * TIER_COST[i] + 20, growth: 2.2, max: 8 });
   if (i >= 1) {
     UPGRADES.push({ id: 'eff' + i, tier: i, kind: 'eff', verb: '+12% food turned into ' + TIERS[i].short, base: 30 * TIER_COST[i] + 30, growth: 2.2, max: 10 });
     UPGRADES.push({ id: 'vit' + i, tier: i, kind: 'vit', verb: '8% fewer ' + TIERS[i].short + ' die', base: 35 * TIER_COST[i] + 30, growth: 2.2, max: 10 });
@@ -101,6 +102,9 @@ function newState() {
     obj: 0,                 // objectives completed
     snails: 0, snailMode: 0, S: 0,
     pike: 0, pikeMode: 0,
+    ch: {},                 // finished challenges (kept across evolutions)
+    seen: {},               // journal entries discovered
+    fullT: 0,               // seconds with the whole web, snails and pike included, staying fed
     buffT: 0, buffMult: 1,  // firefly frenzy
     event: '', eventT: 0,   // pond event in progress
     cool: 0,                // stirs made during a hot day
@@ -143,7 +147,7 @@ function derive(st) {
   p.sA = sm.a; p.sE = sm.e;
   p.e[3] *= sm.frog;
   const pm = pikeMode(st);
-  p.q = pm.q; p.pb = pm.bonus;
+  p.q = zeros(); p.q[2] = pm.q * Math.pow(PIKE.shelter, L('shel2')); p.q[3] = pm.q * Math.pow(PIKE.shelter, L('shel3')); p.pb = pm.bonus;
   return p;
 }
 
@@ -156,7 +160,7 @@ function equilibrium(p, tiers) {
     const k = zeros();
     let pressure = 0, frogPressure = 0, ok = true, bad = -1, margin = Infinity;
     for (let i = top; i >= 1; i--) {
-      const need = p.m[i] + pressure + (i === 2 || i === 3 ? p.q : 0);
+      const need = p.m[i] + pressure + p.q[i];
       const ratio = p.e[i] * p.a[i] / need;
       if (ratio <= 1) { ok = false; bad = i; margin = ratio; break; }
       k[i] = (ratio - 1) / p.c[i];
@@ -211,7 +215,7 @@ function stepOnce(st, p, dt) {
   }
   const d = zeros();
   d[0] = p.r0 * N[0] * (1 - N[0] / p.K0) - I[1] + p.imm;
-  for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + p.imm - (i === 2 || i === 3 ? p.q * N[i] : 0);
+  for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + p.imm - p.q[i] * N[i];
   // the side branch: frog meals are shared between minnows and snails
   let snailIncome = 0;
   if (p.sA > 0) {
