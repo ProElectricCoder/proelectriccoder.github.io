@@ -121,7 +121,7 @@ function derive(st) {
     K0: K0 * Math.pow(1.6, L('pond')) * Math.pow(1.5, st.tr.water | 0) * (ev ? ev.K0 : 1),
     r0: R0 * Math.pow(1.25, L('sun')) * (ev ? ev.r0 : 1),
     a: zeros(), e: zeros(), m: zeros(), c: zeros(),
-    income: Math.pow(1.25, st.tr.hardy | 0) * (1 + 0.02 * achCount(st)) * (st.buffT > 0 ? st.buffMult : 1),
+    income: (1 + 0.25 * (st.tr.hardy | 0)) * (1 + 0.02 * achCount(st)) * (st.buffT > 0 ? st.buffMult : 1),
   };
   p.imm = 0.002;   // a trickle of newcomers so nothing is ever mathematically extinct
   for (let i = 1; i < NT; i++) {
@@ -227,8 +227,10 @@ function stepOnce(st, p, dt) {
 
 function evoGain(st) {
   const x = st.earned / 1e10;
-  return x < 1 ? 0 : Math.floor(Math.pow(x, 0.5));
+  return x < 1 ? 0 : Math.floor(2 * Math.pow(x, 0.2));
 }
+// Biomass needed in one run for the next evolution point.
+function nextPointAt(gain) { return Math.max(1, Math.pow((gain + 1) / 2, 5)) * 1e10; }
 
 function offlineCap(st) { return (8 + 4 * (st.tr.patient | 0)) * 3600; }
 
@@ -303,4 +305,4 @@ function preview(st, id) {
   return { before: i0, after: i1, top0: e0.top, top1: e1.top, margin0: e0.margin, margin1: e1.margin, limit0: e0.limit };
 }
 
-if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
+if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, nextPointAt, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };

@@ -288,7 +288,12 @@ textarea{width:100%;min-height:70px;background:#031116;color:var(--ink);border:1
   .toasts{top:calc(60px + env(safe-area-inset-top))}
   .tok{height:54px;width:58px;flex-basis:58px}.tok-s{display:none}.tok .ico{font-size:24px}
   .goal{padding:5px 10px}#gRew{display:none}
-  .sheet{top:calc(60px + env(safe-area-inset-top))}
+  .sheet{top:calc(8px + env(safe-area-inset-top));bottom:calc(var(--dockH) + 14px);width:min(410px,50vw);z-index:5;background:#08222ef7}
+  .sh-head{padding:6px 10px}
+  #shBody{padding:8px;gap:8px}
+  .hero .medal,.hero p{display:none}
+  .stack .toasts{position:fixed;right:10px;top:calc(60px + env(safe-area-inset-top));width:min(300px,44vw)}
+  #hud:has(.sheet:not([hidden])) .stack .toasts{position:static;width:auto}
 }
 </style>
 <div class="veil" id="menu" hidden>
@@ -444,7 +449,7 @@ function derive(st) {
     K0: K0 * Math.pow(1.6, L('pond')) * Math.pow(1.5, st.tr.water | 0) * (ev ? ev.K0 : 1),
     r0: R0 * Math.pow(1.25, L('sun')) * (ev ? ev.r0 : 1),
     a: zeros(), e: zeros(), m: zeros(), c: zeros(),
-    income: Math.pow(1.25, st.tr.hardy | 0) * (1 + 0.02 * achCount(st)) * (st.buffT > 0 ? st.buffMult : 1),
+    income: (1 + 0.25 * (st.tr.hardy | 0)) * (1 + 0.02 * achCount(st)) * (st.buffT > 0 ? st.buffMult : 1),
   };
   p.imm = 0.002;   // a trickle of newcomers so nothing is ever mathematically extinct
   for (let i = 1; i < NT; i++) {
@@ -550,8 +555,10 @@ function stepOnce(st, p, dt) {
 
 function evoGain(st) {
   const x = st.earned / 1e10;
-  return x < 1 ? 0 : Math.floor(Math.pow(x, 0.5));
+  return x < 1 ? 0 : Math.floor(2 * Math.pow(x, 0.2));
 }
+// Biomass needed in one run for the next evolution point.
+function nextPointAt(gain) { return Math.max(1, Math.pow((gain + 1) / 2, 5)) * 1e10; }
 
 function offlineCap(st) { return (8 + 4 * (st.tr.patient | 0)) * 3600; }
 
@@ -626,7 +633,7 @@ function preview(st, id) {
   return { before: i0, after: i1, top0: e0.top, top1: e1.top, margin0: e0.margin, margin1: e1.margin, limit0: e0.limit };
 }
 
-if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
+if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, nextPointAt, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
 
 </script>
 <script>
@@ -1144,7 +1151,7 @@ if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnail
     var gain = evoGain(st);
     $('#evoBadge').hidden = gain < 1;
     $('#evoGain').textContent = fmt(gain);
-    $('#evoNote').textContent = gain >= 1 ? 'From ' + fmt(st.earned) + ' biomass earned this run. The next point comes at ' + fmt((gain + 1) * (gain + 1) * 1e10) + '.' : 'You need about ' + fmt(1e10) + ' biomass earned in one run for your first point (' + fmt(st.earned) + ' so far).';
+    $('#evoNote').textContent = gain >= 1 ? 'From ' + fmt(st.earned) + ' biomass earned this run. The next point comes at ' + fmt(nextPointAt(gain)) + '.' : 'You need about ' + fmt(1e10) + ' biomass earned in one run for your first point (' + fmt(st.earned) + ' so far).';
     $('#evoBtn').disabled = gain < 1;
     $('#evoSpare').textContent = fmt(st.ep); $('#evoCount').textContent = st.evolutions;
     TRAITS.forEach(function (t) {
@@ -1988,9 +1995,9 @@ if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnail
   var last = Date.now(), tAcc = 0, saveAcc = 0, pendingAway = null;
   function away(secs) {
     var cap = offlineCap(st), use = Math.min(secs, cap), gained = fastForward(st, use);
-    if (use >= 30) pendingAway = { secs: use, gained: gained };
+    if (use >= 30 || pendingAway) pendingAway = { secs: use + (pendingAway ? pendingAway.secs : 0), gained: gained + (pendingAway ? pendingAway.gained : 0) };
     resetHist();
-    if (!titleOn) flushAway();
+    if (!titleOn && !document.hidden) flushAway();
   }
   function flushAway() {
     if (!pendingAway) return; var m = Math.round(pendingAway.secs / 60);
@@ -2040,6 +2047,7 @@ if (typeof module !== 'undefined') module.exports = { SNAIL, buySnails, setSnail
   }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) save();
+    else { tick(); if (!titleOn) flushAway(); }
     if (Snd.ctx) { try { if (document.hidden) Snd.ctx.suspend(); else if (S.sound) Snd.ctx.resume(); } catch (e) {} }
   });
   window.addEventListener('pagehide', save);

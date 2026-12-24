@@ -512,7 +512,7 @@
     var gain = evoGain(st);
     $('#evoBadge').hidden = gain < 1;
     $('#evoGain').textContent = fmt(gain);
-    $('#evoNote').textContent = gain >= 1 ? 'From ' + fmt(st.earned) + ' biomass earned this run. The next point comes at ' + fmt((gain + 1) * (gain + 1) * 1e10) + '.' : 'You need about ' + fmt(1e10) + ' biomass earned in one run for your first point (' + fmt(st.earned) + ' so far).';
+    $('#evoNote').textContent = gain >= 1 ? 'From ' + fmt(st.earned) + ' biomass earned this run. The next point comes at ' + fmt(nextPointAt(gain)) + '.' : 'You need about ' + fmt(1e10) + ' biomass earned in one run for your first point (' + fmt(st.earned) + ' so far).';
     $('#evoBtn').disabled = gain < 1;
     $('#evoSpare').textContent = fmt(st.ep); $('#evoCount').textContent = st.evolutions;
     TRAITS.forEach(function (t) {
@@ -1356,9 +1356,9 @@
   var last = Date.now(), tAcc = 0, saveAcc = 0, pendingAway = null;
   function away(secs) {
     var cap = offlineCap(st), use = Math.min(secs, cap), gained = fastForward(st, use);
-    if (use >= 30) pendingAway = { secs: use, gained: gained };
+    if (use >= 30 || pendingAway) pendingAway = { secs: use + (pendingAway ? pendingAway.secs : 0), gained: gained + (pendingAway ? pendingAway.gained : 0) };
     resetHist();
-    if (!titleOn) flushAway();
+    if (!titleOn && !document.hidden) flushAway();
   }
   function flushAway() {
     if (!pendingAway) return; var m = Math.round(pendingAway.secs / 60);
@@ -1408,6 +1408,7 @@
   }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) save();
+    else { tick(); if (!titleOn) flushAway(); }
     if (Snd.ctx) { try { if (document.hidden) Snd.ctx.suspend(); else if (S.sound) Snd.ctx.resume(); } catch (e) {} }
   });
   window.addEventListener('pagehide', save);
