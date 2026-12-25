@@ -4,15 +4,17 @@ import { createDeck, shuffle, deal } from './deck.js';
 import { getBotMove } from '../Bot.js';
 import { getLegalMoves, isTrickComplete, evaluateTrickOutcome } from './rules.js';
 import { seeded } from './rng.js';
+import { getHardMove } from './hardbot.js';
 
 const TRICK_CAP = 3000;
 
 // The player is seat 0 and `moves` are the ids of the cards they played, in order.
-// Returns { order } (seats in finishing order), or null if the moves do not fit this deal.
-export function replay(numPlayers, seed, moves) {
+// Returns { order } (seats in finishing order), or null if the moves do not fit this deal. It stops as soon as the
+// player is out, since everyone still holding cards then finishes behind them.
+export function replay(numPlayers, seed, moves, hard = false) {
 	const rand = seeded(seed);
 	const hands = deal(shuffle(createDeck(), rand), numPlayers);
-	const penalized = new Map(), seen = new Set(), order = [];
+	const penalized = new Map(), seen = new Set(), gone = new Set(), order = [];
 	let leader = hands.findIndex(h => h.some(c => c.id === 'S14'));
 	let trickNumber = 1, used = 0;
 	let trick = { plays: [], isFirstTrick: true };
@@ -35,6 +37,7 @@ export function replay(numPlayers, seed, moves) {
 				used++;
 			} else {
 				card = cycle ? legal[Math.floor(rand() * legal.length)]
+					: hard ? getHardMove({ hands, seat, trick, order: active, turn, gone, rand })
 					: getBotMove(hand, trick, trick.isFirstTrick, turn === active.length - 1, penalized.get(seat), legal);
 				if (!card) card = hand[0];
 			}
@@ -50,9 +53,11 @@ export function replay(numPlayers, seed, moves) {
 			if (!penalized.has(outcome.victimIdx)) penalized.set(outcome.victimIdx, new Set());
 			penalized.get(outcome.victimIdx).add(culprit.id);
 			hands[outcome.victimIdx].push(...outcome.pileToPickup);
+		} else {
+			for (const p of trick.plays) gone.add(p.card.id);
 		}
 		for (let s = 0; s < numPlayers; s++) if (!hands[s].length && !order.includes(s)) order.push(s);
-		if (hands.filter(h => h.length).length <= 1 || trickNumber >= TRICK_CAP) return used === moves.length ? { order } : null;
+		if (order.includes(0) || hands.filter(h => h.length).length <= 1 || trickNumber >= TRICK_CAP) return used === moves.length ? { order } : null;
 
 		leader = outcome.nextLeaderIdx;
 		while (!hands[leader].length) leader = (leader + 1) % numPlayers;

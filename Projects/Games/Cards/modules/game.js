@@ -12,6 +12,7 @@ import * as Render from './render.js';
 import * as Net from './net.js';
 import * as UI from './ui.js';
 import * as Score from './score.js';
+import { getHardMove } from './hardbot.js';
 import { seeded } from './rng.js';
 
 const BOT_DELAY_MS = 700, FAST_BOT_DELAY_MS = 90;          // spec: 600-800ms normally
@@ -46,24 +47,27 @@ function allBotsRemaining() {
 	return !S.players.some(p => p.kind !== 'bot' && p.hand.length > 0);
 }
 
+let hardBots = false;  // games against bots only: the search bot (modules/hardbot.js)
 let solo = null;       // ranked game against bots: { gid, seed, moves }
 let matchId = null;    // online game id, for the leaderboard
 let random = Math.random;
 let starting = false;
 
-export async function startLocalGame(numPlayers, humanName) {
+export async function startLocalGame(numPlayers, humanName, hard = false) {
 	if (starting) return;
 	starting = true;
 	// signed in: the server picks the deal so it can check the result; if that fails the game is just unranked
 	let ranked = null;
-	try { ranked = await Score.startSolo(numPlayers, humanName); } finally { starting = false; }
+	try { ranked = await Score.startSolo(numPlayers, humanName, hard); } finally { starting = false; }
 	const avatarUrl = firebase.auth().currentUser?.photoURL || null;
 	const specs = [{ name: (humanName || '').trim() || 'You', kind: 'local', avatarUrl }];
 	for (let i = 1; i < numPlayers; i++) specs.push({ name: `Bot ${i}`, kind: 'bot' });
+	hardBots = hard;
 	beginGame(specs, 'local', 0, ranked);
 }
 
 export function startHostGame(seatSpecs) {
+	hardBots = false;
 	beginGame(seatSpecs, 'host', 0);
 }
 
@@ -160,6 +164,8 @@ function advanceTurn() {
 			if (S.trickCycleBreak) {
 				const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
 				move = legal[Math.floor(random() * legal.length)];
+			} else if (hardBots) {
+				move = getHardMove({ hands: S.players.map(p => p.hand), seat: playerIdx, trick: S.trick, order: S.activeOrder, turn: S.turnPointer, gone: new Set(S.discardPile.map(c => c.id)), rand: random });
 			} else {
 				const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
 				move = getBotMove(player.hand, S.trick, S.trick.isFirstTrick, isLastToAct(), penalized.get(playerIdx), legal);

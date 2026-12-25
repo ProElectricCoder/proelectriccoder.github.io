@@ -80,7 +80,7 @@ Cost: about 2,000 rows written a day, far under the free limits (100,000 rows wr
 The same object also holds the Getaway leaderboard (`getaway.js`, its own `gw_*` tables), behind `functions/api/getaway.js` at `/api/getaway`.
 No new binding or secret is needed, but the Worker has to be redeployed once: `cd workers/reviews && npx wrangler deploy`. Until then games play normally and no points are kept.
 
-- Bot games: the server picks the shuffle seed and replays your moves before giving points.
+- Bot games: the server picks the shuffle seed, and the store replays your moves (Normal or Hard bots) before giving points.
 - Online games: points are given when more than half of the signed-in seats report the same finishing order.
 - Limits: daily caps on scored games. The board shows names and scores only.
 - To hide a name: `DELETE /api/getaway?id=...`, signed in as the reviews admin.

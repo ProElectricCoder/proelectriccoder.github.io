@@ -6,17 +6,20 @@ import { Getaway, BOT_CAP } from '../getaway.js';
 const db = new DatabaseSync(':memory:');
 const sql = { exec(q, ...args) { const rows = db.prepare(q).all(...args); return { toArray: () => rows }; } };
 let time = Date.UTC(2027, 0, 1);
-const g = new Getaway(sql, () => time);
+// the replay is tested on its own; here a game's "moves" are simply its finishing order
+const g = new Getaway(sql, () => time, (n, seed, moves) => ({ order: moves }));
 
 // against bots: one point per bot finishing behind, one use per game, capped per day
 let s = g.start({ uid: 'a', name: 'Ann', n: 4 });
 assert.ok(s.gid && Number.isInteger(s.seed));
-assert.ok(g.game({ uid: 'b', gid: s.gid }).error);
-assert.equal(g.finish({ uid: 'a', name: 'Ann', gid: s.gid, order: [0, 1, 2] }).points, 3);
-assert.ok(g.finish({ uid: 'a', gid: s.gid, order: [0, 1, 2] }).error);
+assert.ok(g.finish({ uid: 'b', gid: s.gid, moves: [0] }).error);     // someone else's deal
+assert.equal(s.hard, false);
+assert.equal(g.start({ uid: 'h', name: 'Hal', n: 4, hard: true }).hard, true);
+assert.equal(g.finish({ uid: 'a', name: 'Ann', gid: s.gid, moves: [0, 1, 2] }).points, 3);
+assert.ok(g.finish({ uid: 'a', gid: s.gid, moves: [0, 1, 2] }).error);
 s = g.start({ uid: 'a', name: 'Ann', n: 4 });
-assert.equal(g.finish({ uid: 'a', gid: s.gid, order: [1, 2, 3] }).points, 0);   // stuck with the pile
-for (let i = 0; i < 30; i++) { s = g.start({ uid: 'a', n: 10 }); g.finish({ uid: 'a', gid: s.gid, order: [0, 1, 2, 3, 4, 5, 6, 7, 8] }); }
+assert.equal(g.finish({ uid: 'a', gid: s.gid, moves: [1, 2, 3] }).points, 0);   // stuck with the pile
+for (let i = 0; i < 30; i++) { s = g.start({ uid: 'a', n: 10 }); g.finish({ uid: 'a', gid: s.gid, moves: [0, 1, 2, 3, 4, 5, 6, 7, 8] }); }
 assert.equal(g.board({ uid: 'a' }).me.points, BOT_CAP);
 
 // online: two signed-in players and two bots; 5 for beating a player, 1 for a bot, only when they agree

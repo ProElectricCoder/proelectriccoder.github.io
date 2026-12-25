@@ -29,11 +29,12 @@ const Game = await load('modules/game.js'), Score = await load('modules/score.js
 const { S } = await load('modules/state.js'), { getLegalMoves } = await load('modules/rules.js');
 const { replay } = await load('modules/replay.js');
 
-let games = 0, escaped = 0;
+let games = 0, escaped = 0, slowest = 0;
 for (let seed = 1; seed <= 400; seed++) {
 	const n = 3 + seed % 8;
 	Score.deal(seed);
-	await Game.startLocalGame(n, 'Test');
+	const hard = seed % 40 === 1;   // the Hard bot takes much longer to play, so fewer games
+	await Game.startLocalGame(n, 'Test', hard);
 	for (let steps = 0; S.phase !== 'gameOver'; steps++) {
 		assert.ok(steps < 100000, 'game did not end, seed ' + seed);
 		if (queue.length) { queue.shift()(); continue; }
@@ -42,12 +43,18 @@ for (let seed = 1; seed <= 400; seed++) {
 	}
 	queue.length = 0;
 	const moves = Score.state.game.moves;
-	assert.deepEqual(replay(n, seed, moves)?.order, S.finishOrder.map(f => f.idx), 'seed ' + seed);
+	const full = S.finishOrder.map(f => f.idx), me = full.indexOf(0);
+	const started = performance.now();
+	const order = replay(n, seed, moves, hard)?.order;
+	if (hard) slowest = Math.max(slowest, performance.now() - started);
+	// the replay stops once the player is out; several seats can finish on that same trick
+	assert.deepEqual(order, me < 0 ? full : full.slice(0, order.length), 'seed ' + seed);
+	assert.equal(order.indexOf(0), me, 'seed ' + seed);
 	// a changed or cut-off list of moves is refused
-	assert.equal(replay(n, seed, moves.slice(0, -1)), null);
-	assert.equal(replay(n, seed, [...moves, 'S2']), null);
+	assert.equal(replay(n, seed, moves.slice(0, -1), hard), null);
+	assert.equal(replay(n, seed, [...moves, 'S2'], hard), null);
 	games++; if (S.finishOrder.some(f => f.idx === 0)) escaped++;
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 assert.ok(escaped > 0);
-console.log(`All passed (${games} games replayed, the player escaped ${escaped})`);
+console.log(`All passed (${games} games replayed, the player escaped ${escaped}; slowest Hard replay ${Math.round(slowest)} ms)`);

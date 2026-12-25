@@ -42,7 +42,9 @@ function accepted(list) {
 }
 const moves = solve([]);
 assert.ok(moves && hand.length);
-assert.equal((await ask('POST', { act: 'finish', gid: game.gid, moves: ['XX'] }, 'ann')).status, 400);
+const spoiled = await ask('POST', { act: 'start', n: 4 }, 'ann');
+assert.equal((await ask('POST', { act: 'finish', gid: spoiled.gid, moves: ['XX'] }, 'ann')).status, 400);
+assert.equal((await ask('POST', { act: 'start', n: 4, hard: true }, 'ann')).hard, true);
 const done = await ask('POST', { act: 'finish', gid: game.gid, moves }, 'ann');
 assert.equal(done.status, 200);
 assert.ok(Number.isInteger(done.points));

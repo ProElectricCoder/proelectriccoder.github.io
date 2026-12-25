@@ -32,10 +32,11 @@ function showAward(out) {
 }
 
 // ── Against bots: the server picks the deal and later replays it ──
-export async function startSolo(n, name) {
+export async function startSolo(n, name, hard = false) {
 	if (!Auth.isRealUser()) return null;
-	const out = await call({ act: 'start', n, name }, { timeout: 3000 });
-	return out.error ? null : { gid: out.gid, seed: out.seed, moves: [], sent: false };
+	const out = await call({ act: 'start', n, name, hard }, { timeout: 3000 });
+	// `hard` is echoed by the server: without it the server could not check this game, so it is not ranked
+	return out.error || out.hard !== hard ? null : { gid: out.gid, seed: out.seed, moves: [], sent: false };
 }
 export async function finishSolo(game) {
 	if (!game || game.sent) return;

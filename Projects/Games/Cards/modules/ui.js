@@ -64,9 +64,19 @@ function drawCountGrid(gridId, current, onPick) {
 export function initSetupScreen(onStartLocal) {
 	function draw() { drawCountGrid('playerCountGrid', chosenLocalCount, n => { chosenLocalCount = n; draw(); }); }
 	draw();
+	let hard = false;
+	try { hard = localStorage.getItem('getawayHardBots') === '1'; } catch { /* storage blocked */ }
+	const levels = document.querySelectorAll('#botLevelGrid .pc-btn');
+	const pick = value => {
+		hard = value;
+		levels.forEach(b => { const on = (b.dataset.level === 'hard') === hard; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+		try { localStorage.setItem('getawayHardBots', hard ? '1' : '0'); } catch { /* storage blocked */ }
+	};
+	levels.forEach(b => { b.onclick = () => pick(b.dataset.level === 'hard'); });
+	pick(hard);
 	document.getElementById('startGameBtn').onclick = () => {
 		const name = document.getElementById('humanNameInput')?.value || '';
-		onStartLocal(chosenLocalCount, name);
+		onStartLocal(chosenLocalCount, name, hard);
 	};
 }
 

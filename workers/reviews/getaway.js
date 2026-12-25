@@ -1,6 +1,8 @@
 // Getaway points and leaderboard, kept in the same Durable Object as the reviews. Called only by functions/api/getaway.js,
-// which has already checked who the player is (and, for games against bots, replayed the game).
+// which has already checked who the player is. Games against bots are replayed here, not in the Pages Function, because
+// replaying the Hard bot takes far more CPU time than a Function is allowed.
 import { pointsFor } from '../../Projects/Games/Cards/modules/points.js';
+import { replay } from '../../Projects/Games/Cards/modules/replay.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -12,14 +14,15 @@ const GAME_LIFE = 3 * HOUR;
 const MIN_MATCH_MS = 30 * 1000;
 
 export class Getaway {
-	constructor(sql, now = Date.now) {
-		this.sql = sql; this.now = now;
+	constructor(sql, now = Date.now, play = replay) {
+		this.sql = sql; this.now = now; this.play = play;
 		sql.exec(`CREATE TABLE IF NOT EXISTS gw_players (
 			id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
 			points INTEGER NOT NULL DEFAULT 0, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0,
 			day INTEGER NOT NULL DEFAULT 0, bot_today INTEGER NOT NULL DEFAULT 0, match_today INTEGER NOT NULL DEFAULT 0,
 			starts_today INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)`);
 		sql.exec('CREATE TABLE IF NOT EXISTS gw_games (gid TEXT PRIMARY KEY, uid TEXT NOT NULL, n INTEGER NOT NULL, seed INTEGER NOT NULL, created INTEGER NOT NULL)');
+		try { sql.exec('ALTER TABLE gw_games ADD COLUMN hard INTEGER NOT NULL DEFAULT 0'); } catch { /* already there */ }
 		sql.exec('CREATE TABLE IF NOT EXISTS gw_matches (mid TEXT PRIMARY KEY, n INTEGER NOT NULL, created INTEGER NOT NULL)');
 		sql.exec("CREATE TABLE IF NOT EXISTS gw_seats (mid TEXT NOT NULL, uid TEXT NOT NULL, seat INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '', paid INTEGER NOT NULL DEFAULT -1, PRIMARY KEY (mid, uid), UNIQUE (mid, seat))");
 	}
@@ -36,7 +39,7 @@ export class Getaway {
 	}
 
 	// ---- games against bots ----
-	start({ uid, name, n }) {
+	start({ uid, name, n, hard }) {
 		if (!Number.isInteger(n) || n < 3 || n > 10) return { error: 'Bad player count' };
 		if (this.player(uid, name).starts_today >= STARTS_PER_DAY) return { error: 'Daily game limit reached' };
 		this.sql.exec('UPDATE gw_players SET starts_today = starts_today + 1 WHERE uid = ?', uid);
@@ -44,20 +47,17 @@ export class Getaway {
 		const open = this.rows('SELECT gid FROM gw_games WHERE uid = ? ORDER BY created DESC', uid);
 		for (const g of open.slice(OPEN_GAMES - 1)) this.sql.exec('DELETE FROM gw_games WHERE gid = ?', g.gid);
 		const gid = crypto.randomUUID(), seed = crypto.getRandomValues(new Uint32Array(1))[0];
-		this.sql.exec('INSERT INTO gw_games (gid, uid, n, seed, created) VALUES (?, ?, ?, ?, ?)', gid, uid, n, seed, this.now());
-		return { gid, seed };
+		this.sql.exec('INSERT INTO gw_games (gid, uid, n, seed, created, hard) VALUES (?, ?, ?, ?, ?, ?)', gid, uid, n, seed, this.now(), hard ? 1 : 0);
+		return { gid, seed, hard: !!hard };
 	}
 
-	game({ uid, gid }) {
-		const g = this.rows('SELECT n, seed FROM gw_games WHERE gid = ? AND uid = ? AND created >= ?', String(gid), uid, this.now() - GAME_LIFE)[0];
-		return g ? { n: g.n, seed: g.seed } : { error: 'Unknown game' };
-	}
-
-	// `order` comes from the server's own replay.
-	finish({ uid, name, gid, order }) {
-		const g = this.game({ uid, gid });
-		if (g.error) return g;
-		this.sql.exec('DELETE FROM gw_games WHERE gid = ?', String(gid));
+	finish({ uid, name, gid, moves }) {
+		const g = this.rows('SELECT n, seed, hard FROM gw_games WHERE gid = ? AND uid = ? AND created >= ?', String(gid), uid, this.now() - GAME_LIFE)[0];
+		if (!g) return { error: 'Unknown game' };
+		this.sql.exec('DELETE FROM gw_games WHERE gid = ?', String(gid));   // one try per deal
+		const played = this.play(g.n, g.seed, moves, !!g.hard);
+		if (!played) return { error: 'Those moves do not match the game' };
+		const { order } = played;
 		const p = this.player(uid, name);
 		const earned = pointsFor(g.n, order, 0);
 		const points = Math.max(0, Math.min(earned, BOT_CAP - p.bot_today));
@@ -117,6 +117,6 @@ export class Getaway {
 	hide({ id }) { this.sql.exec('UPDATE gw_players SET hidden = 1 WHERE id = ?', Number(id) || 0); return { ok: true }; }
 
 	handle(action, body) {
-		return ['start', 'game', 'finish', 'seat', 'result', 'board', 'hide'].includes(action) ? this[action](body) : { error: 'Not found' };
+		return ['start', 'finish', 'seat', 'result', 'board', 'hide'].includes(action) ? this[action](body) : { error: 'Not found' };
 	}
 }

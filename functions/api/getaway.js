@@ -2,14 +2,13 @@
 // Getaway points and leaderboard. Scores live in the ReviewsDO Durable Object (workers/reviews/getaway.js).
 //   GET    /api/getaway                      the top 20 (and your own place when a sign-in token is sent)
 //   POST   /api/getaway {act:'start', n}     a new ranked game against bots: the server picks the deal
-//   POST   /api/getaway {act:'finish', gid, moves}   the server replays the game from your moves and awards the points
+//   POST   /api/getaway {act:'finish', gid, moves}   the store replays the game from your moves and awards the points
 //   POST   /api/getaway {act:'seat', mid, n, seat}   take your seat in an online game
 //   POST   /api/getaway {act:'result', mid, order}   report how it ended; paid when the players agree
 //   DELETE /api/getaway?id=3                 (admin) remove a name from the leaderboard
 // Signed-in calls send the Firebase ID token as Authorization: Bearer. Anonymous guests cannot earn points.
 
 import { hooks, isAdmin } from '../_lib/admin.js';
-import { replay } from '../../Projects/Games/Cards/modules/replay.js';
 
 const CORS = {
 	'Access-Control-Allow-Origin': '*',
@@ -62,14 +61,10 @@ export async function onRequest({ request, env }) {
 	if (!b || typeof b !== 'object') return reply({ error: 'Send JSON' }, 400);
 	const uid = who.sub, name = publicName(who, b.name);
 
-	if (b.act === 'start') return send(await store('start', { uid, name, n: b.n }));
+	if (b.act === 'start') return send(await store('start', { uid, name, n: b.n, hard: b.hard === true }));
 	if (b.act === 'finish') {
 		if (!Array.isArray(b.moves) || b.moves.length > MAX_MOVES || !b.moves.every(m => typeof m === 'string')) return reply({ error: 'Bad moves' }, 400);
-		const game = await store('game', { uid, gid: b.gid });
-		if (game.error) return send(game);
-		const played = replay(game.n, game.seed, b.moves);
-		if (!played) return reply({ error: 'Those moves do not match the game' }, 400);
-		return send(await store('finish', { uid, name, gid: b.gid, order: played.order }));
+		return send(await store('finish', { uid, name, gid: b.gid, moves: b.moves }));
 	}
 	if (b.act === 'seat') return send(await store('seat', { uid, name, mid: b.mid, n: b.n, seat: b.seat }));
 	if (b.act === 'result') return send(await store('result', { uid, mid: b.mid, order: b.order }));

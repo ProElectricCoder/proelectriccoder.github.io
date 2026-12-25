@@ -139,8 +139,8 @@ window.CardsApp = {
 // Don't leave a listed room behind when the host closes the tab.
 window.addEventListener('pagehide', () => { if (onlineRole === 'host' && S.roomId) RoomDirectory.closeRoom(S.roomId).catch(() => {}); });
 Auth.initAuth(user => UI.renderAuthArea(user));
-UI.initSetupScreen((numPlayers, name) => {
-	startLocalGame(numPlayers, name);
+UI.initSetupScreen((numPlayers, name, hard) => {
+	startLocalGame(numPlayers, name, hard);
 });
 UI.initOnlineHostGrid();
 
