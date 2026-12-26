@@ -16,6 +16,9 @@ import * as Chat from './modules/chat.js';
 import { ICON } from './modules/icons.js';
 import { defaultName, account, accountName, chosenName, saveName, playerName } from './modules/name.js';
 
+// Must come first: the name boxes below ask Firebase who is signed in.
+firebase.initializeApp(FB_CFG);
+
 // ── Name boxes ───────────────────────────────────────────────────
 const nameBoxes = ['humanNameInput', 'onlineNameInput'].map(id => document.getElementById(id));
 let typedName = false;
@@ -62,8 +65,6 @@ function nameForJoin({ always = false } = {}) {
 import * as RoomDirectory from './modules/room-directory.js';
 import * as QuickMatch from './modules/quickmatch.js';
 import * as Score from './modules/score.js';
-
-firebase.initializeApp(FB_CFG);
 
 let onlineRole = null; // 'host' | 'guest' | null — who I am in the current online session
 
