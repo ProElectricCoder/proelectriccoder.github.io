@@ -42,7 +42,7 @@ const K0 = 100;    // algae carrying capacity of the starting pond
 
 // Upgrades. cost(level) = base * growth^level
 const UPGRADES = [];
-UPGRADES.push({ id: 'pond', tier: -1, name: 'Pond size', verb: '+60% algae capacity', base: 20, growth: 2.2, max: 14 });
+UPGRADES.push({ id: 'pond', tier: -1, name: 'Pond size', verb: '+60% algae capacity', base: 50, growth: 2.2, max: 14 });
 UPGRADES.push({ id: 'sun',  tier: -1, name: 'Sunlight', verb: '+25% algae regrowth', base: 45, growth: 2.2, max: 8 });
 const TIER_COST = [1, 1, 100, 2e4, 2e6, 2e7];
 for (let i = 0; i < NT; i++) {
@@ -109,7 +109,7 @@ function newState() {
     event: '', eventT: 0,   // pond event in progress
     cool: 0,                // stirs made during a hot day
     dayLast: 0, streak: 0,  // daily gift: the day it was last taken, and days in a row
-    dgDay: 0, dgBase: 0, dgNeed: 0, dgDone: 0, // today's goal
+    dgDay: 0, dgBase: 0, dgNeed: 0, dgDone: 0, adAt: 0, // today's goal
   };
   st.N[0] = 4;
   UPGRADES.forEach(u => { st.up[u.id] = 0; });

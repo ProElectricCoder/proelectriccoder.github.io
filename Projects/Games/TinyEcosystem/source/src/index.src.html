@@ -146,7 +146,7 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .stats dt{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
 .stats dd{margin:2px 0 0;font:500 14px var(--mono);overflow:hidden;text-overflow:ellipsis}
 .ups{display:flex;flex-direction:column;gap:8px}
-.up{display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(255,255,255,.05);border-radius:12px;padding:8px 8px 8px 12px}
+.up{flex-wrap:wrap;display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(255,255,255,.05);border-radius:12px;padding:8px 8px 8px 12px}
 .up-main{min-width:0}
 .up-name{font-weight:600;font-size:15px}
 .lv{font:11px var(--mono);color:var(--dim);margin-left:6px}
@@ -155,6 +155,9 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .pill.good{background:#12482e;color:var(--good)}
 .pill.warn{background:#4a1d17;color:var(--warn)}
 .pill.hint{background:#493a0e;color:var(--accent)}
+.adbtn{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
+.adbtn[hidden]{display:none}
+.adbtn svg{width:20px;height:20px;fill:currentColor}
 .buy{flex:none;min-width:88px;font-family:var(--mono);font-weight:500}
 .goal{cursor:pointer}
 .goal:hover{border-color:var(--accent)}
@@ -320,6 +323,7 @@ textarea{width:100%;min-height:70px;background:#031116;color:var(--ink);border:1
   #hud:has(.sheet:not([hidden])) .stack .toasts{position:static;width:auto}
 }
 </style>
+<div class="veil" id="adVeil" hidden><p>Ad loading…</p></div>
 <div class="veil" id="menu" hidden>
   <div class="modal glass" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="mtabs" role="tablist">

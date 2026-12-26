@@ -96,7 +96,7 @@
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode', 'fullT', 'dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode', 'fullT', 'dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone', 'adAt'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
@@ -125,6 +125,7 @@
     minnow: '<path d="M5 24c8-13 24-13 30 0-6 13-22 13-30 0z"/><path d="M33 24l11-10v20z"/><circle cx="14" cy="21" r="2.3" fill="#06222b"/><path d="M22 14c3 6 3 14 0 20" fill="none" stroke="#06222b" stroke-opacity=".35" stroke-width="2"/>',
     snail: '<circle cx="22" cy="25" r="14"/><path d="M22 25a3 3 0 1 1 4-3 7 7 0 1 1-9-3" fill="none" stroke="#06222b" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><path d="M4 40h35c5 0 7-4 7-12l-7 1c0 5-2 6-5 6H12c-4 0-7 2-8 5z"/><path d="M40 29l-2-12M45 29l2-12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
     pike: '<path d="M2 25c8-5 17-9 25-8l8-1-1 4 4 1 9-10-2 13 2 13-9-9c-9 5-25 6-36-3z"/><path d="M26 31l5 8 4-9z"/><circle cx="12" cy="22" r="2.4" fill="#06222b"/><path d="M3 27l13 1" stroke="#06222b" stroke-width="2"/>',
+    video: '<path d="M6 10h36v28H6zM20 17v14l12-7z" fill-rule="evenodd"/>',
     gift: '<path d="M6 17h36v9H6zM9 29h13v14H9zM26 29h13v14H26zM22 17h4v26h-4z"/><path d="M24 16c-4-10-15-9-12-3 1 3 7 3 12 3zm0 0c4-10 15-9 12-3-1 3-7 3-12 3z"/>',
     frog: '<ellipse cx="24" cy="30" rx="18" ry="12"/><circle cx="13" cy="17" r="8"/><circle cx="35" cy="17" r="8"/><circle cx="13" cy="16" r="3.4" fill="#06222b"/><circle cx="35" cy="16" r="3.4" fill="#06222b"/><path d="M15 33q9 6 18 0" fill="none" stroke="#06222b" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>',
     heron: '<path d="M31 5c-8-1-12 6-8 12 4 6-5 9-5 18v9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M32 5l13 3-13 4z"/><circle cx="30" cy="8" r="1.6" fill="#06222b"/><ellipse cx="17" cy="35" rx="8" ry="5" transform="rotate(-25 17 35)"/>',
@@ -255,6 +256,39 @@
   resetHist();
   var KIND_NAME = { eff: 'Better digestion', vit: 'Longer lives', shel: 'Hiding places' };
 
+  /* ---------- reward ads: only in the CrazyGames build, where their SDK is loaded ---------- */
+  var AD_GAP = 300000;   // one free upgrade every 5 minutes
+  var AD_REACH = 300;    // only for upgrades less than 5 minutes of income away
+  var Ads = { ready: false, busy: false, quietUntil: 0 };
+  function initAds() {
+    var sdk = window.CrazyGames && window.CrazyGames.SDK;
+    if (!sdk || !sdk.init) return;
+    Promise.resolve(sdk.init()).then(function () { Ads.ready = sdk.environment !== 'disabled'; }).catch(function () {});
+  }
+  function adOffer(cost, income) {
+    var now = Date.now();
+    return Ads.ready && now >= Ads.quietUntil && Math.abs(now - st.adAt) >= AD_GAP && st.bio < cost && income > 0 && cost - st.bio <= income * AD_REACH;
+  }
+  function rewardedAd(reward) {
+    if (Ads.busy) return;
+    Ads.busy = true; $('#adVeil').hidden = false;
+    var done = false, guard = setTimeout(function () { finish(false); }, 90000);
+    function finish(ok) {
+      if (done) return; done = true; clearTimeout(guard);
+      Ads.busy = false; $('#adVeil').hidden = true; last = Date.now(); Snd.apply();
+      if (ok) { st.adAt = Date.now(); reward(); save(); }
+      else { Ads.quietUntil = Date.now() + 60000; toast('No ad right now', 'Nothing was used up. Try again later.', 'warn'); }
+      refresh();
+    }
+    try {
+      window.CrazyGames.SDK.ad.requestAd('rewarded', {
+        adStarted: function () { if (Snd.ctx) Snd.master.gain.value = 0; },
+        adFinished: function () { finish(true); },
+        adError: function () { finish(false); }
+      });
+    } catch (e) { finish(false); }
+  }
+
   function buildUpRow(host, id) {
     var u = UP[id];
     var name = u.kind ? (u.kind === 'shel' && u.tier === 0 ? 'Algae mats' : KIND_NAME[u.kind]) : u.name;
@@ -265,6 +299,11 @@
       if (!buyUp(st, id)) return false;
       noteUp(id); Snd.buy(); buzz(12); bumpBank(); spark(window.innerWidth * 0.5, window.innerHeight * 0.55, 10, '#ffd04d'); refresh(); return true;
     }
+    r.ad = el('button', 'gbtn ghost adbtn', ico('video') + '<span>Watch an ad: free upgrade</span>');
+    r.ad.hidden = true; row.appendChild(r.ad);
+    r.ad.addEventListener('click', function () {
+      rewardedAd(function () { st.bio += upCost(id, st.up[id]); purchase(); });
+    });
     var wait = 0, rep = 0, held = false;
     function stop() { clearTimeout(wait); clearInterval(rep); wait = rep = 0; }
     r.btn.addEventListener('pointerdown', function () {
@@ -600,6 +639,7 @@
       if (can && pf && (pf[0] === 'good' || pf[0] === 'hint')) flags[key] = true;
       if (!show) return;
       r.lv.textContent = lvl + '/' + mx;
+      r.ad.hidden = lvl >= mx || !adOffer(c, inc);
       if (lvl >= mx) { r.btn.textContent = 'Max'; r.btn.disabled = true; r.btn.classList.add('max'); r.pill.textContent = 'Fully upgraded'; r.pill.className = 'pill'; return; }
       r.btn.classList.remove('max'); r.btn.textContent = fmt(c); r.btn.disabled = !can;
       r.pill.className = 'pill ' + pf[0]; r.pill.textContent = pf[1] + (can || !(inc > 0) ? '' : ' \u00b7 ' + etaText((c - st.bio) / inc));
@@ -826,7 +866,7 @@
     var keep = st, n = newState();
     n.tr = keep.tr; n.ep = keep.ep + g; n.evolutions = keep.evolutions + 1; n.earnedAll = keep.earnedAll; n.timeAll = keep.timeAll;
     n.clicks = keep.clicks; n.fireflies = keep.fireflies; n.bestInc = keep.bestInc; n.ach = keep.ach; n.obj = keep.obj; n.ch = keep.ch; n.seen = keep.seen;
-    ['dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone'].forEach(function (k) { n[k] = keep[k]; });
+    ['dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone', 'adAt'].forEach(function (k) { n[k] = keep[k]; });
     st = afterEvolve(n); resetHist(); ents = newEnts(); envReset(); closeSheet();
     Snd.evolve(); shake = 14; celebrate(); toast('The pond evolved!', '+' + g + ' evolution point' + (g === 1 ? '' : 's') + '. Open Evolve to spend them.', 'evolve');
     if (n.evolutions === PIKE.needEvo) setTimeout(function () { toast('The pike can visit now', 'Introduce frogs, then tap the pike next to the other species.', 'minnow'); }, 4000);
@@ -901,7 +941,7 @@
   $('#menu').addEventListener('pointerdown', function (e) { if (e.target === this) this.hidden = true; });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { $('#menu').hidden = true; $('#confirm').hidden = true; closeSheet(); return; }
-    if (titleOn || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !$('#menu').hidden || !$('#confirm').hidden || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (Ads.busy || titleOn || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !$('#menu').hidden || !$('#confirm').hidden || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     var k = e.key.toLowerCase();
     if (k >= '1' && k <= '6') toggleSheet('t' + (+k - 1));
     else if (k === 'p') toggleSheet('pond');
@@ -914,7 +954,7 @@
   var cv = $('#scene'), cx = cv.getContext('2d'), fv = $('#fx'), fxc = fv.getContext('2d'), fxDirty = false;
   var W = 800, H = 600, DPR = 1, SURF = 100, GY = 500, sc = 1, dockH = 96;
   var ents = [], stars = [], reeds = [], pads = [], amb = [], eatT = 0, parts = [], floats = [], ripples = [], ff = null, ffNext = 45, evNext = 150, shake = 0, clock = 0, combo = 0, lastStir = 0;
-  var COOL = 10;
+  var COOL = 60;
   var DEMO = [2e4, 3e3, 400, 60, 8, 3];
   var DIVE = 2.8, CAMX = 260, cam = 0, camT = 0, lookSeen = 0;
   try { lookSeen = +localStorage.getItem('tinyEcosystem.look') || 0; } catch (e) {}
@@ -1576,6 +1616,7 @@
 
   /* ---------- input on the pond ---------- */
   function stir(x, y) {
+    if (Ads.busy) return;
     var now = performance.now(); combo = now - lastStir < 700 ? combo + 1 : 0; lastStir = now;
     var wet = st.eventT > 0 && (st.event === 'bloom' || st.event === 'rain');
     var gain = Math.max(1, 0.05 * currentIncome()) * (wet ? 3 : 1);
@@ -1584,7 +1625,7 @@
     floatText(x, y - 10, '+' + fmt(gain)); spark(x, y, 6, '#ffe9a0');
     Snd.init(); Snd.stir(combo); buzz(6); bumpBank();
     if (st.eventT > 0 && st.event === 'drought' && ++st.cool >= COOL) {
-      var r = Math.max(50, currentIncome() * 30); addBio(r); st.event = ''; st.eventT = 0;
+      var r = Math.max(300, currentIncome() * 120); addBio(r); st.event = ''; st.eventT = 0;
       toast('You cooled the pond!', 'The hot day is over. +' + fmt(r) + ' biomass', 'pond'); Snd.goal(); spark(x, y, 24, '#9fe8ff');
     }
     refresh();
@@ -1688,7 +1729,7 @@
   }
   function tick() {
     var now = Date.now(), dt = (now - last) / 1000; last = now;
-    if (dt <= 0) return;
+    if (dt <= 0 || Ads.busy) return;
     if (dt > 4) { away(dt); refresh(); return; }
     step(st, derive(st), dt);
     tAcc += dt; saveAcc += dt;
@@ -1729,6 +1770,7 @@
     if (secs > 20) away(secs);
     last = Date.now();
     var had = st.earnedAll > 0 || st.clicks > 0;
+    initAds();
     $('#playBtn').textContent = had ? 'Continue' : 'Play';
     if (had) $('#titleSub').textContent = (st.evolutions ? 'Evolution ' + st.evolutions + ' \u00b7 ' : '') + TIERS[st.tiers - 1].name + ' \u00b7 ' + fmt(st.earnedAll) + ' biomass earned';
     refresh(); drawChart();

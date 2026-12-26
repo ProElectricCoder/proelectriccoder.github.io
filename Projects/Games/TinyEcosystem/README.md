@@ -11,6 +11,8 @@ daily gift that grows over seven days in a row, and one goal per day.
 - Play: open `index.html` (single self-contained file, fonts included).
 - Fonts: Fredoka, DM Mono and Lilita One under the SIL Open Font License (`source/src/fonts/LICENSE.txt`).
 - Edit: change files in `source/src/`, then run `node source/build.js` to rebuild `index.html`.
+- CrazyGames Full Launch: `node source/build.js --crazygames` writes `source/crazygames.html`, which loads
+  their SDK and offers a free upgrade for watching a reward ad. Upload it as `index.html`. Basic Launch uses the normal build.
 
 ## Controls
 - Tap the water to stir it. Hold a price button to keep buying.
