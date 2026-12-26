@@ -1,4 +1,5 @@
 // ── Host-side lobby: room roster + game-start orchestration ─────────────
+import { defaultName } from './name.js';
 import { S, pushLog } from './state.js';
 import * as Net from './net.js';
 import { startHostGame, handleRemoteMove, convertSeatToBot } from './game.js';
@@ -18,7 +19,7 @@ export function isStarted() { return started; }
 
 export async function createHostedRoom(numSeats, name, { quick = false, endsAt = 0 } = {}) {
 	quickEndsAt = quick ? endsAt : 0;
-	hostName = maskProfanity((name || '').trim()) || 'You';
+	hostName = maskProfanity((name || '').trim()) || defaultName();
 	hostAvatarUrl = firebase.auth().currentUser?.photoURL || null;
 	roster.clear();
 	started = false;

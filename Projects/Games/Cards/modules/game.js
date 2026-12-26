@@ -4,6 +4,7 @@
 // 'local' like any solo game, and any joined guests are 'remote' seats
 // instead of 'bot' ones. A Guest's browser never runs this module at all
 // (see modules/guest-client.js), it just mirrors what the host broadcasts.
+import { defaultName } from './name.js';
 import { S, resetState, pushLog } from './state.js';
 import { createDeck, shuffle, deal, cardLabel, SUIT_META } from './deck.js';
 import { getBotMove, trickGetLeadSuit } from '../Bot.js';
@@ -60,7 +61,7 @@ export async function startLocalGame(numPlayers, humanName, hard = false) {
 	let ranked = null;
 	try { ranked = await Score.startSolo(numPlayers, humanName, hard); } finally { starting = false; }
 	const avatarUrl = firebase.auth().currentUser?.photoURL || null;
-	const specs = [{ name: (humanName || '').trim() || 'You', kind: 'local', avatarUrl }];
+	const specs = [{ name: (humanName || '').trim() || defaultName(), kind: 'local', avatarUrl }];
 	for (let i = 1; i < numPlayers; i++) specs.push({ name: `Bot ${i}`, kind: 'bot' });
 	hardBots = hard;
 	beginGame(specs, 'local', 0, ranked);

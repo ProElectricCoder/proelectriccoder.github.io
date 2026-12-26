@@ -14,6 +14,10 @@ import * as Lobby from './modules/lobby.js';
 import * as Guest from './modules/guest-client.js';
 import * as Chat from './modules/chat.js';
 import { ICON } from './modules/icons.js';
+import { defaultName } from './modules/name.js';
+
+// Show the name a player gets if they leave the box empty.
+for (const id of ['humanNameInput', 'onlineNameInput']) document.getElementById(id)?.setAttribute('placeholder', defaultName());
 import * as RoomDirectory from './modules/room-directory.js';
 import * as QuickMatch from './modules/quickmatch.js';
 import * as Score from './modules/score.js';
