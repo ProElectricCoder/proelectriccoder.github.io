@@ -37,7 +37,7 @@ export function inviteMeta(origin, room, by, stats) {
 		: stats.rank ? `${rankFor(stats.points).name}, number ${stats.rank} on the leaderboard with ${stats.points} points. Open the link to join, no account needed.`
 		: 'Open the link to join the room. No account needed.';
 	const tags = { 'og:title': title, 'og:description': description, 'og:url': url };
-	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?v=3&by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
+	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?v=4&by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
 	return { title, description, url, tags, named: { 'twitter:card': 'summary_large_image', robots: 'noindex, nofollow' } };
 }
 
