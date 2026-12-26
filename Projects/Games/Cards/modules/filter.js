@@ -14,9 +14,13 @@ export function maskProfanity(text) {
 	return String(text).replace(RE, m => m[0] + '*'.repeat(m.length - 1));
 }
 
+// The itch.io copy runs on itch's own domain, so it has to name the site.
+const ON_ITCH = typeof location !== 'undefined' && /(^|\.)itch\.zone$/.test(location.hostname);
+const ENDPOINT = (ON_ITCH ? 'https://proelectriccoder.pages.dev' : '') + '/api/moderate';
+
 export async function screen(text, { fetchFn = fetch, timeout = 2500 } = {}) {
 	try {
-		const r = await fetchFn('/api/moderate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(timeout) });
+		const r = await fetchFn(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(timeout) });
 		if (r.ok && (await r.json()).flagged === true) return { ok: false, text: '' };
 	} catch { /* offline or not deployed: fall back to the word mask */ }
 	return { ok: true, text: maskProfanity(text) };

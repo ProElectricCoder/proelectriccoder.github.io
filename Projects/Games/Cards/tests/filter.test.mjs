@@ -19,4 +19,6 @@ check('harassment is flagged', (await call('hi', { OPENAI_API_KEY: 'k' }, { hara
 check('plain violence is allowed', (await call('hi', { OPENAI_API_KEY: 'k' }, { violence: true })).flagged === false);
 check('other sites are refused', (await call('hi', {}, {}, { Origin: 'https://evil.test' })).error === 'Not allowed');
 check('long text is refused', !!(await call('a'.repeat(600), {}, {})).error);
+check('the itch.io copy is allowed', (await onRequest({ request: req('hi', { Origin: 'https://html-classic.itch.zone' }), env: {} })).headers.get('Access-Control-Allow-Origin') === 'https://html-classic.itch.zone');
+check('a look-alike of itch is refused', (await call('hi', {}, {}, { Origin: 'https://evil-itch.zone.test' })).error === 'Not allowed');
 process.exit(failed ? 1 : 0);
