@@ -106,7 +106,8 @@ export async function openBoard() {
 		const rank = rankFor(p.points), line = document.createElement('small');
 		line.className = 'b-tier tier-' + rank.tier;
 		line.innerHTML = ICON[rank.tier];
-		line.append(' ' + rank.name);
+		line.append(' ' + rank.value);
+		line.setAttribute('aria-label', `${rank.tier} ${rank.value}`);
 		li.querySelector('.b-name').appendChild(line);
 		list.appendChild(li);
 	});

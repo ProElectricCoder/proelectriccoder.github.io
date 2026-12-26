@@ -1,13 +1,14 @@
 // ── Ranks ────────────────────────────────────────────────────────────
 // Worked out from leaderboard points alone, so the store needs nothing new. The ranks are a deck of cards:
-// Club 2 is the lowest, Spade A the highest; suits go Club, Diamond, Heart, Spade.
+// ♣2 is the lowest, ♠A the highest; suits go clubs, diamonds, hearts, spades.
 // Change the steps here and the game, the invite card and the link preview all follow.
-const SUITS = [['Club', 10], ['Diamond', 20], ['Heart', 40], ['Spade', 80]];   // [suit, points between its ranks]
+const SUITS = [['Club', '♣', 10], ['Diamond', '♦', 20], ['Heart', '♥', 40], ['Spade', '♠', 80]];   // [suit, its character, points between its ranks]
+const TEXT = '\uFE0E';   // asks for the plain character, never the emoji drawing
 const VALUES = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
 export const RANKS = [];
 let at = 0;
-for (const [tier, step] of SUITS) for (const value of VALUES) { RANKS.push({ tier, value, name: `${tier} ${value}`, from: at }); at += step; }
+for (const [tier, suit, step] of SUITS) for (const value of VALUES) { RANKS.push({ tier, suit, value, name: suit + TEXT + value, from: at }); at += step; }
 
 export function rankFor(points) {
 	let i = 0;

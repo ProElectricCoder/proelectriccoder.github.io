@@ -37,7 +37,7 @@ export function inviteMeta(origin, room, by, stats) {
 		: stats.rank ? `${rankFor(stats.points).name}, number ${stats.rank} on the leaderboard with ${stats.points} points. Open the link to join, no account needed.`
 		: 'Open the link to join the room. No account needed.';
 	const tags = { 'og:title': title, 'og:description': description, 'og:url': url };
-	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?v=4&by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
+	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?v=5&by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
 	return { title, description, url, tags, named: { 'twitter:card': 'summary_large_image', robots: 'noindex, nofollow' } };
 }
 
@@ -87,7 +87,11 @@ export async function renderCard({ name, rank, points, wins, games }) {
 	text(set, shown, 36, y, white);
 
 	// the rank, after "invites you to play"
-	if (games) text('small', rankFor(points).name, 36 + widthOf('small', 'invites you to play') + 16, 164, [0, 255, 255]);
+	if (games) {
+		const { suit, value } = rankFor(points), x = 36 + widthOf('small', 'invites you to play') + 16;
+		text('pip', suit, x, 158, suit === '♥' || suit === '♦' ? [240, 86, 106] : white);
+		text('small', value, x + widthOf('pip', suit) + 3, 164, [0, 255, 255]);
+	}
 
 	if (games) {
 		const stats = [[String(points), 'points'], [`${wins} of ${games}`, 'games escaped']];
