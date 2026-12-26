@@ -1,6 +1,8 @@
 // The page's side of the leaderboard. Every call may fail (offline, not signed in, not set up): the game never waits on it.
 import * as Auth from './auth.js';
 import { playerName } from './name.js';
+import { rankFor, progressText } from './ranks.js';
+import { ICON } from './icons.js';
 
 const onSite = /(^|\.)proelectriccoder\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 const API = (onSite ? '' : 'https://proelectriccoder.pages.dev') + '/api/getaway';
@@ -29,7 +31,11 @@ export function show(text) {
 }
 function showAward(out) {
 	if (out.error) show(out.error);
-	else show(out.points ? `+${out.points} leaderboard points (${out.total} in all)` : out.capped ? 'Daily limit for points against bots reached.' : 'No points this time.');
+	else if (out.points) {
+		const rank = rankFor(out.total);
+		const up = rank.name !== rankFor(out.total - out.points).name;
+		show(`+${out.points} leaderboard points (${out.total} in all). ` + (up ? `Rank up: ${rank.name}!` : progressText(out.total)));
+	} else show(out.capped ? 'Daily limit for points against bots reached.' : 'No points this time.');
 }
 
 // ── The invite link's preview card: signed stats, fetched when a lobby opens so that copying stays instant ──
@@ -96,8 +102,14 @@ export async function openBoard() {
 		for (const [cls, text] of [['b-rank', i + 1], ['b-name', p.name], ['b-games', `${p.wins}/${p.games}`], ['b-points', p.points]]) {
 			const span = document.createElement('span'); span.className = cls; span.textContent = text; li.appendChild(span);
 		}
+		// the rank goes under the name
+		const rank = rankFor(p.points), line = document.createElement('small');
+		line.className = 'b-tier tier-' + rank.tier;
+		line.innerHTML = ICON[rank.tier];
+		line.append(' ' + rank.name);
+		li.querySelector('.b-name').appendChild(line);
 		list.appendChild(li);
 	});
-	mine.textContent = out.me ? `You are #${out.me.rank} with ${out.me.points} points.` : Auth.isRealUser() ? 'Finish a game to get on the board.' : 'Sign in to get on the board.';
+	mine.textContent = out.me ? `You are #${out.me.rank} with ${out.me.points} points. ${progressText(out.me.points)}.` : Auth.isRealUser() ? 'Finish a game to get on the board.' : 'Sign in to get on the board.';
 }
 export function closeBoard() { document.getElementById('boardModal').classList.remove('open'); }

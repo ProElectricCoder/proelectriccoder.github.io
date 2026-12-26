@@ -3,6 +3,7 @@
 // made up, and are drawn into the link's preview picture.
 import { GLYPHS, ALPHA } from './getaway-font.js';
 import { SCENE } from './getaway-scene.js';
+import { rankFor } from '../../Projects/Games/Cards/modules/ranks.js';
 import { encodePng } from './gradient-image.js';
 
 export const WIDTH = 600, HEIGHT = 315;
@@ -33,10 +34,10 @@ export function inviteMeta(origin, room, by, stats) {
 	const url = `${origin}/Projects/Games/Cards/?room=${room}` + (stats ? `&by=${by}` : '');
 	const title = stats ? `${stats.name} invites you to a game of Getaway` : 'You are invited to a game of Getaway';
 	const description = !stats ? 'Open the link to join the room. No account needed.'
-		: stats.rank ? `Rank ${stats.rank} on the leaderboard with ${stats.points} points. Open the link to join, no account needed.`
+		: stats.rank ? `${rankFor(stats.points).name}, number ${stats.rank} on the leaderboard with ${stats.points} points. Open the link to join, no account needed.`
 		: 'Open the link to join the room. No account needed.';
 	const tags = { 'og:title': title, 'og:description': description, 'og:url': url };
-	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?v=2&by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
+	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?v=3&by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
 	return { title, description, url, tags, named: { 'twitter:card': 'summary_large_image', robots: 'noindex, nofollow' } };
 }
 
@@ -84,6 +85,9 @@ export async function renderCard({ name, rank, points, wins, games }) {
 	const room = 304, [set, y] = [['name', 93], ['big', 103], ['mid', 110]].find(([s]) => widthOf(s, shown) <= room) || ['mid', 110];
 	if (widthOf(set, shown) > room) { while (widthOf(set, shown + '...') > room) shown = shown.slice(0, -1); shown += '...'; }
 	text(set, shown, 36, y, white);
+
+	// the rank, after "invites you to play"
+	if (games) text('small', rankFor(points).name, 36 + widthOf('small', 'invites you to play') + 16, 164, [0, 255, 255]);
 
 	if (games) {
 		const stats = [[String(points), 'points'], [`${wins} of ${games}`, 'games escaped']];
