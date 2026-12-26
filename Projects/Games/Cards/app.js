@@ -13,6 +13,7 @@ import * as Net from './modules/net.js';
 import * as Lobby from './modules/lobby.js';
 import * as Guest from './modules/guest-client.js';
 import * as Chat from './modules/chat.js';
+import { ICON } from './modules/icons.js';
 import * as RoomDirectory from './modules/room-directory.js';
 import * as QuickMatch from './modules/quickmatch.js';
 import * as Score from './modules/score.js';
@@ -107,7 +108,7 @@ window.CardsApp = {
 		} catch (e) {
 			alert('Could not quick join: ' + e.message);
 		} finally {
-			if (btn) { btn.disabled = false; btn.textContent = '⚡ Quick Join →'; }
+			if (btn) { btn.disabled = false; btn.innerHTML = `${ICON.bolt} Quick Join →`; }
 		}
 	},
 

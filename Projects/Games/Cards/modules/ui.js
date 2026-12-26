@@ -2,6 +2,7 @@
 import { S } from './state.js';
 import { escapeHtml, avatarHtml } from './render.js';
 import * as Chat from './chat.js';
+import { ICON } from './icons.js';
 import * as Auth from './auth.js';
 import { onSite } from './score.js';
 
@@ -120,7 +121,7 @@ export function renderAuthArea(user) {
 	if (real) {
 		signedOut.classList.add('hidden');
 		signedIn.classList.remove('hidden');
-		const av = avatarHtml(user.photoURL, '👤');
+		const av = avatarHtml(user.photoURL, ICON.person);
 		signedIn.innerHTML = `<div class="auth-row"><span class="mini-avatar">${av}</span><span>Signed in as ${escapeHtml(user.displayName || user.email || 'you')}</span><button class="btn-link" onclick="CardsApp.signOut()">Sign out</button></div>`;
 		return;
 	}

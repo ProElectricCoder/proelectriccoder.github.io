@@ -1,0 +1,22 @@
+import { maskProfanity, screen } from '../modules/filter.js';
+import { onRequest } from '../../../../functions/api/moderate.js';
+
+let failed = 0;
+const check = (name, ok) => { console.log((ok ? 'ok   ' : 'FAIL ') + name); if (!ok) failed++; };
+
+for (const t of ['fuck you', 'SHIT', 'f*ck', 'sh1t happens', 'b!tch', 'you a$$hole', 'kys']) check('masks ' + t, maskProfanity(t).includes('*') && maskProfanity(t) !== t);
+for (const t of ['Scunthorpe', 'shiitake', 'class assignment', 'Dickens', 'I passed the ace', 'good game 👍', 'cocktail', '5 * 5']) check('leaves ' + t, maskProfanity(t) === t);
+
+const json = body => ({ ok: true, json: async () => body });
+check('screen blocks a flagged message', (await screen('x', { fetchFn: async () => json({ flagged: true }) })).ok === false);
+check('screen passes a clean message', (await screen('hello', { fetchFn: async () => json({ flagged: false }) })).text === 'hello');
+check('screen still masks when the service is down', (await screen('shit', { fetchFn: async () => { throw new Error('down'); } })).text === 's***');
+
+const req = (text, headers = {}) => new Request('https://site.test/api/moderate', { method: 'POST', headers, body: JSON.stringify({ text }) });
+const call = async (text, env, categories, headers) => (await onRequest({ request: req(text, headers), env, fetchFn: async () => json({ results: [{ categories }] }) })).json();
+check('no key: not checked', (await call('hi', {}, {})).checked === false);
+check('harassment is flagged', (await call('hi', { OPENAI_API_KEY: 'k' }, { harassment: true })).flagged === true);
+check('plain violence is allowed', (await call('hi', { OPENAI_API_KEY: 'k' }, { violence: true })).flagged === false);
+check('other sites are refused', (await call('hi', {}, {}, { Origin: 'https://evil.test' })).error === 'Not allowed');
+check('long text is refused', !!(await call('a'.repeat(600), {}, {})).error);
+process.exit(failed ? 1 : 0);

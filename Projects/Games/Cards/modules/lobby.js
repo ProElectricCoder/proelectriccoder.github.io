@@ -4,6 +4,7 @@ import * as Net from './net.js';
 import { startHostGame, handleRemoteMove, convertSeatToBot } from './game.js';
 import * as Render from './render.js';
 import * as Chat from './chat.js';
+import { maskProfanity } from './filter.js';
 import * as RoomDirectory from './room-directory.js';
 
 const roster = new Map(); // gid -> { name, seatIdx, avatarUrl }
@@ -17,7 +18,7 @@ export function isStarted() { return started; }
 
 export async function createHostedRoom(numSeats, name, { quick = false, endsAt = 0 } = {}) {
 	quickEndsAt = quick ? endsAt : 0;
-	hostName = (name || '').trim() || 'You';
+	hostName = maskProfanity((name || '').trim()) || 'You';
 	hostAvatarUrl = firebase.auth().currentUser?.photoURL || null;
 	roster.clear();
 	started = false;
@@ -58,7 +59,7 @@ function onPeerMessage(gid, data) {
 		const taken = new Set([...roster.values()].map(e => e.seatIdx));
 		let seatIdx = 1; // seat 0 is always the host; take the lowest free one, so a leaver's seat is reused
 		while (taken.has(seatIdx)) seatIdx++;
-		const name = (typeof data.name === 'string' ? data.name.trim().slice(0, 24) : '') || `Player ${seatIdx}`;
+		const name = maskProfanity(typeof data.name === 'string' ? data.name.trim().slice(0, 24) : '') || `Player ${seatIdx}`;
 		const avatarUrl = typeof data.avatarUrl === 'string' && /^https:\/\//i.test(data.avatarUrl) && data.avatarUrl.length <= 400 ? data.avatarUrl : null;
 		roster.set(gid, { name, seatIdx, avatarUrl });
 		Net.sendTo(gid, { type: 'seat', seatIdx });
@@ -70,11 +71,18 @@ function onPeerMessage(gid, data) {
 	} else if (data.type === 'move' && started) {
 		handleRemoteMove(gid, data.cardId);
 	} else if (data.type === 'CHAT_MESSAGE') {
-		const senderName = roster.get(gid)?.name || 'Player';
+		const entry = roster.get(gid);
+		const senderName = entry?.name || 'Player';
 		const text = String(data.text || '').trim().slice(0, 500);
 		if (!text) return;
-		Net.broadcast({ type: 'CHAT_BROADCAST', sender: senderName, text, system: false });
-		Chat.addMessage(senderName, text);
+		if (entry) {
+			// No flooding: at most 5 messages in any 5 seconds per player.
+			const now = Date.now();
+			entry.sent = (entry.sent || []).filter(t => now - t < 5000);
+			if (entry.sent.length >= 5) return;
+			entry.sent.push(now);
+		}
+		Chat.relay(senderName, text, () => Net.sendTo(gid, { type: 'CHAT_BROADCAST', sender: 'System', text: Chat.BLOCKED_NOTICE, system: true }));
 	}
 }
 

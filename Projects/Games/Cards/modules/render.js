@@ -3,6 +3,7 @@
 // on this particular browser gets the interactive hand row; everyone else
 // is just rendered from whatever's currently in S.
 import { S } from './state.js';
+import { ICON } from './icons.js';
 import { SUIT_META, RANK_LABEL, sortHand } from './deck.js';
 
 function $(id) { return document.getElementById(id); }
@@ -21,9 +22,9 @@ function seatPos(i, n) {
 }
 
 function seatAvatarFallback(p, i) {
-	if (i === S.localSeatIdx) return '★';
-	if (p.kind === 'bot') return '🤖';
-	return '👤';
+	if (i === S.localSeatIdx) return ICON.star;
+	if (p.kind === 'bot') return ICON.bot;
+	return ICON.person;
 }
 
 // Shared avatar markup for any circular frame (.seat-av, .lobby-seat-av,
@@ -57,7 +58,7 @@ export function renderTable() {
 		seat.innerHTML = `
 			<div class="seat-av">${avatarHtml(p.avatarUrl, seatAvatarFallback(p, i))}</div>
 			<div class="seat-name">${escapeHtml(p.name)}</div>
-			<div class="seat-count">${seatCardCount(p)} 🂠</div>
+			<div class="seat-count">${seatCardCount(p)} ${ICON.cards}</div>
 		`;
 		seatsLayer.appendChild(seat);
 	});
@@ -87,7 +88,7 @@ export function refreshBoard() {
 		const countEl = seat.querySelector('.seat-count');
 		const finish = S.finishOrder.find(f => f.idx === i);
 		const n = seatCardCount(p);
-		if (countEl) countEl.textContent = n > 0 ? `${n} 🂠` : (finish ? `#${finish.place} 🎉` : '…');
+		if (countEl) countEl.innerHTML = n > 0 ? `${n} ${ICON.cards}` : (finish ? `#${finish.place} ${ICON.star}` : '…');
 		seat.classList.toggle('seat-out', n === 0);
 	});
 	renderHumanHand([]);
@@ -156,7 +157,7 @@ export function renderHumanHand(legalCards) {
 	if (!hand.length) {
 		wrap.innerHTML = S.phase === 'gameOver' || !me
 			? ''
-			: '<div class="hand-empty">You&rsquo;re out — nothing left to play. 🎉</div>';
+			: '<div class="hand-empty">You&rsquo;re out — nothing left to play.</div>';
 		return;
 	}
 	wrap.innerHTML = hand.map(c => renderCard(c, legalIds.has(c.id) ? 'hand-playable' : 'hand-disabled')).join('');
@@ -212,11 +213,11 @@ export function showGameOver(loser) {
 	const rows = [...S.finishOrder].sort((a, b) => a.place - b.place)
 		.map(f => `<li>#${f.place} — ${escapeHtml(S.players[f.idx]?.name || '?')}${f.idx === S.localSeatIdx ? ' (you)' : ''}</li>`).join('');
 	const loserRow = loser
-		? `<li class="loser-line">🫳 Stuck with the pile — ${escapeHtml(loser.name)}${loser.idx === S.localSeatIdx ? ' (you)' : ''}</li>`
+		? `<li class="loser-line">Stuck with the pile — ${escapeHtml(loser.name)}${loser.idx === S.localSeatIdx ? ' (you)' : ''}</li>`
 		: '';
 	$('standingsList').innerHTML = rows + loserRow;
 	$('gameOverTitle').textContent = loser && loser.idx === S.localSeatIdx
-		? 'You got stuck! 🫳'
+		? 'You got stuck!'
 		: (loser ? `${loser.name} got stuck!` : 'Everyone made it out!');
 	modal.classList.add('open');
 }
@@ -233,7 +234,7 @@ export function renderLobby({ roomId, maxSeats, seats, isHost, started }) {
 			if (!seat) { rows.push('<div class="lobby-seat empty">Open — bot will fill in</div>'); continue; }
 			const label = escapeHtml(seat.name) + (seat.kind === 'local' && isHost && i === 0 ? ' (host)' : '');
 			const cls = seat.kind === 'local' ? 'lobby-seat filled me' : 'lobby-seat filled';
-			const av = avatarHtml(seat.avatarUrl, seat.kind === 'local' ? '★' : '👤');
+			const av = avatarHtml(seat.avatarUrl, seat.kind === 'local' ? ICON.star : ICON.person);
 			rows.push(`<div class="${cls}"><span class="lobby-seat-av">${av}</span>${label}</div>`);
 		}
 		list.innerHTML = rows.join('');

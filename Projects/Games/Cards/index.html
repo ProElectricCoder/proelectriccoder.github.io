@@ -211,6 +211,10 @@
 		.b-games{width:74px;text-align:right;flex-shrink:0;font-family:'JetBrains Mono',monospace;font-size:.68rem}
 		.b-points{width:46px;text-align:right;flex-shrink:0;font-weight:700;color:var(--text)}
 
+		.ico{width:1.1em;height:1.1em;vertical-align:-.18em;display:inline-block;flex-shrink:0}
+		.chat-toggle .ico{width:22px;height:22px}
+		.chat-note{font-size:.62rem;color:var(--faint);text-align:center;padding:4px 10px 0}
+
 		/* ── Chat widget (Online mode) ── */
 		.chat-widget{position:fixed;right:14px;bottom:14px;z-index:55}
 		.chat-toggle{width:48px;height:48px;border-radius:50%;background:var(--tp);color:#001;border:none;font-size:1.25rem;cursor:pointer;box-shadow:0 4px 16px rgba(0,255,255,.3);position:relative}
@@ -271,7 +275,7 @@
 			</div>
 
 			<div id="onlineJoinPane">
-				<button id="quickJoinBtn" class="btn-start" onclick="CardsApp.quickJoin()">⚡ Quick Join →</button>
+				<button id="quickJoinBtn" class="btn-start" onclick="CardsApp.quickJoin()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg> Quick Join →</button>
 				<div class="or-divider">or enter a room code</div>
 				<input id="roomIdInput" class="f-in" placeholder="getaway-ab12cd">
 				<button id="joinRoomBtn" class="btn-start btn-secondary" onclick="CardsApp.joinRoomAction()">Join Room →</button>
@@ -304,7 +308,7 @@
 			</div>
 		</div>
 
-		<button class="btn-link" onclick="CardsApp.openBoard()">🏆 Leaderboard</button>
+		<button class="btn-link" onclick="CardsApp.openBoard()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg> Leaderboard</button>
 		<button class="btn-link" onclick="CardsApp.openRules()">How to play</button>
 		<button class="btn-link" onclick="PECReviews&&PECReviews.open('getaway','Getaway')">Review Getaway</button>
 	</div>
@@ -343,7 +347,7 @@
 		</div>
 		<div id="table" class="table">
 			<div id="discardPileIndicator" class="discard-indicator" title="Removed from play for good (opening trick)">
-				<span class="discard-icon">🂠</span><span id="discardCount">0</span>
+				<span class="discard-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="11" height="16" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h8"/></svg></span><span id="discardCount">0</span>
 			</div>
 			<div id="trickPile" class="trick-pile"></div>
 			<div id="seats" class="seats"></div>
@@ -359,7 +363,7 @@
 <!-- ══ RULES DRAWER ═══════════════════════════════════════════════ -->
 <div id="rulesBackdrop" class="drawer-backdrop" onclick="CardsApp.closeRules()"></div>
 <div id="rulesDrawer" class="drawer">
-	<div class="drawer-head"><span>How To Play</span><button class="drawer-close" onclick="CardsApp.closeRules()">✕</button></div>
+	<div class="drawer-head"><span>How To Play</span><button class="drawer-close" aria-label="Close" onclick="CardsApp.closeRules()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 	<div class="drawer-body">
 		<h3>Objective</h3>
 		<p>Get rid of every card in your hand. Whoever is still holding cards when everyone else has escaped is stuck — that's the loser.</p>
@@ -392,7 +396,7 @@
 		<h3>Points and Leaderboard</h3>
 		<p>Sign in to earn points. For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. If you are the one left holding cards you get nothing. Online games count when at least two signed-in players are in them. Your account name appears on the leaderboard.</p>
 		<h3>Playing Online</h3>
-		<p>Quick Join puts you in an open room, or opens one and waits 30 seconds for others; bots take the empty seats. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play.</p>
+		<p>Quick Join puts you in an open room, or opens one and waits 30 seconds for others; bots take the empty seats. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play. Swear words are starred out, and abusive, hateful, threatening or sexual messages are not sent. To check this, messages may be sent to OpenAI’s moderation service.</p>
 	</div>
 </div>
 
@@ -402,7 +406,7 @@
 		<h2 id="gameOverTitle">Game Over</h2>
 		<ol class="standings-list" id="standingsList"></ol>
 		<div class="score-line" id="scoreLine" aria-live="polite"></div>
-		<button class="btn-link" style="margin-bottom:8px" onclick="CardsApp.openBoard()">🏆 Leaderboard</button>
+		<button class="btn-link" style="margin-bottom:8px" onclick="CardsApp.openBoard()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg> Leaderboard</button>
 		<button class="btn-start" onclick="CardsApp.playAgain()">Play Again</button>
 	</div>
 </div>
@@ -422,15 +426,16 @@
 <!-- ══ CHAT (Online mode) ═════════════════════════════════════════ -->
 <div id="chatWidget" class="chat-widget hidden">
 	<div class="chat-panel" id="chatPanel">
-		<div class="chat-head"><span>Room Chat</span><button class="chat-close" onclick="CardsApp.toggleChat()">✕</button></div>
+		<div class="chat-head"><span>Room Chat</span><button class="chat-close" aria-label="Close chat" onclick="CardsApp.toggleChat()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 		<div class="chat-messages" id="chatMessages"></div>
+		<div class="chat-note">Messages are filtered and may be checked by OpenAI.</div>
 		<div class="chat-input-row">
 			<input id="chatInput" class="chat-input" placeholder="Message the room…" maxlength="500"
 				onkeydown="if(event.key==='Enter'){CardsApp.sendChat();event.preventDefault();}">
-			<button class="chat-send" onclick="CardsApp.sendChat()">➤</button>
+			<button class="chat-send" aria-label="Send" onclick="CardsApp.sendChat()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4l18 8-18 8 3-8zM6 12h8"/></svg></button>
 		</div>
 	</div>
-	<button class="chat-toggle" onclick="CardsApp.toggleChat()">💬<span id="chatBadge" class="chat-badge hidden">0</span></button>
+	<button class="chat-toggle" aria-label="Room chat" onclick="CardsApp.toggleChat()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="chatBadge" class="chat-badge hidden">0</span></button>
 </div>
 
 <script type="module" src="app.js"></script>

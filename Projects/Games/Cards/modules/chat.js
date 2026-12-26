@@ -8,6 +8,7 @@
 import { S } from './state.js';
 import * as Net from './net.js';
 import { escapeHtml } from './render.js';
+import { screen, maskProfanity } from './filter.js';
 
 const MAX_LEN = 500;
 let unread = 0;
@@ -19,7 +20,7 @@ export function addMessage(sender, text, isSystem = false) {
 	row.className = isSystem ? 'chat-msg system' : 'chat-msg';
 	row.innerHTML = isSystem
 		? `<span class="chat-system-text">${escapeHtml(text)}</span>`
-		: `<span class="chat-sender">${escapeHtml(sender)}</span><span class="chat-text">${escapeHtml(text)}</span>`;
+		: `<span class="chat-sender">${escapeHtml(sender)}</span><span class="chat-text">${escapeHtml(maskProfanity(text))}</span>`;
 	box.appendChild(row);
 	box.scrollTop = box.scrollHeight;
 	if (!isOpen) { unread++; updateBadge(); }
@@ -47,14 +48,26 @@ export function clearMessages() {
 	unread = 0; updateBadge();
 }
 
+// Host side: every message, the host's own included, is screened before anyone sees it.
+// The queue keeps messages in the order they were sent even when one check is slower.
+let queue = Promise.resolve();
+export function relay(sender, text, onBlocked) {
+	queue = queue.then(async () => {
+		const res = await screen(text);
+		if (!res.ok) { onBlocked(); return; }
+		Net.broadcast({ type: 'CHAT_BROADCAST', sender, text: res.text, system: false });
+		addMessage(sender, res.text);
+	}).catch(e => console.warn('[chat]', e));
+}
+export const BLOCKED_NOTICE = 'Your message was not sent. Keep the chat friendly.';
+
 // Called when the LOCAL user (host or guest) submits the chat input.
 export function sendChatMessage(rawText) {
 	const text = (rawText || '').trim().slice(0, MAX_LEN);
 	if (!text) return;
 	if (S.mode === 'host') {
 		const name = S.players[S.localSeatIdx]?.name || 'Host';
-		Net.broadcast({ type: 'CHAT_BROADCAST', sender: name, text, system: false });
-		addMessage(name, text);
+		relay(name, text, () => addMessage('System', BLOCKED_NOTICE, true));
 	} else if (S.mode === 'guest') {
 		Net.sendToHost({ type: 'CHAT_MESSAGE', text });
 	}
