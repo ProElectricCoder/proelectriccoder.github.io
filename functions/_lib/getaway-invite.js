@@ -2,6 +2,7 @@
 // Getaway invite links: the inviter's stats travel in the link (?by=...), signed by the server so they cannot be
 // made up, and are drawn into the link's preview picture.
 import { GLYPHS, ALPHA } from './getaway-font.js';
+import { SCENE } from './getaway-scene.js';
 import { encodePng } from './gradient-image.js';
 
 export const WIDTH = 600, HEIGHT = 315;
@@ -35,65 +36,67 @@ export function inviteMeta(origin, room, by, stats) {
 		: stats.rank ? `Rank ${stats.rank} on the leaderboard with ${stats.points} points. Open the link to join, no account needed.`
 		: 'Open the link to join the room. No account needed.';
 	const tags = { 'og:title': title, 'og:description': description, 'og:url': url };
-	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
+	if (stats) Object.assign(tags, { 'og:image': `${origin}/api/getaway-card?v=2&by=${by}`, 'og:image:width': String(WIDTH), 'og:image:height': String(HEIGHT) });
 	return { title, description, url, tags, named: { 'twitter:card': 'summary_large_image', robots: 'noindex, nofollow' } };
 }
 
 // ── the picture ──────────────────────────────────────────────────────
-let alphaPromise = null;
-const alpha = () => alphaPromise ??= new Response(new Blob([Uint8Array.from(atob(ALPHA), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then((b) => new Uint8Array(b));
+const inflate = async (text) => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+let alphaPromise = null, scenePromise = null;
+const alpha = () => alphaPromise ??= inflate(ALPHA);
+const scene = () => scenePromise ??= inflate(SCENE);
 
 export const drawable = (name) => Array.from(String(name)).filter((c) => GLYPHS.big[c]).join('').trim();
 const widthOf = (set, text) => Array.from(text).reduce((w, c) => w + (GLYPHS[set][c]?.[0] || 0), 0);
 
+// The picture is a hand of cards on a dark table. The front card is the inviter's: its face is their leaderboard rank.
+// Everything that never changes is pre-drawn (tools/build-getaway-card.js); only the name and numbers are added here.
 export async function renderCard({ name, rank, points, wins, games }) {
-	const data = await alpha(), px = new Uint8Array(WIDTH * HEIGHT * 3);
-	const blend = (x, y, [r, g, b], a) => {
-		if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT || a <= 0) return;
-		const i = (y * WIDTH + x) * 3;
-		px[i] += (r - px[i]) * a; px[i + 1] += (g - px[i + 1]) * a; px[i + 2] += (b - px[i + 2]) * a;
-	};
-	// background: dark to teal, top left to bottom right
-	for (let y = 0, i = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++, i += 3) {
-		const t = ((x / WIDTH + y / HEIGHT) / 2) ** 2;
-		px[i] = 0; px[i + 1] = 10 + 66 * t; px[i + 2] = 18 + 92 * t;
-	}
-	const text = (set, str, x, y, color) => {
+	const data = await alpha(), px = (await scene()).slice();
+	const text = (set, str, x, y, [r, g, b]) => {
 		for (const c of str) {
-			const g = GLYPHS[set][c]; if (!g) continue;
-			const [adv, ox, oy, w, h, at] = g;
-			for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) blend(x + ox + k, y + oy + j, color, data[at + j * w + k] / 255);
+			const glyph = GLYPHS[set][c]; if (!glyph) continue;
+			const [adv, ox, oy, w, h, at] = glyph;
+			for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) {
+				const a = data[at + j * w + k] / 255, col = x + ox + k, row = y + oy + j;
+				if (!a || col < 0 || col >= WIDTH || row < 0 || row >= HEIGHT) continue;
+				const i = (row * WIDTH + col) * 3;
+				px[i] += (r - px[i]) * a; px[i + 1] += (g - px[i + 1]) * a; px[i + 2] += (b - px[i + 2]) * a;
+			}
 			x += adv;
 		}
 	};
-	// a rounded playing card, turned by `deg` around its centre
-	const card = (cx, cy, deg, suit, red) => {
-		const w = 104, h = 148, r = 12, a = deg * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
-		const paint = red ? [209, 41, 61] : [28, 31, 38], g = GLYPHS.suit[suit], [, , , gw, gh, at] = g;
-		for (let y = cy - 100; y < cy + 100; y++) for (let x = cx - 100; x < cx + 100; x++) {
-			const u = (x - cx) * cos + (y - cy) * sin, v = -(x - cx) * sin + (y - cy) * cos;
-			const du = Math.max(Math.abs(u) - (w / 2 - r), 0), dv = Math.max(Math.abs(v) - (h / 2 - r), 0);
-			const inside = Math.min(1, Math.max(0, r - Math.hypot(du, dv) + 0.5));
-			if (!inside) continue;
-			blend(x, y, [242, 238, 226], inside);
-			const gx = Math.round(u + gw / 2), gy = Math.round(v + gh / 2);
-			if (gx >= 0 && gy >= 0 && gx < gw && gy < gh) blend(x, y, paint, data[at + gy * gw + gx] / 255);
-		}
-	};
-	card(466, 103, -14, '♥', true); card(540, 118, 9, '♠', false);
+	// centred on the front card
+	const onCard = (set, str, y, color) => text(set, str, Math.round(476 - widthOf(set, str) / 2), y, color);
 
-	const cyan = [0, 255, 255], white = [238, 242, 250], dim = [150, 172, 196];
-	text('small', 'Getaway', 36, 28, cyan);
+	const ink = [22, 27, 36], grey = [92, 98, 112], white = [240, 244, 250], dim = [146, 178, 190];
+	if (rank) {
+		const big = widthOf('huge', '#' + rank) <= 122;
+		onCard(big ? 'huge' : 'name', '#' + rank, big ? 103 : 118, ink);
+		onCard('small', 'leaderboard', 192, grey);
+	} else {
+		onCard('suit', '♠', 104, ink);
+		onCard('small', 'new player', 192, grey);
+	}
+
+	// the biggest size at which the whole name fits, cut short only if none does
 	let shown = drawable(name) || 'A friend';
-	if (widthOf('big', shown) > 370) { while (widthOf('big', shown + '...') > 370) shown = shown.slice(0, -1); shown += '...'; }
-	text('big', shown, 36, 70, white);
-	text('small', 'invites you to play', 36, 130, dim);
-	const stats = [[rank ? '#' + rank : '-', 'leaderboard rank'], [String(points), 'points'], [`${wins} / ${games}`, 'games escaped']];
-	stats.forEach(([value, label], n) => {
-		const x = 36 + n * 186;
-		for (let y = 200; y < 290; y++) for (let k = x - 4; k < x + 170; k++) blend(k, y, [255, 255, 255], 0.06);
-		text('big', value, x + 10, 204, n ? white : cyan);
-		text('small', label, x + 10, 258, dim);
-	});
+	const room = 304, [set, y] = [['name', 93], ['big', 103], ['mid', 110]].find(([s]) => widthOf(s, shown) <= room) || ['mid', 110];
+	if (widthOf(set, shown) > room) { while (widthOf(set, shown + '...') > room) shown = shown.slice(0, -1); shown += '...'; }
+	text(set, shown, 36, y, white);
+
+	if (games) {
+		const stats = [[String(points), 'points'], [`${wins} of ${games}`, 'games escaped']];
+		// each column is as wide as its widest line; long numbers get the smaller size so they stay clear of the cards
+		const width = (set) => stats.map(([value, label]) => Math.max(widthOf(set, value), widthOf('small', label)));
+		const set = width('big').reduce((a, b) => a + b + 24) <= 320 ? 'big' : 'mid';
+		let at = 36;
+		width(set).forEach((w, n) => {
+			const [value, label] = stats[n];
+			text(set, value, at, set === 'big' ? 222 : 229, white);
+			text('small', label, at, 271, dim);
+			at += w + (set === 'big' ? 40 : 24);
+		});
+	} else text('small', 'No games on the leaderboard yet', 36, 250, dim);
 	return encodePng(px, WIDTH, HEIGHT);
 }

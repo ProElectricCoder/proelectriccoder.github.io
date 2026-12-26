@@ -9,7 +9,7 @@ ok(await readStats((by[0] === 'W' ? 'X' : 'W') + by.slice(1), 'secret') === null
 ok(await readStats('junk', 'secret') === null && await readStats(by, '') === null, 'junk and a missing key are refused');
 ok(validRoom('getaway-a1b2c3') && !validRoom('getaway-"><x') && !validRoom(null), 'only room codes are decorated');
 const m = inviteMeta('https://x.test', 'getaway-abc', by, stats);
-ok(m.title.startsWith('Zoë invites you') && m.tags['og:image'].includes('/api/getaway-card?by='), 'the preview names the inviter and links the picture');
+ok(m.title.startsWith('Zoë invites you') && m.tags['og:image'].includes('/api/getaway-card?v=2&by='), 'the preview names the inviter and links the picture');
 ok(!inviteMeta('https://x.test', 'getaway-abc', null, null).tags['og:image'], 'without stats the usual picture stays');
 ok(drawable('علي Sam') === 'Sam', 'letters the card cannot draw are dropped');
 const png = await renderCard({ ...stats, name: 'A very long player name' });
