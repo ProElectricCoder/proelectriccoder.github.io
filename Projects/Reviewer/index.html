@@ -102,6 +102,10 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 	<div id="stats"></div>
 	<div class="filters" id="filters" hidden></div>
 	<div id="list"></div>
+	<div class="card" id="playCard" style="margin-top:16px">
+		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Tiny Ecosystem play time</strong><button type="button" id="playLoad">Load</button><button type="button" id="playCopy" class="cp" hidden></button></div>
+		<div id="playOut" style="color:var(--dim);font-size:.85rem">How long each player has played on itch.io and this website.</div>
+	</div>
 	<div class="card" id="fbCard" style="margin-top:16px">
 		<div class="row" style="margin-bottom:8px"><strong style="flex:1">Why people removed Ampere</strong><button type="button" id="fbLoad">Load</button><button type="button" id="fbCopy" class="cp" hidden></button><button type="button" id="fbClear" hidden>Clear all</button></div>
 		<div id="fbOut" style="color:var(--dim);font-size:.85rem">Answers from the page Chrome opens after Ampere is removed.</div>
@@ -278,6 +282,32 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 		copyBtn.onclick = async () => { const ok = await copyText(plain); copyBtn.replaceChildren(svgFrom(ok ? CHECK_SVG : COPY_SVG), document.createTextNode(ok ? 'Copied' : 'Copy failed')); copyBtn.classList.toggle('done', ok); setTimeout(() => { copyBtn.replaceChildren(svgFrom(COPY_SVG), document.createTextNode('Copy all')); copyBtn.classList.remove('done'); }, 1600); };
 	}
 	const failed = (out, e) => { out.textContent = e.message; };
+
+	// Play time per player
+	const span = (s) => (s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min');
+	$('playLoad').onclick = async () => {
+		const out = $('playOut'); out.textContent = 'Loading…';
+		try {
+			const r = await fetch('/api/playtime?game=tiny-ecosystem', { headers: { 'X-Reviewer': '1' }, cache: 'no-store' });
+			const d = await r.json().catch(() => ({}));
+			if (d.error === 'Not found') throw new Error(NEEDS_DEPLOY);
+			if (!r.ok) throw new Error(d.error || 'The request failed (' + r.status + ')');
+			const nodes = [tiles([['Players', d.players], ['Typical play time', span(d.medianSecs)], ['Average', span(d.averageSecs)], ['Played over 1 min', d.overOneMinute + '%'], ['Played over 10 min', d.overTenMinutes + '%'], ['Came back another day', d.cameBack]])];
+			const plain = ['Tiny Ecosystem: ' + d.players + ' players, typical ' + span(d.medianSecs) + ', average ' + span(d.averageSecs) + ', over 10 min ' + d.overTenMinutes + '%, came back ' + d.cameBack];
+			nodes.push(chips('Where', Object.entries(d.places)));
+			if (!d.list.length) nodes.push(el('div', 'empty', 'Nobody has played since this was added.'));
+			for (const p of d.list) {
+				const text = 'Player ' + p.player + ' · ' + span(p.secs) + ' · ' + p.visits + (p.visits === 1 ? ' visit' : ' visits') + ' · ' + p.place + ' · last ' + localTime(p.last);
+				plain.push(text);
+				const box = el('div', 'ent'), head = el('div', 'head');
+				head.append(pill(span(p.secs)), pill(p.place, 'ver'));
+				if (p.days > 1) head.append(pill(p.days + ' days', 'priv'));
+				box.append(head, el('div', '', 'Player ' + p.player + ' · ' + p.visits + (p.visits === 1 ? ' visit' : ' visits') + ' · last ' + localTime(p.last)));
+				nodes.push(box);
+			}
+			finish(out, $('playCopy'), nodes, plain.join('\n'));
+		} catch (e) { failed(out, e); }
+	};
 
 	// "Why did you remove Ampere?" answers
 	const REASON = { bug: 'Bug or did not work', slow: 'Slow or heavy', missing: 'Missing feature', look: 'Did not like the look', privacy: 'Privacy or permissions', update: 'Install or update was hard', better: 'Found something better', testing: 'Only trying it', other: 'Something else' };

@@ -964,6 +964,34 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   resetHist();
   var KIND_NAME = { eff: 'Better digestion', vit: 'Longer lives', shel: 'Hiding places' };
 
+  /* ---------- play time: a random number and the seconds played, so the maker can see how long people stay ---------- */
+  var PLAY_URL = 'https://proelectriccoder.pages.dev/api/playtime';
+  var PLAY_PLACE = /(\.itch\.zone|\.itch\.io|hwcdn\.net)$/.test(location.hostname) ? 'itch' : /(^|\.)proelectriccoder\.pages\.dev$/.test(location.hostname) ? 'website' : '';
+  function initPlayTime() {
+    if (!PLAY_PLACE || !navigator.sendBeacon) return;
+    var id = '';
+    try { id = localStorage.getItem('tinyEco.player') || ''; } catch (e) { /* blocked: a new number each visit */ }
+    if (!id) {
+      id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); });
+      try { localStorage.setItem('tinyEco.player', id); } catch (e) { /* as above */ }
+    }
+    var secs = 0, first = true, at = Date.now(), touched = Date.now();
+    function count() {
+      var now = Date.now(), dt = (now - at) / 1000; at = now;
+      // only time with the game on screen and a tap or key in the last 5 minutes
+      if (!document.hidden && dt < 3 && now - touched < 300000) secs += dt;
+    }
+    function send() {
+      var n = Math.round(secs); if (!n && !first) return;
+      try { navigator.sendBeacon(PLAY_URL, JSON.stringify({ game: 'tiny-ecosystem', place: PLAY_PLACE, player: id, secs: n, visit: first })); } catch (e) { return; }
+      secs -= n; first = false;
+    }
+    ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { touched = Date.now(); }, true); });
+    setInterval(function () { count(); if (secs >= (first ? 5 : 30)) send(); }, 1000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { send(); } at = Date.now(); });
+    window.addEventListener('pagehide', send);
+  }
+
   /* ---------- reward ads: only in the CrazyGames build, where their SDK is loaded ---------- */
   var AD_GAP = 300000;   // one free upgrade every 5 minutes
   var AD_REACH = 300;    // only for upgrades less than 5 minutes of income away
@@ -1617,6 +1645,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
       '<p class="note">Keys: Space stirs, 1\u20136 species, P pond, E evolve, C chart. Hold a price button to keep buying.</p>' +
       '<div style="margin-top:6px"><div class="sec" style="margin-bottom:6px">Save code</div><textarea id="exportBox" readonly aria-label="Save code"></textarea>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="gbtn ghost" id="copyBtn">Copy</button></div></div>' +
+      (PLAY_PLACE ? '<p class="note">Play time is counted with a random number. No name or email is sent.</p>' : '') +
       '<div><textarea id="importBox" placeholder="Paste a save code here" aria-label="Paste save code"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="gbtn ghost" id="importBtn">Load code</button><span class="note" id="saveMsg"></span></div></div>' +
       '<button class="gbtn red" id="resetBtn" style="align-self:flex-start;margin-top:6px">Delete everything</button>';
     $('#exportBox').value = encode();
@@ -2479,6 +2508,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     last = Date.now();
     var had = st.earnedAll > 0 || st.clicks > 0;
     initAds();
+    initPlayTime();
     $('#playBtn').textContent = had ? 'Continue' : 'Play';
     if (had) $('#titleSub').textContent = (st.evolutions ? 'Evolution ' + st.evolutions + ' \u00b7 ' : '') + TIERS[st.tiers - 1].name + ' \u00b7 ' + fmt(st.earnedAll) + ' biomass earned';
     refresh(); drawChart();

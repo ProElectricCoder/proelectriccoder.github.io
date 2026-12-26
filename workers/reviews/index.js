@@ -109,6 +109,11 @@ export class ReviewsDO extends DurableObject {
 		this.sql.exec('CREATE INDEX IF NOT EXISTS status_checks_at ON status_checks (at)');
 		this.sql.exec('CREATE TABLE IF NOT EXISTS status_days (day INTEGER NOT NULL, key TEXT NOT NULL, total INTEGER NOT NULL, down INTEGER NOT NULL, soft INTEGER NOT NULL, PRIMARY KEY (day, key))');
 		this.sql.exec('CREATE INDEX IF NOT EXISTS ampere_new_idx ON ampere_new (voter, at)');
+		// How long each player has played a game. The player is a random number made by the game, stored here only as a hash.
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS playtime (game TEXT NOT NULL, player TEXT NOT NULL, place TEXT NOT NULL, first INTEGER NOT NULL,
+			last INTEGER NOT NULL, secs INTEGER NOT NULL, visits INTEGER NOT NULL, days INTEGER NOT NULL, PRIMARY KEY (game, player))`);
+		this.sql.exec('CREATE INDEX IF NOT EXISTS playtime_last ON playtime (game, last)');
+		this.sql.exec('CREATE TABLE IF NOT EXISTS playtime_new (voter TEXT NOT NULL, at INTEGER NOT NULL)');
 		this.getaway = new Getaway(this.sql);
 	}
 
@@ -124,6 +129,8 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'PATCH' && url.pathname === '/reply') return json(this.setReply(Number(url.searchParams.get('id')), (await request.json()).text));
 			if (request.method === 'PATCH' && url.pathname === '/label') return json(this.setLabel(Number(url.searchParams.get('id')), url.searchParams.get('label') || ''));
 			if (request.method === 'PATCH' && url.pathname === '/admin') return json(this.setHidden(Number(url.searchParams.get('id')), url.searchParams.get('hidden') === '1'));
+			if (request.method === 'POST' && url.pathname === '/playtime') return json(this.recordPlaytime(await request.json(), request.headers.get('x-voter') || ''));
+			if (request.method === 'GET' && url.pathname === '/playtime') return json(this.playtime(url.searchParams.get('game') || ''));
 			if (request.method === 'GET' && url.pathname === '/status/history') return json(this.statusHistory());
 			if (request.method === 'GET' && url.pathname === '/ampere/stats') return json(this.ampereStats());
 			if (request.method === 'POST' && url.pathname === '/ampere/download') return json(this.recordAmpereDownload(await request.json()));
@@ -138,6 +145,44 @@ export class ReviewsDO extends DurableObject {
 			if (request.method === 'POST' && url.pathname === '/ampere/install') return json(this.recordAmpereInstall(await request.json(), request.headers.get('x-voter') || ''));
 		} catch (e) { return json({ error: 'Bad request' }, 400); }
 		return json({ error: 'Not found' }, 404);
+	}
+
+	// ---- play time ----
+	// A report adds the seconds played since the last one. It can never add more than the time that really passed.
+	recordPlaytime({ game, player, place, secs, visit }, voter) {
+		const now = Date.now(), add = Math.max(0, Math.min(90, Math.round(Number(secs) || 0)));
+		const row = this.sql.exec('SELECT last, secs, visits, days FROM playtime WHERE game = ? AND player = ?', game, player).toArray()[0];
+		if (!row) {
+			// one address can add only so many new players a day, so the list can't be flooded
+			this.sql.exec('DELETE FROM playtime_new WHERE at < ?', now - DAY);
+			if (Number(this.sql.exec('SELECT COUNT(*) AS n FROM playtime_new WHERE voter = ?', voter).toArray()[0].n) >= 30) return { ok: false };
+			this.sql.exec('INSERT INTO playtime_new (voter, at) VALUES (?, ?)', voter, now);
+			this.sql.exec('INSERT INTO playtime (game, player, place, first, last, secs, visits, days) VALUES (?, ?, ?, ?, ?, ?, 1, 1)', game, player, place, now, now, Math.min(add, 10));
+			return { ok: true };
+		}
+		const real = Math.min(add, Math.ceil((now - Number(row.last)) / 1000) + 2);
+		const newDay = Math.floor(now / DAY) !== Math.floor(Number(row.last) / DAY);
+		this.sql.exec('UPDATE playtime SET last = ?, secs = ?, visits = ?, days = ?, place = ? WHERE game = ? AND player = ?',
+			now, Number(row.secs) + real, Number(row.visits) + (visit ? 1 : 0), Number(row.days) + (newDay ? 1 : 0), place, game, player);
+		return { ok: true };
+	}
+
+	// For the admin only (the Pages function checks that): totals and the newest players
+	playtime(game) {
+		const rows = this.sql.exec('SELECT player, place, first, last, secs, visits, days FROM playtime WHERE game = ? ORDER BY last DESC', game).toArray();
+		const times = rows.map((r) => Number(r.secs)).sort((a, b) => a - b), n = times.length;
+		const share = (min) => (n ? Math.round((100 * times.filter((t) => t >= min).length) / n) : 0);
+		const places = {};
+		for (const r of rows) places[r.place] = (places[r.place] || 0) + 1;
+		return {
+			players: n,
+			averageSecs: n ? Math.round(times.reduce((a, b) => a + b, 0) / n) : 0,
+			medianSecs: n ? times[Math.floor((n - 1) / 2)] : 0,
+			overOneMinute: share(60), overTenMinutes: share(600),
+			cameBack: rows.filter((r) => Number(r.days) > 1).length,
+			places,
+			list: rows.slice(0, 300).map((r) => ({ player: String(r.player).slice(0, 6), place: r.place, first: Number(r.first), last: Number(r.last), secs: Number(r.secs), visits: Number(r.visits), days: Number(r.days) })),
+		};
 	}
 
 	// ---- status history ----

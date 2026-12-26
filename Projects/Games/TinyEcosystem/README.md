@@ -18,3 +18,7 @@ daily gift that grows over seven days in a row, and one goal per day.
 - Tap the water to stir it. Hold a price button to keep buying.
 - Tap the goal or the starving warning to jump to the right upgrade.
 - Keys: Space stirs, 1–6 species, P pond, E evolve, C chart, Esc closes.
+
+## Play time
+On itch.io and proelectriccoder.pages.dev the game reports seconds played, with a random number per browser, to
+`/api/playtime`. The Reviewer page lists it. Nothing is sent from other hosts, including CrazyGames.
