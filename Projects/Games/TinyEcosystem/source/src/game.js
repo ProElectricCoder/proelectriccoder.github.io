@@ -123,6 +123,8 @@
     algae: '<path d="M10 43c-5-9 5-15 0-26M24 43c-6-12 6-19 0-33M38 43c-5-8 5-13 0-24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>',
     fleas: '<ellipse cx="24" cy="29" rx="11" ry="9"/><circle cx="24" cy="16" r="6"/><path d="M19 11l-6-7M29 11l6-7M15 38l-6 6M33 38l6 6M24 38v7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="21.5" cy="15" r="1.6" fill="#06222b"/><circle cx="26.5" cy="15" r="1.6" fill="#06222b"/>',
     minnow: '<path d="M5 24c8-13 24-13 30 0-6 13-22 13-30 0z"/><path d="M33 24l11-10v20z"/><circle cx="14" cy="21" r="2.3" fill="#06222b"/><path d="M22 14c3 6 3 14 0 20" fill="none" stroke="#06222b" stroke-opacity=".35" stroke-width="2"/>',
+    snail: '<circle cx="22" cy="25" r="14"/><path d="M22 25a3 3 0 1 1 4-3 7 7 0 1 1-9-3" fill="none" stroke="#06222b" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><path d="M4 40h35c5 0 7-4 7-12l-7 1c0 5-2 6-5 6H12c-4 0-7 2-8 5z"/><path d="M40 29l-2-12M45 29l2-12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    pike: '<path d="M2 25c8-5 17-9 25-8l8-1-1 4 4 1 9-10-2 13 2 13-9-9c-9 5-25 6-36-3z"/><path d="M26 31l5 8 4-9z"/><circle cx="12" cy="22" r="2.4" fill="#06222b"/><path d="M3 27l13 1" stroke="#06222b" stroke-width="2"/>',
     frog: '<ellipse cx="24" cy="30" rx="18" ry="12"/><circle cx="13" cy="17" r="8"/><circle cx="35" cy="17" r="8"/><circle cx="13" cy="16" r="3.4" fill="#06222b"/><circle cx="35" cy="16" r="3.4" fill="#06222b"/><path d="M15 33q9 6 18 0" fill="none" stroke="#06222b" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>',
     heron: '<path d="M31 5c-8-1-12 6-8 12 4 6-5 9-5 18v9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M32 5l13 3-13 4z"/><circle cx="30" cy="8" r="1.6" fill="#06222b"/><ellipse cx="17" cy="35" rx="8" ry="5" transform="rotate(-25 17 35)"/>',
     eagle: '<path d="M2 18c9-3 16 0 22 9 6-9 13-12 22-9-4 5-9 8-14 8-4 0-6 2-8 8-2-6-4-8-8-8-5 0-10-3-14-8z"/><circle cx="24" cy="26" r="3" fill="#06222b"/>',
@@ -246,7 +248,7 @@
   }
 
   /* ---------- HUD ---------- */
-  var refs = { tok: [], pane: {}, ups: {}, traits: {}, flags: {} };
+  var refs = { tok: [], side: {}, pane: {}, ups: {}, traits: {}, flags: {} };
   var warnGo = null, activeSheet = null, rates = [0, 0, 0, 0, 0, 0], snapN = null, snapT = 0, hist = [];
   function resetHist() { hist = []; for (var i = 0; i < NT; i++) hist.push([]); snapN = null; }
   resetHist();
@@ -276,6 +278,17 @@
     refs.ups[id] = r;
   }
 
+  var SIDES = [
+    { key: 'snail', name: 'Snails', color: SNAIL.color, blurb: 'A side branch: they graze algae, and frogs eat them.' },
+    { key: 'pike', name: 'Pike', color: '#8fbf6a', blurb: 'A side branch: a big hunter that takes minnows and frogs.' }
+  ];
+  function sidePane(body, d, card) {
+    var pane = el('div', 'pane');
+    pane.hidden = true;
+    pane.innerHTML = '<div class="hero"><div class="medal" style="--tc:' + d.color + '">' + ico(d.key) + '</div><div><h3>' + d.name + '</h3><p>' + d.blurb + '</p></div></div>';
+    pane.appendChild(card); body.appendChild(pane); refs.pane[d.key] = { pane: pane };
+  }
+
   function buildHUD() {
     var dock = $('#dock');
     TIERS.forEach(function (t, i) {
@@ -284,6 +297,13 @@
       b.addEventListener('click', function () { Snd.tick(); toggleSheet('t' + i); });
       dock.appendChild(b);
       refs.tok.push({ b: b, i: $('.tok-i', b), n: $('.tok-n', b), s: $('.tok-s', b), badge: $('.badge', b), mode: '' });
+    });
+    SIDES.forEach(function (d, i) {
+      var b = el('button', 'tok' + (i ? '' : ' side'), '<span class="tok-i">' + ico(d.key) + '</span><span class="tok-n num">0</span><span class="tok-s">New</span><span class="badge" hidden>!</span>');
+      b.style.setProperty('--tc', d.color); b.setAttribute('aria-label', d.name); b.hidden = true;
+      b.addEventListener('click', function () { Snd.tick(); toggleSheet(d.key); });
+      dock.appendChild(b);
+      refs.side[d.key] = { b: b, n: $('.tok-n', b), s: $('.tok-s', b), badge: $('.badge', b) };
     });
     $('#bPond').insertAdjacentHTML('afterbegin', ico('pond'));
     $('#bEvolve').insertAdjacentHTML('afterbegin', ico('evolve'));
@@ -316,35 +336,36 @@
         '<div class="lockbox" data-r="lock"><p data-r="lockMsg"></p><button class="gbtn" data-r="unlock"></button></div>' +
         '<div class="pane" data-r="live"><button class="gbtn blue" data-r="best">Buy best upgrade</button><dl class="stats"><div><dt>Each earns</dt><dd data-r="val"></dd></div><div><dt>Settles near</dt><dd data-r="eq"></dd></div><div><dt>Income share</dt><dd data-r="share"></dd></div></dl><div class="ups" data-r="ups"></div></div>';
       body.appendChild(pane);
-      if (i === 3) {
-        var card = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">Pond snails</span><p class="up-eff" id="snailText"></p></div><button class="gbtn buy" id="snailBuy"></button></div><div class="seg" id="snailSeg" role="group" aria-label="How many snails"></div>');
-        var ups = $('[data-r=ups]', pane); ups.parentNode.insertBefore(card, ups);
-        $('#snailBuy', card).addEventListener('click', function () {
-          if (buySnails(st)) { queueJar(6, 2); Snd.unlock(); buzz([30, 40, 60]); toast('Snails have moved in!', 'Frogs eat them, and they eat algae. Choose how many to keep.', 'frog'); refresh(); } else Snd.nope();
-        });
-        SNAIL.modes.forEach(function (m, k) {
-          var b = el('button', 'seg-b', '<b>' + m.name + '</b><small></small>'); b.type = 'button';
-          b.addEventListener('click', function () { var was = st.snailMode; setSnails(st, k); if (k > was) queueJar(6, k === 2 ? 2 : 1); Snd.buy(); refresh(); });
-          $('#snailSeg', card).appendChild(b);
-        });
-      }
       var q = function (s) { return $('[data-r=' + s + ']', pane); };
       var r = { best: q('best'), pane: pane, pop: q('pop'), status: q('status'), lock: q('lock'), lockMsg: q('lockMsg'), unlock: q('unlock'), live: q('live'), val: q('val'), eq: q('eq'), share: q('share') };
       var ids = i === 0 ? ['shel0'] : (i === NT - 1 ? ['eff' + i, 'vit' + i] : ['eff' + i, 'vit' + i, 'shel' + i]);
       ids.forEach(function (id) { buildUpRow(q('ups'), id); });
       r.unlock.addEventListener('click', function () {
-        if (unlockTier(st)) { queueJar(i, 2); Snd.unlock(); buzz([30, 40, 60]); toast(TIERS[i].name + ' have joined the pond!', TIERS[i].blurb, TIERS[i].id); if (i === 3) setTimeout(function () { toast('Snails are available', 'Open Frogs to add a snail side branch.', 'frog'); }, 4000); celebrate(); refresh(); } else Snd.nope();
+        if (unlockTier(st)) { queueJar(i, 2); Snd.unlock(); buzz([30, 40, 60]); toast(TIERS[i].name + ' have joined the pond!', TIERS[i].blurb, TIERS[i].id); if (i === 3) setTimeout(function () { toast('Snails are available', 'Tap the snail next to the other species.', 'frog'); }, 4000); celebrate(); refresh(); } else Snd.nope();
       });
       r.best.addEventListener('click', function () { buyBest(i); });
       refs.pane['t' + i] = r;
     });
+    // snail pane
+    (function () {
+    var card = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">In your pond</span><p class="up-eff" id="snailText"></p></div><button class="gbtn buy" id="snailBuy"></button></div><div class="seg" id="snailSeg" role="group" aria-label="How many snails"></div>');
+    sidePane(body, SIDES[0], card);
+    $('#snailBuy', card).addEventListener('click', function () {
+      if (buySnails(st)) { queueJar(6, 2); Snd.unlock(); buzz([30, 40, 60]); toast('Snails have moved in!', 'Frogs eat them, and they eat algae. Choose how many to keep.', 'frog'); refresh(); } else Snd.nope();
+    });
+    SNAIL.modes.forEach(function (m, k) {
+      var b = el('button', 'seg-b', '<b>' + m.name + '</b><small></small>'); b.type = 'button';
+      b.addEventListener('click', function () { var was = st.snailMode; setSnails(st, k); if (k > was) queueJar(6, k === 2 ? 2 : 1); Snd.buy(); refresh(); });
+      $('#snailSeg', card).appendChild(b);
+    });
+    })();
     // pond pane
     var pp = el('div', 'pane');
     pp.hidden = true;
     pp.innerHTML = '<div class="hero"><div class="medal" style="--tc:#58b4ff">' + ico('pond') + '</div><div><h3>The pond</h3><p>Everything lives off the algae. A bigger, sunnier pond lifts every tier at once.</p></div></div><button class="gbtn blue" id="bestPond">Buy best upgrade</button><div class="ups" id="pondUps"></div><dl class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>Algae capacity</dt><dd id="pK">0</dd></div><div><dt>Algae regrowth</dt><dd id="pR">0</dd></div></dl><div><div class="sec" style="margin-bottom:6px">Where income comes from</div><div class="share" id="shareBar"></div></div>';
     body.appendChild(pp); refs.pane.pond = { pane: pp };
-    var pk = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">Pike</span><p class="up-eff" id="pikeText"></p></div><button class="gbtn buy" id="pikeBuy"></button></div><div class="seg" id="pikeSeg" role="group" aria-label="How many pike"></div>');
-    $('#pondUps', pp).parentNode.insertBefore(pk, $('#pondUps', pp).nextSibling);
+    var pk = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">In your pond</span><p class="up-eff" id="pikeText"></p></div><button class="gbtn buy" id="pikeBuy"></button></div><div class="seg" id="pikeSeg" role="group" aria-label="How many pike"></div>');
+    sidePane(body, SIDES[1], pk);
     $('#pikeBuy', pk).addEventListener('click', function () {
       if (buyPike(st)) { Snd.unlock(); buzz([30, 40, 60]); shake = Math.max(shake, 6); toast('A pike is lurking!', 'Visitors pay to see it, but it hunts minnows and frogs.', 'minnow'); celebrate(); refresh(); } else Snd.nope();
     });
@@ -386,7 +407,7 @@
   function bumpBank() { var b = $('#bank'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
 
   function openSheet(k) {
-    activeSheet = k; var title = k === 'pond' ? 'The pond' : k === 'evolve' ? 'Evolve' : k === 'chart' ? 'Populations' : TIERS[+k.slice(1)].name;
+    activeSheet = k; var title = k === 'snail' ? 'Snails' : k === 'pike' ? 'Pike' : k === 'pond' ? 'The pond' : k === 'evolve' ? 'Evolve' : k === 'chart' ? 'Populations' : TIERS[+k.slice(1)].name;
     $('#shTitle').textContent = title; $('#sheet').hidden = false;
     for (var key in refs.pane) refs.pane[key].pane.hidden = key !== k;
     $('#shBody').scrollTop = 0;
@@ -396,6 +417,7 @@
   function toggleSheet(k) { if (activeSheet === k) closeSheet(); else openSheet(k); }
   function syncSel() {
     refs.tok.forEach(function (r, i) { r.b.classList.toggle('sel', activeSheet === 't' + i); });
+    for (var key in refs.side) refs.side[key].b.classList.toggle('sel', activeSheet === key);
     $('#bPond').classList.toggle('sel', activeSheet === 'pond');
     $('#bEvolve').classList.toggle('sel', activeSheet === 'evolve');
     $('#bChart').classList.toggle('sel', activeSheet === 'chart');
@@ -434,10 +456,10 @@
   // The most useful single step against a starving tier: something affordable if there is one, otherwise the cheapest.
   function fixFor(eq) {
     var k, i;
-    if (st.snails) for (i = 0; i < SNAIL.modes.length; i++) if (i !== st.snailMode && snailOutlook(st, i).top > eq.top) return { key: 't3', text: 'keep ' + (i === 0 ? 'no' : SNAIL.modes[i].name.toLowerCase()) + ' snails (free)' };
+    if (st.snails) for (i = 0; i < SNAIL.modes.length; i++) if (i !== st.snailMode && snailOutlook(st, i).top > eq.top) return { key: 'snail', text: 'keep ' + (i === 0 ? 'no' : SNAIL.modes[i].name.toLowerCase()) + ' snails (free)' };
     if (st.pike) for (i = st.pikeMode - 1; i >= 0; i--) {
       var keep = st.pikeMode; st.pikeMode = i; var e2 = equilibrium(derive(st), st.tiers); st.pikeMode = keep;
-      if (e2.top > eq.top) return { key: 'pond', text: 'keep ' + (i === 0 ? 'no' : 'only one') + ' pike (free)' };
+      if (e2.top > eq.top) return { key: 'pike', text: 'keep ' + (i === 0 ? 'no' : 'only one') + ' pike (free)' };
     }
     var best = null, bestScore = 0, cheap = null, cheapCost = Infinity;
     for (k = 0; k < UPGRADES.length; k++) {
@@ -526,6 +548,21 @@
     });
   }
 
+  // Snails appear in the row once frogs are around to eat them, the pike once it is old enough to visit.
+  function paintSides(flags) {
+    var show = { snail: !!st.snails || st.tiers >= 4, pike: !!st.pike || (st.evolutions | 0) >= PIKE.needEvo };
+    SIDES.forEach(function (d) {
+      var r = refs.side[d.key], owned = d.key === 'snail' ? !!st.snails : !!st.pike;
+      r.b.hidden = !show[d.key];
+      r.b.classList.toggle('next', !owned);
+      r.b.classList.toggle('afford', !owned && !!flags[d.key]);
+      r.n.textContent = owned ? fmt(d.key === 'snail' ? st.S : st.pikeMode) : fmt(d.key === 'snail' ? SNAIL.cost : PIKE.cost);
+      r.s.textContent = owned ? 'Side' : 'New';
+      r.badge.hidden = !flags[d.key]; r.badge.textContent = '+';
+    });
+    if (activeSheet && refs.side[activeSheet] && !show[activeSheet]) closeSheet();
+  }
+
   function refresh() {
     var p = derive(st), inc = incomeOf(p, st.N, st.S), eq = equilibrium(p, st.tiers);
     if (inc > st.bestInc) st.bestInc = inc;
@@ -534,10 +571,11 @@
 
     // upgrade rows + affordability flags
     var flags = {};
-    if (!st.snails && st.tiers >= 4 && st.bio >= SNAIL.cost) flags.t3 = true;
-    if (!st.pike && canPike(st) && st.bio >= PIKE.cost) flags.pond = true;
-    if (activeSheet === 'pond') paintPike();
-    if (activeSheet === 't3' && st.tiers >= 4) paintSnails(inc);
+    if (!st.snails && st.tiers >= 4 && st.bio >= SNAIL.cost) flags.snail = true;
+    if (!st.pike && canPike(st) && st.bio >= PIKE.cost) flags.pike = true;
+    if (activeSheet === 'pike') paintPike();
+    if (activeSheet === 'snail') paintSnails(inc);
+    paintSides(flags);
     Object.keys(refs.ups).forEach(function (id) {
       var u = UP[id], r = refs.ups[id];
       if (u.tier >= st.tiers) return;
@@ -692,7 +730,7 @@
     n.clicks = keep.clicks; n.fireflies = keep.fireflies; n.bestInc = keep.bestInc; n.ach = keep.ach; n.obj = keep.obj; n.ch = keep.ch; n.seen = keep.seen;
     st = afterEvolve(n); resetHist(); ents = newEnts(); envReset(); closeSheet();
     Snd.evolve(); shake = 14; celebrate(); toast('The pond evolved!', '+' + g + ' evolution point' + (g === 1 ? '' : 's') + '. Open Evolve to spend them.', 'evolve');
-    if (n.evolutions === PIKE.needEvo) setTimeout(function () { toast('The pike can visit now', 'Introduce frogs, then open the pond to invite it.', 'minnow'); }, 4000);
+    if (n.evolutions === PIKE.needEvo) setTimeout(function () { toast('The pike can visit now', 'Introduce frogs, then tap the pike next to the other species.', 'minnow'); }, 4000);
     save(); refresh();
   }
 

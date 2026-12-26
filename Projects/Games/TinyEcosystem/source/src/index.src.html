@@ -112,6 +112,8 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .tok.next{border-style:dashed}
 .tok.next.afford{animation:pulse 1.2s infinite;border-color:var(--accent)}
 .tok .badge{top:-6px;right:-6px}
+.tok[hidden]{display:none}
+.tok.side{margin-left:8px}
 
 .sheet{position:absolute;right:12px;top:calc(72px + env(safe-area-inset-top));bottom:calc(var(--dockH) + 22px);width:min(410px,44vw);display:flex;flex-direction:column;pointer-events:auto;animation:slidein .22s ease-out;overflow:hidden}
 .sheet[hidden]{display:none}
@@ -278,6 +280,7 @@ textarea{width:100%;min-height:70px;background:#031116;color:var(--ink);border:1
   .tok-n{font-size:10.5px}
   .tok-s{display:none}
   .dock{gap:5px;padding:7px}
+  .dock .tok.side{margin-left:4px}
   .hero{gap:10px}
   .medal{width:52px;height:52px;font-size:32px;border-radius:16px}
   .hero h3{font-size:18px}
@@ -286,6 +289,7 @@ textarea{width:100%;min-height:70px;background:#031116;color:var(--ink);border:1
   .buy{min-width:76px}
 }
 @media (max-width:380px){
+  .dock{gap:3px;padding:6px 4px}.dock .tok.side{margin-left:2px}.tok-n{font-size:8.5px;letter-spacing:-.02em}.tok .ico{font-size:21px}
   .qbtn{width:35px;height:35px;font-size:18px}.qbtns{gap:4px}.bank b{font-size:21px}
 }
 @media (max-height:520px){
