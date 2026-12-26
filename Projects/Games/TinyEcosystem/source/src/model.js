@@ -108,6 +108,8 @@ function newState() {
     buffT: 0, buffMult: 1,  // firefly frenzy
     event: '', eventT: 0,   // pond event in progress
     cool: 0,                // stirs made during a hot day
+    dayLast: 0, streak: 0,  // daily gift: the day it was last taken, and days in a row
+    dgDay: 0, dgBase: 0, dgNeed: 0, dgDone: 0, // today's goal
   };
   st.N[0] = 4;
   UPGRADES.forEach(u => { st.up[u.id] = 0; });

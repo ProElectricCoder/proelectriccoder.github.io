@@ -96,7 +96,7 @@
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode', 'fullT'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode', 'fullT', 'dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
@@ -125,6 +125,7 @@
     minnow: '<path d="M5 24c8-13 24-13 30 0-6 13-22 13-30 0z"/><path d="M33 24l11-10v20z"/><circle cx="14" cy="21" r="2.3" fill="#06222b"/><path d="M22 14c3 6 3 14 0 20" fill="none" stroke="#06222b" stroke-opacity=".35" stroke-width="2"/>',
     snail: '<circle cx="22" cy="25" r="14"/><path d="M22 25a3 3 0 1 1 4-3 7 7 0 1 1-9-3" fill="none" stroke="#06222b" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><path d="M4 40h35c5 0 7-4 7-12l-7 1c0 5-2 6-5 6H12c-4 0-7 2-8 5z"/><path d="M40 29l-2-12M45 29l2-12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
     pike: '<path d="M2 25c8-5 17-9 25-8l8-1-1 4 4 1 9-10-2 13 2 13-9-9c-9 5-25 6-36-3z"/><path d="M26 31l5 8 4-9z"/><circle cx="12" cy="22" r="2.4" fill="#06222b"/><path d="M3 27l13 1" stroke="#06222b" stroke-width="2"/>',
+    gift: '<path d="M6 17h36v9H6zM9 29h13v14H9zM26 29h13v14H26zM22 17h4v26h-4z"/><path d="M24 16c-4-10-15-9-12-3 1 3 7 3 12 3zm0 0c4-10 15-9 12-3-1 3-7 3-12 3z"/>',
     frog: '<ellipse cx="24" cy="30" rx="18" ry="12"/><circle cx="13" cy="17" r="8"/><circle cx="35" cy="17" r="8"/><circle cx="13" cy="16" r="3.4" fill="#06222b"/><circle cx="35" cy="16" r="3.4" fill="#06222b"/><path d="M15 33q9 6 18 0" fill="none" stroke="#06222b" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>',
     heron: '<path d="M31 5c-8-1-12 6-8 12 4 6-5 9-5 18v9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M32 5l13 3-13 4z"/><circle cx="30" cy="8" r="1.6" fill="#06222b"/><ellipse cx="17" cy="35" rx="8" ry="5" transform="rotate(-25 17 35)"/>',
     eagle: '<path d="M2 18c9-3 16 0 22 9 6-9 13-12 22-9-4 5-9 8-14 8-4 0-6 2-8 8-2-6-4-8-8-8-5 0-10-3-14-8z"/><circle cx="24" cy="26" r="3" fill="#06222b"/>',
@@ -376,6 +377,16 @@
     });
     buildUpRow($('#pondUps', pp), 'pond'); buildUpRow($('#pondUps', pp), 'sun');
     $('#bestPond', pp).addEventListener('click', function () { buyBest(-1); });
+    // daily pane
+    var dp = el('div', 'pane');
+    dp.hidden = true;
+    dp.innerHTML = '<div class="hero"><div class="medal" style="--tc:#ffd04d">' + ico('gift') + '</div><div><h3>Daily gift</h3><p>Come back each day. The gift grows for seven days in a row.</p></div></div>' +
+      '<div class="days" id="days">' + GIFT_MIN.map(function (x, i) { return '<span class="day">' + (i + 1) + '</span>'; }).join('') + '</div>' +
+      '<div class="lockbox"><p id="giftNote"></p><button class="gbtn" id="giftBtn">Take the gift</button></div>' +
+      '<div class="sec">Today\u2019s goal</div><div class="lockbox"><p><b id="dgName"></b></p><div class="meter"><i id="dgFill"></i></div><p id="dgState"></p></div>';
+    body.appendChild(dp); refs.pane.daily = { pane: dp };
+    $('#giftBtn', dp).addEventListener('click', claimGift);
+    $('#daily').addEventListener('click', function () { Snd.tick(); toggleSheet('daily'); });
     // evolve pane
     var ep = el('div', 'pane');
     ep.hidden = true;
@@ -407,7 +418,7 @@
   function bumpBank() { var b = $('#bank'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
 
   function openSheet(k) {
-    activeSheet = k; var title = k === 'snail' ? 'Snails' : k === 'pike' ? 'Pike' : k === 'pond' ? 'The pond' : k === 'evolve' ? 'Evolve' : k === 'chart' ? 'Populations' : TIERS[+k.slice(1)].name;
+    activeSheet = k; var title = k === 'snail' ? 'Snails' : k === 'pike' ? 'Pike' : k === 'pond' ? 'The pond' : k === 'evolve' ? 'Evolve' : k === 'daily' ? 'Daily' : k === 'chart' ? 'Populations' : TIERS[+k.slice(1)].name;
     $('#shTitle').textContent = title; $('#sheet').hidden = false;
     for (var key in refs.pane) refs.pane[key].pane.hidden = key !== k;
     $('#shBody').scrollTop = 0;
@@ -576,6 +587,8 @@
     if (activeSheet === 'pike') paintPike();
     if (activeSheet === 'snail') paintSnails(inc);
     paintSides(flags);
+    paintDaily();
+    paintTip();
     Object.keys(refs.ups).forEach(function (id) {
       var u = UP[id], r = refs.ups[id];
       if (u.tier >= st.tiers) return;
@@ -704,7 +717,7 @@
     else if (o.go === 'pond:pond') showRow('pond', 'pond');
     else openSheet(o.go);
   }
-  function rewardNow() { return Math.max(30, currentIncome() * 100); }
+  function rewardNow() { return Math.max(45, currentIncome() * 100); }
   function checkGoals() {
     var guard = 0;
     while (OBJ[st.obj] && OBJ[st.obj].v() >= OBJ[st.obj].g && guard++ < 6) {
@@ -721,6 +734,91 @@
     });
   }
 
+  /* ---------- daily gift and daily goal ---------- */
+  var GIFT_MIN = [5, 10, 15, 20, 30, 45, 60];   // minutes of income, by day in a row
+  var DGOALS = [
+    { t: 'Stir the pond 100 times', v: function () { return st.clicks; }, need: function () { return 100; } },
+    { t: 'Catch 2 fireflies', v: function () { return st.fireflies; }, need: function () { return 2; } },
+    { t: 'Earn biomass', v: function () { return st.earnedAll; }, need: function () { return Math.max(500, Math.round(currentIncome() * 600)); } }
+  ];
+  function today() { var d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); }
+  function dailyOpen() { return st.tiers >= 2 || st.evolutions > 0; }   // not before the first water fleas
+  function giftReady() { return st.dayLast !== today(); }
+  function nextStreak() { return st.dayLast === today() - 1 ? st.streak + 1 : 1; }
+  function giftFor(day) { var i = Math.min(day, 7) - 1; return Math.max(100 * (i + 1), currentIncome() * 60 * GIFT_MIN[i]); }
+  function dgoal() { return DGOALS[st.dgDay % DGOALS.length]; }
+  function dgHave() { return clamp(dgoal().v() - st.dgBase, 0, st.dgNeed); }
+  function dgText() { var d = dgoal(); return d.t === 'Earn biomass' ? 'Earn ' + fmt(st.dgNeed) + ' biomass today' : d.t; }
+  function checkDaily() {
+    if (!dailyOpen()) return;
+    if (st.dgDay !== today()) { st.dgDay = today(); st.dgBase = dgoal().v(); st.dgNeed = dgoal().need(); st.dgDone = 0; }
+    if (!st.dgDone && dgHave() >= st.dgNeed) {
+      var r = Math.max(200, currentIncome() * 900); addBio(r); st.dgDone = 1;
+      toast('Daily goal complete!', '+' + fmt(r) + ' biomass', 'trophy'); Snd.goal(); buzz([20, 30, 40]);
+    }
+  }
+  function claimGift() {
+    if (!giftReady()) return;
+    var day = nextStreak(), r = giftFor(day);
+    addBio(r); st.streak = day; st.dayLast = today(); save();
+    toast('Day ' + day + ' gift', '+' + fmt(r) + ' biomass. Come back tomorrow for a bigger one.', 'gift', 6000);
+    Snd.trophy(); buzz([30, 40, 60]); celebrate(); refresh();
+  }
+  function paintDaily() {
+    var chip = $('#daily'), open = dailyOpen();
+    chip.hidden = !open;
+    if (!open) return;
+    var ready = giftReady();
+    chip.classList.toggle('ready', ready);
+    $('#dailyText').textContent = ready ? 'Daily gift ready \u00b7 tap' : !st.dgDone ? 'Daily: ' + fmt(dgHave()) + ' / ' + fmt(st.dgNeed) : 'Next gift tomorrow';
+    if (activeSheet !== 'daily') return;
+    var day = ready ? nextStreak() : st.streak;
+    Array.prototype.forEach.call($('#days').children, function (c, i) {
+      var n = i + 1, cur = Math.min(day, 7);
+      c.className = 'day' + (n < cur || (n === cur && !ready) ? ' got' : n === cur ? ' now' : '');
+    });
+    $('#giftNote').textContent = ready ? 'Day ' + day + ' in a row: ' + fmt(giftFor(day)) + ' biomass' : 'Taken. Tomorrow: ' + fmt(giftFor(day + 1)) + ' biomass';
+    $('#giftBtn').disabled = !ready; $('#giftBtn').textContent = ready ? 'Take the gift' : 'Come back tomorrow';
+    $('#dgName').textContent = dgText();
+    $('#dgFill').style.width = (st.dgDone ? 100 : 100 * dgHave() / Math.max(1, st.dgNeed)) + '%';
+    $('#dgState').textContent = st.dgDone ? 'Done. A new goal arrives tomorrow.' : fmt(dgHave()) + ' / ' + fmt(st.dgNeed) + ' \u00b7 reward: ' + fmt(Math.max(200, currentIncome() * 900)) + ' biomass';
+  }
+
+  /* ---------- first-minute guide: an arrow on the next thing to tap ---------- */
+  function coachTarget() {
+    if (titleOn || st.evolutions || st.tiers >= 2 || st.obj > 2 || !$('#menu').hidden) return null;
+    if (st.obj === 1 && st.bio >= upCost('pond', st.up.pond | 0)) {
+      if (activeSheet === 'pond') return { e: refs.ups.pond.btn, text: 'Buy' };
+      return { e: $('#bPond'), text: 'Upgrade' };
+    }
+    if (st.obj >= 1 && st.bio >= TIERS[1].unlock) {
+      if (activeSheet === 't1') return { e: $('[data-r=unlock]', refs.pane.t1.pane), text: 'Add them!' };
+      return { e: refs.tok[1].b, text: 'Water fleas' };
+    }
+    if (activeSheet && st.obj >= 1) return { e: $('#shClose'), text: 'Close' };
+    return null;
+  }
+  function paintCoach() {
+    var c = $('#coach'), t = coachTarget(), r = t && t.e.getBoundingClientRect();
+    var sheet = r && t.e.closest('.sheet'), box = sheet && sheet.getBoundingClientRect();
+    if (box && (r.bottom > box.bottom - 4 || r.top < box.top)) {   // small screens: bring the button into view
+      t.e.scrollIntoView({ block: 'nearest' }); r = t.e.getBoundingClientRect();
+    }
+    if (!r || !r.width) { c.hidden = true; return; }
+    c.hidden = false;
+    var up = r.top < window.innerHeight / 2;   // arrow sits under things near the top, above things near the bottom
+    c.classList.toggle('up', up);
+    $('b', c).textContent = t.text;
+    var w = c.offsetWidth, mid = r.left + r.width / 2, x = clamp(mid - w / 2, 4, window.innerWidth - w - 4);
+    c.style.left = x + 'px'; c.style.top = (up ? r.bottom + 6 : r.top - c.offsetHeight - 6) + 'px';
+    c.style.setProperty('--ax', (mid - x) + 'px');
+  }
+  function paintTip() {
+    var tip = $('#tip'), early = !titleOn && !st.evolutions && st.tiers < 2 && st.obj <= 2 && !activeSheet && !coachTarget();
+    tip.hidden = !early;
+    if (early) tip.textContent = st.obj === 0 ? 'Tap the water' : 'Keep tapping';
+  }
+
   /* ---------- evolve ---------- */
   function doEvolve() {
     var g = evoGain(st); $('#confirm').hidden = true;
@@ -728,6 +826,7 @@
     var keep = st, n = newState();
     n.tr = keep.tr; n.ep = keep.ep + g; n.evolutions = keep.evolutions + 1; n.earnedAll = keep.earnedAll; n.timeAll = keep.timeAll;
     n.clicks = keep.clicks; n.fireflies = keep.fireflies; n.bestInc = keep.bestInc; n.ach = keep.ach; n.obj = keep.obj; n.ch = keep.ch; n.seen = keep.seen;
+    ['dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone'].forEach(function (k) { n[k] = keep[k]; });
     st = afterEvolve(n); resetHist(); ents = newEnts(); envReset(); closeSheet();
     Snd.evolve(); shake = 14; celebrate(); toast('The pond evolved!', '+' + g + ' evolution point' + (g === 1 ? '' : 's') + '. Open Evolve to spend them.', 'evolve');
     if (n.evolutions === PIKE.needEvo) setTimeout(function () { toast('The pike can visit now', 'Introduce frogs, then tap the pike next to the other species.', 'minnow'); }, 4000);
@@ -1484,7 +1583,6 @@
     ripples.push({ x: x, y: Math.max(y, SURF + 6), r: 4, a: 0.85 }); if (ripples.length > 24) ripples.shift();
     floatText(x, y - 10, '+' + fmt(gain)); spark(x, y, 6, '#ffe9a0');
     Snd.init(); Snd.stir(combo); buzz(6); bumpBank();
-    if (st.clicks >= 5) $('#tip').hidden = true;
     if (st.eventT > 0 && st.event === 'drought' && ++st.cool >= COOL) {
       var r = Math.max(50, currentIncome() * 30); addBio(r); st.event = ''; st.eventT = 0;
       toast('You cooled the pond!', 'The hot day is over. +' + fmt(r) + ' biomass', 'pond'); Snd.goal(); spark(x, y, 24, '#9fe8ff');
@@ -1581,7 +1679,7 @@
     for (i = 0; whole && i < NT; i++) if (st.N[i] < 1) whole = false;
     st.fullT = whole ? st.fullT + 1 : 0;
     if (!titleOn) {
-      checkGoals(); checkAch(); checkChallenges(); checkJournal(false);
+      checkDaily(); checkGoals(); checkAch(); checkChallenges(); checkJournal(false);
       evNext -= 1; ffNext -= 1;
       if (evNext <= 0) { if (!st.eventT && st.tiers >= 2) startEvent(); evNext = rnd(160, 300); }
       if (ffNext <= 0 && !ff) spawnFirefly();
@@ -1610,7 +1708,7 @@
     if (!titleOn) { /* camera limits follow the jar too */ }
     var cmx = camMax(); camT = clamp(camT, 0, cmx); if (!(drag && drag.moved)) cam += (camT - cam) * Math.min(1, dt * 9); cam = clamp(cam, 0, cmx);
     if (!lookSeen && cmx > 0) { lookSeen = 1; try { localStorage.setItem('tinyEcosystem.look', '1'); } catch (e) {} setTimeout(function () { toast('Look up!', 'Drag the pond down (or scroll up) to see above the water', 'pond'); }, 1200); }
-    if (!document.hidden) { if (!titleOn) { envSync(true); envStep(dt); jarStep(dt); } syncEnts(); moveEnts(dt); moveFirefly(dt); predation(dt); drawScene(dt); drawJar(); }
+    if (!document.hidden) { paintCoach(); if (!titleOn) { envSync(true); envStep(dt); jarStep(dt); } syncEnts(); moveEnts(dt); moveFirefly(dt); predation(dt); drawScene(dt); drawJar(); }
     requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange', function () {
@@ -1636,13 +1734,20 @@
     refresh(); drawChart();
     setInterval(tick, 200);
     requestAnimationFrame(frame);
-    $('#playBtn').addEventListener('click', function () {
+    function enter(instant) {
       titleOn = false; $('#title').classList.add('gone'); $('#hud').hidden = false;
-      setTimeout(function () { $('#title').hidden = true; }, 700);
-      Snd.init(); Snd.apply(); sizeScene(); refresh();
-      if (st.clicks < 5) $('#tip').hidden = false;
+      if (instant) $('#title').hidden = true; else setTimeout(function () { $('#title').hidden = true; }, 700);
+      sizeScene(); checkDaily(); refresh();
       flushAway();
-    });
+      // a returning player on a new day is shown the gift
+      if (had && dailyOpen() && giftReady() && st.dayLast) openSheet('daily');
+    }
+    $('#playBtn').addEventListener('click', function () { Snd.init(); Snd.apply(); enter(false); });
+    if (!had) {
+      enter(true);
+      // browsers only allow sound after the first tap
+      window.addEventListener('pointerdown', function () { Snd.init(); Snd.apply(); }, { once: true, capture: true });
+    }
     if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(function () { return { save: JSON.stringify(st) }; });
   }
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start({});

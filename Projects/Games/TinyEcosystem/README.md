@@ -5,8 +5,11 @@ Upgrade the lower tiers so the predators above them can survive.
 Two side branches: pond snails (once frogs arrive), and pike (after the second evolution), which raise
 income but hunt minnows and frogs. Hiding places shelter them, and two pike need plenty.
 After the first evolution, challenges pay extra evolution points. The menu has a pond journal.
+New players get an arrow to the first upgrade and the water fleas. Once the fleas arrive there is a
+daily gift that grows over seven days in a row, and one goal per day.
 
-- Play: open `index.html` (single self-contained file).
+- Play: open `index.html` (single self-contained file, fonts included).
+- Fonts: Fredoka, DM Mono and Lilita One under the SIL Open Font License (`source/src/fonts/LICENSE.txt`).
 - Edit: change files in `source/src/`, then run `node source/build.js` to rebuild `index.html`.
 
 ## Controls
