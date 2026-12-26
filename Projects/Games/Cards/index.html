@@ -394,7 +394,7 @@
 		<p>Hard bots, for games against bots, think ahead. They guess where the unseen cards are many times over, play each choice out and pick the one that leaves them stuck least often. They never look at your hand.</p>
 
 		<h3>Points and Leaderboard</h3>
-		<p>Sign in to earn points. For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. If you are the one left holding cards you get nothing. Online games count when at least two signed-in players are in them. Your account name appears on the leaderboard.</p>
+		<p>Sign in to earn points. For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. If you are the one left holding cards you get nothing. Online games count when at least two signed-in players are in them. The name in your name box appears on the leaderboard and on your invite links.</p>
 		<h3>Playing Online</h3>
 		<p>Quick Join puts you in an open room, or opens one and waits 30 seconds for others; bots take the empty seats. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play. Swear words are starred out, and abusive, hateful, threatening or sexual messages are not sent. To check this, messages may be sent to OpenAI’s moderation service.</p>
 	</div>
@@ -412,10 +412,20 @@
 </div>
 
 <!-- ══ LEADERBOARD ════════════════════════════════════════════════ -->
+<div id="nameModal" class="modal-overlay board-overlay" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+	<form class="modal-box" id="nameForm">
+		<h2 id="nameTitle">Your name</h2>
+		<p class="board-help">Optional. Leave it empty to play under a random name.</p>
+		<input id="nameAsk" class="f-in" maxlength="20" autocomplete="nickname" aria-label="Your name">
+		<button type="submit" class="btn-start" style="margin-top:12px">Join game</button>
+		<button type="button" class="btn-link" id="nameCancel">Cancel</button>
+	</form>
+</div>
+
 <div id="boardModal" class="modal-overlay board-overlay">
 	<div class="modal-box">
 		<h2>Leaderboard</h2>
-		<p class="board-help">For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. Your account name is shown here.</p>
+		<p class="board-help">For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. The name in your name box is shown here.</p>
 		<div class="board-cols"><span class="b-rank">#</span><span class="b-name">Player</span><span class="b-games">Out / Games</span><span class="b-points">Points</span></div>
 		<ol class="board-list" id="boardList"></ol>
 		<div class="score-line" id="boardMe"></div>

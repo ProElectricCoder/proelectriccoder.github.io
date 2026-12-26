@@ -14,10 +14,51 @@ import * as Lobby from './modules/lobby.js';
 import * as Guest from './modules/guest-client.js';
 import * as Chat from './modules/chat.js';
 import { ICON } from './modules/icons.js';
-import { defaultName } from './modules/name.js';
+import { defaultName, account, accountName, chosenName, saveName, playerName } from './modules/name.js';
 
-// Show the name a player gets if they leave the box empty.
-for (const id of ['humanNameInput', 'onlineNameInput']) document.getElementById(id)?.setAttribute('placeholder', defaultName());
+// ── Name boxes ───────────────────────────────────────────────────
+const nameBoxes = ['humanNameInput', 'onlineNameInput'].map(id => document.getElementById(id));
+let typedName = false;
+function fillNames() {
+	for (const box of nameBoxes) {
+		box.placeholder = accountName() || defaultName();
+		if (!typedName) box.value = chosenName() || accountName();
+	}
+}
+for (const box of nameBoxes) box.addEventListener('input', () => {
+	typedName = true;
+	saveName(box.value);
+	for (const other of nameBoxes) if (other !== box) other.value = box.value;
+});
+fillNames();
+
+// A guest who has not given a name is asked for one before joining (it is optional). null means cancelled.
+function nameForJoin({ always = false } = {}) {
+	const box = document.getElementById('onlineNameInput');
+	if (account() || (!always && box.value.trim())) return Promise.resolve(box.value);
+	const modal = document.getElementById('nameModal'), form = document.getElementById('nameForm'), input = document.getElementById('nameAsk');
+	input.value = box.value;
+	input.placeholder = defaultName();
+	modal.classList.add('open');
+	input.focus();
+	return new Promise(resolve => {
+		const done = value => {
+			modal.classList.remove('open');
+			form.onsubmit = null;
+			document.removeEventListener('keydown', escape);
+			if (value !== null) {
+				typedName = true;
+				saveName(value);
+				for (const b of nameBoxes) b.value = value.trim();
+			}
+			resolve(value);
+		};
+		const escape = e => { if (e.key === 'Escape') done(null); };
+		document.addEventListener('keydown', escape);
+		form.onsubmit = e => { e.preventDefault(); done(input.value); };
+		document.getElementById('nameCancel').onclick = () => done(null);
+	});
+}
 import * as RoomDirectory from './modules/room-directory.js';
 import * as QuickMatch from './modules/quickmatch.js';
 import * as Score from './modules/score.js';
@@ -90,7 +131,9 @@ window.CardsApp = {
 	async joinRoomAction() {
 		const roomId = (document.getElementById('roomIdInput')?.value || '').trim();
 		if (!roomId) { alert('Enter a room code first.'); return; }
-		const name = document.getElementById('onlineNameInput')?.value || '';
+		const name = await nameForJoin({ always: this.fromInvite });
+		this.fromInvite = false;
+		if (name === null) return;
 		const btn = document.getElementById('joinRoomBtn');
 		if (btn) { btn.disabled = true; btn.textContent = 'Joining…'; }
 		try {
@@ -104,7 +147,8 @@ window.CardsApp = {
 		}
 	},
 	async quickJoin() {
-		const name = document.getElementById('onlineNameInput')?.value || '';
+		const name = await nameForJoin();
+		if (name === null) return;
 		const btn = document.getElementById('quickJoinBtn');
 		if (btn) { btn.disabled = true; btn.textContent = 'Finding a room…'; }
 		try {
@@ -125,7 +169,8 @@ window.CardsApp = {
 	},
 	copyRoomLink() {
 		if (!S.roomId) return;
-		const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(S.roomId)}`;
+		const card = Score.inviteCard();
+		const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(S.roomId)}` + (card ? `&by=${card}` : '');
 		navigator.clipboard?.writeText(url).then(
 			() => {},
 			() => prompt('Copy this link:', url),
@@ -143,11 +188,20 @@ window.CardsApp = {
 // ── Boot ────────────────────────────────────────────────────────────
 // Don't leave a listed room behind when the host closes the tab.
 window.addEventListener('pagehide', () => { if (onlineRole === 'host' && S.roomId) RoomDirectory.closeRoom(S.roomId).catch(() => {}); });
-Auth.initAuth(user => UI.renderAuthArea(user));
+const roomParam = new URLSearchParams(location.search).get('room');
+let openedInvite = false;
+Auth.initAuth(user => {
+	fillNames();
+	UI.renderAuthArea(user);
+	// Opened from an invite link: a guest is asked for a name and then joins.
+	if (roomParam && !openedInvite) {
+		openedInvite = true;
+		if (!account()) { window.CardsApp.fromInvite = true; window.CardsApp.joinRoomAction(); }
+	}
+});
 UI.initSetupScreen((numPlayers, name, hard) => {
 	startLocalGame(numPlayers, name, hard);
 });
 UI.initOnlineHostGrid();
 
-const roomParam = new URLSearchParams(location.search).get('room');
 if (roomParam) UI.prefillRoomId(roomParam);

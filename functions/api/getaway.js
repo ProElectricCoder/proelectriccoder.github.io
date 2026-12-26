@@ -5,10 +5,13 @@
 //   POST   /api/getaway {act:'finish', gid, moves}   the store replays the game from your moves and awards the points
 //   POST   /api/getaway {act:'seat', mid, n, seat}   take your seat in an online game
 //   POST   /api/getaway {act:'result', mid, order}   report how it ended; paid when the players agree
+//   POST   /api/getaway {act:'invite', name}          your stats, signed, for your invite link's preview card
 //   DELETE /api/getaway?id=3                 (admin) remove a name from the leaderboard
 // Signed-in calls send the Firebase ID token as Authorization: Bearer. Anonymous guests cannot earn points.
 
 import { hooks, isAdmin } from '../_lib/admin.js';
+import { signStats } from '../_lib/getaway-invite.js';
+import { maskProfanity } from '../../Projects/Games/Cards/modules/filter.js';
 
 const CORS = {
 	'Access-Control-Allow-Origin': '*',
@@ -19,11 +22,11 @@ const CORS = {
 const reply = (body, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const MAX_MOVES = 4000;
 
-// A public name: from the account when it has one, else what the player typed. Never an email address.
+// A public name: what the player has in the game's name box, else the account's name. Never an email address.
 function publicName(payload, typed) {
-	for (const n of [payload.name, typed]) {
+	for (const n of [typed, payload.name]) {
 		const clean = typeof n === 'string' ? n.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20) : '';
-		if (clean && !clean.includes('@') && clean !== 'You') return clean;
+		if (clean && !clean.includes('@') && clean !== 'You') return maskProfanity(clean);
 	}
 	return 'Player';
 }
@@ -61,6 +64,13 @@ export async function onRequest({ request, env }) {
 	if (!b || typeof b !== 'object') return reply({ error: 'Send JSON' }, 400);
 	const uid = who.sub, name = publicName(who, b.name);
 
+	if (b.act === 'invite') {
+		if (!env.REVIEWS_ADMIN_KEY) return reply({ s: '' });   // the key that signs the card
+		const board = await store('board', { uid });
+		if (board.error) return send(board);
+		const me = board.me;
+		return reply({ s: await signStats({ name, rank: me?.rank, points: me?.points, wins: me?.wins, games: me?.games }, env.REVIEWS_ADMIN_KEY) });
+	}
 	if (b.act === 'start') return send(await store('start', { uid, name, n: b.n, hard: b.hard === true }));
 	if (b.act === 'finish') {
 		if (!Array.isArray(b.moves) || b.moves.length > MAX_MOVES || !b.moves.every(m => typeof m === 'string')) return reply({ error: 'Bad moves' }, 400);

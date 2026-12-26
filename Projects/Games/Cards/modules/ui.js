@@ -4,7 +4,7 @@ import { escapeHtml, avatarHtml } from './render.js';
 import * as Chat from './chat.js';
 import { ICON } from './icons.js';
 import * as Auth from './auth.js';
-import { onSite } from './score.js';
+import { onSite, prepareInvite } from './score.js';
 
 let onlineSubTab = 'join'; // Join is the no-friction default; Host needs an account
 let chosenLocalCount = 6;
@@ -21,6 +21,7 @@ export function showSetupScreen() {
 }
 export function showLobbyScreen() {
 	hide('setupScreen'); show('lobbyScreen'); hide('gameScreen');
+	prepareInvite();
 	Chat.setVisible(S.mode !== 'local');
 }
 export function showGameScreen() {

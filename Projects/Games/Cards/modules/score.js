@@ -1,5 +1,6 @@
 // The page's side of the leaderboard. Every call may fail (offline, not signed in, not set up): the game never waits on it.
 import * as Auth from './auth.js';
+import { playerName } from './name.js';
 
 const onSite = /(^|\.)proelectriccoder\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 const API = (onSite ? '' : 'https://proelectriccoder.pages.dev') + '/api/getaway';
@@ -31,18 +32,30 @@ function showAward(out) {
 	else show(out.points ? `+${out.points} leaderboard points (${out.total} in all)` : out.capped ? 'Daily limit for points against bots reached.' : 'No points this time.');
 }
 
+// ── The invite link's preview card: signed stats, fetched when a lobby opens so that copying stays instant ──
+let card = '', cardFor = 0;
+export const inviteCard = () => card;
+export async function prepareInvite() {
+	const mine = ++cardFor;
+	card = '';
+	if (!Auth.isRealUser()) return;
+	const out = await call({ act: 'invite', name: playerName(document.getElementById('onlineNameInput')?.value) });
+	if (mine === cardFor) card = out.s || '';
+}
+
 // ── Against bots: the server picks the deal and later replays it ──
 export async function startSolo(n, name, hard = false) {
 	if (!Auth.isRealUser()) return null;
+	name = playerName(name);
 	const out = await call({ act: 'start', n, name, hard }, { timeout: 3000 });
 	// `hard` is echoed by the server: without it the server could not check this game, so it is not ranked
-	return out.error || out.hard !== hard ? null : { gid: out.gid, seed: out.seed, moves: [], sent: false };
+	return out.error || out.hard !== hard ? null : { gid: out.gid, seed: out.seed, name, moves: [], sent: false };
 }
 export async function finishSolo(game) {
 	if (!game || game.sent) return;
 	game.sent = true;
 	show('Checking your game…');
-	showAward(await call({ act: 'finish', gid: game.gid, moves: game.moves }));
+	showAward(await call({ act: 'finish', gid: game.gid, name: game.name, moves: game.moves }));
 }
 
 // ── Online: take a seat at the deal, report at the end ──

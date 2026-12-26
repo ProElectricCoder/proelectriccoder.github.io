@@ -3,7 +3,7 @@
 // host broadcasts into S and re-renders with the same modules/render.js
 // used by Local/Host mode, and forwards this browser's own moves to the
 // host instead of applying them locally.
-import { defaultName } from './name.js';
+import { playerName } from './name.js';
 import { S, pushLog } from './state.js';
 import * as Net from './net.js';
 import * as Render from './render.js';
@@ -22,7 +22,7 @@ export async function joinHostedRoom(roomId, name, hooks = {}) {
 	Net.onNet('connected', () => {
 		Net.sendToHost({
 			type: 'hello',
-			name: (name || '').trim() || defaultName(),
+			name: playerName(name),
 			avatarUrl: firebase.auth().currentUser?.photoURL || null,
 		});
 	});
