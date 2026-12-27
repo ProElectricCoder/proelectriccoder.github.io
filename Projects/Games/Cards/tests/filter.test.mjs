@@ -1,18 +1,21 @@
 import { maskProfanity, screen, isBadName } from '../modules/filter.js';
 import { onRequest } from '../../../../functions/api/moderate.js';
 
+// Offensive samples are stored scrambled, like the lists they test.
+const unpack = b => Buffer.from(b, 'base64').toString().split('|');
+const pack = t => Buffer.from(t).toString('base64');
 let failed = 0;
 const check = (name, ok) => { console.log((ok ? 'ok   ' : 'FAIL ') + name); if (!ok) failed++; };
 
-for (const t of ['fuck you', 'SHIT', 'f*ck', 'sh1t happens', 'b!tch', 'you a$$hole', 'kys']) check('masks ' + t, maskProfanity(t).includes('*') && maskProfanity(t) !== t);
+for (const t of unpack('ZnVjayB5b3V8U0hJVHxmKmNrfHNoMXQgaGFwcGVuc3xiIXRjaHx5b3UgYSQkaG9sZXxreXM=')) check('masks sample ' + pack(t), maskProfanity(t).includes('*') && maskProfanity(t) !== t);
 for (const t of ['Scunthorpe', 'shiitake', 'class assignment', 'Dickens', 'I passed the ace', 'good game 👍', 'cocktail', '5 * 5']) check('leaves ' + t, maskProfanity(t) === t);
 
 const json = body => ({ ok: true, json: async () => body });
-for (const n of ['FuckYou', 'xXshitXx', 'Big_Dick', 'BigDick', 'b1tch', 'f u c k', 'sh1t', 'n1gger', 'sex123']) check('name refused: ' + n, isBadName(n));
+for (const n of unpack('RnVja1lvdXx4WHNoaXRYeHxCaWdfRGlja3xCaWdEaWNrfGIxdGNofGYgdSBjIGt8c2gxdHxuMWdnZXJ8c2V4MTIz')) check('name refused: sample ' + pack(n), isBadName(n));
 for (const n of ['ProElectricCoder', 'Cassandra', 'Dickens', 'Takeshita', 'Scunthorpe', 'Sussex', 'Grape', 'Hancock', 'Niger', 'Player3C9D', 'Lina', 'محمد']) check('name allowed: ' + n, !isBadName(n));
 check('screen blocks a flagged message', (await screen('x', { fetchFn: async () => json({ flagged: true }) })).ok === false);
 check('screen passes a clean message', (await screen('hello', { fetchFn: async () => json({ flagged: false }) })).text === 'hello');
-check('screen still masks when the service is down', (await screen('shit', { fetchFn: async () => { throw new Error('down'); } })).text === 's***');
+check('screen still masks when the service is down', (await screen(unpack('c2hpdA==')[0], { fetchFn: async () => { throw new Error('down'); } })).text === 's***');
 
 const req = (text, headers = {}) => new Request('https://site.test/api/moderate', { method: 'POST', headers, body: JSON.stringify({ text }) });
 const call = async (text, env, categories, headers) => (await onRequest({ request: req(text, headers), env, fetchFn: async () => json({ results: [{ categories }] }) })).json();
