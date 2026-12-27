@@ -2,6 +2,7 @@
 import { playerName, cleanName } from './name.js';
 import { S, pushLog } from './state.js';
 import * as Net from './net.js';
+import * as Auth from './auth.js';
 import { startHostGame, handleRemoteMove, convertSeatToBot } from './game.js';
 import * as Render from './render.js';
 import * as Chat from './chat.js';
@@ -56,6 +57,8 @@ function onPeerMessage(gid, data) {
 		if (started) return; // room already underway — no late joins for now
 		if (roster.size >= S.maxSeats - 1) { Net.sendTo(gid, { type: 'full' }); return; }
 		if (roster.has(gid)) return;
+		// Room bots are turned away by signed-in hosts: with no second account the game would not count for them.
+		if (data.bot && Auth.isRealUser()) { Net.sendTo(gid, { type: 'full' }); return; }
 		const taken = new Set([...roster.values()].map(e => e.seatIdx));
 		let seatIdx = 1; // seat 0 is always the host; take the lowest free one, so a leaver's seat is reused
 		while (taken.has(seatIdx)) seatIdx++;

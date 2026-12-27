@@ -14,7 +14,7 @@ import { getLegalMoves } from './rules.js';
 
 const TURN_SECS = 30;   // shown only; the host does the timing
 
-// hooks (all optional, used by Quick Join): onSeated(), onFull(), onStartsIn(secs), onLost() -> true to skip the notice
+// hooks (all optional, used by Quick Join and tools/room-bots.js): bot, onSeated(), onFull(), onStartsIn(secs), onLost() -> true to skip the notice
 export async function joinHostedRoom(roomId, name, hooks = {}) {
 	lobbyHooks = hooks;
 	S.phase = 'lobby';
@@ -25,6 +25,7 @@ export async function joinHostedRoom(roomId, name, hooks = {}) {
 		Net.sendToHost({
 			type: 'hello',
 			name: playerName(name),
+			bot: !!hooks.bot,
 			avatarUrl: firebase.auth().currentUser?.photoURL || null,
 		});
 	});
