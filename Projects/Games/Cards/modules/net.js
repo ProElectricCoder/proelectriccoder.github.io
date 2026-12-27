@@ -38,7 +38,7 @@ export async function hostRoom({ quick = false } = {}) {
 	if (!token) throw new Error('Sign in first');
 	const Engine = await loadEngineClass();
 	const roomId = newRoomId();
-	engine = new Engine({ relay: false, wsUrl: CFWS_URL });
+	engine = new Engine({ relay: false, signalingUrl: CFWS_URL });
 	engine.onPeerConnected(gid => emit('peer-connected', { gid }));
 	engine.onPeerDisconnected(gid => emit('peer-disconnected', { gid }));
 	engine.onMessage((data, gid) => emit('peer-message', { gid, data }));
@@ -70,7 +70,7 @@ export async function joinRoom(roomId) {
 	const token = await Auth.getIdToken();
 	if (!token) throw new Error('Could not connect — try again');
 	const Engine = await loadEngineClass();
-	engine = new Engine({ relay: false, wsUrl: CFWS_URL });
+	engine = new Engine({ relay: false, signalingUrl: CFWS_URL });
 	engine.onPeerConnected(() => emit('connected', {}));
 	engine.onPeerDisconnected(() => emit('disconnected', {}));
 	engine.onMessage((data) => emit('host-message', { data }));
