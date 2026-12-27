@@ -68,6 +68,20 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 .chip { font: 500 .78rem 'JetBrains Mono', monospace; border: 1px solid var(--line); border-radius: 20px; padding: 3px 10px; color: var(--dim); background: rgba(255,255,255,.03); } .chip b { color: var(--text); font-weight: 600; margin-left: 4px; }
 .bars { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin: 0 0 12px; } .bars > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; height: 100%; font: 400 .56rem 'JetBrains Mono', monospace; color: var(--faint); }
 .bars i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: rgba(0,255,255,.5); min-height: 2px; } .bars i.out { background: rgba(255,107,122,.7); }
+.ptable { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: rgba(6,10,24,.45); }
+.ptable table { width: 100%; border-collapse: collapse; font-size: .8rem; color: var(--text); white-space: nowrap; }
+.ptable th { text-align: left; font-weight: 500; color: var(--dim); }
+.ptable th, .ptable td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.ptable tr:last-child td { border-bottom: 0; }
+.ptable td.num { color: var(--cyan); }
+.pnote + button { margin-bottom: 2px; }
+@media (max-width: 560px) {
+	.ptable table { font-size: .74rem; }
+	.ptable th, .ptable td { padding: 7px 5px; }
+	.ptable th:nth-child(4), .ptable td:nth-child(4) { display: none; }
+	.ptable td:nth-child(5) { white-space: normal; }
+}
+.pnote { margin: 8px 0; font-size: .76rem; color: var(--faint); }
 .ent { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; background: rgba(6,10,24,.45); }
 .ent .head { margin-bottom: 6px; } .ent .head time { margin-left: auto; }
 .ent pre { margin: 0; font: 400 .8rem/1.5 'JetBrains Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); opacity: .9; }
@@ -285,6 +299,38 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 
 	// Play time per player
 	const span = (s) => (s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min');
+	// One row per player, 20 at a time, so the card stays short however many there are
+	function playTable(d, plain) {
+		for (const p of d.list) plain.push('Player ' + p.player + ' · ' + span(p.secs) + ' · ' + p.visits + (p.visits === 1 ? ' visit' : ' visits') + ' · ' + p.place + ' · last ' + localTime(p.last));
+		const root = el('div'), bar = el('div', 'filters'), wrap = el('div', 'ptable'), table = el('table'), more = el('button', '', 'Show more'), note = el('div', 'pnote');
+		const sorts = { Newest: (a, b) => b.last - a.last, Longest: (a, b) => b.secs - a.secs };
+		let sort = 'Newest', shown = 20;
+		const short = (t) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+		const draw = () => {
+			table.textContent = '';
+			const head = el('tr');
+			for (const h of ['Player', 'Time', 'Visits', 'Where', 'Last played']) head.append(el('th', '', h));
+			table.append(head);
+			for (const p of [...d.list].sort(sorts[sort]).slice(0, shown)) {
+				const row = el('tr');
+				const visits = el('td', '', String(p.visits));
+				if (p.days > 1) visits.append(' ', pill(p.days + ' days', 'priv'));
+				row.append(el('td', '', p.player), el('td', 'num', span(p.secs)), visits, el('td', '', p.place), el('td', '', short(p.last)));
+				table.append(row);
+			}
+			for (const x of bar.children) x.classList.toggle('on', x.textContent === sort);
+			more.hidden = shown >= d.list.length;
+			note.textContent = 'Showing ' + Math.min(shown, d.list.length) + ' of ' + d.players + (d.players > d.list.length ? ' (only the newest ' + d.list.length + ' are listed)' : '');
+		};
+		for (const name of Object.keys(sorts)) {
+			const btn = el('button', '', name); btn.type = 'button';
+			btn.onclick = () => { sort = name; shown = 20; draw(); };
+			bar.append(btn);
+		}
+		more.type = 'button'; more.onclick = () => { shown += 50; draw(); };
+		wrap.append(table); root.append(bar, wrap, note, more); draw();
+		return root;
+	}
 	$('playLoad').onclick = async () => {
 		const out = $('playOut'); out.textContent = 'Loading…';
 		try {
@@ -296,15 +342,7 @@ time { color: var(--faint); font: 400 .74rem 'JetBrains Mono', monospace; margin
 			const plain = ['Tiny Ecosystem: ' + d.players + ' players, typical ' + span(d.medianSecs) + ', average ' + span(d.averageSecs) + ', over 10 min ' + d.overTenMinutes + '%, came back ' + d.cameBack];
 			nodes.push(chips('Where', Object.entries(d.places)));
 			if (!d.list.length) nodes.push(el('div', 'empty', 'Nobody has played since this was added.'));
-			for (const p of d.list) {
-				const text = 'Player ' + p.player + ' · ' + span(p.secs) + ' · ' + p.visits + (p.visits === 1 ? ' visit' : ' visits') + ' · ' + p.place + ' · last ' + localTime(p.last);
-				plain.push(text);
-				const box = el('div', 'ent'), head = el('div', 'head');
-				head.append(pill(span(p.secs)), pill(p.place, 'ver'));
-				if (p.days > 1) head.append(pill(p.days + ' days', 'priv'));
-				box.append(head, el('div', '', 'Player ' + p.player + ' · ' + p.visits + (p.visits === 1 ? ' visit' : ' visits') + ' · last ' + localTime(p.last)));
-				nodes.push(box);
-			}
+			else nodes.push(playTable(d, plain));
 			finish(out, $('playCopy'), nodes, plain.join('\n'));
 		} catch (e) { failed(out, e); }
 	};
