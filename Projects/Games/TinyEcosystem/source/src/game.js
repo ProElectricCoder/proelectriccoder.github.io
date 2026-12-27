@@ -375,43 +375,37 @@
     });
     $('#bPond').insertAdjacentHTML('afterbegin', ico('pond'));
     $('#bEvolve').insertAdjacentHTML('afterbegin', ico('evolve'));
-    $('#bChart').insertAdjacentHTML('afterbegin', ico('chart'));
     $('#bMenu').insertAdjacentHTML('afterbegin', ico('menu'));
     $('#shClose').innerHTML = ico('close');
     $('#menuClose').innerHTML = ico('close');
     $('#bPond').addEventListener('click', function () { Snd.tick(); toggleSheet('pond'); });
     $('#bEvolve').addEventListener('click', function () { Snd.tick(); toggleSheet('evolve'); });
-    $('#bChart').addEventListener('click', function () { Snd.tick(); toggleSheet('chart'); });
-    $('#bSound').addEventListener('click', function () { S.sound = !S.sound; saveSettings(); Snd.init(); Snd.apply(); paintSound(); buildSettings(); });
     $('#bMenu').addEventListener('click', function () { openMenu(); });
     $('#shClose').addEventListener('click', function () { closeSheet(); });
     $('#warn').addEventListener('click', function () { if (warnGo) showRow(warnGo[0], warnGo[1]); });
     $('#goal').addEventListener('click', goGoal);
     $('#goal').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goGoal(); } });
-    paintSound();
 
     // panes in the drawer
     var body = $('#shBody');
-    refs.pane.chart = { pane: $('[data-pane=chart]') };
     var legend = $('#legend');
     TIERS.forEach(function (t) { legend.appendChild(el('span', '', '<i style="background:' + t.color + '"></i>' + t.name)); });
     TIERS.forEach(function (t, i) {
-      var pane = el('div', 'pane');
+      var pane = el('div', 'pane tier');
       pane.hidden = true;
       pane.innerHTML =
         '<div class="hero"><div class="medal" style="--tc:' + t.color + '">' + ico(t.id) + '</div><div><h3>' + t.name + '</h3><p>' + t.blurb + '</p></div>' +
         '<div class="pop"><b class="num" data-r="pop">0</b><span class="chip" data-r="status">Steady</span></div></div>' +
         '<div class="lockbox" data-r="lock"><p data-r="lockMsg"></p><button class="gbtn" data-r="unlock"></button></div>' +
-        '<div class="pane" data-r="live"><button class="gbtn blue" data-r="best">Buy best upgrade</button><dl class="stats"><div><dt>Each earns</dt><dd data-r="val"></dd></div><div><dt>Settles near</dt><dd data-r="eq"></dd></div><div><dt>Income share</dt><dd data-r="share"></dd></div></dl><div class="ups" data-r="ups"></div></div>';
+        '<div class="pane" data-r="live"><dl class="stats"><div><dt>Each earns</dt><dd data-r="val"></dd></div><div><dt>Settles near</dt><dd data-r="eq"></dd></div><div><dt>Income share</dt><dd data-r="share"></dd></div></dl><div class="ups" data-r="ups"></div></div>';
       body.appendChild(pane);
       var q = function (s) { return $('[data-r=' + s + ']', pane); };
-      var r = { best: q('best'), pane: pane, pop: q('pop'), status: q('status'), lock: q('lock'), lockMsg: q('lockMsg'), unlock: q('unlock'), live: q('live'), val: q('val'), eq: q('eq'), share: q('share') };
+      var r = { pane: pane, pop: q('pop'), status: q('status'), lock: q('lock'), lockMsg: q('lockMsg'), unlock: q('unlock'), live: q('live'), val: q('val'), eq: q('eq'), share: q('share') };
       var ids = i === 0 ? ['shel0'] : (i === NT - 1 ? ['eff' + i, 'vit' + i] : ['eff' + i, 'vit' + i, 'shel' + i]);
       ids.forEach(function (id) { buildUpRow(q('ups'), id); });
       r.unlock.addEventListener('click', function () {
         if (unlockTier(st)) { queueJar(i, 2); Snd.unlock(); buzz([30, 40, 60]); toast(TIERS[i].name + ' have joined the pond!', TIERS[i].blurb, TIERS[i].id); if (i === 3) setTimeout(function () { toast('Snails are available', 'Tap the snail next to the other species.', 'frog'); }, 4000); celebrate(); refresh(); } else Snd.nope();
       });
-      r.best.addEventListener('click', function () { buyBest(i); });
       refs.pane['t' + i] = r;
     });
     // snail pane
@@ -428,9 +422,9 @@
     });
     })();
     // pond pane
-    var pp = el('div', 'pane');
+    var pp = el('div', 'pane pond');
     pp.hidden = true;
-    pp.innerHTML = '<div class="hero"><div class="medal" style="--tc:#58b4ff">' + ico('pond') + '</div><div><h3>The pond</h3><p>Everything lives off the algae. A bigger, sunnier pond lifts every tier at once.</p></div></div><button class="gbtn blue" id="bestPond">Buy best upgrade</button><div class="ups" id="pondUps"></div><dl class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>Algae capacity</dt><dd id="pK">0</dd></div><div><dt>Algae regrowth</dt><dd id="pR">0</dd></div></dl><div><div class="sec" style="margin-bottom:6px">Where income comes from</div><div class="share" id="shareBar"></div></div>';
+    pp.innerHTML = '<div class="hero"><div class="medal" style="--tc:#58b4ff">' + ico('pond') + '</div><div><h3>The pond</h3><p>Everything lives off the algae. A bigger, sunnier pond lifts every tier at once.</p></div></div><div class="ups" id="pondUps"></div><dl class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>Algae capacity</dt><dd id="pK">0</dd></div><div><dt>Algae regrowth</dt><dd id="pR">0</dd></div></dl><div><div class="sec" style="margin-bottom:6px">Where income comes from</div><div class="share" id="shareBar"></div></div>';
     body.appendChild(pp); refs.pane.pond = { pane: pp };
     var pk = el('div', 'snail-card', '<div class="up"><div class="up-main"><span class="up-name">In your pond</span><p class="up-eff" id="pikeText"></p></div><button class="gbtn buy" id="pikeBuy"></button></div><div class="seg" id="pikeSeg" role="group" aria-label="How many pike"></div>');
     sidePane(body, SIDES[1], pk);
@@ -443,7 +437,6 @@
       $('#pikeSeg', pk).appendChild(b);
     });
     buildUpRow($('#pondUps', pp), 'pond'); buildUpRow($('#pondUps', pp), 'sun');
-    $('#bestPond', pp).addEventListener('click', function () { buyBest(-1); });
     // daily pane
     var dp = el('div', 'pane');
     dp.hidden = true;
@@ -481,15 +474,14 @@
     $('#cYes').addEventListener('click', doEvolve);
   }
 
-  function paintSound() { $('#bSound').innerHTML = ico(S.sound ? 'soundOn' : 'soundOff'); }
   function bumpBank() { var b = $('#bank'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
 
   function openSheet(k) {
-    activeSheet = k; var title = k === 'snail' ? 'Snails' : k === 'pike' ? 'Pike' : k === 'pond' ? 'The pond' : k === 'evolve' ? 'Evolve' : k === 'daily' ? 'Daily' : k === 'chart' ? 'Populations' : TIERS[+k.slice(1)].name;
+    activeSheet = k; var title = k === 'snail' ? 'Snails' : k === 'pike' ? 'Pike' : k === 'pond' ? 'The pond' : k === 'evolve' ? 'Evolve' : k === 'daily' ? 'Daily' : TIERS[+k.slice(1)].name;
     $('#shTitle').textContent = title; $('#sheet').hidden = false;
     for (var key in refs.pane) refs.pane[key].pane.hidden = key !== k;
     $('#shBody').scrollTop = 0;
-    syncSel(); refresh(); drawChart(); placeToasts();
+    syncSel(); refresh(); placeToasts();
   }
   function closeSheet() { activeSheet = null; $('#sheet').hidden = true; syncSel(); placeToasts(); }
   function toggleSheet(k) { if (activeSheet === k) closeSheet(); else openSheet(k); }
@@ -498,25 +490,6 @@
     for (var key in refs.side) refs.side[key].b.classList.toggle('sel', activeSheet === key);
     $('#bPond').classList.toggle('sel', activeSheet === 'pond');
     $('#bEvolve').classList.toggle('sel', activeSheet === 'evolve');
-    $('#bChart').classList.toggle('sel', activeSheet === 'chart');
-  }
-
-  function bestUpgrade(tier) {
-    var best = null, bs = 0;
-    UPGRADES.forEach(function (u) {
-      if (u.tier !== tier || (tier >= 0 && tier >= st.tiers)) return;
-      var lvl = st.up[u.id]; if (lvl >= maxLevel(st, u.id)) return;
-      var c = upCost(u.id, lvl); if (c > st.bio) return;
-      var pv = preview(st, u.id), inc = Math.max(1, pv.before), sc = (pv.after - pv.before) / c;
-      if (pv.limit0 !== null && isFinite(pv.margin0) && pv.margin1 > pv.margin0) sc += (Math.log(pv.margin1) - Math.log(pv.margin0)) * inc * 0.5 / c;
-      if (pv.top1 > pv.top0) sc += 1e12;
-      if (sc > bs) { bs = sc; best = u; }
-    });
-    return best;
-  }
-  function buyBest(tier) {
-    var u = bestUpgrade(tier);
-    if (u && buyUp(st, u.id)) { noteUp(u.id); Snd.buy(); buzz(12); bumpBank(); spark(window.innerWidth * 0.5, window.innerHeight * 0.5, 10, '#ffd04d'); refresh(); } else Snd.nope();
   }
 
   function etaText(s) { return s >= 86400 ? 'over a day away' : 'in ' + (s < 60 ? Math.ceil(s) + 's' : fmtTime(s)); }
@@ -720,12 +693,12 @@
       }
     });
     $('#shareBar').innerHTML = shareHtml;
-    if (activeSheet === 'pond') $('#bestPond').disabled = !bestUpgrade(-1);
-    else if (activeSheet && activeSheet[0] === 't') { var ai = +activeSheet.slice(1); if (ai < st.tiers) refs.pane[activeSheet].best.disabled = !bestUpgrade(ai); }
+    var sub = '';
+    if (activeSheet && activeSheet[0] === 't') { var sp = refs.pane[activeSheet], ai = +activeSheet.slice(1); if (ai < st.tiers) sub = sp.pop.textContent + ' \u00b7 ' + sp.status.textContent; }
+    $('#shSub').textContent = sub;
     $('#pK').textContent = fmt(p.K0); $('#pR').textContent = p.r0.toFixed(2) + '/s';
 
     // quick buttons
-    $('#bPond').querySelector('.badge') || null;
     var gain = evoGain(st);
     $('#evoBadge').hidden = gain < 1;
     $('#evoGain').textContent = fmt(gain);
@@ -780,9 +753,10 @@
   function goGoal() {
     var o = OBJ[st.obj]; if (!o) { Snd.tick(); openMenu('trophies'); return; }
     Snd.tick();
-    if (o.go === 'water') { closeSheet(); toast('Tap the water', 'Every stir collects biomass.', 'pond'); }
+    if (o.go === 'water') { closeSheet(); toast('Tap or drag the water', 'Every stir collects biomass.', 'pond'); }
     else if (o.go === 'firefly') { closeSheet(); toast('Watch for a firefly', 'One drifts by every minute or two. Tap it.', 'spark'); }
     else if (o.go === 'pond:pond') showRow('pond', 'pond');
+    else if (o.go === 'chart') openMenu('stats');
     else openSheet(o.go);
   }
   function rewardNow() { return Math.max(45, currentIncome() * 100); }
@@ -907,6 +881,7 @@
     ['stats', 'trophies', 'journal', 'settings'].forEach(function (n) { $('#m' + n[0].toUpperCase() + n.slice(1)).hidden = n !== name; });
     if (name === 'trophies') buildTrophies();
     if (name === 'journal') buildJournal();
+    if (name === 'stats') drawChart();
   }
   function openMenu(tab) { $('#menu').hidden = false; paintMenuStats(); buildSettings(); showTab(typeof tab === 'string' ? tab : document.querySelector('.mtabs [aria-selected="true"]').dataset.m); }
   function card(got, icon, name, text) { return '<div class="tro ' + (got ? 'got' : '') + '">' + ico(icon) + '<div><b>' + name + '</b><span>' + text + '</span></div></div>'; }
@@ -919,7 +894,7 @@
   }
   function paintMenuStats() {
     var kv = [['Play time', fmtTime(st.timeAll)], ['Biomass earned (all time)', fmt(st.earnedAll)], ['Biomass earned (this run)', fmt(st.earned)], ['Best income', fmt(st.bestInc) + '/s'], ['Stirs', fmt(st.clicks)], ['Fireflies caught', st.fireflies], ['Evolutions', st.evolutions], ['Trophies', achCount(st) + ' / ' + ACH.length + '  (+' + achCount(st) * 2 + '% income)'], ['Goals done', Math.min(st.obj, OBJ.length) + ' / ' + OBJ.length]];
-    $('#mStats').innerHTML = '<div class="kv">' + kv.map(function (r) { return '<span>' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
+    $('#kv').innerHTML = '<div class="kv">' + kv.map(function (r) { return '<span>' + r[0] + '</span><span>' + r[1] + '</span>'; }).join('') + '</div>';
   }
   function buildTrophies() {
     var chal = st.evolutions >= 1 ? '<div class="trophies">' + CHAL.map(function (c) { return card(!!st.ch[c.id], 'evolve', c.n, c.d + ' \u00b7 ' + (st.ch[c.id] ? 'done' : '+' + c.ep + ' points')); }).join('') + '</div>' : '<p class="note">Evolve the pond once to open challenges.</p>';
@@ -941,7 +916,7 @@
       '<div><textarea id="importBox" placeholder="Paste a save code here" aria-label="Paste save code"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="gbtn ghost" id="importBtn">Load code</button><span class="note" id="saveMsg"></span></div></div>' +
       '<button class="gbtn red" id="resetBtn" style="align-self:flex-start;margin-top:6px">Delete everything</button>';
     $('#exportBox').value = encode();
-    $('#swSound').onclick = function () { S.sound = !S.sound; saveSettings(); Snd.init(); Snd.apply(); paintSound(); buildSettings(); };
+    $('#swSound').onclick = function () { S.sound = !S.sound; saveSettings(); Snd.init(); Snd.apply(); buildSettings(); };
     $('#swAmb').onclick = function () { S.amb = !S.amb; saveSettings(); Snd.init(); Snd.apply(); buildSettings(); };
     $('#swHap').onclick = function () { S.haptics = !S.haptics; saveSettings(); buzz(20); buildSettings(); };
     $('#swMotion').onclick = function () { S.motion = !S.motion; saveSettings(); buildSettings(); };
@@ -975,14 +950,14 @@
     if (k >= '1' && k <= '6') toggleSheet('t' + (+k - 1));
     else if (k === 'p') toggleSheet('pond');
     else if (k === 'e') toggleSheet('evolve');
-    else if (k === 'c') toggleSheet('chart');
+    else if (k === 'c') openMenu('stats');
     else if (k === ' ' && e.target === document.body) { e.preventDefault(); stir(rnd(W * 0.3, W * 0.7), rnd(SURF + 40, SURF + (GY - SURF) * 0.5)); }
   });
 
   /* ---------- scene ---------- */
   var cv = $('#scene'), cx = cv.getContext('2d'), fv = $('#fx'), fxc = fv.getContext('2d'), fxDirty = false;
   var W = 800, H = 600, DPR = 1, SURF = 100, GY = 500, sc = 1, dockH = 96;
-  var ents = [], stars = [], reeds = [], pads = [], amb = [], eatT = 0, parts = [], floats = [], ripples = [], ff = null, ffNext = 45, evNext = 150, shake = 0, clock = 0, combo = 0, lastStir = 0;
+  var ents = [], stars = [], reeds = [], pads = [], amb = [], eatT = 0, parts = [], floats = [], ripples = [], ff = null, ffNext = 45, evNext = 150, shake = 0, clock = 0, combo = 0, lastStir = 0, trail = [], sweepDist = 0, strokeId = 0;
   var COOL = 60;
   var DEMO = [2e4, 3e3, 400, 60, 8, 3];
   var DIVE = 2.8, CAMX = 260, cam = 0, camT = 0, lookSeen = 0;
@@ -1623,6 +1598,7 @@
       cx.fillStyle = st.event === 'bloom' ? 'rgba(70,220,110,.11)' : st.event === 'drought' ? 'rgba(210,170,90,.13)' : 'rgba(20,50,80,.16)';
       cx.fillRect(-20, -CAMX - 20, W + 40, H + CAMX + 60);
     }
+    drawTrail(dt);
     // ripples + floating text
     for (i = ripples.length - 1; i >= 0; i--) {
       var rp = ripples[i]; rp.r += (rp.big ? 260 : rp.rain ? 24 : 80) * dt; rp.a -= (rp.big ? 0.8 : rp.rain ? 1.2 : 1.0) * dt;
@@ -1664,18 +1640,89 @@
   cv.addEventListener('pointerdown', function (ev) {
     if (titleOn) return;
     var p = toWorld(ev), x = p.x, y = p.y - cam;
-    drag = { id: ev.pointerId, y0: p.y, cam0: cam, moved: false };
+    drag = { id: ev.pointerId, x0: p.x, y0: p.y, lx: p.x, ly: p.y, cam0: cam, mode: '' };
+    sweepDist = 0;
     try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
     if (ff && Math.hypot(ff.x - x, ff.y - y) < 48 * sc) { catchFirefly(); return; }
     if (y < SURF - 6) return;
     stir(x, y);
   });
   cv.addEventListener('pointermove', function (ev) {
-    if (!drag || drag.id !== ev.pointerId || camMax() <= 0) return;
-    var p = toWorld(ev), dy = p.y - drag.y0;
-    if (!drag.moved && Math.abs(dy) < 12) return;
-    drag.moved = true; camT = clamp(drag.cam0 + dy, 0, camMax()); cam = camT;
+    if (!drag || drag.id !== ev.pointerId) return;
+    var p = toWorld(ev), dx = p.x - drag.x0, dy = p.y - drag.y0;
+    if (!drag.mode) {
+      if (Math.hypot(dx, dy) < 12) return;
+      // a mostly upward or downward drag still scrolls a tall pond; anything else stirs
+      drag.mode = camMax() > 0 && Math.abs(dy) > Math.abs(dx) * 1.2 ? 'pan' : 'sweep';
+      if (drag.mode === 'sweep') { strokeId++; addTrail(drag.x0, drag.y0 - cam); }
+    }
+    if (drag.mode === 'pan') { camT = clamp(drag.cam0 + dy, 0, camMax()); cam = camT; return; }
+    // fast moves arrive bundled; the in-between positions keep the curve round
+    var all = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
+    for (var i = 0; i < all.length - 1; i++) { var q = toWorld(all[i]); addTrail(q.x, q.y - cam); }
+    addTrail(p.x, p.y - cam);
+    sweep(p.x, p.y - cam, p.x - drag.lx, p.y - drag.ly);
+    drag.lx = p.x; drag.ly = p.y;
   });
+  // Dragging through the water: the faster you move, the faster it stirs (up to about 11 a second)
+  function sweep(x, y, mx, my) {
+    if (y < SURF - 6 || Ads.busy) return;
+    var len = Math.hypot(mx, my); if (!len) return;
+    sweepDist += len;
+    if (S.motion) {
+      if (Math.random() < 0.3) parts.push({ k: 'b', x: x + rnd(-9, 9), y: y + rnd(-9, 9), vx: rnd(-14, 14), vy: -rnd(18, 44), l: 0, m: rnd(0.7, 1.6), r: rnd(1.2, 3.2), c: '' });
+      current(x, y, mx / len, my / len);
+    }
+    if (sweepDist >= 40 && performance.now() - lastStir >= 90) { sweepDist = 0; stir(x, y); }
+  }
+  function addTrail(x, y) {
+    if (!S.motion || y < SURF) return;
+    var last = trail[trail.length - 1];
+    if (last && last.s === strokeId && Math.hypot(x - last.x, y - last.y) < 4) return;
+    trail.push({ x: x, y: y, l: 0, s: strokeId }); if (trail.length > 90) trail.shift();
+  }
+  function current(x, y, ux, uy) {
+    var reach = 70 * sc, i, e;
+    for (i = 0; i < ents[1].length; i++) { e = ents[1][i]; if (Math.hypot(e.x - x, e.y - y) < reach) { e.vx = ux * 60; e.vy = uy * 60; e.dash = Math.max(e.dash || 0, 0.35); } }
+    for (i = 0; i < ents[2].length; i++) { e = ents[2][i]; if (Math.hypot(e.x - x, e.y - y) < reach) { e.x += ux * 3; e.y = clamp(e.y + uy * 3, SURF + 22, GY - 30); } }
+  }
+  var TRAIL_LIFE = 0.3;
+  function drawTrail(dt) {
+    for (var i = trail.length - 1; i >= 0; i--) { trail[i].l += dt; if (trail[i].l > TRAIL_LIFE) trail.splice(i, 1); }
+    var from = 0;
+    for (i = 1; i <= trail.length; i++) if (i === trail.length || trail[i].s !== trail[from].s) { ribbon(trail.slice(from, i)); from = i; }
+  }
+  // one filled shape that tapers to a point, so there are no joints or overlapping dots
+  function ribbon(pts) {
+    if (pts.length < 2) return;
+    var line = [], i, j;
+    for (i = 0; i < pts.length - 1; i++) {   // Catmull-Rom curve through the pointer positions
+      var a = pts[i - 1] || pts[i], b = pts[i], c = pts[i + 1], d = pts[i + 2] || c;
+      var n = Math.max(1, Math.ceil(Math.hypot(c.x - b.x, c.y - b.y) / 8));
+      for (j = i ? 1 : 0; j <= n; j++) {
+        var t = j / n, t2 = t * t, t3 = t2 * t;
+        line.push({
+          x: 0.5 * (2 * b.x + (c.x - a.x) * t + (2 * a.x - 5 * b.x + 4 * c.x - d.x) * t2 + (3 * b.x - a.x - 3 * c.x + d.x) * t3),
+          y: 0.5 * (2 * b.y + (c.y - a.y) * t + (2 * a.y - 5 * b.y + 4 * c.y - d.y) * t2 + (3 * b.y - a.y - 3 * c.y + d.y) * t3),
+          l: b.l + (c.l - b.l) * t
+        });
+      }
+    }
+    var left = [], right = [], head = 0, hw = 0;
+    for (i = 0; i < line.length; i++) {
+      var p = line[i], q = line[Math.min(i + 1, line.length - 1)], o = line[Math.max(i - 1, 0)];
+      var ang = Math.atan2(q.y - o.y, q.x - o.x), k = Math.max(0, 1 - p.l / TRAIL_LIFE), w = 7 * k * Math.min(1, i / 6);
+      left.push({ x: p.x + Math.sin(ang) * w, y: p.y - Math.cos(ang) * w });
+      right.push({ x: p.x - Math.sin(ang) * w, y: p.y + Math.cos(ang) * w });
+      head = ang; hw = w;
+    }
+    var tip = line[line.length - 1];
+    cx.fillStyle = 'rgba(190,240,255,.32)'; cx.beginPath(); cx.moveTo(left[0].x, left[0].y);
+    for (i = 1; i < left.length; i++) cx.lineTo(left[i].x, left[i].y);
+    cx.arc(tip.x, tip.y, hw, head - Math.PI / 2, head + Math.PI / 2);
+    for (i = right.length - 1; i >= 0; i--) cx.lineTo(right[i].x, right[i].y);
+    cx.closePath(); cx.fill();
+  }
   function endDrag(ev) { if (drag && drag.id === ev.pointerId) drag = null; }
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
   cv.addEventListener('wheel', function (ev) { if (camMax() <= 0) return; ev.preventDefault(); camT = clamp(camT - ev.deltaY * 0.6, 0, camMax()); }, { passive: false });
@@ -1699,7 +1746,7 @@
   /* ---------- chart ---------- */
   var chartC = $('#chart'), ccx = chartC.getContext('2d');
   function drawChart() {
-    if (activeSheet !== 'chart') return;
+    if ($('#menu').hidden || $('#mStats').hidden) return;
     var w = chartC.clientWidth || 320, h = chartC.clientHeight || 150, d = Math.min(2, window.devicePixelRatio || 1);
     if (chartC.width !== Math.round(w * d)) { chartC.width = Math.round(w * d); chartC.height = Math.round(h * d); }
     ccx.setTransform(d, 0, 0, d, 0, 0); ccx.clearRect(0, 0, w, h);
