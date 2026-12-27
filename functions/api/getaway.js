@@ -11,7 +11,7 @@
 
 import { hooks, isAdmin } from '../_lib/admin.js';
 import { signStats } from '../_lib/getaway-invite.js';
-import { maskProfanity } from '../../Projects/Games/Cards/modules/filter.js';
+import { isBadName } from '../../Projects/Games/Cards/modules/filter.js';
 
 const CORS = {
 	'Access-Control-Allow-Origin': '*',
@@ -26,7 +26,7 @@ const MAX_MOVES = 4000;
 function publicName(payload, typed) {
 	for (const n of [typed, payload.name]) {
 		const clean = typeof n === 'string' ? n.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20) : '';
-		if (clean && !clean.includes('@') && clean !== 'You') return maskProfanity(clean);
+		if (clean && !clean.includes('@') && clean !== 'You' && !isBadName(clean)) return clean;
 	}
 	return 'Player';
 }

@@ -20,6 +20,7 @@ const BOT_DELAY_MS = 700, FAST_BOT_DELAY_MS = 90;          // spec: 600-800ms no
 const TRICK_PAUSE_MS = 550, FAST_TRICK_PAUSE_MS = 120;
 const RESOLVE_ANIM_MS = 420;                                 // matches the CSS fly animation
 const NEXT_TRICK_PAUSE_MS = 350, FAST_NEXT_TRICK_PAUSE_MS = 60;
+const TURN_SECS = 30;                                         // online games: then a card is played for you
 const HARD_TRICK_CAP = 3000;                                  // absolute safety valve, see below
 
 // Getaway's rules are fully deterministic once a hand is fixed (no dice,
@@ -53,10 +54,27 @@ let solo = null;       // ranked game against bots: { gid, seed, moves }
 let matchId = null;    // online game id, for the leaderboard
 let random = Math.random;
 let starting = false;
+let generation = 0;    // bumped by every new or abandoned game, so that nothing left over from an old one still runs
+let turnTimer = 0;
+let lastLocal = null;  // settings of the last game against bots, for "Play Again"
+
+function later(fn, ms) {
+	const mine = generation;
+	return setTimeout(() => { if (mine === generation) fn(); }, ms);
+}
+export function stopGame() {
+	generation++;
+	clearTimeout(turnTimer);
+	Render.stopClock();
+}
+export function playLocalAgain() {
+	if (lastLocal) startLocalGame(...lastLocal);
+}
 
 export async function startLocalGame(numPlayers, humanName, hard = false) {
 	if (starting) return;
 	starting = true;
+	lastLocal = [numPlayers, humanName, hard];
 	// signed in: the server picks the deal so it can check the result; if that fails the game is just unranked
 	let ranked = null;
 	try { ranked = await Score.startSolo(numPlayers, humanName, hard); } finally { starting = false; }
@@ -73,6 +91,7 @@ export function startHostGame(seatSpecs) {
 }
 
 function beginGame(seatSpecs, mode, localSeatIdx, ranked = null) {
+	stopGame();
 	resetState(seatSpecs, mode, localSeatIdx);
 	solo = ranked;
 	random = solo ? seeded(solo.seed) : Math.random;
@@ -151,6 +170,12 @@ function advanceTurn() {
 	const trickLabel = S.trick.isFirstTrick ? 'Opening trick' : `Trick ${S.trickNumber}`;
 	Render.setHeaderStatus(`${trickLabel} · ${playerIdx === S.localSeatIdx ? 'Your' : player.name + "'s"} turn`);
 
+	clearTimeout(turnTimer);
+	if (S.mode === 'host' && player.kind !== 'bot') {
+		Render.startClock(TURN_SECS, `${S.trickNumber}:${S.turnPointer}`);
+		turnTimer = later(() => timeUp(playerIdx), TURN_SECS * 1000);
+	} else Render.stopClock();
+
 	if (playerIdx === S.localSeatIdx) {
 		const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
 		Render.renderHumanHand(legal);
@@ -159,7 +184,7 @@ function advanceTurn() {
 		Render.renderHumanHand([]);
 		Render.setPrompt(`Waiting for ${player.name}…`);
 		const delay = allBotsRemaining() ? FAST_BOT_DELAY_MS : BOT_DELAY_MS;
-		setTimeout(() => {
+		later(() => {
 			if (S.phase !== 'playing') return;
 			let move;
 			if (S.trickCycleBreak) {
@@ -179,6 +204,16 @@ function advanceTurn() {
 		Render.renderHumanHand([]);
 		Render.setPrompt(`Waiting for ${player.name}…`);
 	}
+}
+
+// Too slow: the lowest card that may be played goes down for them.
+function timeUp(playerIdx) {
+	if (S.phase !== 'playing' || currentPlayerIdx() !== playerIdx) return;
+	const player = S.players[playerIdx];
+	const [card] = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick).sort((a, b) => a.rank - b.rank);
+	if (!card) return;
+	pushLog(`${player.name} ran out of time.`);
+	playCard(playerIdx, card);
 }
 
 function describePrompt(legal) {
@@ -204,6 +239,8 @@ function playCard(playerIdx, card) {
 	const player = S.players[playerIdx];
 	const i = player.hand.findIndex(c => c.id === card.id);
 	if (i === -1) return;
+	clearTimeout(turnTimer);
+	Render.stopClock();
 	player.hand.splice(i, 1);
 	player.count = player.hand.length;
 	S.trick.plays.push({ playerIdx, card });
@@ -223,7 +260,7 @@ function playCard(playerIdx, card) {
 		S.phase = 'resolving';
 		Render.setActiveSeat(-1);
 		const pause = allBotsRemaining() ? FAST_TRICK_PAUSE_MS : TRICK_PAUSE_MS;
-		setTimeout(resolveTrick, pause);
+		later(resolveTrick, pause);
 	} else {
 		advanceTurn();
 	}
@@ -268,7 +305,7 @@ function resolveTrick() {
 	// once you are out, your moves are all in: no need to wait for the bots to finish
 	if (solo && S.finishOrder.some(f => f.idx === S.localSeatIdx)) Score.finishSolo(solo);
 
-	setTimeout(() => {
+	later(() => {
 		const remaining = S.players.filter(p => p.hand.length > 0);
 		if (remaining.length <= 1 || S.trickNumber >= HARD_TRICK_CAP) {
 			S.phase = 'gameOver';
@@ -298,7 +335,7 @@ function resolveTrick() {
 		Render.refreshBoard();
 		if (S.mode === 'host') Net.broadcast(publicEventMsg('next-trick'));
 		const pause = allBotsRemaining() ? FAST_NEXT_TRICK_PAUSE_MS : NEXT_TRICK_PAUSE_MS;
-		setTimeout(advanceTurn, pause);
+		later(advanceTurn, pause);
 	}, RESOLVE_ANIM_MS + 40);
 }
 
@@ -342,4 +379,6 @@ export function convertSeatToBot(gid) {
 	pushLog(`${p.name} disconnected — a bot is taking over their hand.`);
 	Render.renderLog();
 	if (S.mode === 'host') Net.broadcast(publicEventMsg('next-trick'));
+	// if it was their turn, the bot has to be told to play it
+	if (S.phase === 'playing' && currentPlayerIdx() === p.idx) advanceTurn();
 }

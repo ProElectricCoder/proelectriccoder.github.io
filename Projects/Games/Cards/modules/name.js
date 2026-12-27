@@ -1,7 +1,9 @@
 // ── The player's name ────────────────────────────────────────────────
 // One name everywhere (cards, chat, lobby, leaderboard, invite link): what is in the name box.
 // The box is filled with the name typed before, or the account's name when signed in.
-// Left empty by a guest, it becomes Player plus four random hex digits.
+// Left empty by a guest, it becomes Player plus four random hex digits. So does an offensive name.
+import { isBadName } from './filter.js';
+
 const KEY = 'getaway.name', CHOSEN = 'getaway.chosenName';
 let random = null;
 
@@ -25,4 +27,5 @@ export function account() {
 export const accountName = () => (account()?.displayName || '').trim().slice(0, 20);
 export const chosenName = () => read(CHOSEN);
 export const saveName = v => write(CHOSEN, String(v || '').trim().slice(0, 20));
-export const playerName = typed => (typed || '').trim() || chosenName() || accountName() || defaultName();
+export const cleanName = v => { const s = String(v || '').trim(); return isBadName(s) ? '' : s; };
+export const playerName = typed => cleanName(typed) || cleanName(chosenName()) || cleanName(accountName()) || defaultName();

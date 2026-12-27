@@ -1,4 +1,4 @@
-import { maskProfanity, screen } from '../modules/filter.js';
+import { maskProfanity, screen, isBadName } from '../modules/filter.js';
 import { onRequest } from '../../../../functions/api/moderate.js';
 
 let failed = 0;
@@ -8,6 +8,8 @@ for (const t of ['fuck you', 'SHIT', 'f*ck', 'sh1t happens', 'b!tch', 'you a$$ho
 for (const t of ['Scunthorpe', 'shiitake', 'class assignment', 'Dickens', 'I passed the ace', 'good game 👍', 'cocktail', '5 * 5']) check('leaves ' + t, maskProfanity(t) === t);
 
 const json = body => ({ ok: true, json: async () => body });
+for (const n of ['FuckYou', 'xXshitXx', 'Big_Dick', 'BigDick', 'b1tch', 'f u c k', 'sh1t', 'n1gger', 'sex123']) check('name refused: ' + n, isBadName(n));
+for (const n of ['ProElectricCoder', 'Cassandra', 'Dickens', 'Takeshita', 'Scunthorpe', 'Sussex', 'Grape', 'Hancock', 'Niger', 'Player3C9D', 'Lina', 'محمد']) check('name allowed: ' + n, !isBadName(n));
 check('screen blocks a flagged message', (await screen('x', { fetchFn: async () => json({ flagged: true }) })).ok === false);
 check('screen passes a clean message', (await screen('hello', { fetchFn: async () => json({ flagged: false }) })).text === 'hello');
 check('screen still masks when the service is down', (await screen('shit', { fetchFn: async () => { throw new Error('down'); } })).text === 's***');

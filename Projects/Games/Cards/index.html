@@ -167,6 +167,14 @@
 
 		/* ── Hand dock ── */
 		.hand-dock{flex-shrink:0;background:rgba(0,0,0,.38);border-top:1px solid var(--tb);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+		#playAgainBtn:disabled{opacity:.5;cursor:default}
+		.prompt-row{display:flex;justify-content:center;align-items:baseline;gap:10px}
+		.turn-clock{font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;color:var(--tp)}
+		.turn-clock.low{color:#f0566a}
+		.turn-clock[hidden]{display:none}
+		#soundBtn{display:inline-flex;align-items:center}
+		@media(max-width:440px){.hdr-title{display:none}.hdr-mid{text-align:left;padding-left:0}}
+		.name-warn{font-size:.72rem;color:#f0566a;margin:4px 0 0}
 		.prompt{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--dim);text-align:center;margin-bottom:9px;min-height:1.1em}
 		.hand-row{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;min-height:74px;align-items:center}
 		.hand-empty{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--ta)}
@@ -256,7 +264,7 @@
 
 		<div id="localSetup">
 			<div class="f-lbl">Your name</div>
-			<input id="humanNameInput" class="f-in" placeholder="Player name" maxlength="20">
+			<input id="humanNameInput" class="f-in" placeholder="Player name" maxlength="20"><p class="name-warn" data-for="humanNameInput" hidden>That name isn’t allowed, so a random one will be used.</p>
 			<div class="f-lbl" style="margin-top:14px">Players (you + bots)</div>
 			<div id="playerCountGrid" class="pc-grid"></div>
 			<div class="f-lbl">Bots</div>
@@ -270,7 +278,7 @@
 
 		<div id="onlineSetup" class="hidden">
 			<div class="f-lbl">Your name</div>
-			<input id="onlineNameInput" class="f-in" placeholder="Player name" maxlength="20">
+			<input id="onlineNameInput" class="f-in" placeholder="Player name" maxlength="20"><p class="name-warn" data-for="onlineNameInput" hidden>That name isn’t allowed, so a random one will be used.</p>
 
 			<div class="online-subtabs">
 				<button class="mode-tab active" id="onlineSubJoin" onclick="CardsApp.onlineSub('join')">Join</button>
@@ -338,6 +346,7 @@
 		<div class="hdr-title">GETAWAY</div>
 		<div class="hdr-mid" id="hdrStatus">—</div>
 		<div class="hdr-actions">
+			<button class="hdr-btn" id="soundBtn" type="button" onclick="CardsApp.toggleSound()"></button>
 			<button class="hdr-btn" onclick="CardsApp.openRules()">Rules</button>
 			<button class="hdr-btn" onclick="CardsApp.newGame()">New Game</button>
 		</div>
@@ -358,7 +367,7 @@
 	</div>
 
 	<div class="hand-dock">
-		<div id="prompt" class="prompt">—</div>
+		<div class="prompt-row"><div id="prompt" class="prompt">—</div><span id="turnClock" class="turn-clock" role="timer" hidden></span></div>
 		<div id="humanHand" class="hand-row"></div>
 	</div>
 </div>
@@ -400,7 +409,7 @@
 		<p>Sign in to earn points. For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. If you are the one left holding cards you get nothing. Online games count when at least two signed-in players are in them. The name in your name box appears on the leaderboard and on your invite links.</p>
 		<p>Your points also give you a rank, a card from &#9827;&#xFE0E;2 up to &#9824;&#xFE0E;A. Each suit runs from 2 to 10, then J, Q, K and A. &#9827;&#xFE0E; starts at 0 points, &#9830;&#xFE0E; at 130, &#9829;&#xFE0E; at 390 and &#9824;&#xFE0E; at 910. &#9824;&#xFE0E;A takes 1870.</p>
 		<h3>Playing Online</h3>
-		<p>Quick Join puts you in an open room, or opens one and waits 30 seconds for others; bots take the empty seats. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play. Swear words are starred out, and abusive, hateful, threatening or sexual messages are not sent. To check this, messages may be sent to OpenAI’s moderation service.</p>
+		<p>Quick Join puts you in an open room, or opens one and waits 30 seconds for others; bots take the empty seats. In online games you have 30 seconds for each turn; after that your lowest playable card is played for you. When a game ends, the host can deal again to the same room. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play. Swear words are starred out, and abusive, hateful, threatening or sexual messages are not sent. To check this, messages may be sent to OpenAI’s moderation service.</p>
 	</div>
 </div>
 
@@ -411,7 +420,8 @@
 		<ol class="standings-list" id="standingsList"></ol>
 		<div class="score-line" id="scoreLine" aria-live="polite"></div>
 		<button class="btn-link" style="margin-bottom:8px" onclick="CardsApp.openBoard()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg> Leaderboard</button>
-		<button class="btn-start" onclick="CardsApp.playAgain()">Play Again</button>
+		<button class="btn-start" id="playAgainBtn" onclick="CardsApp.playAgain()">Play Again</button>
+		<button class="btn-link" onclick="CardsApp.newGame()">Leave table</button>
 	</div>
 </div>
 
@@ -420,7 +430,7 @@
 	<form class="modal-box" id="nameForm">
 		<h2 id="nameTitle">Your name</h2>
 		<p class="board-help">Optional. Leave it empty to play under a random name.</p>
-		<input id="nameAsk" class="f-in" maxlength="20" autocomplete="nickname" aria-label="Your name">
+		<input id="nameAsk" class="f-in" maxlength="20" autocomplete="nickname" aria-label="Your name"><p class="name-warn" data-for="nameAsk" hidden>That name isn’t allowed, so a random one will be used.</p>
 		<button type="submit" class="btn-start" style="margin-top:12px">Join game</button>
 		<button type="button" class="btn-link" id="nameCancel">Cancel</button>
 	</form>

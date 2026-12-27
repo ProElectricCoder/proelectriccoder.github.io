@@ -14,6 +14,23 @@ export function maskProfanity(text) {
 	return String(text).replace(RE, m => m[0] + '*'.repeat(m.length - 1));
 }
 
+// Names are stricter than chat: an offensive one is not used at all. Some words are caught anywhere in the name;
+// the rest only as a word of their own, so that names like Cassandra, Dickens or Takeshita are fine.
+const ANYWHERE = ['fuck', 'motherf', 'bitch', 'nigger', 'nigga', 'faggot', 'whore', 'asshole', 'dickhead', 'bullshit', 'hitler', 'porn'];
+const ALONE = new Set(['ass', 'shit', 'shits', 'cunt', 'dick', 'cock', 'pussy', 'slut', 'fag', 'sex', 'sexy', 'nazi', 'kys', 'rape', 'rapist', 'penis', 'vagina', 'boobs', 'wank', 'twat', 'retard', 'bastard']);
+const DIGITS = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', '@': 'a', $: 's', '!': 'i' };
+const plain = s => s.toLowerCase().replace(/[01345@$!]/g, c => DIGITS[c] || c);
+
+export function isBadName(name) {
+	const raw = String(name || '');
+	if (maskProfanity(raw) !== raw) return true;
+	const squashed = plain(raw).replace(/[^\p{L}]/gu, '');
+	if (ANYWHERE.some(w => squashed.includes(w))) return true;
+	// split at spaces, punctuation, digits and capital letters: "BigDick" and "big_dick" are two words
+	const words = raw.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}@$!]+|(?<=\p{L})(?=\p{N}{2})|(?<=\p{N}{2})(?=\p{L})/u);
+	return ALONE.has(squashed.replace(/^x+|x+$/g, '')) || words.some(w => ALONE.has(w.toLowerCase()) || ALONE.has(plain(w).replace(/[^a-z]/g, '')));
+}
+
 // The itch.io copy runs on itch's own domain, so it has to name the site.
 const ON_ITCH = typeof location !== 'undefined' && /(^|\.)itch\.zone$/.test(location.hostname);
 const ENDPOINT = (ON_ITCH ? 'https://proelectriccoder.pages.dev' : '') + '/api/moderate';

@@ -1,11 +1,10 @@
 // ── Host-side lobby: room roster + game-start orchestration ─────────────
-import { playerName } from './name.js';
+import { playerName, cleanName } from './name.js';
 import { S, pushLog } from './state.js';
 import * as Net from './net.js';
 import { startHostGame, handleRemoteMove, convertSeatToBot } from './game.js';
 import * as Render from './render.js';
 import * as Chat from './chat.js';
-import { maskProfanity } from './filter.js';
 import * as RoomDirectory from './room-directory.js';
 
 const roster = new Map(); // gid -> { name, seatIdx, avatarUrl }
@@ -19,7 +18,7 @@ export function isStarted() { return started; }
 
 export async function createHostedRoom(numSeats, name, { quick = false, endsAt = 0 } = {}) {
 	quickEndsAt = quick ? endsAt : 0;
-	hostName = maskProfanity(playerName(name));
+	hostName = playerName(name);
 	hostAvatarUrl = firebase.auth().currentUser?.photoURL || null;
 	roster.clear();
 	started = false;
@@ -60,7 +59,7 @@ function onPeerMessage(gid, data) {
 		const taken = new Set([...roster.values()].map(e => e.seatIdx));
 		let seatIdx = 1; // seat 0 is always the host; take the lowest free one, so a leaver's seat is reused
 		while (taken.has(seatIdx)) seatIdx++;
-		const name = maskProfanity(typeof data.name === 'string' ? data.name.trim().slice(0, 24) : '') || `Player ${seatIdx}`;
+		const name = cleanName(typeof data.name === 'string' ? data.name.slice(0, 24) : '') || `Player ${seatIdx}`;
 		const avatarUrl = typeof data.avatarUrl === 'string' && /^https:\/\//i.test(data.avatarUrl) && data.avatarUrl.length <= 400 ? data.avatarUrl : null;
 		roster.set(gid, { name, seatIdx, avatarUrl });
 		Net.sendTo(gid, { type: 'seat', seatIdx });
@@ -93,6 +92,7 @@ function onPeerLeft(gid) {
 	if (started) {
 		convertSeatToBot(gid);
 		systemNotice(`${entry.name} left — a bot is taking over their hand.`);
+		roster.delete(gid);   // if the host deals again, a bot sits here
 	} else {
 		roster.delete(gid);
 		systemNotice(`${entry.name} left the room.`);
@@ -117,6 +117,15 @@ export function startHostedGame() {
 	if (started) return;
 	started = true;
 	RoomDirectory.closeRoom(S.roomId).catch(() => {});
+	startHostGame(seatSpecs());
+}
+
+// Another game in the same room with whoever is still connected.
+export function rematch() {
+	if (started) startHostGame(seatSpecs());
+}
+
+function seatSpecs() {
 	const seatToGid = new Map();
 	for (const [gid, entry] of roster) seatToGid.set(entry.seatIdx, gid);
 
@@ -131,7 +140,7 @@ export function startHostedGame() {
 			specs.push({ name: `Bot ${i}`, kind: 'bot' });
 		}
 	}
-	startHostGame(specs);
+	return specs;
 }
 
 export function leaveHostedRoom() {

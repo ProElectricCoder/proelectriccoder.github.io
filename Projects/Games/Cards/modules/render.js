@@ -2,6 +2,7 @@
 // Reused as-is by Local, Host, and Guest modes: whoever owns S.localSeatIdx
 // on this particular browser gets the interactive hand row; everyone else
 // is just rendered from whatever's currently in S.
+import * as Sound from './sound.js';
 import { S } from './state.js';
 import { ICON } from './icons.js';
 import { SUIT_META, RANK_LABEL, sortHand } from './deck.js';
@@ -44,7 +45,39 @@ function seatCardCount(p) {
 }
 
 // ── Full table build (called once per game start) ───────────────────────
+// Seconds left in an online turn. The same turn asked for again keeps counting.
+let clockTick = 0, clockKey = '';
+export function startClock(secs, key) {
+	if (key === clockKey) return;
+	stopClock();
+	clockKey = key;
+	const el = $('turnClock'), end = Date.now() + secs * 1000;
+	if (!el) return;
+	const tick = () => {
+		const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+		el.textContent = left + 's';
+		el.classList.toggle('low', left <= 10);
+	};
+	el.hidden = false;
+	clockTick = setInterval(tick, 250);
+	tick();
+}
+export function stopClock() {
+	clearInterval(clockTick);
+	clockKey = '';
+	const el = $('turnClock'); if (el) el.hidden = true;
+}
+
+// Guests cannot deal; their button says what they are waiting for.
+export function setRematch(waiting) {
+	const b = $('playAgainBtn'); if (!b) return;
+	b.disabled = !!waiting;
+	b.textContent = waiting || 'Play Again';
+}
+let turnHeard = '';
+
 export function renderTable() {
+	turnHeard = '';
 	const seatsLayer = $('seats'); if (!seatsLayer) return;
 	seatsLayer.innerHTML = '';
 	const n = S.numPlayers;
@@ -70,6 +103,8 @@ export function renderTable() {
 export function setActiveSeat(idx) {
 	document.querySelectorAll('.seat').forEach(s => s.classList.remove('seat-active'));
 	if (idx >= 0) $('seat-' + idx)?.classList.add('seat-active');
+	const turn = `${S.trickNumber}:${S.turnPointer}`;
+	if (idx === S.localSeatIdx && S.phase === 'playing' && turn !== turnHeard) { turnHeard = turn; Sound.play('turn', { buzz: true }); }
 }
 
 export function setHeaderStatus(text) {
@@ -175,6 +210,9 @@ export function animatePlay(playerIdx, card) {
 	anim.innerHTML = renderCard(card, 'pile') + `<div class="pile-card-name">${escapeHtml(S.players[playerIdx]?.name || '')}</div>`;
 	wrap.appendChild(anim);
 	pile.appendChild(wrap);
+	const lead = S.trick.plays[0]?.card;
+	const cut = !S.trick.isFirstTrick && lead && card.suit !== lead.suit;
+	Sound.play(cut ? 'cut' : 'play', { buzz: true });
 	refreshBoard();
 }
 
@@ -197,7 +235,7 @@ function flyPileTo(targetEl) {
 	setTimeout(() => { pile.innerHTML = ''; }, 420);
 }
 
-export function animatePickup(playerIdx) { flyPileTo($('seat-' + playerIdx)); }
+export function animatePickup(playerIdx) { flyPileTo($('seat-' + playerIdx)); Sound.play('pickup'); }
 export function animateDiscard() { flyPileTo($('discardPileIndicator')); setTimeout(renderDiscardCounter, 420); }
 
 // ── Log ───────────────────────────────────────────────────────────
@@ -219,6 +257,8 @@ export function showGameOver(loser) {
 	$('gameOverTitle').textContent = loser && loser.idx === S.localSeatIdx
 		? 'You got stuck!'
 		: (loser ? `${loser.name} got stuck!` : 'Everyone made it out!');
+	setRematch(S.mode === 'guest' ? 'Waiting for the host to deal again' : '');
+	Sound.play(loser && loser.idx === S.localSeatIdx ? 'lose' : 'win', { buzz: true });
 	modal.classList.add('open');
 }
 

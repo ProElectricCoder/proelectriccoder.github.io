@@ -12,7 +12,7 @@ fs.cpSync(path.join(src, 'modules'), path.join(tmp, 'modules'), { recursive: tru
 fs.copyFileSync(path.join(src, 'Bot.js'), path.join(tmp, 'Bot.js'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
 const stub = (file, names) => fs.writeFileSync(path.join(tmp, 'modules', file), names.map(n => `export function ${n}() {}`).join('\n'));
-stub('render.js', ['renderTable', 'renderLog', 'setActiveSeat', 'setHeaderStatus', 'renderHumanHand', 'setPrompt', 'animatePlay', 'animatePickup', 'animateDiscard', 'refreshBoard', 'showGameOver']);
+stub('render.js', ['renderTable', 'renderLog', 'setActiveSeat', 'setHeaderStatus', 'renderHumanHand', 'setPrompt', 'animatePlay', 'animatePickup', 'animateDiscard', 'refreshBoard', 'showGameOver', 'startClock', 'stopClock']);
 stub('net.js', ['broadcast', 'sendTo']);
 stub('ui.js', ['showGameScreen']);
 fs.writeFileSync(path.join(tmp, 'modules', 'score.js'), `export let next = null; export const state = {};

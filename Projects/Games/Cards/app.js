@@ -6,7 +6,10 @@
  */
 import { S } from './modules/state.js';
 import { FB_CFG } from './modules/constants.js';
-import { startLocalGame, humanPlayById } from './modules/game.js';
+import { startLocalGame, humanPlayById, stopGame, playLocalAgain } from './modules/game.js';
+import * as Sound from './modules/sound.js';
+import { isBadName } from './modules/filter.js';
+import { setRematch } from './modules/render.js';
 import * as UI from './modules/ui.js';
 import * as Auth from './modules/auth.js';
 import * as Net from './modules/net.js';
@@ -35,12 +38,23 @@ for (const box of nameBoxes) box.addEventListener('input', () => {
 });
 fillNames();
 
+// say so while they type, instead of quietly swapping the name
+function warnName(box) {
+	const warn = document.querySelector(`.name-warn[data-for="${box.id}"]`);
+	if (warn) warn.hidden = !isBadName(box.value);
+}
+for (const id of ['humanNameInput', 'onlineNameInput', 'nameAsk']) {
+	const box = document.getElementById(id);
+	box.addEventListener('input', () => warnName(box));
+}
+
 // A guest who has not given a name is asked for one before joining (it is optional). null means cancelled.
 function nameForJoin({ always = false } = {}) {
 	const box = document.getElementById('onlineNameInput');
 	if (account() || (!always && box.value.trim())) return Promise.resolve(box.value);
 	const modal = document.getElementById('nameModal'), form = document.getElementById('nameForm'), input = document.getElementById('nameAsk');
 	input.value = box.value;
+	warnName(input);
 	input.placeholder = defaultName();
 	modal.classList.add('open');
 	input.focus();
@@ -80,15 +94,19 @@ window.CardsApp = {
 	closeRules() { UI.toggleRules(false); },
 	newGame() {
 		QuickMatch.cancel();
-		if (onlineRole) { Net.disconnectNet(); onlineRole = null; }
+		stopGame();
+		if (onlineRole === 'host') Lobby.leaveHostedRoom(); else if (onlineRole) Net.disconnectNet();
+		onlineRole = null;
 		UI.showSetupScreen();
 	},
+	// Same table again: the host deals to everyone still in the room; against bots, the same settings.
 	playAgain() {
+		if (onlineRole === 'guest') return;   // the host deals
 		document.getElementById('gameOverModal')?.classList.remove('open');
-		QuickMatch.cancel();
-		if (onlineRole) { Net.disconnectNet(); onlineRole = null; }
-		UI.showSetupScreen();
+		setRematch('');
+		if (onlineRole === 'host') Lobby.rematch(); else playLocalAgain();
 	},
+	toggleSound() { Sound.toggleMuted(); showSound(); },
 
 	// ── Setup screen ─────────────────────────────────────────────────
 	setupMode(mode) { UI.setupMode(mode); },
@@ -185,6 +203,14 @@ window.CardsApp = {
 		Chat.sendChatMessage(input?.value || '');
 	},
 };
+
+function showSound() {
+	const b = document.getElementById('soundBtn'), off = Sound.isMuted();
+	b.innerHTML = off ? ICON.soundOff : ICON.soundOn;
+	b.setAttribute('aria-label', off ? 'Turn sound on' : 'Mute sound');
+}
+showSound();
+for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, Sound.unlock);
 
 // ── Boot ────────────────────────────────────────────────────────────
 // Don't leave a listed room behind when the host closes the tab.

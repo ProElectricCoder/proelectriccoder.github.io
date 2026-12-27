@@ -12,6 +12,8 @@ import * as Chat from './chat.js';
 import * as Score from './score.js';
 import { getLegalMoves } from './rules.js';
 
+const TURN_SECS = 30;   // shown only; the host does the timing
+
 // hooks (all optional, used by Quick Join): onSeated(), onFull(), onStartsIn(secs), onLost() -> true to skip the notice
 export async function joinHostedRoom(roomId, name, hooks = {}) {
 	lobbyHooks = hooks;
@@ -28,6 +30,8 @@ export async function joinHostedRoom(roomId, name, hooks = {}) {
 	});
 	Net.onNet('disconnected', () => {
 		if (hooks.onLost?.()) return;
+		Render.stopClock();
+		Render.setRematch('The host left');
 		pushLog('Disconnected from the host.');
 		Render.renderLog();
 		Chat.addMessage('System', 'Disconnected from the host.', true);
@@ -97,6 +101,8 @@ function handleHostMessage(data) {
 			break;
 		case 'state':
 			if (data.event === 'deal') {
+				S.players = [];
+				document.getElementById('gameOverModal')?.classList.remove('open');
 				ensureRoster(data.snapshot.players);
 				applySnapshot(data.snapshot);
 				UI.showGameScreen();
@@ -106,7 +112,12 @@ function handleHostMessage(data) {
 				applySnapshot(data.snapshot);
 			}
 			switch (data.event) {
-				case 'play': Render.animatePlay(data.playerIdx, data.card); break;
+				case 'play': {
+					const me = S.players[S.localSeatIdx];
+					if (data.playerIdx === S.localSeatIdx && me) me.hand = me.hand.filter(c => c.id !== data.card?.id);
+					Render.animatePlay(data.playerIdx, data.card);
+					break;
+				}
 				case 'resolve-pickup': Render.animatePickup(data.pickupPlayerIdx); break;
 				case 'resolve-discard': Render.animateDiscard(); break;
 				case 'next-trick': Render.refreshBoard(); break;
@@ -129,13 +140,15 @@ function handleHostMessage(data) {
 }
 
 function refreshPrompt() {
-	if (S.phase !== 'playing') { Render.setActiveSeat(-1); Render.renderHumanHand([]); return; }
+	if (S.phase !== 'playing') { Render.stopClock(); Render.setActiveSeat(-1); Render.renderHumanHand([]); return; }
 	const onTurnIdx = S.activeOrder[S.turnPointer];
 	Render.setActiveSeat(onTurnIdx);
 	const onTurn = onTurnIdx === S.localSeatIdx;
 	const trickLabel = S.trick.isFirstTrick ? 'Opening trick' : `Trick ${S.trickNumber}`;
 	const otherName = S.players[onTurnIdx]?.name || '';
 	Render.setHeaderStatus(`${trickLabel} · ${onTurn ? 'Your' : otherName + "'s"} turn`);
+	if (S.players[onTurnIdx] && S.players[onTurnIdx].kind !== 'bot') Render.startClock(TURN_SECS, `${S.trickNumber}:${S.turnPointer}`);
+	else Render.stopClock();
 	const me = S.players[S.localSeatIdx];
 	if (onTurn && me) {
 		const legal = getLegalMoves(me.hand, S.trick, S.trick.isFirstTrick);

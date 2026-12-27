@@ -1,6 +1,7 @@
 // The page's side of the leaderboard. Every call may fail (offline, not signed in, not set up): the game never waits on it.
 import * as Auth from './auth.js';
 import { playerName } from './name.js';
+import { isBadName } from './filter.js';
 import { rankFor, progressText } from './ranks.js';
 import { ICON } from './icons.js';
 
@@ -99,7 +100,7 @@ export async function openBoard() {
 	out.top.forEach((p, i) => {
 		const li = document.createElement('li');
 		if (out.me && p.id === out.me.id) li.className = 'me';
-		for (const [cls, text] of [['b-rank', i + 1], ['b-name', p.name], ['b-games', `${p.wins}/${p.games}`], ['b-points', p.points]]) {
+		for (const [cls, text] of [['b-rank', i + 1], ['b-name', isBadName(p.name) ? 'Player' : p.name], ['b-games', `${p.wins}/${p.games}`], ['b-points', p.points]]) {
 			const span = document.createElement('span'); span.className = cls; span.textContent = text; li.appendChild(span);
 		}
 		// the rank goes under the name
