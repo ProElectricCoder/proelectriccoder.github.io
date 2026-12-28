@@ -230,7 +230,15 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 .mbody[hidden]{display:none}
 .mbody>*{flex:none}
 .trophies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#mJournal .trophies{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+#mJournal .trophies{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.jcard{display:flex;flex-direction:column;gap:3px;padding:6px 6px 9px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid transparent}
+.jcard.got{background:linear-gradient(160deg,#173b46,#12242b);border-color:#2f6d78}
+.jpic{border-radius:8px;overflow:hidden;background:linear-gradient(#17637a,#082a37);aspect-ratio:11/5}
+.jpic canvas{display:block;width:100%;height:100%}
+.jcard:not(.got) .jpic{filter:saturate(.3) brightness(.75)}
+.jcard:not(.got) canvas{filter:brightness(0);opacity:.65}
+.jcard b{font-size:13.5px;line-height:1.2;padding:2px 3px 0}
+.jcard span{font-size:11.5px;color:var(--dim);line-height:1.25;padding:0 3px}
 #bMenu{position:relative}
 #bMenu.fresh::after{content:'';position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid #06222b}
 .tro{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);opacity:.5}
