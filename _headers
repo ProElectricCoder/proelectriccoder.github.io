@@ -8,10 +8,13 @@
 /Projects/NewTab/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=0, must-revalidate
+# The ElectronCSS library: browsers keep it for a day, then use the old copy while fetching a new one (up to a week)
 /ElectronCSS/CubicGradient.js
   Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /ElectronCSS/FireStorm.js
   Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /Projects/Chat/engine.js
   Access-Control-Allow-Origin: *
 /Projects/Chat/App/modules/webpush-crypto.js
