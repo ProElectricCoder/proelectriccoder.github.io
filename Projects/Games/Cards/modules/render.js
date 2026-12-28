@@ -3,6 +3,9 @@
 // on this particular browser gets the interactive hand row; everyone else
 // is just rendered from whatever's currently in S.
 import * as Sound from './sound.js';
+import * as Stats from './stats.js';
+import * as Tips from './tips.js';
+import { rankFor } from './ranks.js';
 import { S } from './state.js';
 import { ICON } from './icons.js';
 import { SUIT_META, RANK_LABEL, sortHand } from './deck.js';
@@ -76,8 +79,17 @@ export function setRematch(waiting) {
 }
 let turnHeard = '';
 
+// A signed-in player's rank, under their name. Bots and guests have none.
+function seatRank(p) {
+	if (!p.points) return '';
+	const rank = rankFor(p.points);
+	return `<div class="seat-rank tier-${rank.tier}" role="img" aria-label="${rank.tier} ${rank.value}">${ICON[rank.tier]} ${rank.value}</div>`;
+}
+
 export function renderTable() {
 	turnHeard = '';
+	Stats.begin(S.matchId);
+	Tips.newGame();
 	const seatsLayer = $('seats'); if (!seatsLayer) return;
 	seatsLayer.innerHTML = '';
 	const n = S.numPlayers;
@@ -91,6 +103,7 @@ export function renderTable() {
 		seat.innerHTML = `
 			<div class="seat-av">${avatarHtml(p.avatarUrl, seatAvatarFallback(p, i))}</div>
 			<div class="seat-name">${escapeHtml(p.name)}</div>
+			${seatRank(p)}
 			<div class="seat-count">${seatCardCount(p)} ${ICON.cards}</div>
 		`;
 		seatsLayer.appendChild(seat);
@@ -126,6 +139,7 @@ export function refreshBoard() {
 		if (countEl) countEl.innerHTML = n > 0 ? `${n} ${ICON.cards}` : (finish ? `#${finish.place} ${ICON.star}` : '…');
 		seat.classList.toggle('seat-out', n === 0);
 	});
+	if (S.finishOrder.some(f => f.idx === S.localSeatIdx)) { Stats.record(true); Tips.escaped(); }
 	renderHumanHand([]);
 	renderDiscardCounter();
 }
@@ -189,6 +203,7 @@ export function renderHumanHand(legalCards) {
 	const legalIds = new Set(legalCards.map(c => c.id));
 	const me = S.players[S.localSeatIdx];
 	const hand = sortHand(me?.hand || []);
+	if (legalCards.length) Tips.turn(S.trick, legalCards);
 	if (!hand.length) {
 		wrap.innerHTML = S.phase === 'gameOver' || !me
 			? ''
@@ -235,7 +250,12 @@ function flyPileTo(targetEl) {
 	setTimeout(() => { pile.innerHTML = ''; }, 420);
 }
 
-export function animatePickup(playerIdx) { flyPileTo($('seat-' + playerIdx)); Sound.play('pickup'); }
+export function animatePickup(playerIdx) { flyPileTo($('seat-' + playerIdx)); Sound.play('pickup'); Tips.pickup(playerIdx === S.localSeatIdx); }
+// The cards already on the table, for a player who has just rejoined.
+export function renderPile() {
+	const pile = $('trickPile'); if (!pile) return;
+	pile.innerHTML = S.trick.plays.map((p, i) => `<div class="pile-card-wrap" style="--i:${i}"><div class="pile-card-anim">${renderCard(p.card, 'pile')}<div class="pile-card-name">${escapeHtml(S.players[p.playerIdx]?.name || '')}</div></div></div>`).join('');
+}
 export function animateDiscard() { flyPileTo($('discardPileIndicator')); setTimeout(renderDiscardCounter, 420); }
 
 // ── Log ───────────────────────────────────────────────────────────
@@ -253,6 +273,8 @@ export function showGameOver(loser) {
 	const loserRow = loser
 		? `<li class="loser-line">Stuck with the pile — ${escapeHtml(loser.name)}${loser.idx === S.localSeatIdx ? ' (you)' : ''}</li>`
 		: '';
+	Stats.record(S.finishOrder.some(f => f.idx === S.localSeatIdx));
+	Tips.finish();
 	$('standingsList').innerHTML = rows + loserRow;
 	$('gameOverTitle').textContent = loser && loser.idx === S.localSeatIdx
 		? 'You got stuck!'
@@ -263,7 +285,7 @@ export function showGameOver(loser) {
 }
 
 // ── Lobby (online mode) ──────────────────────────────────────────────
-export function renderLobby({ roomId, maxSeats, seats, isHost, started }) {
+export function renderLobby({ roomId, maxSeats, seats, isHost, started, hard }) {
 	const eyebrow = $('lobbyEyebrow'), title = $('lobbyRoomId'), list = $('lobbySeats');
 	if (eyebrow) eyebrow.textContent = isHost ? 'Hosting' : 'Joined';
 	if (title) title.textContent = roomId || '—';
@@ -278,6 +300,19 @@ export function renderLobby({ roomId, maxSeats, seats, isHost, started }) {
 			rows.push(`<div class="${cls}"><span class="lobby-seat-av">${av}</span>${label}</div>`);
 		}
 		list.innerHTML = rows.join('');
+	}
+	// Table settings: the host can change them while waiting, everyone else reads them
+	$('lobbySettings')?.classList.toggle('hidden', !isHost || started);
+	const info = $('lobbyInfo');
+	if (info) { info.classList.toggle('hidden', isHost); info.textContent = `${maxSeats} seats · ${hard ? 'Hard' : 'Normal'} bots`; }
+	if (isHost) {
+		const taken = Math.max(0, ...seats.map(s => s.idx)) + 1;   // a taken seat cannot be removed
+		const grid = $('lobbyPcGrid');
+		if (grid) grid.innerHTML = [3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" class="pc-btn${n === maxSeats ? ' active' : ''}" aria-pressed="${n === maxSeats}" ${n < taken ? 'disabled' : ''} onclick="CardsApp.setSeats(${n})">${n}</button>`).join('');
+		for (const b of document.querySelectorAll('#lobbyBotGrid .pc-btn')) {
+			const active = (b.dataset.level === 'hard') === !!hard;
+			b.classList.toggle('active', active); b.setAttribute('aria-pressed', active);
+		}
 	}
 	$('lobbyStartBtn')?.classList.toggle('hidden', !isHost || started);
 	$('lobbyWaitMsg')?.classList.toggle('hidden', isHost);

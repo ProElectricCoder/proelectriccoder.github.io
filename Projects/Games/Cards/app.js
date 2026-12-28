@@ -79,6 +79,7 @@ function nameForJoin({ always = false } = {}) {
 import * as RoomDirectory from './modules/room-directory.js';
 import * as QuickMatch from './modules/quickmatch.js';
 import * as Score from './modules/score.js';
+import * as Tips from './modules/tips.js';
 
 let onlineRole = null; // 'host' | 'guest' | null — who I am in the current online session
 
@@ -90,11 +91,19 @@ window.CardsApp = {
 	},
 	openRules() { UI.toggleRules(true); },
 	openBoard() { Score.openBoard(); },
+	openStats() { Score.openStats(); },
+	closeStats() { Score.closeStats(); },
+	hideTip() { Tips.hide(); },
+	stopTips() { Tips.stop(); },
+	setSeats(n) { if (onlineRole === 'host') Lobby.setSeats(n); },
+	setBots(level) { if (onlineRole === 'host') Lobby.setHard(level === 'hard'); },
 	closeBoard() { Score.closeBoard(); },
 	closeRules() { UI.toggleRules(false); },
 	newGame() {
 		QuickMatch.cancel();
 		stopGame();
+		Guest.forgetSeat();
+		showRejoin();
 		if (onlineRole === 'host') Lobby.leaveHostedRoom(); else if (onlineRole) Net.disconnectNet();
 		onlineRole = null;
 		UI.showSetupScreen();
@@ -179,9 +188,38 @@ window.CardsApp = {
 		}
 	},
 
+	// Back into a game after the page was closed or reloaded.
+	async rejoin() {
+		const pass = Guest.rejoinable();
+		const btn = document.getElementById('rejoinBtn');
+		if (!pass) { showRejoin(); return; }
+		btn.disabled = true; btn.textContent = 'Rejoining…';
+		let settle;
+		const seated = new Promise(resolve => { settle = resolve; });
+		const timer = setTimeout(() => settle(false), 8000);
+		try {
+			onlineRole = 'guest';
+			await Guest.joinHostedRoom(pass.roomId, pass.name, {
+				onSeated() { settle(true); },
+				onFull() { settle(false); },
+			});
+			if (!await seated) throw new Error('gone');
+		} catch {
+			Guest.forgetSeat();
+			Net.disconnectNet();
+			onlineRole = null;
+			alert('That game is over, or its host has left.');
+		} finally {
+			clearTimeout(timer);
+			btn.disabled = false; btn.textContent = 'Rejoin your game';
+			showRejoin();
+		}
+	},
+
 	// ── Lobby ────────────────────────────────────────────────────────
 	leaveLobby() {
 		QuickMatch.cancel();
+		Guest.forgetSeat();
 		if (onlineRole === 'host') Lobby.leaveHostedRoom(); else Net.disconnectNet();
 		onlineRole = null;
 		UI.showSetupScreen();
@@ -204,22 +242,28 @@ window.CardsApp = {
 	},
 };
 
+function showRejoin() {
+	document.getElementById('rejoinBtn').hidden = !Guest.rejoinable();
+}
+
 function showSound() {
 	const b = document.getElementById('soundBtn'), off = Sound.isMuted();
 	b.innerHTML = off ? ICON.soundOff : ICON.soundOn;
 	b.setAttribute('aria-label', off ? 'Turn sound on' : 'Mute sound');
 }
 showSound();
+showRejoin();
 for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, Sound.unlock);
 
 // ── Boot ────────────────────────────────────────────────────────────
 // Don't leave a listed room behind when the host closes the tab.
-window.addEventListener('pagehide', () => { if (onlineRole === 'host' && S.roomId) RoomDirectory.closeRoom(S.roomId).catch(() => {}); });
+window.addEventListener('pagehide', () => { if (onlineRole === 'host' && S.roomId) { Lobby.sayGoodbye(); RoomDirectory.closeRoom(S.roomId).catch(() => {}); } });
 const roomParam = new URLSearchParams(location.search).get('room');
 let openedInvite = false;
 Auth.initAuth(user => {
 	fillNames();
 	UI.renderAuthArea(user);
+	Score.loadMyPoints();
 	// Opened from an invite link: a guest is asked for a name and then joins.
 	if (roomParam && !openedInvite) {
 		openedInvite = true;

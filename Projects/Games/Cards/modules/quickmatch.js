@@ -118,13 +118,14 @@ function countdown(secs, mine) {
 			wait.classList.remove('hidden');
 			wait.textContent = left ? `Starting in ${left}s. Bots take any empty seats.` : 'Starting…';
 		}
-		if (!hosting || (left && Lobby.playerCount() < SEATS)) return;
+		if (!hosting || left) return;   // a table that fills up is started by modules/lobby.js
 		clearInterval(ticker);
 		const alone = Lobby.playerCount() === 1;
 		if (!alone) { Lobby.startHostedGame(); return; }
 		// nobody came: play it as an ordinary game against bots, which also counts for the leaderboard
+		const hard = Lobby.isHard();
 		Lobby.leaveHostedRoom(); setRole(null);
-		startLocalGame(SEATS, hostName).then(() => { pushLog('Nobody else joined in time, so you are playing against bots.'); Render.renderLog(); });
+		startLocalGame(S.maxSeats, hostName, hard).then(() => { pushLog('Nobody else joined in time, so you are playing against bots.'); Render.renderLog(); });
 	};
 	ticker = setInterval(tick, 250);
 	tick();

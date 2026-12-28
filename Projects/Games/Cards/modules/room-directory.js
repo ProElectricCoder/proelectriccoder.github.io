@@ -34,6 +34,11 @@ export async function updateFilledSeats(roomId, filledSeats) {
 	await db().collection('openRooms').doc(roomId).update({ filledSeats });
 }
 
+export async function updateMaxSeats(roomId, maxSeats) {
+	if (!roomId) return;
+	await db().collection('openRooms').doc(roomId).update({ maxSeats });
+}
+
 export async function closeRoom(roomId) {
 	if (!roomId) return;
 	await db().collection('openRooms').doc(roomId).delete();

@@ -1,6 +1,7 @@
 // The page's side of the leaderboard. Every call may fail (offline, not signed in, not set up): the game never waits on it.
 import * as Auth from './auth.js';
 import { playerName } from './name.js';
+import * as Stats from './stats.js';
 import { isBadName } from './filter.js';
 import { rankFor, progressText } from './ranks.js';
 import { ICON } from './icons.js';
@@ -23,6 +24,16 @@ async function call(body, { method = 'POST', timeout = 8000 } = {}) {
 	finally { clearTimeout(timer); }
 }
 
+// Your points, for the rank shown at the table. null when signed out or not on the board yet.
+let points = null;
+export const myPoints = () => Auth.isRealUser() ? points : null;
+export async function loadMyPoints() {
+	points = null;
+	if (!Auth.isRealUser()) return;
+	const out = await call(null, { method: 'GET' });
+	points = out.me?.points || null;
+}
+
 // The line under the standings when a game ends.
 let note = '';
 export function show(text) {
@@ -33,6 +44,7 @@ export function show(text) {
 function showAward(out) {
 	if (out.error) show(out.error);
 	else if (out.points) {
+		points = out.total;
 		const rank = rankFor(out.total);
 		const up = rank.name !== rankFor(out.total - out.points).name;
 		show(`+${out.points} leaderboard points (${out.total} in all). ` + (up ? `Rank up: ${rank.name}!` : progressText(out.total)));
@@ -115,3 +127,15 @@ export async function openBoard() {
 	mine.textContent = out.me ? `You are #${out.me.rank} with ${out.me.points} points. ${progressText(out.me.points)}.` : Auth.isRealUser() ? 'Finish a game to get on the board.' : 'Sign in to get on the board.';
 }
 export function closeBoard() { document.getElementById('boardModal').classList.remove('open'); }
+
+// ── Your stats (modules/stats.js) ──
+export function openStats() {
+	const s = Stats.read(), list = document.getElementById('statsList');
+	const rate = s.games ? Math.round(100 * s.out / s.games) + '%' : '—';
+	list.innerHTML = [['Games played', s.games], ['Times you got away', s.out], ['Escape rate', rate], ['Current streak', s.streak], ['Best streak', s.best]]
+		.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+	const mine = myPoints();
+	document.getElementById('statsRank').textContent = mine ? `Leaderboard: ${mine} points. ${progressText(mine)}.` : '';
+	document.getElementById('statsModal').classList.add('open');
+}
+export function closeStats() { document.getElementById('statsModal').classList.remove('open'); }

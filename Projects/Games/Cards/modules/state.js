@@ -3,6 +3,7 @@ export const S = {
 	mode: 'local',           // 'local' | 'host' | 'guest'
 	localSeatIdx: 0,          // which seat THIS browser plays as
 	roomId: null,
+	matchId: null,            // online game id
 	maxSeats: 0,
 	user: null,               // Firebase user once signed in (online mode)
 
@@ -22,6 +23,7 @@ export const S = {
 
 export function resetState(seatSpecs, mode, localSeatIdx) {
 	S.mode = mode;
+	S.matchId = null;
 	S.localSeatIdx = localSeatIdx;
 	S.numPlayers = seatSpecs.length;
 	S.players = seatSpecs.map((spec, i) => ({
@@ -32,6 +34,7 @@ export function resetState(seatSpecs, mode, localSeatIdx) {
 		avatarUrl: spec.avatarUrl || null,
 		hand: [],
 		handKnown: mode !== 'guest' || i === localSeatIdx,
+		points: spec.points || null,
 		count: 0,
 	}));
 	S.trick = { plays: [], isFirstTrick: true };

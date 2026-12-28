@@ -14,32 +14,97 @@ import { getLegalMoves } from './rules.js';
 
 const TURN_SECS = 30;   // shown only; the host does the timing
 
+// ── The seat pass: kept on this device, so that a dropped or reloaded page can take its seat back ──
+const PASS = 'getawaySeat', PASS_LIFE = 15 * 60 * 1000;
+let memoryPass = null;
+function readPass() {
+	try { return JSON.parse(localStorage.getItem(PASS)) || memoryPass; } catch { return memoryPass; }
+}
+function writePass(pass) {
+	memoryPass = pass;
+	try { pass ? localStorage.setItem(PASS, JSON.stringify(pass)) : localStorage.removeItem(PASS); } catch { /* storage blocked */ }
+}
+// The room of a game this player can still get back into, or null.
+export function rejoinable() {
+	const p = readPass();
+	return p?.playing && Date.now() - p.at < PASS_LIFE ? p : null;
+}
+export function forgetSeat() { writePass(null); retry++; }
+const touchPass = playing => { const p = readPass(); if (p) writePass({ ...p, playing, at: Date.now() }); };
+
+let retry = 0;   // bumped by every join and every goodbye: an older attempt to reconnect then stops
+let hostLeft = false;
+
 // hooks (all optional, used by Quick Join): onSeated(), onFull(), onStartsIn(secs), onLost() -> true to skip the notice
 export async function joinHostedRoom(roomId, name, hooks = {}) {
 	lobbyHooks = hooks;
+	retry++;
+	hostLeft = false;
+	const old = readPass();
+	const key = old?.roomId === roomId ? old.key : crypto.randomUUID();
+	writePass({ roomId, key, name, playing: old?.roomId === roomId && old.playing, at: Date.now() });
 	S.phase = 'lobby';
 	S.roomId = roomId;
 	S.mode = 'guest';
 	Chat.clearMessages();
-	Net.onNet('connected', () => {
-		Net.sendToHost({
-			type: 'hello',
-			name: playerName(name),
-			avatarUrl: firebase.auth().currentUser?.photoURL || null,
-		});
+	listen(roomId, name, key, hooks);
+	await Net.joinRoom(roomId);
+}
+
+function hello(name, key) {
+	Net.sendToHost({
+		type: 'hello',
+		name: playerName(name),
+		avatarUrl: firebase.auth().currentUser?.photoURL || null,
+		points: Score.myPoints(),
+		key,
 	});
+}
+
+function listen(roomId, name, key, hooks) {
+	Net.onNet('connected', () => hello(name, key));
 	Net.onNet('disconnected', () => {
 		if (hooks.onLost?.()) return;
-		Render.stopClock();
-		Render.setRematch('The host left');
-		pushLog('Disconnected from the host.');
-		Render.renderLog();
-		Chat.addMessage('System', 'Disconnected from the host.', true);
-		Render.setHeaderStatus('Disconnected');
-		Render.setPrompt('Lost connection to the host — they may have closed the room.');
+		if (!hostLeft && (S.phase === 'playing' || S.phase === 'resolving')) reconnect(roomId, name, key, hooks);
+		else lost();
 	});
 	Net.onNet('host-message', ({ data }) => handleHostMessage(data));
-	await Net.joinRoom(roomId);
+}
+
+function lost() {
+	touchPass(false);
+	Render.stopClock();
+	Render.setRematch('The host left');
+	pushLog('Disconnected from the host.');
+	Render.renderLog();
+	Chat.addMessage('System', 'Disconnected from the host.', true);
+	Render.setHeaderStatus('Disconnected');
+	Render.setPrompt('Lost connection to the host — they may have closed the room.');
+}
+
+// The connection dropped mid-game. A bot plays for us meanwhile; keep trying to get back to the table.
+// Counted in attempts rather than time, since a phone in the background freezes the page.
+async function reconnect(roomId, name, key, hooks) {
+	const mine = ++retry;
+	Render.stopClock();
+	Render.renderHumanHand([]);
+	Render.setHeaderStatus('Reconnecting');
+	Render.setPrompt('Connection lost. Getting your seat back…');
+	for (let tries = 0; tries < 8 && mine === retry; tries++) {
+		Net.disconnectNet();
+		let answered = false;
+		listen(roomId, name, key, hooks);
+		Net.onNet('disconnected', () => {});
+		Net.onNet('host-message', ({ data }) => {
+			if (data?.type === 'full') { retry++; Net.disconnectNet(); lost(); return; }   // no seat kept for us
+			if (data?.type === 'seat') { answered = true; listen(roomId, name, key, hooks); }
+			handleHostMessage(data);
+		});
+		try { await Net.joinRoom(roomId); } catch { /* offline: try again */ }
+		for (let t = 0; t < 16 && !answered && mine === retry; t++) await new Promise(r => setTimeout(r, 500));
+		if (answered) return;
+	}
+	if (mine === retry) { Net.disconnectNet(); lost(); }
 }
 
 let lobbyHooks = {};
@@ -54,9 +119,10 @@ function applySnapshot(snap) {
 	S.finishOrder = snap.finishOrder;
 	S.phase = snap.phase;
 	S.log = snap.log;
+	S.matchId = snap.matchId;
 	snap.players.forEach(sp => {
 		const p = S.players[sp.idx];
-		if (p) { p.name = sp.name; p.kind = sp.kind; p.count = sp.count; p.avatarUrl = sp.avatarUrl || null; }
+		if (p) { p.name = sp.name; p.kind = sp.kind; p.count = sp.count; p.avatarUrl = sp.avatarUrl || null; p.points = sp.points || null; }
 	});
 }
 
@@ -66,6 +132,7 @@ function ensureRoster(snapPlayers) {
 	S.players = snapPlayers.map(sp => ({
 		idx: sp.idx, name: sp.name, kind: sp.kind, gid: null,
 		avatarUrl: sp.avatarUrl || null,
+		points: sp.points || null,
 		hand: sp.idx === S.localSeatIdx ? (prevHand || []) : [],
 		handKnown: sp.idx === S.localSeatIdx,
 		count: sp.count,
@@ -77,12 +144,16 @@ const validCard = c => c && typeof c === 'object' && typeof c.id === 'string' &&
 function handleHostMessage(data) {
 	if (!data || typeof data !== 'object') return;
 	switch (data.type) {
+		case 'bye':
+			hostLeft = true;
+			touchPass(false);
+			break;
 		case 'full':
 			if (lobbyHooks.onFull) lobbyHooks.onFull(); else UI.showRoomFullMessage();
 			break;
 		case 'lobby':
 			S.maxSeats = data.maxSeats;
-			Render.renderLobby({ roomId: data.roomId, maxSeats: data.maxSeats, seats: data.seats, isHost: false, started: false });
+			Render.renderLobby({ roomId: data.roomId, maxSeats: data.maxSeats, seats: data.seats, isHost: false, started: false, hard: data.hard === true });
 			UI.showLobbyScreen();
 			if (Number.isFinite(data.startsIn)) lobbyHooks.onStartsIn?.(Math.min(60, Math.max(0, data.startsIn)));
 			break;
@@ -100,13 +171,15 @@ function handleHostMessage(data) {
 			refreshPrompt();
 			break;
 		case 'state':
-			if (data.event === 'deal') {
+			if (data.event === 'deal' || data.event === 'rejoin') {
 				S.players = [];
+				touchPass(true);
 				document.getElementById('gameOverModal')?.classList.remove('open');
 				ensureRoster(data.snapshot.players);
 				applySnapshot(data.snapshot);
 				UI.showGameScreen();
 				Render.renderTable();
+				if (data.event === 'rejoin') { Render.refreshBoard(); Render.renderPile(); Render.renderLog(); }
 				Score.takeSeat(data.snapshot.matchId, data.snapshot.players.length, S.localSeatIdx, data.snapshot.players[S.localSeatIdx]?.name);
 			} else {
 				applySnapshot(data.snapshot);
@@ -125,6 +198,7 @@ function handleHostMessage(data) {
 			refreshPrompt();
 			break;
 		case 'game-over':
+			touchPass(false);
 			applySnapshot(data.snapshot);
 			Render.refreshBoard();
 			Render.setHeaderStatus('Game over');

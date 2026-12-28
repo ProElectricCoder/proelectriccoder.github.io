@@ -49,7 +49,8 @@ function allBotsRemaining() {
 	return !S.players.some(p => p.kind !== 'bot' && p.hand.length > 0);
 }
 
-let hardBots = false;  // games against bots only: the search bot (modules/hardbot.js)
+let hardBots = false;  // the search bot (modules/hardbot.js)
+let turnSeq = 0;       // bumped by every turn, so that a bot's pending move cannot outlive it
 let solo = null;       // ranked game against bots: { gid, seed, moves }
 let matchId = null;    // online game id, for the leaderboard
 let random = Math.random;
@@ -79,14 +80,14 @@ export async function startLocalGame(numPlayers, humanName, hard = false) {
 	let ranked = null;
 	try { ranked = await Score.startSolo(numPlayers, humanName, hard); } finally { starting = false; }
 	const avatarUrl = firebase.auth().currentUser?.photoURL || null;
-	const specs = [{ name: playerName(humanName), kind: 'local', avatarUrl }];
+	const specs = [{ name: playerName(humanName), kind: 'local', avatarUrl, points: Score.myPoints() }];
 	for (let i = 1; i < numPlayers; i++) specs.push({ name: `Bot ${i}`, kind: 'bot' });
 	hardBots = hard;
 	beginGame(specs, 'local', 0, ranked);
 }
 
-export function startHostGame(seatSpecs) {
-	hardBots = false;
+export function startHostGame(seatSpecs, hard = false) {
+	hardBots = hard;
 	beginGame(seatSpecs, 'host', 0);
 }
 
@@ -96,6 +97,7 @@ function beginGame(seatSpecs, mode, localSeatIdx, ranked = null) {
 	solo = ranked;
 	random = solo ? seeded(solo.seed) : Math.random;
 	matchId = mode === 'host' ? Score.newMatchId() : null;
+	S.matchId = matchId;
 	Score.show(mode === 'local' && !solo ? 'This game is not ranked. Sign in to earn leaderboard points.' : '');
 	if (matchId) Score.takeSeat(matchId, S.numPlayers, localSeatIdx, seatSpecs[localSeatIdx].name);
 	seenStates = new Set(); penalized = new Map();
@@ -153,7 +155,7 @@ function snapshot() {
 		finishOrder: S.finishOrder,
 		phase: S.phase,
 		matchId,
-		players: S.players.map(p => ({ idx: p.idx, name: p.name, kind: p.kind, count: p.hand.length, avatarUrl: p.avatarUrl || null })),
+		players: S.players.map(p => ({ idx: p.idx, name: p.name, kind: p.kind, count: p.hand.length, avatarUrl: p.avatarUrl || null, points: p.points || null })),
 		log: S.log.slice(-12),
 	};
 }
@@ -166,6 +168,7 @@ function advanceTurn() {
 	const playerIdx = currentPlayerIdx();
 	const player = S.players[playerIdx];
 
+	const seq = ++turnSeq;
 	Render.setActiveSeat(playerIdx);
 	const trickLabel = S.trick.isFirstTrick ? 'Opening trick' : `Trick ${S.trickNumber}`;
 	Render.setHeaderStatus(`${trickLabel} · ${playerIdx === S.localSeatIdx ? 'Your' : player.name + "'s"} turn`);
@@ -185,7 +188,7 @@ function advanceTurn() {
 		Render.setPrompt(`Waiting for ${player.name}…`);
 		const delay = allBotsRemaining() ? FAST_BOT_DELAY_MS : BOT_DELAY_MS;
 		later(() => {
-			if (S.phase !== 'playing') return;
+			if (S.phase !== 'playing' || seq !== turnSeq) return;   // a player may have taken the seat back
 			let move;
 			if (S.trickCycleBreak) {
 				const legal = getLegalMoves(player.hand, S.trick, S.trick.isFirstTrick);
@@ -381,4 +384,24 @@ export function convertSeatToBot(gid) {
 	if (S.mode === 'host') Net.broadcast(publicEventMsg('next-trick'));
 	// if it was their turn, the bot has to be told to play it
 	if (S.phase === 'playing' && currentPlayerIdx() === p.idx) advanceTurn();
+}
+
+// A player who dropped is back (modules/lobby.js): the seat is theirs again, and they are sent the game as it stands.
+export function restoreSeat(seatIdx, gid) {
+	const p = S.players[seatIdx];
+	if (!p || seatIdx === S.localSeatIdx) return;
+	const back = p.kind === 'bot';
+	p.kind = 'remote';
+	p.gid = gid;
+	if (back) { pushLog(`${p.name} is back.`); Render.renderLog(); }
+	Net.sendTo(gid, publicEventMsg('rejoin'));
+	Net.sendTo(gid, { type: 'hand', hand: p.hand });
+	if (S.phase === 'gameOver') {
+		const loser = S.players.find(pl => pl.hand.length > 0);
+		Net.sendTo(gid, { type: 'game-over', finishOrder: S.finishOrder, loserIdx: loser?.idx ?? null, snapshot: snapshot() });
+		return;
+	}
+	if (back) Net.broadcast(publicEventMsg('next-trick'));
+	// their turn: stop the bot (or the old clock) and give them a full turn
+	if (S.phase === 'playing' && currentPlayerIdx() === seatIdx) { Render.stopClock(); advanceTurn(); }
 }

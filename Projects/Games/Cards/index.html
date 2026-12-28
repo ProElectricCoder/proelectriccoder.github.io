@@ -220,6 +220,16 @@
 		.b-points{width:46px;text-align:right;flex-shrink:0;font-weight:700;color:var(--text)}
 		.b-tier{display:block;font-size:.7rem;color:var(--dim)}
 		.tier-Diamond .ico,.tier-Heart .ico{color:#f0566a}
+		.seat-rank{display:flex;align-items:center;gap:2px;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--dim);line-height:1}
+		.pc-btn:disabled{opacity:.3;cursor:default}
+		.tip-box{max-width:520px;margin:0 auto 10px;padding:10px 12px;border:1px solid var(--tbh);border-radius:10px;background:rgba(0,255,255,.07);font-size:.8rem;line-height:1.45;color:var(--text)}
+		.tip-box[hidden],#rejoinBtn[hidden]{display:none}
+		.tip-actions{display:flex;justify-content:flex-end;gap:14px;margin-top:6px}
+		.tip-actions button{background:none;border:none;color:var(--tp);font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+		.stats-list{margin:0 0 14px}
+		.stats-list div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:.84rem}
+		.stats-list dt{color:var(--dim)}
+		.stats-list dd{margin:0;font-family:'JetBrains Mono',monospace;font-weight:700}
 		.tier-Club .ico,.tier-Spade .ico{color:var(--text)}
 
 		.ico{width:1.1em;height:1.1em;vertical-align:-.18em;display:inline-block;flex-shrink:0}
@@ -256,6 +266,8 @@
 		<div class="setup-eyebrow">Shedding · Trick-Taking</div>
 		<h1 class="setup-title">GETAWAY</h1>
 		<p class="setup-sub">Shed every card before anyone else. Follow suit, dodge the highest card, and don't get stuck holding the pile.</p>
+
+		<button id="rejoinBtn" class="btn-start" style="margin-bottom:14px" onclick="CardsApp.rejoin()" hidden>Rejoin your game</button>
 
 		<div class="mode-tabs">
 			<button class="mode-tab active" id="modeTabLocal" onclick="CardsApp.setupMode('local')">Play vs Bots</button>
@@ -320,6 +332,7 @@
 		</div>
 
 		<button class="btn-link" onclick="CardsApp.openBoard()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg> Leaderboard</button>
+		<button class="btn-link" onclick="CardsApp.openStats()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg> Your stats</button>
 		<button class="btn-link" onclick="CardsApp.openRules()">How to play</button>
 		<button class="btn-link" onclick="PECReviews&&PECReviews.open('getaway','Getaway')">Review Getaway</button>
 	</div>
@@ -334,6 +347,16 @@
 		<button class="btn-link" style="margin-bottom:6px" onclick="CardsApp.copyRoomLink()">Copy invite link</button>
 		<div class="f-lbl" style="margin-top:14px">Players</div>
 		<div id="lobbySeats" class="lobby-seats"></div>
+		<div id="lobbySettings" class="hidden">
+			<div class="f-lbl">Seats (empty ones fill with bots)</div>
+			<div id="lobbyPcGrid" class="pc-grid"></div>
+			<div class="f-lbl">Bots</div>
+			<div id="lobbyBotGrid" class="pc-grid" style="grid-template-columns:1fr 1fr">
+				<button type="button" class="pc-btn" data-level="normal" onclick="CardsApp.setBots('normal')">Normal</button>
+				<button type="button" class="pc-btn" data-level="hard" onclick="CardsApp.setBots('hard')">Hard</button>
+			</div>
+		</div>
+		<div id="lobbyInfo" class="lobby-wait hidden"></div>
 		<button id="lobbyStartBtn" class="btn-start hidden" onclick="CardsApp.startHostedGame()">Start Game →</button>
 		<div id="lobbyWaitMsg" class="lobby-wait hidden">Waiting for the host to start…</div>
 		<button class="btn-link" onclick="CardsApp.leaveLobby()">Leave</button>
@@ -367,6 +390,10 @@
 	</div>
 
 	<div class="hand-dock">
+		<div id="tipBox" class="tip-box" role="status" hidden>
+			<p id="tipText"></p>
+			<div class="tip-actions"><button type="button" onclick="CardsApp.hideTip()">Got it</button><button type="button" onclick="CardsApp.stopTips()">Turn tips off</button></div>
+		</div>
 		<div class="prompt-row"><div id="prompt" class="prompt">—</div><span id="turnClock" class="turn-clock" role="timer" hidden></span></div>
 		<div id="humanHand" class="hand-row"></div>
 	</div>
@@ -387,7 +414,7 @@
 		<p>The Ace of Spades leads the very first trick. Everyone else throws a Spade if they have one (any Spade — your choice), a Club if they don't, or any card if they have neither. This one trick is special — every card played in it is removed from the game for good. Nobody picks it up.</p>
 
 		<h3>Leading a Trick</h3>
-		<p>After the opening trick, whoever leads plays their lowest card. If their lowest card is a 2 and they're holding an unbroken run right above it (like 2-3-4), they lead the top of that run instead — dumping as many low cards as possible in one go.</p>
+		<p>After the opening trick, whoever leads may play any card.</p>
 
 		<h3>Following Suit</h3>
 		<p>Everyone else must follow the suit that was led — any card of that suit is fine, your choice.</p>
@@ -403,13 +430,13 @@
 
 		<h3>How the bots play</h3>
 		<p>Bots follow the rules mechanically: lead their lowest card (or a low run), play defensively in the middle of a trick (their highest card that still stays under the table), and — as the last to act — throw their highest card of the suit, since by then they can see exactly what's safe. You get to choose for yourself within the same constraints.</p>
-		<p>Hard bots, for games against bots, think ahead. They guess where the unseen cards are many times over, play each choice out and pick the one that leaves them stuck least often. They never look at your hand.</p>
+		<p>Hard bots think ahead. They guess where the unseen cards are many times over, play each choice out and pick the one that leaves them stuck least often. They never look at your hand.</p>
 
 		<h3>Points and Leaderboard</h3>
 		<p>Sign in to earn points. For each opponent who finishes behind you: 5 points for a signed-in player, 1 for a bot or guest. If you are the one left holding cards you get nothing. Online games count when at least two signed-in players are in them. The name in your name box appears on the leaderboard and on your invite links.</p>
 		<p>Your points also give you a rank, a card from &#9827;&#xFE0E;2 up to &#9824;&#xFE0E;A. Each suit runs from 2 to 10, then J, Q, K and A. &#9827;&#xFE0E; starts at 0 points, &#9830;&#xFE0E; at 130, &#9829;&#xFE0E; at 390 and &#9824;&#xFE0E; at 910. &#9824;&#xFE0E;A takes 1870.</p>
 		<h3>Playing Online</h3>
-		<p>Quick Join puts you in an open room, or opens one and waits 1 minute for others; bots take the empty seats. A room starts by itself as soon as every seat is taken. In online games you have 30 seconds for each turn; after that your lowest playable card is played for you. When a game ends, the host can deal again to the same room. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play. Swear words are starred out, and abusive, hateful, threatening or sexual messages are not sent. To check this, messages may be sent to OpenAI’s moderation service.</p>
+		<p>Quick Join puts you in an open room, or opens one and waits 1 minute for others; bots take the empty seats. While the room waits, its host can change the number of seats and make the bots Normal or Hard. A room starts by itself when a player takes the last seat. In online games you have 30 seconds for each turn; after that your lowest playable card is played for you. If your connection drops, a bot plays for you until you are back: the page reconnects by itself, or shows a Rejoin button when you open it again. This works while the host stays connected. Signed-in players show their rank under their name. When a game ends, the host can deal again to the same room. Joining never needs an account. Hosting a room of your own does, since everyone in the room should be able to trust who's running it; sign in with Google, GitHub, or an email you can verify. The host's browser runs the game; everyone else's hand stays private to them. A chat bubble in the corner lets everyone in the room talk while you play. Swear words are starred out, and abusive, hateful, threatening or sexual messages are not sent. To check this, messages may be sent to OpenAI’s moderation service.</p>
 	</div>
 </div>
 
@@ -444,6 +471,16 @@
 		<ol class="board-list" id="boardList"></ol>
 		<div class="score-line" id="boardMe"></div>
 		<button class="btn-start" onclick="CardsApp.closeBoard()">Close</button>
+	</div>
+</div>
+
+<div id="statsModal" class="modal-overlay board-overlay" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+	<div class="modal-box">
+		<h2 id="statsTitle">Your stats</h2>
+		<p class="board-help">Games finished on this device, against bots and online.</p>
+		<dl class="stats-list" id="statsList"></dl>
+		<div class="score-line" id="statsRank"></div>
+		<button class="btn-start" onclick="CardsApp.closeStats()">Close</button>
 	</div>
 </div>
 

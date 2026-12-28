@@ -18,7 +18,7 @@ stub('ui.js', ['showGameScreen']);
 fs.writeFileSync(path.join(tmp, 'modules', 'score.js'), `export let next = null; export const state = {};
 export function deal(seed) { next = seed; }
 export async function startSolo() { return (state.game = { seed: next, moves: [] }); }
-export function finishSolo() {} export function show() {} export function newMatchId() {} export function takeSeat() {} export function reportMatch() {}`);
+export function finishSolo() {} export function myPoints() { return null; } export function show() {} export function newMatchId() {} export function takeSeat() {} export function reportMatch() {}`);
 
 const queue = [];
 globalThis.setTimeout = fn => { queue.push(fn); return 0; };
