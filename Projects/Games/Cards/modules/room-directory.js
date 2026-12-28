@@ -39,15 +39,20 @@ export async function closeRoom(roomId) {
 	await db().collection('openRooms').doc(roomId).delete();
 }
 
-// Open rooms with a free seat, oldest first. Deliberately does no server-side filtering beyond a document limit:
-// a single unfiltered fetch avoids needing any Firestore composite index, which can't be configured from here.
-// A quick-match room only lives for 30 seconds, so older ones are leftovers (with slack for a wrong device clock).
+// Open rooms with a free seat, oldest first. Only the newest 25 entries are read: rooms left behind by closed tabs
+// pile up, and without the order they could crowd every live room out. (Ordering by one field needs no custom index.)
+// A quick-match room only lives for a minute, so older ones are leftovers (with slack for a wrong device clock).
+const DEAD_MS = 60 * 60 * 1000;   // well past anything live, so it is safe to clear away
+
 export async function findOpenRooms() {
-	const snap = await db().collection('openRooms').limit(25).get();
+	const snap = await db().collection('openRooms').orderBy('createdAt', 'desc').limit(25).get();
 	const now = Date.now();
-	return snap.docs
-		.map(d => d.data())
-		.map(r => ({ ...r, createdMs: r.createdAt?.toMillis?.() ?? now }))
-		.filter(r => r.roomId && (r.filledSeats || 0) < (r.maxSeats || 0) && now - r.createdMs <= (r.quick ? QUICK_STALE_MS : STALE_MS))
-		.sort((a, b) => a.createdMs - b.createdMs);
+	const rooms = [];
+	for (const doc of snap.docs) {
+		const r = doc.data();
+		const createdMs = r.createdAt?.toMillis?.() ?? now;
+		if (now - createdMs > DEAD_MS) { doc.ref.delete().catch(() => {}); continue; }
+		if (r.roomId && (r.filledSeats || 0) < (r.maxSeats || 0) && now - createdMs <= (r.quick ? QUICK_STALE_MS : STALE_MS)) rooms.push({ ...r, createdMs });
+	}
+	return rooms.sort((a, b) => a.createdMs - b.createdMs);
 }

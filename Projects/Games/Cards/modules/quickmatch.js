@@ -1,6 +1,6 @@
-// ── Quick Join: join an open room, or open one and wait 30 seconds ──────
+// ── Quick Join: join an open room, or open one and wait a minute ──────────
 // No account needed: the first player to press Quick Join hosts a room as a guest, everyone who presses it in the next
-// 30 seconds lands in that room, and bots take the empty seats when the countdown ends (or at once when it fills up).
+// minute lands in that room, and bots take the empty seats when the countdown ends (or at once when it fills up).
 import { S, pushLog } from './state.js';
 import * as Auth from './auth.js';
 import * as Net from './net.js';
@@ -11,7 +11,7 @@ import * as UI from './ui.js';
 import * as RoomDirectory from './room-directory.js';
 import { startLocalGame } from './game.js';
 
-export const WAIT_SECS = 30;
+export const WAIT_SECS = 60;
 export const SEATS = 4;
 const REPLY_MS = 7000;   // a room whose host does not answer in this time is treated as gone
 

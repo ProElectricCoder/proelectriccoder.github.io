@@ -50,6 +50,15 @@ function systemNotice(text) {
 	Chat.addMessage('System', text, true);
 }
 
+// Every seat taken: deal, after a moment in which the last arrival sees the table fill up.
+function startWhenFull() {
+	const room = S.roomId;
+	if (roster.size + 1 < S.maxSeats) return;
+	setTimeout(() => {
+		if (S.roomId === room && S.mode === 'host' && roster.size + 1 >= S.maxSeats) startHostedGame();
+	}, 1000);
+}
+
 function onPeerMessage(gid, data) {
 	if (!data || typeof data !== 'object') return;
 	if (data.type === 'hello') {
@@ -68,6 +77,7 @@ function onPeerMessage(gid, data) {
 		systemNotice(`${name} joined the room.`);
 		broadcastRoster();
 		RoomDirectory.updateFilledSeats(S.roomId, roster.size + 1).catch(() => {});
+		startWhenFull();
 	} else if (data.type === 'move' && started) {
 		handleRemoteMove(gid, data.cardId);
 	} else if (data.type === 'CHAT_MESSAGE') {
