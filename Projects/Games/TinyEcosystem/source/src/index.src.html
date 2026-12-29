@@ -49,6 +49,27 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 <style>
 #scene{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 #fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:25;display:block}
+/* the shore is part of the scene; only the things on top of it change */
+#fx{transition:transform .5s ease}
+body.looking #fx{visibility:hidden}
+body.ashore #toasts,body.ashore #stack,body.ashore #tip,body.ashore #coach,body.ashore .dockwrap{visibility:hidden}
+body.still #fx,body.still .shore-sign{transition:none}
+.shore-sign{position:absolute;left:50%;top:clamp(84px,12%,130px);transform:translateX(-50%);width:min(360px,calc(100vw - 32px));padding:12px 18px;text-align:center;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+body.atshore .shore-sign{visibility:visible;opacity:1;transition:opacity .3s .3s}
+.shore-sign h3{margin:0 0 6px;font:400 22px var(--title);color:var(--accent)}
+.shore-sign p{margin:4px 0;font-size:14px;line-height:1.4}
+.shore-sign small{display:block;margin-top:8px;color:var(--dim);font-size:13px}
+@media (max-height:420px){.shore-sign{top:8px;width:300px;padding:8px 12px}.shore-sign h3{font-size:18px;margin-bottom:2px}.shore-sign p{font-size:12px;margin:1px 0}.shore-sign small{margin-top:3px;font-size:12px}}
+.shore-btn{position:absolute;top:64%;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:10px 12px;color:inherit;font:600 14px var(--ui);cursor:pointer}
+.shore-btn[hidden]{display:none}
+.shore-btn b{font-size:22px;line-height:14px;margin-top:-3px}
+#lookBtn{right:calc(10px + env(safe-area-inset-right));margin-top:-50px}
+#lookBtn[aria-pressed="true"]{background:var(--accent);color:#3a2300}
+#toShore{right:calc(10px + env(safe-area-inset-right))}
+#toPond{left:calc(10px + env(safe-area-inset-left))}
+#digBtn{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
+@media (max-height:420px){#digBtn{left:auto;transform:none;right:calc(10px + env(safe-area-inset-right))}}
+@media (max-height:420px){.shore-btn{top:52%}#toShore{top:72%}#lookBtn{left:calc(10px + env(safe-area-inset-left));right:auto;top:36%;margin-top:0}}
 #hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .bar>*{pointer-events:auto}
@@ -197,6 +218,11 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
   </div>
   <div class="tip" id="tip" hidden>Tap the water</div>
   <div class="spacer"></div>
+  <div class="shore-sign glass"><h3>The shore</h3><p>Land creatures are coming in an update.</p><p>They will need an evolved pond.</p><small id="shoreNeed"></small></div>
+  <button class="shore-btn glass" id="lookBtn" aria-pressed="false" title="Drag to look around" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Look</span></button>
+  <button class="shore-btn glass" id="digBtn" hidden></button>
+  <button class="shore-btn glass" id="toShore" hidden><span>Shore</span><b aria-hidden="true">›</b></button>
+  <button class="shore-btn glass" id="toPond" hidden><b aria-hidden="true">‹</b><span>Pond</span></button>
 
   <aside class="sheet glass" id="sheet" hidden>
     <header class="sh-head"><h2><span id="shTitle"></span> <small class="num" id="shSub"></small></h2><button class="x" id="shClose" aria-label="Close panel"></button></header>

@@ -53,6 +53,27 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 <style>
 #scene{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 #fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:25;display:block}
+/* the shore is part of the scene; only the things on top of it change */
+#fx{transition:transform .5s ease}
+body.looking #fx{visibility:hidden}
+body.ashore #toasts,body.ashore #stack,body.ashore #tip,body.ashore #coach,body.ashore .dockwrap{visibility:hidden}
+body.still #fx,body.still .shore-sign{transition:none}
+.shore-sign{position:absolute;left:50%;top:clamp(84px,12%,130px);transform:translateX(-50%);width:min(360px,calc(100vw - 32px));padding:12px 18px;text-align:center;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+body.atshore .shore-sign{visibility:visible;opacity:1;transition:opacity .3s .3s}
+.shore-sign h3{margin:0 0 6px;font:400 22px var(--title);color:var(--accent)}
+.shore-sign p{margin:4px 0;font-size:14px;line-height:1.4}
+.shore-sign small{display:block;margin-top:8px;color:var(--dim);font-size:13px}
+@media (max-height:420px){.shore-sign{top:8px;width:300px;padding:8px 12px}.shore-sign h3{font-size:18px;margin-bottom:2px}.shore-sign p{font-size:12px;margin:1px 0}.shore-sign small{margin-top:3px;font-size:12px}}
+.shore-btn{position:absolute;top:64%;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:10px 12px;color:inherit;font:600 14px var(--ui);cursor:pointer}
+.shore-btn[hidden]{display:none}
+.shore-btn b{font-size:22px;line-height:14px;margin-top:-3px}
+#lookBtn{right:calc(10px + env(safe-area-inset-right));margin-top:-50px}
+#lookBtn[aria-pressed="true"]{background:var(--accent);color:#3a2300}
+#toShore{right:calc(10px + env(safe-area-inset-right))}
+#toPond{left:calc(10px + env(safe-area-inset-left))}
+#digBtn{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
+@media (max-height:420px){#digBtn{left:auto;transform:none;right:calc(10px + env(safe-area-inset-right))}}
+@media (max-height:420px){.shore-btn{top:52%}#toShore{top:72%}#lookBtn{left:calc(10px + env(safe-area-inset-left));right:auto;top:36%;margin-top:0}}
 #hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .bar>*{pointer-events:auto}
@@ -201,6 +222,11 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
   </div>
   <div class="tip" id="tip" hidden>Tap the water</div>
   <div class="spacer"></div>
+  <div class="shore-sign glass"><h3>The shore</h3><p>Land creatures are coming in an update.</p><p>They will need an evolved pond.</p><small id="shoreNeed"></small></div>
+  <button class="shore-btn glass" id="lookBtn" aria-pressed="false" title="Drag to look around" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Look</span></button>
+  <button class="shore-btn glass" id="digBtn" hidden></button>
+  <button class="shore-btn glass" id="toShore" hidden><span>Shore</span><b aria-hidden="true">›</b></button>
+  <button class="shore-btn glass" id="toPond" hidden><b aria-hidden="true">‹</b><span>Pond</span></button>
 
   <aside class="sheet glass" id="sheet" hidden>
     <header class="sh-head"><h2><span id="shTitle"></span> <small class="num" id="shSub"></small></h2><button class="x" id="shClose" aria-label="Close panel"></button></header>
@@ -2156,12 +2182,12 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     if (!jar) return;
     jar.t += dt; var P = jarPose();
     if (P.pour > 0) for (var n = 0; n < 2; n++) jar.drops.push({ x: P.mx + rnd(-2, 2), y: P.my, vx: rnd(55, 105), vy: rnd(-10, 30), r: rnd(1.6, 2.8) });
-    for (var dI = jar.drops.length - 1; dI >= 0; dI--) { var dp = jar.drops[dI]; dp.vy += 430 * dt; dp.x += dp.vx * dt; dp.y += dp.vy * dt; if (dp.y >= SURF + cam) { ripples.push({ x: dp.x, y: SURF + 3, r: 2, a: 0.45, rain: 1 }); jar.drops.splice(dI, 1); } }
+    for (var dI = jar.drops.length - 1; dI >= 0; dI--) { var dp = jar.drops[dI]; dp.vy += 430 * dt; dp.x += dp.vx * dt; dp.y += dp.vy * dt; if (dp.y >= SURF + viewY()) { ripples.push({ x: dp.x, y: SURF + 3, r: 2, a: 0.45, rain: 1 }); jar.drops.splice(dI, 1); } }
     jar.crit.forEach(function (c) {
       if (!c.st && jar.t >= c.at) { c.st = 1; c.x = P.mx; c.y = P.my; c.vx = rnd(60, 120); c.vy = rnd(-30, 30); }
       if (c.st === 1) {
         c.vy += 430 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.sp * dt;
-        if (c.y >= SURF + cam) { c.st = 2; ripples.push({ x: c.x, y: SURF + 3, r: 3, a: 0.7 }); for (var k = 0; k < 8; k++) parts.push({ k: 's', x: c.x, y: SURF, vx: rnd(-60, 60), vy: -rnd(30, 110), l: 0, m: rnd(0.4, 0.8), r: rnd(1.2, 2.6), c: 'rgba(170,230,255,.9)' }); Snd.init(); Snd.stir(1); }
+        if (c.y >= SURF + viewY()) { c.st = 2; ripples.push({ x: c.x, y: SURF + 3, r: 3, a: 0.7 }); for (var k = 0; k < 8; k++) parts.push({ k: 's', x: c.x, y: SURF, vx: rnd(-60, 60), vy: -rnd(30, 110), l: 0, m: rnd(0.4, 0.8), r: rnd(1.2, 2.6), c: 'rgba(170,230,255,.9)' }); Snd.init(); Snd.stir(1); }
       }
     });
     if (jar.t >= jar.dur) { camT = Math.min(camT, Math.max(jar.pre, 0)); jar = null; }
@@ -2312,6 +2338,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
 
   var mudC = document.createElement('canvas'), MUD_LIP = 14;
   function buildMud() {
+    soilTile = soilPat = burrow = null;
     var w = W + 40, h = Math.max(20, H - GY + MUD_LIP + 24), x, i, n;
     mudC.width = Math.round(w * DPR); mudC.height = Math.round(h * DPR);
     var m = mudC.getContext('2d'); m.setTransform(DPR, 0, 0, DPR, 0, 0); m.clearRect(0, 0, w, h);
@@ -2332,6 +2359,11 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     m.restore();
     // wet sheen along the top edge
     m.strokeStyle = 'rgba(190,146,92,.55)'; m.lineWidth = 2; m.beginPath(); for (x = 0; x <= w + 8; x += 8) { if (x) m.lineTo(x, top(x)); else m.moveTo(x, top(x)); } m.stroke();
+    if (shoreOn()) {   // fade out before the land's soil takes over
+      var fx0 = W * 0.78 + 20, fx1 = W * 0.9 + 20, fade = m.createLinearGradient(fx0, 0, fx1, 0);
+      fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, '#000');
+      m.globalCompositeOperation = 'destination-out'; m.fillStyle = fade; m.fillRect(fx0, 0, w - fx0, h); m.globalCompositeOperation = 'source-over';
+    }
   }
 
   var motes = [], skaters = [];
@@ -2376,29 +2408,382 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
       if (d < reach) { m.px += dx / d * (reach - d) * 0.6; m.py += dy / d * (reach - d) * 0.6; }
     });
   }
+  // The whole place is built like a table: water, sand and grass share one top surface with one
+  // shoreline, and the cut-through (pond and soil) is its front. The camera can rest anywhere:
+  // sx slides from the pond (0) to the shore (1), ly looks up (0 to 1). Either one tips the camera
+  // so the top surface opens out. Left out on CrazyGames until there are creatures to buy there.
+  var ashore = false, sx = 0, ly = 0, sxT = 0, lyT = 0, lookMode = false;
+  function shoreOn() { return !window.CrazyGames; }
+  function shoreOpen() { return !titleOn && shoreOn() && (st.tiers >= 2 || st.evolutions > 0); }
+  function shoreLine() { return H * (H < 520 ? 0.58 : 0.6); }   // where the waterline ends up on screen
+  function tip() { return shoreOn() ? Math.max(sx, ly) : 0; }
+  function depthPx() { return tip() * (shoreLine() - H * (H < 520 ? 0.3 : 0.28)); }   // height of the top surface
+  function dig() { return shoreOn() ? Math.max(0, -ly) * clamp((sx - 0.8) * 5, 0, 1) : 0; }
+  function viewY() { return cam + tip() * (shoreLine() - SURF - cam) - dig() * H * 0.44; }
+  function waterX() { return shoreOn() ? W * 1.02 : W; }
+  function moveShoreCam(dt) {
+    var k = Math.min(1, dt * 6);
+    sx += (sxT - sx) * k; ly += (lyT - ly) * k;
+    if (!S.motion || Math.abs(sxT - sx) < 0.002) sx = sxT;
+    if (!S.motion || Math.abs(lyT - ly) < 0.002) ly = lyT;
+  }
+  function moveTo(x, y) {
+    if (!shoreOpen()) x = y = 0;
+    else if ((x > 0 || y !== 0) && !$('#sheet').hidden) $('#shClose').click();
+    sxT = clamp(x, 0, 1); lyT = clamp(y, sxT < 0.95 ? 0 : -1, 1); paintShoreUI();
+  }
+  function setLookMode(on) { lookMode = !!on && shoreOpen(); drag = null; paintShoreUI(); }
+  function paintShoreUI() {
+    var open = shoreOpen(), n = st.evolutions | 0, sheet = !$('#sheet').hidden;
+    if (!open && (sxT || lyT || lookMode)) { sxT = lyT = 0; lookMode = false; }
+    ashore = sxT > 0.5;
+    var c = document.body.classList;
+    c.toggle('still', !S.motion); c.toggle('ashore', ashore); c.toggle('atshore', sxT > 0.75 && lyT > -0.3); c.toggle('looking', tip() > 0.02 || dig() > 0.02);
+    $('#toShore').hidden = !open || sheet || sxT >= 1; $('#toPond').hidden = !open || sheet || (sxT <= 0 && !lyT);
+    $('#lookBtn').hidden = !open || sheet; $('#lookBtn').setAttribute('aria-pressed', lookMode);
+    $('#lookBtn').lastChild.textContent = lookMode ? 'Done' : 'Look';
+    $('#digBtn').hidden = !open || sheet || sxT < 0.5; var dg = lyT < -0.3 ? 'Back up \u25b4' : 'Underground \u25be'; if ($('#digBtn').textContent !== dg) $('#digBtn').textContent = dg;
+    var need = n >= 2 ? 'Your pond has evolved enough.' : 'Evolutions so far: ' + n + ' of 2.';
+    if ($('#shoreNeed').textContent !== need) $('#shoreNeed').textContent = need;
+  }
+  // the shoreline on the top surface, from the far edge (p = 0) to the front edge (p = 1)
+  function shoreX(p) { var v = 1 - p; return v * v * v * W * 1.23 + 3 * v * v * p * W * 1.15 + 3 * v * p * p * W * 1.2 + p * p * p * W * 1.13; }
+  function drawTop(nt) {
+    var k = tip(), B = depthPx(); if (B < 1) return;
+    var far = SURF - B, t = S.motion ? clock : 0, i, x, y, b, end = W * 2 + 40;
+    var u = clamp(Math.min(W / 800, H / 620), 0.7, 1.3);
+    // hills beyond the far edge
+    [[[126, 174, 152], [27, 66, 70], 44, 0.009], [[104, 156, 112], [24, 56, 54], 20, 0.017]].forEach(function (h) {
+      cx.fillStyle = mixc(h[0], h[1], nt); cx.beginPath(); cx.moveTo(-20, far + 2);
+      for (var x = -20; x <= end; x += 14) cx.lineTo(x, far - k * (h[2] + Math.sin(x * h[3] + h[2]) * h[2] * 0.4) * sc);
+      cx.lineTo(end, far + 2); cx.fill();
+    });
+    // water surface
+    var wg = cx.createLinearGradient(0, far, 0, SURF);
+    wg.addColorStop(0, mixc([134, 196, 204], [30, 70, 90], nt)); wg.addColorStop(1, mixc([62, 164, 180], [18, 62, 80], nt));
+    cx.fillStyle = wg; cx.fillRect(-20, far, W * 1.3 + 20, B + 1);
+    for (i = 0; i < 26; i++) {
+      var p = (i * 0.618 + 0.1) % 1, rx = (i * 0.7548) % 1 * W * 1.1 + Math.sin(t * 0.7 + i) * 6, ry = far + p * B, rl = (8 + 22 * p) * u;
+      stroke('rgba(225,248,255,' + (0.14 + 0.2 * p).toFixed(2) + ')', 1.2, [rx - rl, ry, rx, ry - 2, rx + rl, ry]);
+    }
+    for (i = 0; i < 5; i++) { var lp = [0.2, 0.55, 0.38, 0.72, 0.12][i], lx = W * [0.16, 0.34, 0.58, 0.8, 0.9][i], ls = u * (0.45 + 0.8 * lp); oval(lx, far + lp * B, 30 * ls, 30 * ls * 0.3 * k, 0, mixc([66, 150, 88], [28, 74, 52], nt)); stroke(mixc([44, 110, 66], [18, 52, 38], nt), 1.4, [lx, far + lp * B, lx + 12 * ls, far + lp * B - 2, lx + 27 * ls, far + lp * B - 3 * k]); }
+    // one shoreline: sand, then grass
+    function ground(off, col) {
+      cx.fillStyle = col; cx.beginPath(); cx.moveTo(shoreX(0) + off, far);
+      for (var i = 1; i <= 24; i++) cx.lineTo(shoreX(i / 24) + off * (0.5 + 0.5 * i / 24), far + B * i / 24);
+      cx.lineTo(end, SURF + 1); cx.lineTo(end, far); cx.fill();
+    }
+    ground(0, mixc([194, 166, 116], [82, 74, 56], nt));
+    var gg = cx.createLinearGradient(0, far, 0, SURF);
+    gg.addColorStop(0, mixc([112, 160, 88], [30, 68, 50], nt)); gg.addColorStop(1, mixc([142, 194, 100], [40, 86, 54], nt));
+    ground(38 * u, gg);
+    // everything standing on the land, drawn far to near
+    var things = [], blade = [mixc([74, 126, 62], [34, 78, 52], nt), mixc([70, 134, 56], [54, 112, 70], nt)], tall = 0.35 + 0.65 * k;
+    function put(px, p, draw) { things.push({ x: px, p: p, draw: draw }); }
+    for (i = 0; i < 110; i++) (function (i) {
+      var p = (i * 0.618) % 1, px = lerp(shoreX(p) + 52 * u, end, (i * 0.7548) % 1);
+      put(px, p, function (x, y, s) { var sw = Math.sin(t * 1.2 + i) * 3; s *= tall; for (var b = -1; b <= 1; b++) stroke(blade[p > 0.45 ? 1 : 0], 2 * s, [x + b * 3 * s, y, x + b * 7 * s, y - 9 * s, x + b * 11 * s + sw * s, y - (15 + i % 3 * 4) * s]); });
+    })(i);
+    for (i = 0; i < 11; i++) (function (i) {   // weeds and cattails along the shoreline
+      var p = (i + 0.4) / 11.4;
+      put(shoreX(p) + (i % 2 ? 30 : 14) * u, p, function (x, y, s) {
+        var sw = Math.sin(t + i) * 4, j; s *= tall;
+        if (i % 3 !== 1) { stroke(mixc([86, 112, 60], [50, 80, 50], nt), 2.4 * s, [x + 4 * s, y, x + 6 * s, y - 34 * s, x + 8 * s + sw, y - 70 * s]); oval(x + 8 * s + sw * 0.9, y - 62 * s, 4 * s, 11 * s, 0, mixc([120, 76, 40], [82, 54, 34], nt)); }
+        for (j = -2; j <= 2; j++) stroke(mixc([52, 128, 66], [44, 104, 66], nt), 2.6 * s, [x + j * 4 * s, y, x + j * 7 * s, y - 24 * s, x + j * 13 * s + sw * s, y - (44 - j * j * 4) * s]);
+      });
+    })(i);
+    // the creatures to come: shapes only
+    var ink = mixc([30, 46, 40], [5, 16, 16], nt), rim = 'rgba(205,255,225,.6)';
+    function fill() { cx.fillStyle = ink; cx.fill(); cx.strokeStyle = rim; cx.lineWidth = 1; cx.stroke(); }
+    function creature(fx, p, up, draw) {
+      put(W + W * fx, p, function (x, y, s) {
+        oval(x, y + 4 * s, 36 * s, 7 * s, 0, 'rgba(6,24,10,.35)');
+        cx.save(); cx.translate(x, y - up * s); cx.scale(s * 1.35, s * 1.35); draw(); cx.restore();
+        cx.fillStyle = 'rgba(255,208,77,' + (0.75 + 0.25 * Math.sin(t * 2 + fx * 9)).toFixed(2) + ')'; cx.font = '700 ' + Math.round(20 * s + 6) + 'px Fredoka, sans-serif'; cx.textAlign = 'center'; cx.fillText('?', x, y - up * s - 58 * s);
+      });
+    }
+    creature(0.33, 0.3, 56 + Math.sin(t * 2) * 6, function () {   // dragonfly
+      var f = Math.sin(t * 22) * 2;
+      [[-13, -15, -2.2, 19], [13, -15, -0.95, 19], [-16, -5, -2.85, 17], [17, -6, -0.3, 17]].forEach(function (w) {
+        cx.beginPath(); cx.ellipse(w[0], w[1] + f, w[3], 4.8, w[2], 0, 6.28); cx.fillStyle = 'rgba(200,235,255,.38)'; cx.fill(); cx.strokeStyle = rim; cx.lineWidth = 1; cx.stroke();
+      });
+      cx.beginPath(); cx.ellipse(-8, 0, 20, 2.6, 0, 0, 6.28); fill(); cx.beginPath(); cx.arc(14, -1, 5, 0, 6.28); fill();
+    });
+    creature(0.5, 0.66, 8, function () {   // lizard
+      stroke(ink, 4, [-6, 0, -13, 2, -10, 7]); stroke(ink, 4, [12, -1, 20, 2, 17, 7]);
+      cx.beginPath(); cx.moveTo(-42, 4); cx.quadraticCurveTo(-22, -2, -10, -8); cx.quadraticCurveTo(6, -16, 16, -10); cx.quadraticCurveTo(30, -16, 34, -8); cx.quadraticCurveTo(30, -3, 18, -2); cx.quadraticCurveTo(0, 4, -12, 1); cx.quadraticCurveTo(-26, 6, -42, 4); fill();
+    });
+    creature(0.72, 0.84, 14, function () {   // snake
+      var w = Math.sin(t * 1.5) * 2, path = [-40, 10, -26, -8 + w, -14, 6, -2, 18 - w, 12, 4, 22, -6, 24, -18];
+      stroke(rim, 9, path); stroke(ink, 7, path);
+      cx.beginPath(); cx.ellipse(27, -20, 8, 5, -0.2, 0, 6.28); fill(); if (Math.sin(t * 3) > 0.5) stroke('#d8606a', 1.2, [35, -21, 39, -21, 42, -24]);
+    });
+    creature(0.8, 0.24, 24, function () {   // fox
+      cx.beginPath(); cx.moveTo(14, -2); cx.quadraticCurveTo(44, -4 + Math.sin(t * 1.3) * 3, 40, 18); cx.quadraticCurveTo(30, 26, 12, 20); fill();
+      cx.beginPath(); cx.moveTo(-14, 22); cx.quadraticCurveTo(-16, -2, -8, -12); cx.lineTo(-22, -16); cx.lineTo(-13, -22); cx.lineTo(-14, -36); cx.lineTo(-5, -26); cx.lineTo(3, -35); cx.lineTo(4, -20); cx.quadraticCurveTo(8, -12, 6, -6); cx.quadraticCurveTo(22, 4, 16, 22); cx.closePath(); fill();
+    });
+    things.sort(function (a, c) { return a.p - c.p; });
+    for (i = 0; i < things.length; i++) { b = things[i]; b.draw(b.x, far + 6 + b.p * Math.max(0, B - 14), u * (0.5 + 0.65 * b.p)); }
+  }
+  // One soil for the whole place, pond floor and land alike, so there is no join to see. The texture
+  // is a seamless tile anchored to the world.
+  var soilTile = null, soilPat = null;
+  function makeSoilTile() {
+    var S0 = 580, c = document.createElement('canvas'), m, i, seed = 7;
+    c.width = c.height = Math.round(S0 * DPR); m = c.getContext('2d'); m.setTransform(c.width / S0, 0, 0, c.height / S0, 0, 0);
+    function r(a, b) { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); }
+    function wrap(x, y, draw) { for (var dx = -S0; dx <= S0; dx += S0) for (var dy = -S0; dy <= S0; dy += S0) draw(x + dx, y + dy); }
+    function blob(col, x, y, rx, ry, rot) { wrap(x, y, function (px, py) { m.fillStyle = col; m.beginPath(); m.ellipse(px, py, rx, ry, rot, 0, 6.28); m.fill(); }); }
+    for (i = 0; i < 230; i++) blob(i % 2 ? 'rgba(22,12,4,.3)' : 'rgba(164,118,68,.2)', r(0, S0), r(0, S0), r(7, 26), r(3, 10), r(-0.4, 0.4));   // clods
+    for (i = 0; i < 2300; i++) { var col = i % 3 ? 'rgba(16,9,3,.45)' : 'rgba(208,166,110,.3)', w = r(1, 2.6); wrap(r(0, S0), r(0, S0), function (px, py) { m.fillStyle = col; m.fillRect(px, py, w, w * 0.8); }); }
+    for (i = 0; i < 66; i++) {   // pebbles, lit from above
+      var x = r(0, S0), y = r(0, S0), a = r(2.5, 7), rot = r(-0.5, 0.5);
+      blob('rgba(12,7,2,.45)', x + 1, y + 2, a * 1.35, a * 0.85, rot); blob(['#7d6a55', '#5d5348', '#8a7a62'][i % 3], x, y, a * 1.3, a * 0.8, rot); blob('rgba(255,240,210,.22)', x - a * 0.3, y - a * 0.3, a * 0.6, a * 0.25, rot);
+    }
+    for (i = 0; i < 36; i++) {   // root hairs
+      var px0 = r(0, S0), py0 = r(0, S0), ex = r(-16, 16), ey = r(12, 34), bx = r(-12, 12);
+      wrap(px0, py0, function (px, py) { m.strokeStyle = 'rgba(206,174,128,.28)'; m.lineWidth = 1; m.beginPath(); m.moveTo(px, py); m.quadraticCurveTo(px + bx, py + ey * 0.5, px + ex, py + ey); m.stroke(); });
+    }
+    soilTile = c; soilPat = null;
+  }
+  function floorY(x) { return GY + Math.sin((x + 20) * 0.013) * 5 + Math.sin((x + 20) * 0.047 + 2) * 2.5; }
+  function drawSoil() {
+    var end = W * 2 + 40, deep = SURF + H * 2.4, edge = shoreX(1), x0 = W * 0.92, x;
+    if (!soilTile) makeSoilTile();
+    if (!soilPat) { soilPat = cx.createPattern(soilTile, 'repeat'); if (soilPat.setTransform && window.DOMMatrix) soilPat.setTransform(new DOMMatrix().scale(580 / soilTile.width)); }
+    function outline() {
+      cx.moveTo(-20, floorY(-20)); for (x = -12; x < x0; x += 8) cx.lineTo(x, floorY(x));
+      cx.lineTo(x0, floorY(x0)); cx.bezierCurveTo(W * 1.02, GY, W * 1.04, SURF + 10, edge, SURF); cx.lineTo(end, SURF);
+    }
+    cx.beginPath(); outline(); cx.lineTo(end, deep); cx.lineTo(-20, deep); cx.closePath();
+    var g = cx.createLinearGradient(0, SURF, 0, SURF + H * 1.5); g.addColorStop(0, '#7a5531'); g.addColorStop(0.3, '#59391f'); g.addColorStop(0.65, '#34220f'); g.addColorStop(1, '#1b1209');
+    cx.fillStyle = g; cx.fill(); cx.fillStyle = soilPat; cx.fill();
+    cx.strokeStyle = 'rgba(190,146,92,.55)'; cx.lineWidth = 2; cx.beginPath(); outline(); cx.stroke();   // wet sheen
+  }
+  function drawFront(nt) {   // the soil past the pond, drawn again so it stands in front of the water
+    var end = W * 2 + 40, edge = shoreX(1), i, x;
+    cx.save(); cx.beginPath(); cx.rect(W * 0.9, -H, end, H * 5); cx.clip(); drawSoil(); cx.restore();
+    // dark topsoil, grass roots, then the lip of the land
+    cx.fillStyle = 'rgba(28,18,8,.4)'; cx.beginPath(); cx.moveTo(edge + 26, SURF); cx.lineTo(end, SURF); for (x = end; x > edge + 40; x -= 24) cx.lineTo(x, SURF + 17 + Math.sin(x * 0.05) * 4); cx.fill();
+    for (x = edge + 46; x < end; x += 15) stroke('rgba(214,190,140,.42)', 1, [x, SURF + 3, x + Math.sin(x) * 5, SURF + 10, x + Math.sin(x * 1.7) * 7, SURF + 14 + (x % 5) * 3]);
+    stroke(mixc([194, 166, 116], [82, 74, 56], nt), 5, [edge, SURF + 1, edge + 20, SURF + 1, edge + 40, SURF + 1]);
+    stroke(mixc([168, 214, 120], [52, 106, 70], nt), 5, [edge + 40, SURF + 1, W * 1.6, SURF + 1, end, SURF + 1]);
+  }
+  // life in the soil: earthworms, an ants' nest and a sleeping snake. The burrows are painted once
+  // (like the mud); only the creatures move.
+  var burrow = null;
+  function track(pts) {   // a smooth path through the points, measured so creatures can walk along it
+    var out = [], d = [0], i, k;
+    for (i = 0; i < pts.length - 1; i++) {
+      var a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], e = pts[Math.min(pts.length - 1, i + 2)];
+      for (k = i ? 1 : 0; k <= 16; k++) {
+        var t = k / 16, t2 = t * t, t3 = t2 * t;
+        out.push([0.5 * (2 * b[0] + (c[0] - a[0]) * t + (2 * a[0] - 5 * b[0] + 4 * c[0] - e[0]) * t2 + (3 * b[0] - a[0] - 3 * c[0] + e[0]) * t3),
+                  0.5 * (2 * b[1] + (c[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * c[1] - e[1]) * t2 + (3 * b[1] - a[1] - 3 * c[1] + e[1]) * t3)]);
+      }
+    }
+    for (i = 1; i < out.length; i++) d.push(d[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+    return { p: out, d: d, len: d[d.length - 1] };
+  }
+  function onTrack(tr, s) {   // [x, y, angle] at distance s along a path
+    s = clamp(s, 0, tr.len - 0.01);
+    var lo = 0, hi = tr.d.length - 1;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (tr.d[m] <= s) lo = m; else hi = m; }
+    var a = tr.p[lo], b = tr.p[hi], k = (s - tr.d[lo]) / (tr.d[hi] - tr.d[lo] || 1);
+    return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), Math.atan2(b[1] - a[1], b[0] - a[0])];
+  }
+  function buildBurrow() {
+    var u = clamp(Math.min(W / 800, H / 620), 0.75, 1.35), seed = 11;
+    function r(a, b) { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); }
+    function X(f) { return W + W * f; } function Y(f) { return SURF + H * f; }
+    var B = { u: u, x: W, y: SURF - 24, w: W + 40, h: H * 0.9 };
+    var shaft = track([[X(0.52), Y(0)], [X(0.555), Y(0.07)], [X(0.505), Y(0.16)], [X(0.545), Y(0.26)], [X(0.49), Y(0.35)], [X(0.5), Y(0.45)]]);
+    var rooms = [   // nursery, store, queen
+      { x: X(0.37), y: Y(0.19), rx: 54 * u, ry: 27 * u, from: 0.34 },
+      { x: X(0.67), y: Y(0.29), rx: 50 * u, ry: 25 * u, from: 0.56 },
+      { x: X(0.37), y: Y(0.46), rx: 62 * u, ry: 31 * u, from: 0.97 }];
+    rooms.forEach(function (m) {
+      var a = onTrack(shaft, shaft.len * m.from), side = m.x < a[0] ? 1 : -1, ex = m.x + side * m.rx * 0.7, ey = m.y + m.ry * 0.45;
+      m.way = track([[a[0], a[1]], [(a[0] + ex) / 2, (a[1] + ey) / 2 + 9 * u], [ex, ey]]); m.at = shaft.len * m.from;
+    });
+    var snakeWay = track([[X(0.76), Y(0)], [X(0.735), Y(0.12)], [X(0.8), Y(0.27)], [X(0.755), Y(0.41)], [X(0.79), Y(0.54)]]);
+    var den = { x: X(0.8), y: Y(0.6), rx: 88 * u, ry: 48 * u };
+    var worms = [[[0.1, 0.33], [0.17, 0.29], [0.24, 0.35], [0.3, 0.31]], [[0.57, 0.56], [0.62, 0.5], [0.67, 0.55], [0.7, 0.49]], [[0.86, 0.22], [0.9, 0.29], [0.95, 0.27], [0.985, 0.34]]]
+      .map(function (w) { return track(w.map(function (p) { return [X(p[0]), Y(p[1])]; })); });
+    var c = document.createElement('canvas'), m;
+    c.width = Math.round(B.w * DPR); c.height = Math.round(B.h * DPR); m = c.getContext('2d');
+    m.setTransform(DPR, 0, 0, DPR, -W * DPR, -B.y * DPR);
+    var holes = [];   // [x, y, radius] circles that together make every burrow, with rough walls
+    function dig(tr, rad) { var wob = 0; for (var d = 0; d <= tr.len; d += 2.5) { wob = clamp(wob + r(-0.09, 0.09), -0.22, 0.22); var p = onTrack(tr, d); holes.push([p[0] + r(-0.7, 0.7), p[1] + r(-0.7, 0.7), rad * (1 + wob)]); } }
+    dig(shaft, 10 * u); rooms.forEach(function (q) { dig(q.way, 9.5 * u); }); dig(snakeWay, 17 * u); worms.forEach(function (w) { dig(w, 7.5 * u); });
+    var blobs = rooms.concat([den]).map(function (q) {
+      var pts = [], n = 26, i;
+      for (i = 0; i < n; i++) { var a = i / n * 6.283, k = 1 + r(-0.09, 0.09); pts.push([q.x + Math.cos(a) * q.rx * k, q.y + Math.sin(a) * q.ry * k * (Math.sin(a) > 0 ? 0.82 : 1.08)]); }
+      return pts;
+    });
+    function shape(pts, grow, dy, q) {
+      m.beginPath();
+      for (var i = 0; i <= pts.length; i++) { var p = pts[i % pts.length], n = pts[(i + 1) % pts.length], x = q.x + (p[0] - q.x) * grow, y = q.y + (p[1] - q.y) * grow + dy, nx = q.x + (n[0] - q.x) * grow, ny = q.y + (n[1] - q.y) * grow + dy; if (!i) m.moveTo((x + nx) / 2, (y + ny) / 2); else m.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); }
+      m.fill();
+    }
+    function layer(col, grow, dy, shrink) {
+      m.fillStyle = col; m.beginPath(); holes.forEach(function (h) { var rr = h[2] * shrink + grow; m.moveTo(h[0] + rr, h[1] + dy); m.arc(h[0], h[1] + dy, rr, 0, 6.283); }); m.fill();
+      blobs.forEach(function (pts, i) { var q = rooms[i] || den; shape(pts, shrink + grow / q.rx, dy, q); });
+    }
+    layer('rgba(20,11,4,.35)', 7 * u, 2 * u, 1);      // shadow in the earth around the hole
+    layer('#9a6d41', 3.2 * u, 0, 1);                  // packed wall
+    layer('#160d05', 0, 0, 1);                        // the dark inside
+    layer('#2c1b0d', 0, 3.2 * u, 0.72);               // light falling on the back wall
+    layer('#3a2412', 0, 5.4 * u, 0.4);
+    // crumbs on the floors, straw in the den
+    holes.forEach(function (h, i) { if (i % 3 === 0) { m.fillStyle = r(0, 1) < 0.5 ? '#6b4a2b' : '#8a6238'; m.fillRect(h[0] + r(-h[2], h[2]) * 0.6, h[1] + h[2] * r(0.55, 0.85), r(1, 2.6) * u, r(1, 2) * u); } });
+    m.lineCap = 'round';
+    for (var i = 0; i < 90; i++) { var sx0 = den.x + r(-0.72, 0.72) * den.rx, sy0 = den.y + den.ry * r(0.34, 0.66) - Math.abs(sx0 - den.x) / den.rx * 9 * u; m.strokeStyle = ['#b89a58', '#8f7640', '#d2b877'][i % 3]; m.lineWidth = 1.3 * u; m.beginPath(); m.moveTo(sx0, sy0); m.quadraticCurveTo(sx0 + r(-9, 9) * u, sy0 + r(-5, 3) * u, sx0 + r(-17, 17) * u, sy0 + r(-4, 4) * u); m.stroke(); }
+    function egg(x, y, rx, ry, a, col) { m.fillStyle = col; m.beginPath(); m.ellipse(x, y, rx, ry, a, 0, 6.283); m.fill(); m.fillStyle = 'rgba(255,255,255,.6)'; m.beginPath(); m.ellipse(x - rx * 0.3, y - ry * 0.35, rx * 0.32, ry * 0.25, a, 0, 6.283); m.fill(); }
+    [[-64, 30], [-50, 34], [-57, 24]].forEach(function (e) { egg(den.x + e[0] * u, den.y + e[1] * u * 0.9, 8 * u, 10.5 * u, 0.4, '#efe6cc'); });
+    var n0 = rooms[0], floor = n0.y + n0.ry * 0.55;
+    for (i = 0; i < 16; i++) egg(n0.x + (-30 + (i % 7) * 6.5 + (i > 6 ? 3 : 0) + (i > 12 ? 3 : 0)) * u, floor - (i > 6 ? 5 : 0) * u - (i > 12 ? 4.5 : 0) * u, 3.8 * u, 2.6 * u, r(-0.5, 0.5), '#f6eed6');   // eggs
+    for (i = 0; i < 4; i++) {   // grubs
+      var gx = n0.x + (14 + i * 9) * u, gy = floor - (i % 2 ? 7 : 1) * u;
+      for (var k = 0; k < 5; k++) egg(gx + Math.cos(k * 0.55 + i) * 6 * u, gy + Math.sin(k * 0.55 + i) * 4 * u, (3.6 - Math.abs(k - 2) * 0.5) * u, (3.4 - Math.abs(k - 2) * 0.5) * u, 0, '#efe0bd');
+    }
+    var st1 = rooms[1];
+    for (i = 0; i < 34; i++) { var a = r(-1, 1), col = ['#d9b25c', '#a8c060', '#c98a4a', '#8aa84e'][i % 4]; egg(st1.x + a * st1.rx * 0.6, st1.y + st1.ry * 0.55 - r(0, 1) * (1 - Math.abs(a)) * 15 * u, r(2.6, 4.2) * u, r(1.8, 2.8) * u, r(-1.5, 1.5), col); }
+    // the two doorways in the grass, with their spoil heaps
+    [[shaft.p[0], 30], [snakeWay.p[0], 36]].forEach(function (o, n) {
+      var x = o[0][0], w = o[1] * u;
+      m.fillStyle = '#8a6238'; m.beginPath(); m.moveTo(x - w, SURF + 2); m.quadraticCurveTo(x - w * 0.45, SURF - (n ? 9 : 15) * u, x, SURF - (n ? 7 : 12) * u); m.quadraticCurveTo(x + w * 0.45, SURF - (n ? 9 : 15) * u, x + w, SURF + 2); m.fill();
+      m.fillStyle = '#160d05'; m.beginPath(); m.ellipse(x, SURF - (n ? 5 : 10) * u, (n ? 15 : 6) * u, (n ? 6 : 3.4) * u, 0, 0, 6.283); m.fill();
+      for (i = 0; i < 26; i++) { m.fillStyle = i % 2 ? '#a67c4c' : '#6b4a2b'; m.fillRect(x + r(-1.2, 1.2) * w, SURF - r(-1, 6) * u, 2.4 * u, 2 * u); }
+    });
+    B.c = c; B.shaft = shaft; B.rooms = rooms; B.den = den; B.worms = worms; B.snakeWay = snakeWay;
+    return B;
+  }
+  function drawWorm(tr, t, i, u) {
+    var len = Math.min(tr.len * 0.5, 92 * u), span = tr.len - len - 8 * u, f = (t * (7 + i) * u / span + i * 0.7) % 2, back = f > 1;
+    if (back) f = 2 - f;
+    var tail = 4 * u + f * span, n = 26, k, p, pts = [];
+    for (k = 0; k <= n; k++) {   // bunches up and stretches as it goes
+      var q = k / n, s = tail + (q + Math.sin(q * 6.28 - t * 3 * (back ? -1 : 1)) * 0.035) * len;
+      p = onTrack(tr, s); var wig = Math.sin(q * 9 - t * 3 + i) * 1.6 * u;
+      pts.push([p[0] - Math.sin(p[2]) * wig, p[1] + Math.cos(p[2]) * wig + 1.5 * u, p[2], (back ? 1 - q : q)]);
+    }
+    function rad(q) { return (q > 0.9 ? 4.6 - (q - 0.9) * 14 : q < 0.25 ? 2.2 + q * 10 : 4.8) * u; }
+    for (var pass = 0; pass < 3; pass++) for (k = 0; k <= n; k++) {
+      p = pts[k]; var saddle = p[3] > 0.6 && p[3] < 0.74, rr = rad(p[3]);
+      if (pass === 0) oval(p[0], p[1], rr + 1.1 * u, rr + 1.1 * u, 0, '#6e302c');
+      else if (pass === 1) oval(p[0], p[1], rr, rr, 0, saddle ? '#eaa793' : '#cf726a');
+      else if (k % 2 === 0) stroke('rgba(110,40,40,.55)', 0.9 * u, [p[0] + Math.sin(p[2]) * rr * 0.9, p[1] - Math.cos(p[2]) * rr * 0.9, p[0] + Math.cos(p[2]) * 1.6, p[1] + Math.sin(p[2]) * 1.6, p[0] - Math.sin(p[2]) * rr * 0.9, p[1] + Math.cos(p[2]) * rr * 0.9]);
+      else oval(p[0], p[1] - rr * 0.42, rr * 0.45, rr * 0.28, p[2], 'rgba(255,214,200,.6)');
+    }
+    p = pts[back ? 0 : n]; oval(p[0] + Math.cos(p[2]) * (back ? -2 : 2) * u, p[1] - 1.4 * u, 1 * u, 1 * u, 0, '#4a1a18');
+  }
+  function drawAnt(x, y, ang, ph, u, carry) {
+    cx.save(); cx.translate(x, y); if (Math.cos(ang) < 0) { cx.scale(-1, 1); ang = Math.PI - ang; } cx.rotate(ang); cx.scale(u, u);
+    function leg(x0, x1, y1, x2, y2, col) { cx.strokeStyle = col; cx.lineWidth = 0.95; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); cx.moveTo(x0, 0.6); cx.lineTo(x1, y1); cx.lineTo(x2, y2); cx.stroke(); }
+    for (var side = 0; side < 2; side++) for (var k = -1; k <= 1; k++) {   // far legs first, then near
+      var sw = Math.sin(ph + k * 2.1 + side * 3.14) * 2.2, lift = Math.max(0, Math.cos(ph + k * 2.1 + side * 3.14)) * 1.6;
+      leg(k * 1.6 + 0.6, k * 4.2 + sw * 0.5, side ? 0.2 : -1.6, k * 6 + sw, 5.4 - lift - side, side ? '#e8a878' : '#8a4a2c');
+    }
+    oval(-7, -0.6, 5, 3.6, -0.12, '#b9552d'); stroke('rgba(70,24,8,.55)', 0.7, [-8, -3.8, -6.6, -0.6, -8, 2.6]); stroke('rgba(70,24,8,.55)', 0.7, [-5.4, -3.8, -4, -0.6, -5.4, 2.6]);
+    oval(-8, -2.2, 2.2, 0.9, -0.2, 'rgba(255,200,160,.55)');
+    oval(-1.7, 0.4, 1.1, 1.1, 0, '#8a3a1c'); oval(1.2, -0.2, 3, 2.1, 0, '#c4633a'); oval(5.8, -1, 3.2, 2.9, 0.2, '#b9552d'); oval(5.4, -2.6, 1.3, 0.7, 0, 'rgba(255,200,160,.55)');
+    oval(6.8, -1.4, 0.95, 1.1, 0, '#140802');
+    var tw = Math.sin(ph * 0.7) * 1.2;
+    cx.strokeStyle = '#e8a878'; cx.lineWidth = 0.75; cx.beginPath(); cx.moveTo(7.6, -3); cx.lineTo(9.6, -6.6 + tw); cx.lineTo(13, -5 + tw); cx.moveTo(7, -3.2); cx.lineTo(7.4, -7.4 - tw); cx.lineTo(10.6, -8 - tw); cx.stroke();
+    stroke('#5a2410', 1, [8.4, 0.2, 10.4, 0.6, 9.8, 2]);
+    if (carry) oval(11.4, 0.6, 2.8, 2.2, 0.4, carry);
+    cx.restore();
+  }
+  function drawSnake(den, t, u) {
+    var br = 1 + Math.sin(t * 1.3) * 0.025, n = 340, i, pts = [];
+    function at(q) {   // tail (0) to neck (1): a loose coil, then the neck resting on top
+      if (q < 0.86) { var v = q / 0.86, a = 2.2 + v * 13.6, rr = 1 - v * 0.62; return [Math.cos(a) * 62 * rr, Math.sin(a) * 27 * rr + 7 - v * 17]; }
+      var w = (q - 0.86) / 0.14, a0 = 2.2 + 13.6, x0 = Math.cos(a0) * 62 * 0.38, y0 = Math.sin(a0) * 27 * 0.38 - 10;
+      return [(1 - w) * (1 - w) * x0 + 2 * (1 - w) * w * (x0 + 26) + w * w * 50, (1 - w) * (1 - w) * y0 + 2 * (1 - w) * w * -12 + w * w * 8];
+    }
+    for (i = 0; i <= n; i++) { var q = i / n, p = at(q); pts.push([p[0], p[1], q < 0.3 ? 1.5 + q / 0.3 * 6 : q > 0.9 ? 6.4 : 7.5]); }
+    cx.save(); cx.translate(den.x + 4 * u, den.y + 2 * u); cx.scale(u * br, u * br);
+    oval(0, 24, 62, 9, 0, 'rgba(0,0,0,.35)');
+    function side(k) { var c = pts[k], d = pts[Math.min(n, k + 1)], e = pts[Math.max(0, k - 1)], a = Math.atan2(d[1] - e[1], d[0] - e[0]), nx = -Math.sin(a), ny = Math.cos(a); if (ny < 0) { nx = -nx; ny = -ny; } return [c[0], c[1], c[2], nx, ny, a]; }
+    for (var from = 0; from <= n; from += 26) {   // tail first, a stretch at a time, so each turn lies over the one below
+      var to = Math.min(n, from + 28), k, c;
+      for (k = from; k <= to; k++) { c = pts[k]; oval(c[0], c[1], c[2] + 1.3, c[2] + 1.3, 0, '#22300c'); }
+      for (k = Math.max(0, from - 5); k <= to; k++) { c = pts[k]; oval(c[0], c[1], c[2], c[2], 0, '#6d8f36'); }
+      for (k = Math.max(0, from - 5); k <= to; k++) { c = side(k); oval(c[0] + c[3] * c[2] * 0.52, c[1] + c[4] * c[2] * 0.52, c[2] * 0.46, c[2] * 0.46, 0, '#c6c77a'); oval(c[0] - c[3] * c[2] * 0.38, c[1] - c[4] * c[2] * 0.38, c[2] * 0.4, c[2] * 0.4, 0, '#85a944'); }
+      for (k = from; k <= to; k++) if (k % 16 === 8 && pts[k][2] > 3) { c = side(k); oval(c[0] - c[3] * c[2] * 0.22, c[1] - c[4] * c[2] * 0.22, c[2] * 0.55, c[2] * 0.42, c[5], '#3f561c'); oval(c[0] - c[3] * c[2] * 0.22, c[1] - c[4] * c[2] * 0.22, c[2] * 0.28, c[2] * 0.2, c[5], '#d8c25a'); }
+    }
+    var h = pts[n];
+    if (Math.sin(t * 1.3) > 0.9) { var fl = Math.sin(t * 22) * 1.5; stroke('#e0606c', 1.3, [h[0] + 14, h[1] + 3, h[0] + 19, h[1] + 4, h[0] + 22, h[1] + 3 + fl]); stroke('#e0606c', 1, [h[0] + 22, h[1] + 3 + fl, h[0] + 24, h[1] + 2 + fl, h[0] + 26, h[1] + 1 + fl]); stroke('#e0606c', 1, [h[0] + 22, h[1] + 3 + fl, h[0] + 24, h[1] + 4 + fl, h[0] + 26, h[1] + 6 + fl]); }
+    cx.fillStyle = '#7ba13e'; cx.strokeStyle = '#2c3a12'; cx.lineWidth = 1.1;
+    cx.beginPath(); cx.moveTo(h[0] - 5, h[1] - 6.5); cx.quadraticCurveTo(h[0] + 8, h[1] - 10, h[0] + 15, h[1] + 1); cx.quadraticCurveTo(h[0] + 17, h[1] + 6, h[0] + 9, h[1] + 7); cx.quadraticCurveTo(h[0], h[1] + 8, h[0] - 5, h[1] + 5); cx.closePath(); cx.fill(); cx.stroke();
+    stroke('#d9d98c', 2.2, [h[0] - 3, h[1] + 4.6, h[0] + 5, h[1] + 6, h[0] + 13, h[1] + 4]);
+    stroke('#2c3a12', 0.9, [h[0] + 14.6, h[1] + 2.4, h[0] + 8, h[1] + 3.6, h[0] + 1, h[1] + 1.6]);
+    stroke('#3f561c', 2.4, [h[0] - 4, h[1] - 3, h[0] + 1, h[1] - 3.6, h[0] + 4, h[1] - 1.6]);
+    stroke('#1c2608', 1.4, [h[0] + 4.4, h[1] - 3, h[0] + 7, h[1] - 0.6, h[0] + 10, h[1] - 3]);   // closed eye
+    oval(h[0] + 13.4, h[1] - 0.6, 0.8, 0.8, 0, '#1c2608');
+    cx.font = '600 14px Fredoka, sans-serif'; cx.textAlign = 'center';
+    for (i = 0; i < 2; i++) { var z = (t * 0.35 + i * 0.5) % 1; cx.fillStyle = 'rgba(232,240,255,' + (0.85 * (1 - z)).toFixed(2) + ')'; cx.fillText('z', 48 + z * 14, -10 - z * 22); }
+    cx.restore();
+  }
+  function drawUnder() {
+    if (sx <= 0) return;   // nothing lives under the pond
+    var t = S.motion ? clock : 0, i, p;
+    if (!burrow) burrow = buildBurrow();
+    var B = burrow, u = B.u, big = u * 1.25;
+    cx.drawImage(B.c, B.x, B.y, B.w, B.h);
+    B.worms.forEach(function (w, n) { drawWorm(w, t, n, u); });
+    B.rooms.forEach(function (m, n) {
+      var floor = m.y + m.ry * 0.55;
+      if (n === 2) {   // the queen, much larger, with her helpers
+        oval(m.x - 17 * big, floor - 9 * big, 15 * big, 9.5 * big, -0.1, '#a8481f');
+        for (i = 0; i < 4; i++) stroke('#e9b070', 1.6 * big, [m.x - (27 - i * 6.4) * big, floor - 16.5 * big, m.x - (24 - i * 6.4) * big, floor - 9 * big, m.x - (27 - i * 6.4) * big, floor - 1.5 * big]);
+        drawAnt(m.x + 5 * big, floor - 9 * big, 0, t * 1.4, big * 1.55);
+        drawAnt(m.x + (32 + Math.sin(t * 0.9) * 4) * u, floor - 5 * u, Math.PI, t * 8, big);
+      } else drawAnt(m.x + Math.sin(t * 0.55 + n * 2) * m.rx * 0.45, floor - (n ? 17 : 13) * u, Math.cos(t * 0.55 + n * 2) > 0 ? 0 : Math.PI, t * 8 + n, big, n ? '#d9b25c' : '#f6eed6');
+    });
+    for (i = 0; i < 12; i++) {   // workers going to the rooms and back, some carrying food up or down
+      var m = B.rooms[i % 3], total = m.at + m.way.len, d = (t * 24 * u + i * total * 0.37) % (total * 2), back = d > total;
+      if (back) d = total * 2 - d;
+      p = d < m.at ? onTrack(B.shaft, d) : onTrack(m.way, d - m.at);
+      drawAnt(p[0], p[1] + 2.5 * u, back ? p[2] + Math.PI : p[2], t * 12 + i * 2, big, !back && i % 3 === 1 ? '#8aa84e' : null);
+    }
+    drawSnake(B.den, t, u * 1.05);
+  }
+  document.addEventListener('keydown', function (e) {
+    var d = { ArrowRight: [0.25, 0], ArrowLeft: [-0.25, 0], ArrowUp: [0, 0.34], ArrowDown: [0, -0.34] }[e.key];
+    if (d && shoreOpen() && $('#sheet').hidden) { e.preventDefault(); moveTo(sxT + d[0], lyT + d[1]); }
+  });
+  $('#toShore').addEventListener('click', function () { Snd.init(); setLookMode(false); moveTo(1, lyT); });
+  $('#toPond').addEventListener('click', function () { setLookMode(false); moveTo(0, 0); });
+  $('#digBtn').addEventListener('click', function () { setLookMode(false); moveTo(sxT, lyT < -0.3 ? 0 : -1); });
+  $('#lookBtn').addEventListener('click', function () { setLookMode(!lookMode); });
   function drawScene(dt) {
     var night = 0.5 + 0.5 * Math.sin(clock * Math.PI * 2 / 240 + 0.9), nt = clamp((night - 0.3) / 0.4, 0, 1);
     var i, e, k;
     cx.save();
     if (shake > 0.3 && S.motion) cx.translate(rnd(-shake, shake), rnd(-shake, shake));
-    cx.translate(0, cam);
+    var vy = viewY(), wide = shoreOn() ? W * 2 : W, B = depthPx();
+    cx.translate(-sx * W, vy);
     // sky
     var g = cx.createLinearGradient(0, 0, 0, SURF);
     g.addColorStop(0, mixc([84, 168, 206], [5, 12, 28], nt)); g.addColorStop(1, mixc([160, 220, 226], [16, 44, 62], nt));
-    cx.fillStyle = g; cx.fillRect(-20, -CAMX - 20, W + 40, SURF + CAMX + 20);
-    for (i = 0; i < stars.length; i++) { var s = stars[i]; cx.fillStyle = 'rgba(255,255,240,' + (nt * (0.45 + 0.45 * Math.sin(clock * 1.5 + s.ph))).toFixed(2) + ')'; cx.fillRect(s.x, s.y, s.r, s.r); }
-    var u = (clock / 240) % 1, ox = W * (0.1 + 0.8 * u), oy = SURF * (0.9 - 0.65 * Math.sin(Math.PI * u)), sun = nt < 0.5;
+    cx.fillStyle = g; cx.fillRect(-20, -H - CAMX, W * 2 + 40, SURF + H + CAMX);
+    for (i = 0; i < stars.length * (wide > W ? 2 : 1); i++) { var s = stars[i % stars.length]; cx.fillStyle = 'rgba(255,255,240,' + (nt * (0.45 + 0.45 * Math.sin(clock * 1.5 + s.ph))).toFixed(2) + ')'; cx.fillRect(s.x + (i >= stars.length ? W : 0), s.y - B, s.r, s.r); }
+    var u = (clock / 240) % 1, ox = W * (0.1 + 0.8 * u) + sx * W, oy = SURF * (0.9 - 0.65 * Math.sin(Math.PI * u)) - B, sun = nt < 0.5;
     var og = cx.createRadialGradient(ox, oy, 2, ox, oy, 46 * sc);
     og.addColorStop(0, sun ? 'rgba(255,236,160,.95)' : 'rgba(235,242,255,.9)'); og.addColorStop(1, 'rgba(255,255,255,0)');
     cx.fillStyle = og; cx.beginPath(); cx.arc(ox, oy, 46 * sc, 0, 6.28); cx.fill();
     cx.fillStyle = sun ? '#fff2b8' : '#f4f7ff'; cx.beginPath(); cx.arc(ox, oy, 12 * sc, 0, 6.28); cx.fill();
+    if (shoreOn()) drawTop(nt);
     // water
     var wg = cx.createLinearGradient(0, SURF, 0, H);
     wg.addColorStop(0, mixc([40, 150, 168], [14, 56, 72], nt)); wg.addColorStop(0.55, mixc([14, 84, 104], [7, 34, 44], nt)); wg.addColorStop(1, mixc([6, 40, 52], [3, 16, 22], nt));
-    cx.fillStyle = wg; cx.fillRect(-20, SURF, W + 40, H - SURF + 20);
+    cx.fillStyle = wg; cx.fillRect(-20, SURF, (shoreOn() ? W * 1.25 : W) + 40, H * 2);
     // light shafts (every sunlight upgrade adds one)
     drawShafts(nt);
     // mud (painted once in buildMud, then just copied)
+    if (shoreOn()) drawSoil();
     cx.drawImage(mudC, -20, GY - MUD_LIP, W + 40, H - GY + MUD_LIP + 24);
     drawEnvBottom(); drawSnails(dt);
     // reeds at the shore
@@ -2492,7 +2877,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     }
     // surface line
     cx.strokeStyle = 'rgba(190,240,245,.5)'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(-10, SURF);
-    for (var x = 0; x <= W + 20; x += 18) cx.lineTo(x, SURF + (S.motion ? Math.sin(x * 0.045 + clock * 1.3) * 1.4 : 0));
+    for (var x = 0; x <= (shoreOn() ? shoreX(1) : W + 20); x += 18) cx.lineTo(x, SURF + (S.motion ? Math.sin(x * 0.045 + clock * 1.3) * 1.4 : 0));
     cx.stroke();
     // eagles in the sky
     for (i = 0; i < ents[5].length; i++) {
@@ -2506,6 +2891,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
       eagleArt(fl);
       cx.restore();
     }
+    if (shoreOn()) { drawFront(nt); drawUnder(); }
     // ambient night fireflies
     if (nt > 0.35) {
       for (i = 0; i < amb.length; i++) {
@@ -2525,7 +2911,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     // event tint
     if (st.eventT > 0) {
       cx.fillStyle = st.event === 'bloom' ? 'rgba(70,220,110,.11)' : st.event === 'drought' ? 'rgba(210,170,90,.13)' : 'rgba(20,50,80,.16)';
-      cx.fillRect(-20, -CAMX - 20, W + 40, H + CAMX + 60);
+      cx.fillRect(-20, -H - CAMX, wide + 40, H * 3 + CAMX);
     }
     drawTrail(dt);
     // ripples + floating text
@@ -2565,34 +2951,47 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     }
     refresh();
   }
-  var drag = null;
+  var drag = null, touches = {};
   function toWorld(ev) { var r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) }; }
+  function inWorld(p) { return { x: p.x + sx * W, y: p.y - viewY() }; }
+  // only the water stirs; dragging the sky, the soil or the land moves the camera instead
+  function isWater(x, y) { return !shoreOpen() || (y >= SURF - 6 && x <= waterX()); }
+  function twoMid() { var k = Object.keys(touches); return { x: (touches[k[0]].x + touches[k[1]].x) / 2, y: (touches[k[0]].y + touches[k[1]].y) / 2 }; }
+  function startPan(id, p) { drag = { id: id, x0: p.x, y0: p.y, lx: p.x, ly: p.y, cam0: cam, sx0: sxT, ly0: lyT, mode: 'move' }; }
   cv.addEventListener('pointerdown', function (ev) {
     if (titleOn) return;
-    var p = toWorld(ev), x = p.x, y = p.y - cam;
-    drag = { id: ev.pointerId, x0: p.x, y0: p.y, lx: p.x, ly: p.y, cam0: cam, mode: '' };
-    sweepDist = 0;
+    var p = toWorld(ev), w = inWorld(p), x = w.x, y = w.y;
+    touches[ev.pointerId] = p;
     try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+    if (shoreOpen() && Object.keys(touches).length === 2) { startPan('two', twoMid()); return; }
+    if (shoreOpen() && lookMode) { startPan(ev.pointerId, p); return; }
+    drag = { id: ev.pointerId, x0: p.x, y0: p.y, lx: p.x, ly: p.y, cam0: cam, sx0: sxT, ly0: lyT, mode: '' };
+    sweepDist = 0;
     if (ff && Math.hypot(ff.x - x, ff.y - y) < 48 * sc) { catchFirefly(); return; }
     if (mf && !mf.got && Math.pow((mf.x - x) / (mf.kind.len * 0.62 * sc), 2) + Math.pow((mf.y - y) / (36 * sc), 2) < 1) { catchMystery(); return; }
-    if (y < SURF - 6) return;
+    if (!isWater(x, y)) { if (shoreOpen()) drag.mode = 'move'; return; }
     stir(x, y);
   });
   cv.addEventListener('pointermove', function (ev) {
-    if (!drag || drag.id !== ev.pointerId) return;
-    var p = toWorld(ev), dx = p.x - drag.x0, dy = p.y - drag.y0;
+    var p = toWorld(ev);
+    if (touches[ev.pointerId]) touches[ev.pointerId] = p;
+    if (!drag) return;
+    if (drag.id === 'two') { if (Object.keys(touches).length < 2) return; p = twoMid(); }
+    else if (drag.id !== ev.pointerId) return;
+    var dx = p.x - drag.x0, dy = p.y - drag.y0;
+    if (drag.mode === 'move') { moveTo(drag.sx0 - dx / W, drag.ly0 + dy / (H * 0.45)); sx = sxT; ly = lyT; return; }
     if (!drag.mode) {
       if (Math.hypot(dx, dy) < 12) return;
-      // a mostly upward or downward drag still scrolls a tall pond; anything else stirs
-      drag.mode = camMax() > 0 && Math.abs(dy) > Math.abs(dx) * 1.2 ? 'pan' : 'sweep';
-      if (drag.mode === 'sweep') { strokeId++; addTrail(drag.x0, drag.y0 - cam); }
+      // without the shore, a mostly upward or downward drag still scrolls a tall pond
+      drag.mode = !shoreOn() && camMax() > 0 && Math.abs(dy) > Math.abs(dx) * 1.2 ? 'pan' : 'sweep';
+      if (drag.mode === 'sweep') { strokeId++; var f = inWorld({ x: drag.x0, y: drag.y0 }); addTrail(f.x, f.y); }
     }
     if (drag.mode === 'pan') { camT = clamp(drag.cam0 + dy, 0, camMax()); cam = camT; return; }
     // fast moves arrive bundled; the in-between positions keep the curve round
     var all = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
-    for (var i = 0; i < all.length - 1; i++) { var q = toWorld(all[i]); addTrail(q.x, q.y - cam); }
-    addTrail(p.x, p.y - cam);
-    sweep(p.x, p.y - cam, p.x - drag.lx, p.y - drag.ly);
+    for (var i = 0; i < all.length - 1; i++) { var q = inWorld(toWorld(all[i])); addTrail(q.x, q.y); }
+    var w = inWorld(p); addTrail(w.x, w.y);
+    if (w.x <= waterX()) sweep(w.x, w.y, p.x - drag.lx, p.y - drag.ly);
     drag.lx = p.x; drag.ly = p.y;
   });
   // Dragging through the water: the faster you move, the faster it stirs (up to about 11 a second)
@@ -2654,9 +3053,12 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     for (i = right.length - 1; i >= 0; i--) cx.lineTo(right[i].x, right[i].y);
     cx.closePath(); cx.fill();
   }
-  function endDrag(ev) { if (drag && drag.id === ev.pointerId) drag = null; }
+  function endDrag(ev) { delete touches[ev.pointerId]; if (drag && (drag.id === ev.pointerId || drag.id === 'two')) drag = null; }
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-  cv.addEventListener('wheel', function (ev) { if (camMax() <= 0) return; ev.preventDefault(); camT = clamp(camT - ev.deltaY * 0.6, 0, camMax()); }, { passive: false });
+  cv.addEventListener('wheel', function (ev) {
+    if (shoreOpen()) { ev.preventDefault(); var side = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX, up = ev.shiftKey ? 0 : ev.deltaY; moveTo(sxT + side / 700, lyT - up / 500); return; }
+    if (camMax() <= 0 || shoreOn()) return; ev.preventDefault(); camT = clamp(camT - ev.deltaY * 0.6, 0, camMax());
+  }, { passive: false });
   function spawnFirefly() { var d = Math.random() < 0.5 ? 1 : -1; ff = { x: d > 0 ? -20 : W + 20, y: rnd(SURF + 40, GY - 60), vx: d * rnd(40, 70), base: 0, t: 0, life: 16, ph: rnd(0, 6.28) }; ff.base = ff.y; Snd.event(); toast('A firefly drifts by', 'Catch it before it leaves!', 'spark'); }
   function moveFirefly(dt) {
     if (!ff) return; ff.t += dt; ff.life -= dt; ff.x += ff.vx * dt; ff.y = ff.base + Math.sin(ff.t * 1.7 + ff.ph) * 46;
@@ -2846,8 +3248,8 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     if (shake > 0) shake = Math.max(0, shake - 22 * dt);
     if (!titleOn) { /* camera limits follow the jar too */ }
     var cmx = camMax(); camT = clamp(camT, 0, cmx); if (!(drag && drag.moved)) cam += (camT - cam) * Math.min(1, dt * 9); cam = clamp(cam, 0, cmx);
-    if (!lookSeen && cmx > 0) { lookSeen = 1; try { localStorage.setItem('tinyEcosystem.look', '1'); } catch (e) {} setTimeout(function () { toast('Look up!', 'Drag the pond down (or scroll up) to see above the water', 'pond'); }, 1200); }
-    if (!document.hidden) { paintCoach(); if (!titleOn) { envSync(true); envStep(dt); jarStep(dt); } syncEnts(); moveEnts(dt); moveFirefly(dt); moveMystery(dt); predation(dt); drawScene(dt); drawJar(); paintJournal(); }
+    if (!lookSeen && !shoreOn() && cmx > 0) { lookSeen = 1; try { localStorage.setItem('tinyEcosystem.look', '1'); } catch (e) {} setTimeout(function () { toast('Look up!', 'Drag the pond down (or scroll up) to see above the water', 'pond'); }, 1200); }
+    if (!document.hidden) { paintCoach(); if (!titleOn) { envSync(true); envStep(dt); jarStep(dt); } syncEnts(); moveEnts(dt); moveFirefly(dt); moveMystery(dt); predation(dt); moveShoreCam(dt); drawScene(dt); paintShoreUI(); drawJar(); paintJournal(); }
     requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange', function () {
