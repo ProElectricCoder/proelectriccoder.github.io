@@ -200,15 +200,14 @@ dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
 <section id="types">
 	<div class="eyebrow">Chats</div>
 	<h2>Chat types</h2>
-	<p>Press <strong>+</strong> (or use the three buttons on the welcome screen) to open the New Chat window. It has four tabs.</p>
+	<p>Press <strong>+</strong> (or use the three buttons on the welcome screen) to open the New Chat window. It has three tabs.</p>
 	<div class="table"><table>
 		<tr><th>Tab</th><th>Account needed</th><th>Signaling</th><th>Best for</th></tr>
 		<tr><td><strong>Direct</strong></td><td>No</td><td>You copy and paste</td><td>Two people who want zero servers involved.</td></tr>
-		<tr><td><strong>Room</strong></td><td>Yes</td><td>Firebase</td><td>A quick one-to-one chat, or messaging someone by their Chat ID.</td></tr>
+		<tr><td><strong>Room</strong></td><td>Yes</td><td>Firebase or Cloudflare</td><td>A quick one-to-one chat, or messaging someone by their Chat ID.</td></tr>
 		<tr><td><strong>Group</strong></td><td>Yes</td><td>Firebase</td><td>Several people, with roles, a name, an icon and group calls.</td></tr>
-		<tr><td><strong>Relay</strong></td><td>Yes</td><td>Cloudflare Durable Object</td><td>The same as a Room when you prefer not to use Firebase for signaling.</td></tr>
 	</table></div>
-	<p>Once connected, all four behave the same: the same messages, files and calls.</p>
+	<p>Once connected, they all behave the same: the same messages, files and calls.</p>
 </section>
 
 <section id="direct">
@@ -231,7 +230,7 @@ dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
 	<h2>Rooms and relay</h2>
 	<p>A <strong>Room</strong> is a name. The first person presses <strong>Create Room</strong> and others press <strong>Join Room</strong> with the same name. Use a long, hard-to-guess name for a private chat, because anyone who knows the name can try to join.</p>
 	<p><strong>Message someone by Chat ID.</strong> Type someone's <a href="#invite">Chat ID</a> as the room name instead of a room name. ChatRooms looks up their account and opens a direct chat in their inbox.</p>
-	<p><strong>Relay</strong> works like a Room, but the devices find each other through ProElectricCoder's Cloudflare relay (<code>wss://proelectriccoder.pages.dev/api/ChatRooms</code>) instead of Firebase. You still sign in, because the relay checks your sign-in token. After connecting, the data path is the same.</p>
+	<p><strong>Connect through</strong> chooses how the two devices find each other: Firebase, or ProElectricCoder's Cloudflare relay. Both need you to sign in, and both people must pick the same one. Chat IDs work with Firebase only. After connecting, the data path is the same.</p>
 	<p>The <strong>Disconnect</strong> button in Chat Info turns into <strong>Reconnect</strong> when a chat is not connected. The connection layer tries to reconnect by itself after a short network loss.</p>
 </section>
 

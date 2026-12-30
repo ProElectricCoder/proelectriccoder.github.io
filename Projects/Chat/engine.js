@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.9.0
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.9.1
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -522,7 +522,7 @@ export class CloudflareWSEngine extends BaseEngine {
 		super(opts);
 		this.wsUrl = opts.signalingUrl ? String(opts.signalingUrl).replace(/\/+$/, '') : defaultSignalingUrl();
 		this._ws = null; this._outbox = [];
-		this._tokenSrc = null; this._wsOpenCb = null; this._wsTries = 0; this._wsTimer = null;
+		this._tokenSrc = null; this._wsOpenCb = null; this._wsTries = 0; this._wsTimer = null; this._offerTimer = null;
 		this.isHost = false;
 		this._peerId = null; // our own peer ID (guest) for signal routing
 		this._onSignaling = null;
@@ -575,6 +575,18 @@ export class CloudflareWSEngine extends BaseEngine {
 			// (Re)send the offer whenever the socket opens and we're still waiting for an answer
 			if (pc.signalingState === 'have-local-offer') this._sendSignaling({ type: 'offer', sdp: offer.sdp, from: gid }, true);
 		});
+		this._repeatOffer(pc, gid, 2000);
+	}
+
+	// The relay stores nothing: an offer sent before the host is listening, or an answer lost on the way back, would leave
+	// the guest waiting for ever. So repeat the offer (with the candidates gathered so far) until an answer arrives.
+	_repeatOffer(pc, gid, delay) {
+		clearTimeout(this._offerTimer);
+		this._offerTimer = setTimeout(() => {
+			if (this.peers.get(gid)?.pc !== pc || pc.signalingState !== 'have-local-offer') return;
+			if (this._ws?.readyState === WebSocket.OPEN) this._sendSignaling({ type: 'offer', sdp: pc.localDescription.sdp, from: gid });
+			this._repeatOffer(pc, gid, Math.min(delay * 2, 10000));
+		}, delay);
 	}
 
 	_connectWS(roomId, tokenSrc, onOpenCb) {
@@ -629,6 +641,7 @@ export class CloudflareWSEngine extends BaseEngine {
 		if (this.isHost) {
 			// HOST receives signals from guests (always carry 'from')
 			if (sig.type === 'offer' && sig.from && !this.peers.has(sig.from)) await this._handleOffer(sig.from, sig.sdp);
+			else if (sig.type === 'offer' && sig.from) this._repeatAnswer(sig.from);
 			else if (sig.type === 'candidate' && sig.from) await this._queueOrApplyCandidate(sig.from, sig.candidate);
 			return;
 		}
@@ -644,6 +657,12 @@ export class CloudflareWSEngine extends BaseEngine {
 		} else if (sig.type === 'candidate') {
 			await this._queueOrApplyCandidate(this._peerId, sig.candidate);
 		}
+	}
+
+	// A repeated offer from a guest we already answered means the answer did not arrive
+	_repeatAnswer(gid) {
+		const peer = this.peers.get(gid), answer = peer?.pc.localDescription;
+		if (answer?.type === 'answer' && peer.channel?.readyState !== 'open') this._sendSignaling({ type: 'answer', sdp: answer.sdp, to: gid });
 	}
 
 	async _handleOffer(gid, sdp) {
@@ -693,7 +712,7 @@ export class CloudflareWSEngine extends BaseEngine {
 	}
 
 	disconnect() {
-		clearTimeout(this._wsTimer);
+		clearTimeout(this._wsTimer); clearTimeout(this._offerTimer);
 		const ws = this._ws; this._ws = null; this.roomId = null;
 		if (ws) { try { ws.close(); } catch {} }
 		this._outbox = [];
@@ -717,7 +736,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.9.0';
+export const ENGINE_VERSION = '1.9.1';
 
 class Emitter {
 	constructor() { this._h = new Map(); }

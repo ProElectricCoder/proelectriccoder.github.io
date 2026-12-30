@@ -1,3 +1,4 @@
+import { iconSvg } from './icons.js';
 export function injectPanels() {
 	const css = document.createElement('style');
 	css.textContent = `
@@ -323,44 +324,39 @@ mark.srch.cur{background:rgba(255,160,0,.75);color:#000}
 	// New chat modal
 	const nc = document.createElement('div'); nc.id = 'newChatModal'; nc.className = 'modal-overlay';
 	nc.innerHTML = `<div class="modal-box">
-	<div class="modal-head"><span class="modal-title" id="ncTitle">New Chat</span><button class="panel-close" onclick="App.closeNewChat()">✕</button></div>
+	<div class="modal-head"><span class="modal-title" id="ncTitle">New Chat</span><button class="panel-close" onclick="App.closeNewChat()" aria-label="Close">${iconSvg('x')}</button></div>
 	<div style="padding:12px 18px 0"><div class="tabs" id="ncTabs">
 		<button class="tab active" id="ncTabDirect" onclick="App.ncSwitchTab('direct')">Direct</button>
 		<button class="tab" id="ncTabRoom" onclick="App.ncSwitchTab('room')">Room</button>
 		<button class="tab" id="ncTabGroup" onclick="App.ncSwitchTab('group')">Group</button>
-		<button class="tab" id="ncTabWs" onclick="App.ncSwitchTab('ws')">Relay</button>
 	</div></div>
 	<div class="modal-body">
 		<div id="ncDirect">
 			<div class="tabs" style="margin-bottom:14px"><button class="tab active" id="ncSubCaller" onclick="App.ncDirectSub('caller')">I'll Call</button><button class="tab" id="ncSubCallee" onclick="App.ncDirectSub('callee')">I'll Answer</button></div>
 			<div id="ncCallerFlow" class="col">
-				<div class="note-box">ℹ️ <span>Generate an offer SDP, share it with the other person, paste their answer to connect.</span></div>
-				<button class="btn btn-p btn-full" onclick="App.directGenOffer()">Generate Offer SDP</button>
+				<div class="note-box"><span>Generate an offer SDP, share it with the other person, paste their answer to connect.</span></div>
+				<button class="btn btn-p btn-full" onclick="App.ncRun(this,'directGenOffer')">Generate Offer SDP</button>
 				<div class="f-grp hidden" id="ncOfferGroup"><div class="f-lbl">Your offer — share this</div><div class="copy-block"><textarea class="f-in" id="ncOfferSDP" readonly rows="3" style="padding-right:52px"></textarea><button class="copy-btn" onclick="App.copyField('ncOfferSDP')">copy</button></div></div>
 				<div class="f-grp hidden" id="ncAnswerInputGroup"><div class="f-lbl">Paste their answer SDP</div><textarea class="f-in" id="ncAnswerInput" placeholder="Paste answer…" rows="3"></textarea><button class="btn btn-p btn-full" onclick="App.directConnect()">Connect</button></div>
 			</div>
 			<div id="ncCalleeFlow" class="col hidden">
-				<div class="note-box">ℹ️ <span>Paste the offer from the other person, generate your answer and share it back.</span></div>
+				<div class="note-box"><span>Paste the offer from the other person, generate your answer and share it back.</span></div>
 				<div class="f-grp"><div class="f-lbl">Paste their offer SDP</div><textarea class="f-in" id="ncRemoteOffer" placeholder="Paste offer…" rows="3"></textarea></div>
 				<div class="f-grp"><div class="f-lbl">Chat name (optional)</div><input class="f-in" id="ncCalleeName" placeholder="Name this chat…"></div>
-				<button class="btn btn-s btn-full" onclick="App.directGenAnswer()">Create Answer SDP</button>
+				<button class="btn btn-s btn-full" onclick="App.ncRun(this,'directGenAnswer')">Create Answer SDP</button>
 				<div class="f-grp hidden" id="ncAnswerOutGroup"><div class="f-lbl">Your answer — send this back</div><div class="copy-block"><textarea class="f-in" id="ncAnswerSDP" readonly rows="3" style="padding-right:52px"></textarea><button class="copy-btn" onclick="App.copyField('ncAnswerSDP')">copy</button></div></div>
 			</div>
 		</div>
 		<div id="ncRoom" class="col hidden"><div id="ncRoomAuth"></div>
-			<div class="note-box" style="margin-bottom:10px">💡 <span>Use someone's <strong>Chat ID</strong> (from their Settings) as Room ID to DM them directly.</span></div>
-			<div class="f-grp"><div class="f-lbl">Room ID / Chat ID</div><input class="f-in" id="ncRoomId" placeholder="room-id or user-chat-id"></div>
-			<div class="row"><button class="btn btn-p" style="flex:1" onclick="App.fbCreateRoom()">Create Room</button><button class="btn btn-s" style="flex:1" onclick="App.fbJoinRoom()">Join Room</button></div>
+			<div class="f-grp" style="margin-top:10px"><div class="f-lbl">Connect through</div><div class="tabs"><button class="tab" id="ncSrvFirebase" onclick="App.ncServer('firebase')">Firebase</button><button class="tab" id="ncSrvCfws" onclick="App.ncServer('cfws')">Cloudflare</button></div></div>
+			<div class="note-box" style="margin-bottom:10px"><span id="ncSrvNote"></span></div>
+			<div class="f-grp"><div class="f-lbl" id="ncRoomLbl">Room ID</div><input class="f-in" id="ncRoomId" placeholder="room-id"></div>
+			<div class="row"><button class="btn btn-p" style="flex:1" onclick="App.ncRun(this,'roomCreate')">Create Room</button><button class="btn btn-s" style="flex:1" onclick="App.ncRun(this,'roomJoin')">Join Room</button></div>
 		</div>
 		<div id="ncGroup" class="col hidden"><div id="ncGroupAuth"></div>
 			<div class="f-grp"><div class="f-lbl">Group Name</div><input class="f-in" id="ncGroupName" placeholder="My Group"></div>
-			<div class="f-grp"><div class="f-lbl">Room ID (shared with members)</div><div class="row"><input class="f-in" id="ncGroupRoomId" placeholder="group-room-id" style="flex:1"><button class="btn btn-s" onclick="App.ncGenRoomId()" style="padding:7px 10px;flex-shrink:0">⟳</button></div></div>
-			<div class="row"><button class="btn btn-p" style="flex:1" onclick="App.fbCreateGroup()">Create Group</button><button class="btn btn-s" style="flex:1" onclick="App.fbJoinGroup()">Join Group</button></div>
-		</div>
-		<div id="ncWs" class="col hidden"><div id="ncWsAuth"></div>
-			<div class="note-box" style="margin-bottom:10px"><span>Signals over the ProElectricCoder Cloudflare Durable Object relay instead of Firebase — same P2P data channel once connected. Still needs sign-in for the auth token.</span></div>
-			<div class="f-grp"><div class="f-lbl">Room ID</div><input class="f-in" id="ncWsRoomId" placeholder="room-id"></div>
-			<div class="row"><button class="btn btn-p" style="flex:1" onclick="App.cfCreateRoom()">Create Room</button><button class="btn btn-s" style="flex:1" onclick="App.cfJoinRoom()">Join Room</button></div>
+			<div class="f-grp"><div class="f-lbl">Room ID (shared with members)</div><div class="row"><input class="f-in" id="ncGroupRoomId" placeholder="group-room-id" style="flex:1"><button class="btn btn-s" onclick="App.ncGenRoomId()" style="padding:7px 10px;flex-shrink:0" aria-label="New room ID"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" style="width:1.1em;height:1.1em;vertical-align:-.2em"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992V4.356M2.985 19.644v-4.992h4.992m-4.56-4.3a9 9 0 0 1 15.012-4.02l2.586 2.583M3.4 13.65l2.586 2.583a9 9 0 0 0 15.012-4.02"/></svg></button></div></div>
+			<div class="row"><button class="btn btn-p" style="flex:1" onclick="App.ncRun(this,'fbCreateGroup')">Create Group</button><button class="btn btn-s" style="flex:1" onclick="App.ncRun(this,'fbJoinGroup')">Join Group</button></div>
 		</div>
 	</div></div>`;
 	nc.addEventListener('click', e => { if (e.target === nc) App.closeNewChat(); });

@@ -80,20 +80,35 @@ export function syncAuthSection(cid) {
 		</div>`;
 	}
 }
-export const NC = { tab: 'direct', directSub: 'caller', pendingEngine: null, pendingSessId: null };
+export const NC = { tab: 'direct', directSub: 'caller', server: 'firebase', pendingEngine: null, pendingSessId: null };
+
+// A Room can find the other side through Firebase or through the Cloudflare relay; the chat is the same afterwards
+export function ncServer(server) {
+	const cf = server === 'cfws';
+	NC.server = cf ? 'cfws' : 'firebase';
+	el('ncSrvFirebase')?.classList.toggle('active', !cf); el('ncSrvCfws')?.classList.toggle('active', cf);
+	el('ncRoomLbl').textContent = cf ? 'Room ID' : 'Room ID / Chat ID';
+	el('ncRoomId').placeholder = cf ? 'room-id' : 'room-id or user-chat-id';
+	el('ncSrvNote').textContent = cf
+		? 'Both people pick Cloudflare, use the same Room ID and keep the chat open. Chat IDs need Firebase.'
+		: "Use someone's Chat ID (from their Settings) as the Room ID to message them directly.";
+	try { localStorage.setItem('pec_room_server', NC.server); } catch {}
+}
 
 export function openNewChat(tab = 'direct') {
 	NC.tab = tab; el('newChatModal').classList.add('open'); ncSwitchTab(tab);
-	if (tab === 'room' || tab === 'group' || tab === 'ws') syncAuthSection(tab === 'room' ? 'ncRoomAuth' : tab === 'group' ? 'ncGroupAuth' : 'ncWsAuth');
+	let server; try { server = localStorage.getItem('pec_room_server'); } catch {}
+	ncServer(server || NC.server);
+	if (tab === 'room' || tab === 'group') syncAuthSection(tab === 'room' ? 'ncRoomAuth' : 'ncGroupAuth');
 }
 
 export function ncSwitchTab(tab) {
 	NC.tab = tab;
-	['direct', 'room', 'group', 'ws'].forEach(t => {
+	['direct', 'room', 'group'].forEach(t => {
 		el('ncTab' + t.charAt(0).toUpperCase() + t.slice(1))?.classList.toggle('active', t === tab);
 		el('nc' + t.charAt(0).toUpperCase() + t.slice(1))?.classList.toggle('hidden', t !== tab);
 	});
-	el('ncTitle').textContent = { direct: 'Direct Chat', room: 'Join / Create Room', group: 'Group Chat', ws: 'Cloudflare Relay' }[tab] || 'New Chat';
+	el('ncTitle').textContent = { direct: 'Direct Chat', room: 'Join / Create Room', group: 'Group Chat' }[tab] || 'New Chat';
 }
 
 export function ncDirectSub(sub) {
@@ -135,7 +150,7 @@ export function openChatInfo() {
 		</div>` : ''}
 		<div class="panel-section-lbl">Details</div>
 		<div class="col" style="gap:6px;font-size:.82rem;color:var(--dim)">
-			<div><span style="color:var(--faint)">Type:</span> ${sess.isGroup ? 'Group' : sess.type === 'direct' ? 'Direct' : sess.type === 'cfws' ? 'Cloudflare Relay' : 'Firebase Room'}</div>
+			<div><span style="color:var(--faint)">Type:</span> ${sess.isGroup ? 'Group' : sess.type === 'direct' ? 'Direct' : sess.type === 'cfws' ? 'Cloudflare Room' : 'Firebase Room'}</div>
 			${sess.roomId ? `<div><span style="color:var(--faint)">Room ID:</span> <code style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--tp)">${escH(sess.roomId)}</code></div>` : ''}
 			<div><span style="color:var(--faint)">Status:</span> ${sess.connected ? '<span style="color:var(--ta)">Connected</span>' : 'Disconnected'}</div>
 		</div>

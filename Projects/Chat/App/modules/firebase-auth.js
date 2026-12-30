@@ -17,7 +17,7 @@ export function initFirebase() {
 }
 
 function _refreshAuthUI() {
-	syncAuthSection('spAuthArea'); syncAuthSection('ncRoomAuth'); syncAuthSection('ncGroupAuth'); syncAuthSection('ncWsAuth');
+	syncAuthSection('spAuthArea'); syncAuthSection('ncRoomAuth'); syncAuthSection('ncGroupAuth');
 	const idEl = document.getElementById('spUserId'); if (idEl) idEl.textContent = S.user ? (S.chatId || S.user.uid) : 'Sign in to get your Chat ID';
 }
 

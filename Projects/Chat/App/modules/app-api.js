@@ -23,7 +23,7 @@ import { setTtl } from './ttl.js';
 import { connectHere } from './ampere-link.js';
 import { subscribeGroupMeta, writeGroupMeta } from './group-meta.js';
 import {
-	openNewChat, ncSwitchTab, ncDirectSub, NC,
+	openNewChat, ncSwitchTab, ncDirectSub, ncServer, NC,
 	openSettings, syncAuthSection, openThemePicker, openChatInfo, refreshDriveUI,
 } from './panels-ui.js';
 import {
@@ -53,6 +53,15 @@ function authErr(e) {
 	return m[e?.code] || e?.message || 'Sign-in failed';
 }
 
+// Joining only sends the request; if the other side is not there, say so instead of showing "Joining" for ever
+function warnIfNoAnswer(sess) {
+	setTimeout(() => {
+		if (sess.connected || S.sessions.get(sess.id) !== sess) return;
+		toast('No answer yet. Check the Room ID and that the other person has the chat open.');
+		if (getActiveSess() === sess) setStatus('connecting', 'Waiting for the other side…');
+	}, 15000);
+}
+
 export const App = {
 	openSidebar() { openSidebarUI(); },
 	closeSidebar() { closeSidebarUI(); },
@@ -67,6 +76,18 @@ export const App = {
 	closeNewChat() { el('newChatModal')?.classList.remove('open'); NC.pendingEngine = null; NC.pendingSessId = null; },
 	ncSwitchTab(t) { ncSwitchTab(t); },
 	ncDirectSub(s) { ncDirectSub(s); },
+	ncServer(s) { ncServer(s); },
+	// Runs a New Chat button's action once, showing that it is working (building an SDP can take a few seconds)
+	async ncRun(btn, action) {
+		if (btn.disabled) return;
+		const buttons = btn.parentElement.classList.contains('row') ? [...btn.parentElement.querySelectorAll('button')] : [btn];
+		const label = btn.textContent;
+		buttons.forEach(b => { b.disabled = true; }); btn.textContent = 'Working…';
+		try { await this[action](); }
+		finally { buttons.forEach(b => { b.disabled = false; }); btn.textContent = label; }
+	},
+	roomCreate() { return NC.server === 'cfws' ? this.cfCreateRoom() : this.fbCreateRoom(); },
+	roomJoin() { return NC.server === 'cfws' ? this.cfJoinRoom() : this.fbJoinRoom(); },
 	ncGenRoomId() { const i = el('ncGroupRoomId'); if (i) i.value = 'room-' + Math.random().toString(36).slice(2, 8); },
 
 	async directGenOffer() {
@@ -147,6 +168,7 @@ export const App = {
 			await writeGroupMeta(sess, { members: { [S.user.uid]: { name: S.displayName, avatar: S.avatarUrl, role: 'member', joinedAt: Date.now() } } });
 			subscribeGroupMeta(sess);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
+			warnIfNoAnswer(sess);
 		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
 	},
 	async fbCreateGroup() {
@@ -186,7 +208,8 @@ export const App = {
 
 	async cfCreateRoom() {
 		if (!S.user) { toast('Sign in first'); return; }
-		const rid = el('ncWsRoomId')?.value.trim() || 'room-' + Math.random().toString(36).slice(2, 8);
+		const rid = el('ncRoomId')?.value.trim() || 'room-' + Math.random().toString(36).slice(2, 8);
+		if (isAlias(rid)) { toast('Chat IDs only work with Firebase'); return; }
 		const existing = findSessByRoomId(rid, false, 'cfws');
 		if (existing) {
 			if (!existing.connected) {
@@ -207,12 +230,13 @@ export const App = {
 			const token = () => S.user.getIdToken();
 			await eng.createRoom(rid, token);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
-			addSysMsg(sess, `Relay room "${rid}" created — share the room ID`); toast('Room created');
+			addSysMsg(sess, `Cloudflare room "${rid}" created — share the room ID`); toast('Room created');
 		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
 	},
 	async cfJoinRoom() {
 		if (!S.user) { toast('Sign in first'); return; }
-		const rid = el('ncWsRoomId')?.value.trim(); if (!rid) { toast('Enter a room ID'); return; }
+		const rid = el('ncRoomId')?.value.trim(); if (!rid) { toast('Enter a room ID'); return; }
+		if (isAlias(rid)) { toast('Chat IDs only work with Firebase'); return; }
 		const existing = findSessByRoomId(rid, false, 'cfws');
 		if (existing) {
 			if (!existing.connected) {
@@ -232,6 +256,7 @@ export const App = {
 			const token = () => S.user.getIdToken();
 			await eng.joinRoom(rid, token);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
+			warnIfNoAnswer(sess);
 		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
 	},
 
