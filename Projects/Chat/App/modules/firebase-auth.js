@@ -1,7 +1,7 @@
 import { S, makeSess } from './state.js';
 import { DB } from './db.js';
 import { toast } from './utils.js';
-import { ChatEngine } from '../../engine.js';
+import { ChatEngine, setIceServers } from '../../engine.js';
 import { Inbox } from './inbox.js';
 import { subscribeGroupMeta, writeGroupMeta } from './group-meta.js';
 import { syncAuthSection } from './panels-ui.js';
@@ -26,11 +26,22 @@ function _needsVerification(user) {
 	return user.providerData.length > 0 && user.providerData.every(p => p.providerId === 'password') && !user.emailVerified;
 }
 
+// The TURN relay is only handed to signed-in users. Not awaited: chats connect without it, just less reliably on strict networks.
+async function loadTurn(user) {
+	setIceServers([]);
+	if (!user) return;
+	try {
+		const res = await fetch('https://proelectriccoder.pages.dev/api/turn', { headers: { Authorization: 'Bearer ' + await user.getIdToken() } });
+		if (res.ok && S.user === user) setIceServers((await res.json()).iceServers);
+	} catch (e) { console.warn('[turn] not available:', e); }
+}
+
 // Also called after the user clicks "I've verified" (onAuthStateChanged doesn't fire on reload())
 export async function handleUser(user) {
 	S.pendingVerify = null; S.chatId = null;
 	if (user && _needsVerification(user)) { S.pendingVerify = user; user = null; }
 	S.user = user;
+	loadTurn(user);
 	await switchOwner(ownerOf(user)); if (S.user !== user) return;   // show this account's chats only
 	if (user) {
 		// A different account on this device must not inherit the previous person's display name

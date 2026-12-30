@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.9.1
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.9.2
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -58,9 +58,13 @@ function customIceServers() {
 	} catch { return []; }
 }
 
+// Servers fetched at run time (short-lived or private TURN credentials): kept in memory only, used by every later connection
+let sharedIceServers = [];
+export function setIceServers(list) { sharedIceServers = Array.isArray(list) ? list.filter(s => s && s.urls) : []; }
+
 // extra: your own RTCIceServer entries, listed ahead of the localStorage and built-in ones
 export function getIceConfig(extra = []) {
-	return { iceServers: [...extra, ...customIceServers(), ...BASE_ICE_SERVERS], iceCandidatePoolSize: 4 };
+	return { iceServers: [...extra, ...sharedIceServers, ...customIceServers(), ...BASE_ICE_SERVERS], iceCandidatePoolSize: 4 };
 }
 
 /**
@@ -736,7 +740,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.9.1';
+export const ENGINE_VERSION = '1.9.2';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
