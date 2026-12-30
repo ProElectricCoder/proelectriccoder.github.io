@@ -74,7 +74,7 @@
 	}
 	const json = async (r) => { try { return await r.json(); } catch { return null; } };
 
-	// Gathers ICE candidates against the same servers ChatRooms uses; a server counts as working when it hands back a candidate of that kind.
+	// Gathers ICE candidates against the STUN servers ChatRooms uses; a server counts as working when it hands back a candidate of that kind.
 	function ice(servers, kind) {
 		return new Promise((resolve) => {
 			let pc, done = false;
@@ -89,9 +89,26 @@
 			} catch { finish({ state: 'down', detail: 'This browser does not support WebRTC' }); }
 		});
 	}
+	// Asks the TURN server for a relay with a made-up login. A refusal proves it is up, and nothing is relayed, so no allowance is used.
+	function turnAnswers(url) {
+		return new Promise((resolve) => {
+			let pc, done = false, unreachable = false;
+			const finish = (res) => { if (done) return; done = true; clearTimeout(timer); try { pc.close(); } catch { /* closed */ } resolve(res); };
+			const silent = () => finish(unreachable ? { state: 'down', detail: 'Could not reach the server from this network' } : { state: 'warn', detail: 'This browser did not report an answer' });
+			const timer = setTimeout(silent, LIMIT);
+			try {
+				pc = new RTCPeerConnection({ iceServers: [{ urls: url, username: 'status-check', credential: 'status-check' }], iceTransportPolicy: 'relay' });
+				pc.createDataChannel('s');
+				// 701 means no answer on one network interface (another may still get through); any other code came from the server
+				pc.onicecandidateerror = (e) => { if (e.errorCode === 701) unreachable = true; else finish({ state: 'ok' }); };
+				pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') setTimeout(silent, 500); };
+				pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(() => finish({ state: 'down', detail: 'This browser could not start a test connection' }));
+			} catch { finish({ state: 'down', detail: 'This browser does not support WebRTC' }); }
+		});
+	}
+	const TURN_URL = 'turn:free.expressturn.com:3478';   // the server /api/turn hands to signed-in ChatRooms users
 	const servers = getIceConfig().iceServers;
 	const stun = servers.filter((s) => [].concat(s.urls).every((u) => u.startsWith('stun:')));
-	const turn = servers.filter((s) => s.credential);
 
 	const CHECKS = [
 		['Website', 'Pages and files', () => http('/Favicon.svg?_=' + Date.now(), (r) => r.ok)],
@@ -102,7 +119,7 @@
 		['Ampere updates', 'The release list the extension reads', async () => { const r = await http('/Projects/Ampere/Changelog.json', (x) => x.ok); if (r.state !== 'ok') return r; const j = await json(r.response); return j && Array.isArray(j.releases) && j.releases[0] ? { state: 'ok', detail: 'Latest is ' + j.releases[0].version } : { state: 'down', detail: 'Unexpected answer' }; }],
 		['Link previews', 'Titles and pictures for links in chat', () => http('/api/og?url=', (r) => r.status < 500)],
 		['STUN servers', 'Finds the direct path between two people', () => ice(stun, 'srflx')],
-		['TURN relay', 'The fallback when no direct path works', () => ice(turn, 'relay')]
+		['TURN relay', 'The fallback when no direct path works, for signed-in ChatRooms users', () => turnAnswers(TURN_URL)]
 	];
 
 	const $ = (id) => document.getElementById(id), list = $('list');

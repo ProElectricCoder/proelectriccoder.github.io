@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.9.2
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.9.3
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -32,23 +32,13 @@ export function makeOpenRoomId() {
 	return 'open-' + [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// STUN only. There is no built-in TURN relay: pass iceServers, call setIceServers(), or use pec_ice_servers.
 const BASE_ICE_SERVERS = [
 	{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
 	{ urls: 'stun:stun.cloudflare.com:3478' },
-	// Free public TURN relay (Open Relay Project / Metered). Only carries traffic when no direct path works.
-	{
-		urls: [
-			'turn:openrelay.metered.ca:80',
-			'turn:openrelay.metered.ca:443',
-			'turn:openrelay.metered.ca:443?transport=tcp',
-			'turns:openrelay.metered.ca:443?transport=tcp',
-		],
-		username: 'openrelayproject',
-		credential: 'openrelayproject',
-	},
 ];
 
-// Own TURN credentials (e.g. a free Metered account) can be added without a code change:
+// Own TURN credentials (e.g. a free ExpressTURN account) can be added without a code change:
 //   localStorage.setItem('pec_ice_servers', JSON.stringify([{ urls: 'turn:…', username: '…', credential: '…' }]))
 function customIceServers() {
 	try {
@@ -740,7 +730,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.9.2';
+export const ENGINE_VERSION = '1.9.3';
 
 class Emitter {
 	constructor() { this._h = new Map(); }

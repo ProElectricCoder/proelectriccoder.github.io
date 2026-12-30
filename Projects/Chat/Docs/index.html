@@ -189,7 +189,7 @@ dl.steps dd{margin:4px 0 0 34px;color:var(--dim)}
 		<tr><th>Step</th><th>What happens</th><th>Who helps</th></tr>
 		<tr><td>1. Signaling</td><td>Both devices exchange connection details (an offer and an answer).</td><td>Firebase (Rooms, Groups), a Cloudflare relay (Relay), or you by hand (Direct).</td></tr>
 		<tr><td>2. Connecting</td><td>The devices try the shortest network path. STUN servers help them learn their public address.</td><td>Public STUN servers from Google and Cloudflare.</td></tr>
-		<tr><td>3. Fallback</td><td>If no direct path works (some strict networks), traffic goes through a relay.</td><td>A public TURN server. The app tells you when it is in use.</td></tr>
+		<tr><td>3. Fallback</td><td>If no direct path works (some strict networks), traffic goes through a relay.</td><td>A TURN server, for signed-in users. The app tells you when it is in use.</td></tr>
 		<tr><td>4. Chatting</td><td>Messages, files and call media travel over the connection.</td><td>Nobody. This part is device to device.</td></tr>
 	</table></div>
 	<p>The connection layer is a separate, open-source library, <a href="https://github.com/ProElectricCoder/RTCEngine" target="_blank" rel="noopener">RTCEngine</a>. ChatRooms, the collaboration in DeepBlue IDE and Getaway all use it.</p>
@@ -384,7 +384,7 @@ a code block
 	<h4>Group calls</h4>
 	<p>In a group, a call connects <strong>every participant to every other</strong> (a mesh). Each person sends their video to everyone else, so the load on your connection grows with every extra person. It is best for a handful of people. A brief network drop no longer removes a person's tile. <strong>Share screen</strong> is in the group call controls too: your screen replaces your tile picture for everyone, and <strong>Stop sharing</strong> returns to your camera or your avatar. Your screen goes to every person separately, so the app caps the share: about 3 Mbit/s in total, split between the people watching, with the frame rate dropping first (15, then 10, then 5 frames a second) so text stays sharp. Someone who joins while you are sharing is told straight away and gets the picture as soon as their connection is up.</p>
 	<h4>When a direct connection is not possible</h4>
-	<p>If two devices cannot reach each other directly (some company and mobile networks), the call uses a public <strong>TURN relay</strong>. The call status says <strong>"In call · via TURN relay"</strong> and a notice explains it. Audio and video are still encrypted by WebRTC, but the relay carries the traffic, which can be slower.</p>
+	<p>If two devices cannot reach each other directly (some company and mobile networks), the call uses a <strong>TURN relay</strong>, available when you are signed in. The call status says <strong>"In call · via TURN relay"</strong> and a notice explains it. Audio and video are still encrypted by WebRTC, but the relay carries the traffic, which can be slower.</p>
 	<h4>Calls and Ampere</h4>
 	<p>Calls need the ChatRooms page's own connection. If a chat shows <strong>via Ampere</strong>, use <strong>Connect here instead</strong> first. See <a href="#ampere">Ampere</a>.</p>
 </section>

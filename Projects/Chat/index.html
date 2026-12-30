@@ -892,7 +892,7 @@
 		<h2 class="sec-title">STUN, TURN and Route Detection</h2>
 		<p class="sec-body">
 			Every engine builds its <code>RTCPeerConnection</code> from <code>getIceConfig()</code>: public STUN
-			servers to find each peer’s address, plus a free public TURN relay (Open Relay Project) that only carries
+			servers to find each peer’s address, and can use a TURN relay you provide, which only carries
 			traffic when no direct path exists. After connecting, <code>monitorPC</code> inspects the selected
 			candidate pair and calls <code>onRoute</code>, so the app can show <em>direct P2P</em> or <em>TURN relay</em>
 			in the status line.
@@ -932,8 +932,8 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 		<div class="note">
 			<svg class="note-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
 			<span>
-				<strong>Shared TURN:</strong> the built-in Open Relay credentials are public and rate-limited. Use your own
-				TURN account for anything that matters.
+				<strong>No built-in TURN:</strong> the engine ships with STUN servers only. Add your own
+				TURN server for strict networks.
 			</span>
 		</div>
 	</div>
@@ -1340,7 +1340,7 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 				<tr><td class="method">Firestore rules</td><td>Firebase signaling needs rules for <code>chatRooms</code>. The repo only documents the <code>chatIds</code> rules, so the room rules live in your Firebase console. If you are starting fresh, the snippet below is the minimum: it only requires sign-in.</td></tr>
 				<tr><td class="method">Auth</td><td>Pass <code>token</code> as an async function so reconnects get a fresh one. The Cloudflare relay verifies the Firebase ID token and answers 403 to password accounts whose email is not verified.</td></tr>
 				<tr><td class="method">Room names</td><td>Neither signaling path decides who may join a room beyond requiring sign-in. Use unguessable room names (<code>Peer.makeId()</code> works) and check membership in your own message protocol.</td></tr>
-				<tr><td class="method">TURN</td><td>The built-in Open Relay credentials are public and rate-limited. Add your own through <code>pec_ice_servers</code>; <code>Peer</code> picks it up automatically. Watch <code>route-change</code> to see how many links end up relayed.</td></tr>
+				<tr><td class="method">TURN</td><td>There is no built-in TURN relay. Add your own through <code>iceServers</code> or <code>pec_ice_servers</code>. Watch <code>route-change</code> to see how many links end up relayed.</td></tr>
 				<tr><td class="method">Browser support</td><td>Needs <code>RTCPeerConnection</code>, <code>RTCDataChannel</code> and ES modules. The code uses optional chaining, so the floor is roughly Chrome and Edge 80, Firefox 72 and Safari 13.1. Check <code>Peer</code> errors of type <code>unavailable</code>.</td></tr>
 				<tr><td class="method">Message size</td><td>Keep a single send under about 256 KiB and chunk anything bigger, as the Chat App does with <code>file-meta</code>, <code>file-chunk</code> and <code>file-done</code>. Older browsers are only safe at 16 KiB. Typed arrays must be sent as an <code>ArrayBuffer</code>.</td></tr>
 				<tr><td class="method">Graceful exit</td><td>Call <code>peer.disconnect()</code>, for example on <code>pagehide</code>. The other side then closes with a reason. Without it, a host waits for 10 seconds of silence and a guest goes through its reconnect attempts.</td></tr>
@@ -1369,8 +1369,8 @@ localStorage.<span class="t-fn">setItem</span>(<span class="t-str">'pec_ice_serv
 			<thead><tr><th>Symptom</th><th>Likely cause</th><th>What to do</th></tr></thead>
 			<tbody>
 				<tr><td class="sym"><code>join()</code> rejects with <code>timeout</code>, or an engine guest waits forever</td><td>No host is listening in that room, the room names differ, or the host's signaling is down.</td><td>Check that the host got <code>open</code>, compare room names, and watch <code>signaling</code> events. The engines have no join timeout, so add your own if you use them directly.</td></tr>
-				<tr><td class="sym">Stuck on connecting, on some networks only</td><td>ICE cannot find a path, and the TURN relay is unreachable or rate-limited.</td><td>Watch <code>route-change</code>. Add your own TURN server through <code>pec_ice_servers</code>.</td></tr>
-				<tr><td class="sym"><code>conn.relayed</code> is true when you expected direct</td><td>A strict NAT or firewall. A TURN server carries the traffic.</td><td>Normal on some corporate and mobile networks. Latency is higher, and the shared relay can run out of capacity.</td></tr>
+				<tr><td class="sym">Stuck on connecting, on some networks only</td><td>ICE cannot find a direct path, and no working TURN relay is configured.</td><td>Watch <code>route-change</code>. Add your own TURN server through <code>pec_ice_servers</code>.</td></tr>
+				<tr><td class="sym"><code>conn.relayed</code> is true when you expected direct</td><td>A strict NAT or firewall. A TURN server carries the traffic.</td><td>Normal on some corporate and mobile networks. Latency is higher, and the relay&rsquo;s data allowance can run out.</td></tr>
 				<tr><td class="sym">Console shows <code>[Engine] no open channels</code></td><td><code>send()</code> was called before any channel opened.</td><td>Wait for <code>open</code> or <code>onPeerConnected</code>. <code>conn.send()</code> queues instead.</td></tr>
 				<tr><td class="sym">A peer is dropped after about 10 seconds in a background tab</td><td>The tab's timers are throttled, so its pings stop.</td><td>Fixed for most cases in 1.5.0 (any frame counts). Raise <code>timeoutMs</code> for tabs that sleep.</td></tr>
 				<tr><td class="sym">Binary data arrives as an object of numbered keys</td><td>A <code>Uint8Array</code> or <code>DataView</code> was sent. Only <code>ArrayBuffer</code> and <code>Blob</code> are binary-safe.</td><td>Send the underlying <code>ArrayBuffer</code>. DeepBlue IDE's collab code does this.</td></tr>
