@@ -1,5 +1,5 @@
 /**
- * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.8.0
+ * engine.js — WebRTC + Firebase / Cloudflare Signaling Chat Engine v1.9.0
  * SPDX-License-Identifier: MIT — Copyright (c) 2026 CodeQuasar — https://github.com/ProElectricCoder/RTCEngine
  *
  * Two tiers in one file:
@@ -22,6 +22,15 @@ function defaultSignalingUrl() {
 	return own.test(host) ? CF_WS_URL : null;
 }
 const NO_URL = 'signalingUrl required: pass the wss:// address of your own signaling server';
+
+// Open rooms need no sign-in, so the random ID is the only thing keeping strangers out: share it privately.
+// The relay (functions/api/ChatRooms) applies the same pattern.
+const OPEN_ROOM = /^open-[A-Za-z0-9_-]{22,64}$/;
+export const isOpenRoom = roomId => OPEN_ROOM.test(String(roomId ?? ''));
+export function makeOpenRoomId() {
+	const bytes = crypto.getRandomValues(new Uint8Array(16));
+	return 'open-' + [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 const BASE_ICE_SERVERS = [
 	{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
@@ -506,6 +515,7 @@ export class DirectEngine {
 // CloudflareWSEngine — Durable Objects + WebSocket + Firebase Auth signaling
 // Connects to `signalingUrl` + '/' + roomId (default: CF_WS_URL, on the author's origins only). `token` may be an ID-token string or an async function returning one
 // (a function lets the engine fetch a fresh token when it has to reconnect the signaling socket).
+// No token is needed for open rooms (see makeOpenRoomId): createRoom() with no arguments makes one and returns its ID.
 // ============================================================================
 export class CloudflareWSEngine extends BaseEngine {
 	constructor(opts = {}) {
@@ -530,14 +540,15 @@ export class CloudflareWSEngine extends BaseEngine {
 
 	// Start the signaling socket over again with a fresh retry budget. Returns false if there is no room to reconnect to.
 	reconnectSignaling() {
-		if (!this.roomId || !this._tokenSrc) return false;
+		if (!this.roomId) return false;
 		this._wsTries = 0; clearTimeout(this._wsTimer);
 		this._openWS();
 		return true;
 	}
 
 	async createRoom(roomId, token) {
-		if (!token) throw new Error('[CloudflareWSEngine] Firebase ID token required');
+		if (!roomId && !token) roomId = makeOpenRoomId();
+		if (!token && !isOpenRoom(roomId)) throw new Error('[CloudflareWSEngine] Firebase ID token required (only open rooms work without one)');
 		if (!this.wsUrl) throw new Error(`[CloudflareWSEngine] ${NO_URL}`);
 		this.roomId = roomId; this.isHost = true; this._peerId = null;
 		this._connectWS(roomId, token);
@@ -545,7 +556,7 @@ export class CloudflareWSEngine extends BaseEngine {
 	}
 
 	async joinRoom(roomId, token) {
-		if (!token) throw new Error('[CloudflareWSEngine] Firebase ID token required');
+		if (!token && !isOpenRoom(roomId)) throw new Error('[CloudflareWSEngine] Firebase ID token required (only open rooms work without one)');
 		if (!this.wsUrl) throw new Error(`[CloudflareWSEngine] ${NO_URL}`);
 		this.roomId = roomId; this.isHost = false; this._peerId = this._uid();
 		const gid = this._peerId;
@@ -567,7 +578,7 @@ export class CloudflareWSEngine extends BaseEngine {
 	}
 
 	_connectWS(roomId, tokenSrc, onOpenCb) {
-		this._tokenSrc = tokenSrc; this._wsOpenCb = onOpenCb || null; this._wsTries = 0;
+		this._tokenSrc = isOpenRoom(roomId) ? null : tokenSrc; this._wsOpenCb = onOpenCb || null; this._wsTries = 0;
 		this._openWS();
 	}
 
@@ -579,7 +590,8 @@ export class CloudflareWSEngine extends BaseEngine {
 		try { token = typeof this._tokenSrc === 'function' ? await this._tokenSrc() : this._tokenSrc; }
 		catch (e) { this._safeLog('warn', '[CloudflareWSEngine] token fetch failed:', e); this._emitError('token', e); this._scheduleReconnect(); return; }
 		if (this.roomId !== roomId) return; // disconnected meanwhile
-		const ws = new WebSocket(`${this.wsUrl}/${roomId}?token=${encodeURIComponent(token)}`);
+		const query = token ? `?token=${encodeURIComponent(token)}` : '';
+		const ws = new WebSocket(`${this.wsUrl}/${roomId}${query}`);
 		this._ws = ws;
 		ws.onopen = () => {
 			this._wsTries = 0;
@@ -705,7 +717,7 @@ export class CloudflareWSEngine extends BaseEngine {
 // every guest. (Guest-to-guest relaying is the advanced tier: new ChatEngine({ relay: true }).)
 // Everything here is built on the public engine methods, so anything it does you can also do by hand.
 // ============================================================================
-export const ENGINE_VERSION = '1.8.0';
+export const ENGINE_VERSION = '1.9.0';
 
 class Emitter {
 	constructor() { this._h = new Map(); }
@@ -768,7 +780,7 @@ export class Connection extends Emitter {
  * Peer — host a room or join one.
  *
  * new Peer(options) / Peer.host(room, options) / Peer.join(room, options)
- *   signaling          'cloudflare' (default, needs token) | 'firebase' (needs db)
+ *   signaling          'cloudflare' (default, needs token except in open rooms) | 'firebase' (needs db)
  *   token              Firebase ID token, or an async function returning one (re-called on every reconnect)
  *   db                 firebase.firestore() for signaling: 'firebase'
  *   signalingUrl       your own 'cloudflare' signaling server (wss://…); required outside the author's origins
@@ -826,6 +838,8 @@ export class Peer extends Emitter {
 
 	/** Start a room as host. Resolves once signaling is open and guests can join. */
 	async host(room) {
+		// No room and no token: make an open room; its ID is in peer.room
+		if (!room && !this._o.token && !this._o.createEngine && this._o.signaling === 'cloudflare') room = makeOpenRoomId();
 		this._precheck(room); this._started = true;
 		this.role = 'host'; this.room = String(room);
 		const eng = this._newEngine();
@@ -878,7 +892,7 @@ export class Peer extends Emitter {
 		if (!room) throw this._mkErr('unavailable', '[Peer] a room name is required');
 		if (this._o.createEngine) return;
 		if (typeof RTCPeerConnection === 'undefined') throw this._mkErr('unavailable', '[Peer] WebRTC is not available in this browser');
-		if (this._o.signaling === 'cloudflare' && !this._o.token) throw this._mkErr('auth', '[Peer] signaling "cloudflare" needs { token }: a Firebase ID token or an async function returning one');
+		if (this._o.signaling === 'cloudflare' && !this._o.token && !isOpenRoom(room)) throw this._mkErr('auth', '[Peer] signaling "cloudflare" needs { token }: a Firebase ID token or an async function returning one');
 		if (this._o.signaling === 'cloudflare' && !this._o.signalingUrl && !defaultSignalingUrl()) throw this._mkErr('unavailable', `[Peer] ${NO_URL}`);
 	}
 

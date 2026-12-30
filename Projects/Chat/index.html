@@ -549,7 +549,7 @@
 		<table class="api-table">
 			<thead><tr><th>Option</th><th>Default</th><th>Description</th></tr></thead>
 			<tbody>
-				<tr><td class="method">signaling</td><td class="returns">'cloudflare'</td><td><code>'cloudflare'</code> needs <code>token</code>. <code>'firebase'</code> needs <code>db</code>.</td></tr>
+				<tr><td class="method">signaling</td><td class="returns">'cloudflare'</td><td><code>'cloudflare'</code> needs <code>token</code>, except in open rooms. <code>'firebase'</code> needs <code>db</code>.</td></tr>
 				<tr><td class="method">token</td><td class="returns">none</td><td>A Firebase ID token, or an async function returning one. A function is called again on every signaling reconnect, so the token never goes stale.</td></tr>
 				<tr><td class="method">db</td><td class="returns">none</td><td><code>firebase.firestore()</code>, when <code>signaling</code> is <code>'firebase'</code>.</td></tr>
 				<tr><td class="method">id</td><td class="returns">random</td><td>Your Peer id. The other side sees it as <code>conn.peer</code>. Pick something stable, such as a Chat ID.</td></tr>
@@ -805,7 +805,11 @@
 		</p>
 <pre><code><span class="t-var">engine</span>.<span class="t-fn">onSignaling</span>((<span class="t-var">state</span>, <span class="t-var">info</span>) =&gt; <span class="t-var">console</span>.<span class="t-fn">log</span>(<span class="t-str">'signaling'</span>, <span class="t-var">state</span>, <span class="t-var">info</span>));   <span class="t-cmt">// connecting | open | reconnecting | failed | closed</span>
 <span class="t-var">engine</span>.<span class="t-fn">onError</span>(({ <span class="t-var">code</span>, <span class="t-var">error</span> }) =&gt; <span class="t-var">console</span>.<span class="t-fn">warn</span>(<span class="t-var">code</span>, <span class="t-var">error</span>));                <span class="t-cmt">// offer | signaling-stream | token | websocket | signal</span>
-<span class="t-kw">if</span> (!<span class="t-var">engine</span>.<span class="t-fn">reconnectSignaling</span>()) <span class="t-var">console</span>.<span class="t-fn">log</span>(<span class="t-str">'no room to reconnect to'</span>);</code></pre>	</div>
+<span class="t-kw">if</span> (!<span class="t-var">engine</span>.<span class="t-fn">reconnectSignaling</span>()) <span class="t-var">console</span>.<span class="t-fn">log</span>(<span class="t-str">'no room to reconnect to'</span>);</code></pre>
+		<h3 class="sub">Open rooms (no sign-in)</h3>
+		<p>Leave out the room and the token to get a random room ID that anyone holding it can join: <code>const host = await Peer.host();</code> then share <code>host.room</code>, and guests call <code>Peer.join(id)</code>. With the engine, <code>await engine.createRoom()</code> returns the ID.</p>
+		<p>The relay does not check who joins, so send the ID only to people you trust. Open rooms allow 10 signaling connections at once and 64 KB per signaling message.</p>
+	</div>
 
 	<!-- ══ DIRECT ENGINE ══════════════════════════════════════ -->
 	<div class="sec" id="direct-engine">
