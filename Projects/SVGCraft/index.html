@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SVGCraft - ProElectricCoder</title>
+<meta name="description" content="A web-based SVG editor: shapes, pen paths, gradients, text, source editing and PNG export.">
+<link rel="canonical" href="https://proelectriccoder.pages.dev/Projects/SVGCraft/">
+<link rel="icon" href="/Favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="/Projects/" class="brand">SVGCraft</a><button data-act="new" title="New drawing" aria-label="New drawing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/></svg></button><button data-act="open" title="Open SVG file" aria-label="Open SVG file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg></button><button data-act="save" title="Save SVG (Ctrl+S)" aria-label="Save SVG (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button data-act="png" title="Export PNG" aria-label="Export PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5 18l5-5 4 4 2-2 3 3"/></svg></button><i></i><button data-act="undo" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 015 5"/></svg></button><button data-act="redo" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a5 5 0 00-5 5"/></svg></button><i></i><button data-act="duplicate" title="Duplicate (Ctrl+D)" aria-label="Duplicate (Ctrl+D)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="11" height="11"/><path d="M9 20h11V9"/></svg></button><button data-act="delete" title="Delete (Del)" aria-label="Delete (Del)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button><button data-act="up" title="Bring forward (])" aria-label="Bring forward (])"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button data-act="down" title="Send backward ([)" aria-label="Send backward ([)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button data-act="center" title="Center on canvas" aria-label="Center on canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><rect x="7" y="7" width="10" height="10"/></svg></button><i></i><button data-act="source" title="Edit source code" aria-label="Edit source code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></button><button data-act="fit" title="Fit to screen (0)" aria-label="Fit to screen (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><input type="file" id="file" accept=".svg,image/svg+xml" hidden></header>
+<nav id="tools"><button data-tool="select" title="Select and move (V)" aria-label="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l13 9-6 1-3 6z"/></svg></button><button data-tool="node" title="Edit path points (N)" aria-label="Edit path points (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19C8 5 16 5 20 19"/><rect x="2" y="17" width="4" height="4"/><rect x="18" y="17" width="4" height="4"/><circle cx="12" cy="8.5" r="2"/></svg></button><button data-tool="rect" title="Rectangle (R)" aria-label="Rectangle (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button><button data-tool="ellipse" title="Ellipse (E)" aria-label="Ellipse (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></button><button data-tool="line" title="Line (L)" aria-label="Line (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5"/></svg></button><button data-tool="polygon" title="Polygon (G)" aria-label="Polygon (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 6-3 11H7L4 9z"/></svg></button><button data-tool="star" title="Star (S)" aria-label="Star (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 6 6.4.6-4.8 4.3 1.4 6.3L12 17l-5.6 3.2 1.4-6.3L3 9.6 9.4 9z"/></svg></button><button data-tool="pen" title="Pen: click for corners, drag for curves (P)" aria-label="Pen: click for corners, drag for curves (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3-9 8-7 5 5-7 8zM4 20l7-7"/><circle cx="11.5" cy="12.5" r="1.5"/></svg></button><button data-tool="text" title="Text (T)" aria-label="Text (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v13M9 19h6"/></svg></button></nav>
+<main id="stage"><div id="paper"><div id="doc"></div></div><svg id="overlay"></svg></main>
+<aside>
+	<h2>Style</h2>
+	<label>Fill <select id="fillType"><option value="solid">Solid</option><option value="gradient">Gradient</option><option value="none">None</option></select></label>
+	<label>Color <input type="color" id="fill" value="#00e5ff"></label>
+	<label id="fill2Row" hidden>Second color <input type="color" id="fill2" value="#12004d"></label>
+	<label id="angleRow" hidden>Angle <input type="range" id="angle" min="0" max="360" value="90"></label>
+	<label>Outline <input type="color" id="stroke" value="#ffffff"></label>
+	<label>Outline width <input type="number" id="strokeWidth" min="0" step="1" value="0"></label>
+	<label>Opacity <input type="range" id="opacity" min="0" max="1" step="0.01" value="1"></label>
+	<label>Corner radius <input type="number" id="radius" min="0" value="0"></label>
+	<label>Sides or points <input type="number" id="sides" min="3" max="40" value="6"></label>
+	<label>Rotate <input type="number" id="rotate" step="15" value="0"></label>
+	<label>Text <input type="text" id="text" value="Quasar"></label>
+	<label>Font <select id="font"><option>sans-serif</option><option>serif</option><option>monospace</option></select></label>
+	<h2>Canvas</h2>
+	<label>Width <input type="number" id="width" min="1" max="4096" value="512"></label>
+	<label>Height <input type="number" id="height" min="1" max="4096" value="512"></label>
+	<label>Snap grid <input type="number" id="grid" min="0" max="256" value="8"></label>
+	<label>PNG size <select id="scale"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></label>
+	<p id="hint"></p>
+</aside>
+<dialog id="src"><textarea spellcheck="false" aria-label="SVG source"></textarea><div><button data-act="apply">Apply</button><button data-act="close">Cancel</button></div></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
