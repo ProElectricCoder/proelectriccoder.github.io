@@ -24,6 +24,81 @@ const PIKE = { cost: 3e9, needEvo: 2, shelter: 0.8,
 function pikeMode(st) { return st.pike && st.tiers >= 4 ? PIKE.modes[st.pikeMode | 0] || PIKE.modes[0] : PIKE.modes[0]; }
 // The bonus needs something for the pike to hunt.
 function pikeBonus(p, N) { return N[2] >= 1 && N[3] >= 1 ? p.pb : 1; }
+// The land beside the pond has its own food chain: worms, birds that eat them, snakes that eat birds,
+// and eagles that eat snakes. It opens once the pond has evolved twice and pays into the same biomass.
+const LAND = [
+  { id: 'worm',  name: 'Worms',  color: '#f08a8a', value: 2,     unlock: 5e4,  blurb: 'They turn dead leaves into soil. Everything on land starts here.' },
+  { id: 'bird',  name: 'Birds',  color: '#6fc3ff', value: 40,    unlock: 5e6,  blurb: 'They pull worms out of the ground.' },
+  { id: 'snake', name: 'Snakes', color: '#a6d65a', value: 700,   unlock: 5e8,  blurb: 'Quiet hunters in the grass. Birds are dinner.' },
+  { id: 'eagle', name: 'Eagles', color: '#e8a860', value: 14000, unlock: 3e10, blurb: 'They circle overhead and carry snakes away.' },
+];
+const NL = LAND.length, LAND_EVO = 2;
+const LUPS = [
+  { id: 'l_soil',  tier: 0, name: 'Rich soil',    verb: '+60% room for worms', base: 4e4, max: 10 },
+  { id: 'l_shel0', tier: 0, name: 'Deep burrows', verb: 'Birds catch worms 20% harder', base: 6e4, max: 8 },
+  { id: 'l_feed1', tier: 1, name: 'Nest boxes',   verb: '+12% food turned into birds', base: 3e6, max: 10 },
+  { id: 'l_shel1', tier: 1, name: 'Thorn bushes', verb: 'Snakes catch birds 20% harder', base: 4e6, max: 8 },
+  { id: 'l_feed2', tier: 2, name: 'Warm rocks',   verb: '+12% food turned into snakes', base: 3e8, max: 10 },
+  { id: 'l_shel2', tier: 2, name: 'Tall grass',   verb: 'Eagles catch snakes 20% harder', base: 4e8, max: 8 },
+  { id: 'l_feed3', tier: 3, name: 'High perch',   verb: '+12% food turned into eagles', base: 2e10, max: 10 },
+];
+function landParams(st) {
+  const L = id => st.up[id] | 0, a = [0, 0.30, 0.26, 0.22], m = [0, 0.050, 0.040, 0.035];
+  const p = { K0: K0 * Math.pow(1.6, L('l_soil')) * Math.pow(1.5, st.tr.water | 0), r0: R0, a: a, m: m, e: [0], c: [0] };
+  for (let i = 1; i < NL; i++) {
+    p.e[i] = 0.30 * Math.pow(1.12, L('l_feed' + i)) * Math.pow(1.05, st.tr.metab | 0);
+    p.c[i] = [0, 1, 6, 8][i] * Math.pow(1.2, L('l_shel' + (i - 1)));
+  }
+  return p;
+}
+function landStep(st, p, income, dt) {
+  const n = st.land, N = st.L, I = [0, 0, 0, 0, 0];
+  for (let i = 1; i < n; i++) I[i] = p.a[i] * N[i] * (N[i - 1] / (N[i - 1] + p.c[i] * N[i] + 1e-12));
+  const d = [p.r0 * N[0] * (1 - N[0] / p.K0) - I[1] + 0.002];
+  for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + 0.002;
+  let gain = 0;
+  for (let i = 0; i < n; i++) { gain += LAND[i].value * N[i]; N[i] = Math.max(0, N[i] + d[i] * dt); }
+  return gain * income * dt;
+}
+// Where the land settles with the first n species on it, solved from the top down.
+function landEquilibrium(p, n) {
+  const out = { N: [0, 0, 0, 0], top: -1, limit: null };
+  for (let top = n - 1; top >= 0; top--) {
+    const k = [0, 0, 0, 0];
+    let pressure = 0, ok = true, bad = -1;
+    for (let i = top; i >= 1; i--) {
+      const need = p.m[i] + pressure, ratio = p.e[i] * p.a[i] / need;
+      if (ratio <= 1) { ok = false; bad = i; break; }
+      k[i] = (ratio - 1) / p.c[i];
+      pressure = need / p.e[i] * k[i];
+    }
+    if (ok && pressure >= p.r0) { ok = false; bad = 0; }
+    if (!ok) { if (out.limit === null) out.limit = bad; continue; }
+    out.N[0] = p.K0 * (1 - pressure / p.r0);
+    for (let i = 1; i <= top; i++) out.N[i] = out.N[i - 1] * k[i];
+    out.top = top;
+    if (top === n - 1) out.limit = null;
+    return out;
+  }
+  return out;
+}
+function landIncome(st, income) { let s = 0; for (let i = 0; i < (st.land | 0); i++) s += LAND[i].value * st.L[i]; return s * income; }
+function landOpen(st) { return (st.evolutions | 0) >= LAND_EVO; }
+function unlockLand(st) {
+  const i = st.land;
+  if (!landOpen(st) || i >= NL || st.bio < LAND[i].unlock) return false;
+  st.bio -= LAND[i].unlock; st.land++;
+  st.L[i] = Math.max(st.L[i], i ? st.L[i - 1] * 0.03 : 30, 2);
+  return true;
+}
+function landCost(id, level) { return LUPS.find(u => u.id === id).base * Math.pow(2.2, level); }
+function landMax(st, id) { return LUPS.find(u => u.id === id).max + (st.tr.reach | 0); }
+function buyLand(st, id) {
+  const lv = st.up[id] | 0, c = landCost(id, lv);
+  if (lv >= landMax(st, id) || st.bio < c) return false;
+  st.bio -= c; st.up[id] = lv + 1;
+  return true;
+}
 function zeros() { const a = []; for (let i = 0; i < NT; i++) a.push(0); return a; }
 
 // Base biology of consumers (tiers 1..NT-1).
@@ -101,6 +176,7 @@ function newState() {
     ach: {},                // earned trophies
     obj: 0,                 // objectives completed
     snails: 0, snailMode: 0, S: 0,
+    land: 0, L: [0, 0, 0, 0],   // the food chain beside the pond
     pike: 0, pikeMode: 0,
     ch: {},                 // finished challenges (kept across evolutions)
     seen: {},               // journal entries discovered
@@ -114,6 +190,7 @@ function newState() {
   st.N[0] = 4;
   UPGRADES.forEach(u => { st.up[u.id] = 0; });
   TRAITS.forEach(t => { st.tr[t.id] = 0; });
+  LUPS.forEach(u => { st.up[u.id] = 0; });
   return st;
 }
 
@@ -150,6 +227,7 @@ function derive(st) {
   p.e[3] *= sm.frog;
   const pm = pikeMode(st);
   p.q = zeros(); p.q[2] = pm.q * Math.pow(PIKE.shelter, L('shel2')); p.q[3] = pm.q * Math.pow(PIKE.shelter, L('shel3')); p.pb = pm.bonus;
+  if (st.land) p.l = landParams(st);
   return p;
 }
 
@@ -201,6 +279,10 @@ function step(st, p, dt) {
   const parts = Math.max(1, Math.ceil(rate * dt / 0.25));
   let gain = 0;
   for (let k = 0; k < parts; k++) gain += stepOnce(st, p, dt / parts);
+  if (st.land) {
+    const g = landStep(st, p.l || landParams(st), p.income, dt);
+    st.bio += g; st.earned += g; st.earnedAll += g; gain += g;
+  }
   if (st.buffT > 0) { st.buffT -= dt; if (st.buffT <= 0) { st.buffT = 0; st.buffMult = 1; } }
   if (st.eventT > 0) { st.eventT -= dt; if (st.eventT <= 0) { st.eventT = 0; st.event = ''; } }
   return gain;
@@ -340,4 +422,4 @@ function preview(st, id) {
   return { before: i0, after: i1, top0: e0.top, top1: e1.top, margin0: e0.margin, margin1: e1.margin, limit0: e0.limit };
 }
 
-if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pikeOutlook, canPike, SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, nextPointAt, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
+if (typeof module !== 'undefined') module.exports = { LAND, NL, LAND_EVO, LUPS, landParams, landEquilibrium, landIncome, landOpen, unlockLand, buyLand, landCost, PIKE, buyPike, setPike, pikeOutlook, canPike, SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, nextPointAt, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };

@@ -57,13 +57,31 @@ svg.ico{width:1em;height:1em;display:block;fill:currentColor}
 #fx{transition:transform .5s ease}
 body.looking #fx{visibility:hidden}
 body.ashore #toasts,body.ashore #stack,body.ashore #tip,body.ashore #coach,body.ashore .dockwrap{visibility:hidden}
+body.landopen .shore-sign{display:none}
+.landwrap{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;pointer-events:auto}
+body.landopen.ashore .landwrap{display:block}
+.landwrap .dock{position:static;transform:none;margin:0}
+body.landopen.ashore #digBtn{bottom:calc(112px + env(safe-area-inset-bottom))}
+.land-panel{position:absolute;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(380px,calc(100vw - 20px));max-height:calc(100% - 190px);overflow:auto;padding:12px 14px;pointer-events:auto;z-index:5;background:#06222bf2}
+.land-panel[hidden]{display:none}
+.land-panel header{display:flex;align-items:center;gap:8px}
+.land-panel h2{margin:0;flex:1;font:400 20px var(--title);color:var(--accent)}
+.land-panel h2 small{font-size:13px;color:var(--good)}
+.land-panel p{margin:4px 0 8px;font-size:13px;line-height:1.35;color:var(--dim)}
+.land-panel p[hidden]{display:none}
+.land-up{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;margin-top:6px;padding:9px 12px;text-align:left;color:var(--ink);background:#0d3440;border:1px solid var(--line);border-radius:12px;font:14px var(--ui);cursor:pointer}
+.land-up b{grid-column:1}.land-up em{font-style:normal;font-weight:400;color:var(--faint);font-size:12px}
+.land-up small{grid-column:1;color:var(--dim);font-size:12px}
+.land-up span{grid-column:2;grid-row:1/span 2;color:var(--accent);font-size:13px}
+.land-up:disabled{opacity:.5;cursor:default}
+@media (max-height:520px){.landwrap{bottom:6px}.landwrap .tok{height:50px;width:56px;flex-basis:56px}.landwrap .tok-s{display:none}.landwrap .tok .ico{font-size:22px}.land-panel{bottom:76px;max-height:calc(100% - 90px)}body.landopen.ashore #digBtn{bottom:calc(14px + env(safe-area-inset-bottom))}}
 body.still #fx,body.still .shore-sign{transition:none}
-.shore-sign{position:absolute;left:50%;top:clamp(84px,12%,130px);transform:translateX(-50%);width:min(360px,calc(100vw - 32px));padding:12px 18px;text-align:center;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+.shore-sign{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:8px 16px;text-align:center;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
 body.atshore .shore-sign{visibility:visible;opacity:1;transition:opacity .3s .3s}
-.shore-sign h3{margin:0 0 6px;font:400 22px var(--title);color:var(--accent)}
-.shore-sign p{margin:4px 0;font-size:14px;line-height:1.4}
-.shore-sign small{display:block;margin-top:8px;color:var(--dim);font-size:13px}
-@media (max-height:420px){.shore-sign{top:8px;width:300px;padding:8px 12px}.shore-sign h3{font-size:18px;margin-bottom:2px}.shore-sign p{font-size:12px;margin:1px 0}.shore-sign small{margin-top:3px;font-size:12px}}
+.shore-sign h3{display:none}
+.shore-sign p{margin:0;font-size:13px;line-height:1.35}
+.shore-sign small{display:block;margin-top:2px;color:var(--dim);font-size:12px}
+@media (max-height:420px){.shore-sign{bottom:8px;max-width:calc(100vw - 260px);padding:5px 10px}.shore-sign p{font-size:12px}.shore-sign small{font-size:11px}}
 .shore-btn{position:absolute;top:64%;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:10px 12px;color:inherit;font:600 14px var(--ui);cursor:pointer}
 .shore-btn[hidden]{display:none}
 .shore-btn b{font-size:22px;line-height:14px;margin-top:-3px}
@@ -222,7 +240,7 @@ body.atshore .shore-sign{visibility:visible;opacity:1;transition:opacity .3s .3s
   </div>
   <div class="tip" id="tip" hidden>Tap the water</div>
   <div class="spacer"></div>
-  <div class="shore-sign glass"><h3>The shore</h3><p>Land creatures are coming in an update.</p><p>They will need an evolved pond.</p><small id="shoreNeed"></small></div>
+  <div class="shore-sign glass"><h3>The shore</h3><p><b>Evolve your pond twice to bring life to the land.</b></p><small id="shoreNeed"></small></div>
   <button class="shore-btn glass" id="lookBtn" aria-pressed="false" title="Drag to look around" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Look</span></button>
   <button class="shore-btn glass" id="digBtn" hidden></button>
   <button class="shore-btn glass" id="toShore" hidden><span>Shore</span><b aria-hidden="true">›</b></button>
@@ -233,6 +251,8 @@ body.atshore .shore-sign{visibility:visible;opacity:1;transition:opacity .3s .3s
     <div id="shBody"></div>
   </aside>
 
+  <aside class="land-panel glass" id="landPanel" hidden><header><h2><span id="landTitle"></span> <small class="num" id="landSub"></small></h2><button class="x" id="landClose" aria-label="Close panel"></button></header><div id="landBody"></div></aside>
+  <div class="landwrap"><nav class="dock glass" id="landDock" aria-label="Land species"></nav></div>
   <div class="dockwrap">
     <div class="extras">
       <button class="qbtn glass" id="bPond" aria-label="Pond upgrades" title="Pond"></button>
@@ -456,6 +476,81 @@ const PIKE = { cost: 3e9, needEvo: 2, shelter: 0.8,
 function pikeMode(st) { return st.pike && st.tiers >= 4 ? PIKE.modes[st.pikeMode | 0] || PIKE.modes[0] : PIKE.modes[0]; }
 // The bonus needs something for the pike to hunt.
 function pikeBonus(p, N) { return N[2] >= 1 && N[3] >= 1 ? p.pb : 1; }
+// The land beside the pond has its own food chain: worms, birds that eat them, snakes that eat birds,
+// and eagles that eat snakes. It opens once the pond has evolved twice and pays into the same biomass.
+const LAND = [
+  { id: 'worm',  name: 'Worms',  color: '#f08a8a', value: 2,     unlock: 5e4,  blurb: 'They turn dead leaves into soil. Everything on land starts here.' },
+  { id: 'bird',  name: 'Birds',  color: '#6fc3ff', value: 40,    unlock: 5e6,  blurb: 'They pull worms out of the ground.' },
+  { id: 'snake', name: 'Snakes', color: '#a6d65a', value: 700,   unlock: 5e8,  blurb: 'Quiet hunters in the grass. Birds are dinner.' },
+  { id: 'eagle', name: 'Eagles', color: '#e8a860', value: 14000, unlock: 3e10, blurb: 'They circle overhead and carry snakes away.' },
+];
+const NL = LAND.length, LAND_EVO = 2;
+const LUPS = [
+  { id: 'l_soil',  tier: 0, name: 'Rich soil',    verb: '+60% room for worms', base: 4e4, max: 10 },
+  { id: 'l_shel0', tier: 0, name: 'Deep burrows', verb: 'Birds catch worms 20% harder', base: 6e4, max: 8 },
+  { id: 'l_feed1', tier: 1, name: 'Nest boxes',   verb: '+12% food turned into birds', base: 3e6, max: 10 },
+  { id: 'l_shel1', tier: 1, name: 'Thorn bushes', verb: 'Snakes catch birds 20% harder', base: 4e6, max: 8 },
+  { id: 'l_feed2', tier: 2, name: 'Warm rocks',   verb: '+12% food turned into snakes', base: 3e8, max: 10 },
+  { id: 'l_shel2', tier: 2, name: 'Tall grass',   verb: 'Eagles catch snakes 20% harder', base: 4e8, max: 8 },
+  { id: 'l_feed3', tier: 3, name: 'High perch',   verb: '+12% food turned into eagles', base: 2e10, max: 10 },
+];
+function landParams(st) {
+  const L = id => st.up[id] | 0, a = [0, 0.30, 0.26, 0.22], m = [0, 0.050, 0.040, 0.035];
+  const p = { K0: K0 * Math.pow(1.6, L('l_soil')) * Math.pow(1.5, st.tr.water | 0), r0: R0, a: a, m: m, e: [0], c: [0] };
+  for (let i = 1; i < NL; i++) {
+    p.e[i] = 0.30 * Math.pow(1.12, L('l_feed' + i)) * Math.pow(1.05, st.tr.metab | 0);
+    p.c[i] = [0, 1, 6, 8][i] * Math.pow(1.2, L('l_shel' + (i - 1)));
+  }
+  return p;
+}
+function landStep(st, p, income, dt) {
+  const n = st.land, N = st.L, I = [0, 0, 0, 0, 0];
+  for (let i = 1; i < n; i++) I[i] = p.a[i] * N[i] * (N[i - 1] / (N[i - 1] + p.c[i] * N[i] + 1e-12));
+  const d = [p.r0 * N[0] * (1 - N[0] / p.K0) - I[1] + 0.002];
+  for (let i = 1; i < n; i++) d[i] = p.e[i] * I[i] - p.m[i] * N[i] - I[i + 1] + 0.002;
+  let gain = 0;
+  for (let i = 0; i < n; i++) { gain += LAND[i].value * N[i]; N[i] = Math.max(0, N[i] + d[i] * dt); }
+  return gain * income * dt;
+}
+// Where the land settles with the first n species on it, solved from the top down.
+function landEquilibrium(p, n) {
+  const out = { N: [0, 0, 0, 0], top: -1, limit: null };
+  for (let top = n - 1; top >= 0; top--) {
+    const k = [0, 0, 0, 0];
+    let pressure = 0, ok = true, bad = -1;
+    for (let i = top; i >= 1; i--) {
+      const need = p.m[i] + pressure, ratio = p.e[i] * p.a[i] / need;
+      if (ratio <= 1) { ok = false; bad = i; break; }
+      k[i] = (ratio - 1) / p.c[i];
+      pressure = need / p.e[i] * k[i];
+    }
+    if (ok && pressure >= p.r0) { ok = false; bad = 0; }
+    if (!ok) { if (out.limit === null) out.limit = bad; continue; }
+    out.N[0] = p.K0 * (1 - pressure / p.r0);
+    for (let i = 1; i <= top; i++) out.N[i] = out.N[i - 1] * k[i];
+    out.top = top;
+    if (top === n - 1) out.limit = null;
+    return out;
+  }
+  return out;
+}
+function landIncome(st, income) { let s = 0; for (let i = 0; i < (st.land | 0); i++) s += LAND[i].value * st.L[i]; return s * income; }
+function landOpen(st) { return (st.evolutions | 0) >= LAND_EVO; }
+function unlockLand(st) {
+  const i = st.land;
+  if (!landOpen(st) || i >= NL || st.bio < LAND[i].unlock) return false;
+  st.bio -= LAND[i].unlock; st.land++;
+  st.L[i] = Math.max(st.L[i], i ? st.L[i - 1] * 0.03 : 30, 2);
+  return true;
+}
+function landCost(id, level) { return LUPS.find(u => u.id === id).base * Math.pow(2.2, level); }
+function landMax(st, id) { return LUPS.find(u => u.id === id).max + (st.tr.reach | 0); }
+function buyLand(st, id) {
+  const lv = st.up[id] | 0, c = landCost(id, lv);
+  if (lv >= landMax(st, id) || st.bio < c) return false;
+  st.bio -= c; st.up[id] = lv + 1;
+  return true;
+}
 function zeros() { const a = []; for (let i = 0; i < NT; i++) a.push(0); return a; }
 
 // Base biology of consumers (tiers 1..NT-1).
@@ -533,6 +628,7 @@ function newState() {
     ach: {},                // earned trophies
     obj: 0,                 // objectives completed
     snails: 0, snailMode: 0, S: 0,
+    land: 0, L: [0, 0, 0, 0],   // the food chain beside the pond
     pike: 0, pikeMode: 0,
     ch: {},                 // finished challenges (kept across evolutions)
     seen: {},               // journal entries discovered
@@ -546,6 +642,7 @@ function newState() {
   st.N[0] = 4;
   UPGRADES.forEach(u => { st.up[u.id] = 0; });
   TRAITS.forEach(t => { st.tr[t.id] = 0; });
+  LUPS.forEach(u => { st.up[u.id] = 0; });
   return st;
 }
 
@@ -582,6 +679,7 @@ function derive(st) {
   p.e[3] *= sm.frog;
   const pm = pikeMode(st);
   p.q = zeros(); p.q[2] = pm.q * Math.pow(PIKE.shelter, L('shel2')); p.q[3] = pm.q * Math.pow(PIKE.shelter, L('shel3')); p.pb = pm.bonus;
+  if (st.land) p.l = landParams(st);
   return p;
 }
 
@@ -633,6 +731,10 @@ function step(st, p, dt) {
   const parts = Math.max(1, Math.ceil(rate * dt / 0.25));
   let gain = 0;
   for (let k = 0; k < parts; k++) gain += stepOnce(st, p, dt / parts);
+  if (st.land) {
+    const g = landStep(st, p.l || landParams(st), p.income, dt);
+    st.bio += g; st.earned += g; st.earnedAll += g; gain += g;
+  }
   if (st.buffT > 0) { st.buffT -= dt; if (st.buffT <= 0) { st.buffT = 0; st.buffMult = 1; } }
   if (st.eventT > 0) { st.eventT -= dt; if (st.eventT <= 0) { st.eventT = 0; st.event = ''; } }
   return gain;
@@ -772,7 +874,7 @@ function preview(st, id) {
   return { before: i0, after: i1, top0: e0.top, top1: e1.top, margin0: e0.margin, margin1: e1.margin, limit0: e0.limit };
 }
 
-if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pikeOutlook, canPike, SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, nextPointAt, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
+if (typeof module !== 'undefined') module.exports = { LAND, NL, LAND_EVO, LUPS, landParams, landEquilibrium, landIncome, landOpen, unlockLand, buyLand, landCost, PIKE, buyPike, setPike, pikeOutlook, canPike, SNAIL, buySnails, setSnails, snailOutlook, TIERS, NT, BASE, UPGRADES, UP, TRAITS, TR, EVENTS, newState, afterEvolve, derive, equilibrium, incomeOf, step, evoGain, nextPointAt, offlineCap, fastForward, unlockTier, canUnlock, buyUp, upCost, traitCost, preview, maxLevel, achCount, R0, K0 };
 
 </script>
 <script>
@@ -874,13 +976,15 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   function sanitize(o) {
     var base = newState(), k, i;
     if (!o || typeof o !== 'object') return base;
-    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode', 'fullT', 'dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone', 'adAt'].forEach(function (key) {
+    ['bio', 'earned', 'earnedAll', 'ep', 'evolutions', 'time', 'timeAll', 'saved', 'clicks', 'fireflies', 'bestInc', 'stableT', 'obj', 'buffT', 'buffMult', 'eventT', 'cool', 'snails', 'snailMode', 'S', 'pike', 'pikeMode', 'fullT', 'dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone', 'adAt', 'land'].forEach(function (key) {
       if (typeof o[key] === 'number' && isFinite(o[key]) && o[key] >= 0) base[key] = o[key];
     });
     base.timeAll = Math.max(base.timeAll, base.time);
     if (base.buffMult < 1) base.buffMult = 1;
     base.snails = base.snails ? 1 : 0; base.snailMode = base.snails ? clamp(Math.floor(base.snailMode), 0, 2) : 0;
     base.pike = base.pike ? 1 : 0; base.pikeMode = base.pike ? clamp(Math.floor(base.pikeMode), 0, 2) : 0;
+    base.land = clamp(Math.floor(base.land), 0, NL);
+    if (Array.isArray(o.L)) for (i = 0; i < NL; i++) { var lv = o.L[i]; base.L[i] = (typeof lv === 'number' && isFinite(lv) && lv >= 0) ? lv : 0; }
     if (typeof o.tiers === 'number') base.tiers = clamp(Math.floor(o.tiers), 1, NT);
     if (Array.isArray(o.N)) for (i = 0; i < NT; i++) { var v = o.N[i]; base.N[i] = (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0; }
     if (typeof o.event === 'string' && EVENTS[o.event]) base.event = o.event; else { base.event = ''; base.eventT = 0; }
@@ -954,7 +1058,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     { id: 'chain', n: 'Full chain', d: 'Have five tiers living at once', t: function () { return st.tiers >= 5; } },
     { id: 'sky', n: 'Sky visitors', d: 'Welcome the eagles', t: function () { return st.tiers >= 6; } },
     { id: 'calm', n: 'In balance', d: 'Keep every species alive for 5 minutes', t: function () { return st.stableT >= 300; } },
-    { id: 'maxed', n: 'Perfectionist', d: 'Max out one upgrade', t: function () { for (var k in st.up) if (st.up[k] >= maxLevel(st, k)) return true; return false; } },
+    { id: 'maxed', n: 'Perfectionist', d: 'Max out one upgrade', t: function () { for (var k in UP) if (st.up[k] >= maxLevel(st, k)) return true; return false; } },
     { id: 'crowd', n: 'Crowded pond', d: 'Reach a million of any one species', t: function () { for (var i = 0; i < NT; i++) if (st.N[i] >= 1e6) return true; return false; } },
     { id: 'evo1', n: 'Evolved', d: 'Evolve the pond once', t: function () { return st.evolutions >= 1; } },
     { id: 'evo5', n: 'Many forms', d: 'Evolve five times', t: function () { return st.evolutions >= 5; } },
@@ -1011,7 +1115,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
 
   /* ---------- state helpers ---------- */
-  function currentIncome() { var p = derive(st); return incomeOf(p, st.N, st.S); }
+  function currentIncome() { var p = derive(st); return incomeOf(p, st.N, st.S) + landIncome(st, p.income); }
   function addBio(x) { st.bio += x; st.earned += x; st.earnedAll += x; }
   var toastQ = 0;
   // Phones have little room: while a panel is open, show one notice, over the top bar.
@@ -1139,6 +1243,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
 
   function buildHUD() {
+    buildLand();
     var dock = $('#dock');
     TIERS.forEach(function (t, i) {
       var b = el('button', 'tok', '<span class="tok-i"></span><span class="tok-n num">0</span><span class="tok-s">Steady</span><span class="badge" hidden>!</span>');
@@ -1396,7 +1501,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
 
   function refresh() {
-    var p = derive(st), inc = incomeOf(p, st.N, st.S), eq = equilibrium(p, st.tiers);
+    var p = derive(st), inc = incomeOf(p, st.N, st.S) + landIncome(st, p.income), eq = equilibrium(p, st.tiers);
     if (inc > st.bestInc) st.bestInc = inc;
     $('#bio').textContent = fmt(st.bio);
     $('#inc').textContent = fmt(inc);
@@ -1408,6 +1513,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     if (activeSheet === 'pike') paintPike();
     if (activeSheet === 'snail') paintSnails(inc);
     paintSides(flags);
+    paintLand();
     paintDaily();
     paintTip();
     Object.keys(refs.ups).forEach(function (id) {
@@ -1652,6 +1758,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     ['dayLast', 'streak', 'dgDay', 'dgBase', 'dgNeed', 'dgDone', 'adAt'].forEach(function (k) { n[k] = keep[k]; });
     st = afterEvolve(n); resetHist(); ents = newEnts(); envReset(); closeSheet();
     Snd.evolve(); shake = 14; celebrate(); toast('The pond evolved!', '+' + g + ' evolution point' + (g === 1 ? '' : 's') + '. Open Evolve to spend them.', 'evolve');
+    if (n.evolutions === LAND_EVO) setTimeout(function () { toast('The land is open', 'Tap Shore and bring worms. Birds, snakes and eagles follow.', 'spark'); }, 8000);
     if (n.evolutions === PIKE.needEvo) setTimeout(function () { toast('The pike can visit now', 'Introduce frogs, then tap the pike next to the other species.', 'minnow'); }, 4000);
     save(); refresh();
   }
@@ -2410,16 +2517,19 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
   // The whole place is built like a table: water, sand and grass share one top surface with one
   // shoreline, and the cut-through (pond and soil) is its front. The camera can rest anywhere:
-  // sx slides from the pond (0) to the shore (1), ly looks up (0 to 1). Either one tips the camera
-  // so the top surface opens out. Left out on CrazyGames until there are creatures to buy there.
+  // sx slides from the pond (0) to the shore (1) and never moves the view up or down; ly is the only
+  // thing that does (looking up, or digging). Either one opens the top surface out. Left out on CrazyGames until there are creatures to buy there.
   var ashore = false, sx = 0, ly = 0, sxT = 0, lyT = 0, lookMode = false;
-  function shoreOn() { return !window.CrazyGames; }
+  function shoreOn() { return true; }
   function shoreOpen() { return !titleOn && shoreOn() && (st.tiers >= 2 || st.evolutions > 0); }
   function shoreLine() { return H * (H < 520 ? 0.58 : 0.6); }   // where the waterline ends up on screen
-  function tip() { return shoreOn() ? Math.max(sx, ly) : 0; }
-  function depthPx() { return tip() * (shoreLine() - H * (H < 520 ? 0.3 : 0.28)); }   // height of the top surface
+  function tip() { return shoreOn() ? Math.max(sx, ly) : 0; }   // away from the plain pond view
+  function depthPx() {   // how far the ground is tilted towards us. Only looking up changes it.
+    if (!shoreOpen()) return 0;
+    return (shoreLine() - H * (H < 520 ? 0.3 : 0.28)) * Math.max(0, ly);   // camera down: no tilt at all
+  }
   function dig() { return shoreOn() ? Math.max(0, -ly) * clamp((sx - 0.8) * 5, 0, 1) : 0; }
-  function viewY() { return cam + tip() * (shoreLine() - SURF - cam) - dig() * H * 0.44; }
+  function viewY() { return lerp(cam + Math.max(0, ly) * (shoreLine() - SURF - cam), shoreLine() - H * 0.44 - SURF, dig()); }
   function waterX() { return shoreOn() ? W * 1.02 : W; }
   function moveShoreCam(dt) {
     var k = Math.min(1, dt * 6);
@@ -2430,7 +2540,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   function moveTo(x, y) {
     if (!shoreOpen()) x = y = 0;
     else if ((x > 0 || y !== 0) && !$('#sheet').hidden) $('#shClose').click();
-    sxT = clamp(x, 0, 1); lyT = clamp(y, sxT < 0.95 ? 0 : -1, 1); paintShoreUI();
+    sxT = clamp(x, 0, 1); lyT = clamp(y, 0, 1); paintShoreUI();   // the soil is all in view with the camera down
   }
   function setLookMode(on) { lookMode = !!on && shoreOpen(); drag = null; paintShoreUI(); }
   function paintShoreUI() {
@@ -2442,14 +2552,253 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     $('#toShore').hidden = !open || sheet || sxT >= 1; $('#toPond').hidden = !open || sheet || (sxT <= 0 && !lyT);
     $('#lookBtn').hidden = !open || sheet; $('#lookBtn').setAttribute('aria-pressed', lookMode);
     $('#lookBtn').lastChild.textContent = lookMode ? 'Done' : 'Look';
-    $('#digBtn').hidden = !open || sheet || sxT < 0.5; var dg = lyT < -0.3 ? 'Back up \u25b4' : 'Underground \u25be'; if ($('#digBtn').textContent !== dg) $('#digBtn').textContent = dg;
-    var need = n >= 2 ? 'Your pond has evolved enough.' : 'Evolutions so far: ' + n + ' of 2.';
+    $('#digBtn').hidden = !open || sheet || sxT < 0.5; var dg = lyT > 0.5 ? 'Look down \u25be' : 'Look up \u25b4'; if ($('#digBtn').textContent !== dg) $('#digBtn').textContent = dg;
+    var need = 'Evolutions so far: ' + Math.min(n, LAND_EVO) + ' of ' + LAND_EVO + '.';
     if ($('#shoreNeed').textContent !== need) $('#shoreNeed').textContent = need;
+    paintLand();
   }
   // the shoreline on the top surface, from the far edge (p = 0) to the front edge (p = 1)
   function shoreX(p) { var v = 1 - p; return v * v * v * W * 1.23 + 3 * v * v * p * W * 1.15 + 3 * v * p * p * W * 1.2 + p * p * p * W * 1.13; }
+  /* ---------- the land: its own food chain, its creatures and its panel ---------- */
+  var LICON = [
+    '<path d="M8 34c6-12 11 4 17-4s6-18 15-14" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="40" cy="15" r="1.8" fill="#06222b"/>',
+    '<path d="M7 20l9 6c2-8 10-12 16-10 2-6 9-6 11-1l4 3-5 2c0 12-8 19-18 18-9 0-15-6-17-18z" fill="currentColor"/><circle cx="37" cy="17" r="2" fill="#06222b"/><path d="M22 36v7M30 36v7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    '<path d="M6 38c8 6 18 4 16-4s-14-6-12-14 18-2 24-6" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><ellipse cx="37" cy="13" rx="7" ry="5" fill="currentColor"/><circle cx="39" cy="12" r="1.6" fill="#06222b"/>',
+    '<path d="M2 14c10 0 17 3 22 12 5-9 12-12 22-12-2 6-6 9-9 9 2 2 2 4 0 5-3 0-7 2-9 5l3 9-7-4-7 4 3-9c-2-3-6-5-9-5-2-1-2-3 0-5-3 0-7-3-9-9z" fill="currentColor"/>'
+  ];
+  var landSel = -1, landRefs = [], landBuilt = -2;
+  function licon(i) { return '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">' + LICON[i] + '</svg>'; }
+  function buildLand() {
+    var dock = $('#landDock');
+    LAND.forEach(function (d, i) {
+      var b = el('button', 'tok', '<span class="tok-i"></span><span class="tok-n num">0</span><span class="tok-s">Steady</span><span class="badge" hidden>!</span>');
+      b.style.setProperty('--tc', d.color); b.setAttribute('aria-label', d.name);
+      b.addEventListener('click', function () { Snd.tick(); landSel = landSel === i ? -1 : i; paintLand(); });
+      dock.appendChild(b);
+      landRefs.push({ b: b, i: $('.tok-i', b), n: $('.tok-n', b), s: $('.tok-s', b), badge: $('.badge', b), mode: '' });
+    });
+    $('#landClose').innerHTML = ico('close');
+    $('#landClose').addEventListener('click', function () { landSel = -1; paintLand(); });
+  }
+  function buildLandPanel(i) {
+    var body = $('#landBody'); body.innerHTML = '';
+    $('#landTitle').textContent = LAND[i].name;
+    body.appendChild(el('p', '', LAND[i].blurb));
+    body.appendChild(el('p', 'land-note'));
+    if (i >= st.land) {
+      var b = el('button', 'land-up', '<b>Bring ' + LAND[i].name.toLowerCase() + ' to the land</b><span class="num"></span>');
+      b.id = 'landBuy';
+      b.addEventListener('click', function () {
+        if (!unlockLand(st)) return;
+        Snd.unlock(); buzz([30, 40, 60]); toast(LAND[i].name + ' have arrived!', LAND[i].blurb, 'spark'); landSel = -1; save(); refresh();
+      });
+      body.appendChild(b);
+    } else LUPS.forEach(function (u) {
+      if (u.tier !== i) return;
+      var b = el('button', 'land-up', '<b>' + u.name + ' <em></em></b><small>' + u.verb + '</small><span class="num"></span>');
+      b.dataset.up = u.id;
+      b.addEventListener('click', function () { if (buyLand(st, u.id)) { Snd.buy(); buzz(12); bumpBank(); save(); refresh(); } });
+      body.appendChild(b);
+    });
+  }
+  function paintLand() {
+    var on = shoreOpen() && landOpen(st), eq = st.land ? landEquilibrium(landParams(st), st.land) : null;
+    document.body.classList.toggle('landopen', on);
+    if (!on || !ashore) landSel = -1;
+    LAND.forEach(function (d, i) {
+      var r = landRefs[i], mode = i < st.land ? 'live' : i === st.land ? 'next' : 'lockd', num, word, cls = 'tok ' + mode, afford = false;
+      if (!r) return;
+      if (mode === 'live') {
+        var x = st.L[i], to = eq.N[i];
+        num = x < 10 ? x.toFixed(1) : fmt(x);
+        word = i > eq.top ? 'Dying' : x > to * 1.04 ? 'Falling' : x < to * 0.96 ? 'Growing' : 'Steady';
+        if (word === 'Dying' || word === 'Falling') cls += ' falling'; else if (word === 'Growing') cls += ' rising';
+      } else if (mode === 'next') { num = fmt(d.unlock); word = 'New'; afford = st.bio >= d.unlock; if (afford) cls += ' afford'; }
+      else { num = '???'; word = 'Locked'; }
+      var art = mode === 'lockd' ? 'lock' : 'art';
+      if (r.mode !== art) { r.i.innerHTML = art === 'lock' ? ico('lock') : licon(i); r.mode = art; }
+      r.n.textContent = num; r.s.textContent = word; r.badge.hidden = !(mode === 'live' && word === 'Dying');
+      r.b.className = cls + (landSel === i ? ' sel' : ''); r.b.disabled = mode === 'lockd';
+    });
+    var panel = $('#landPanel'); panel.hidden = landSel < 0;
+    if (landSel < 0) { landBuilt = -2; return; }
+    var key = landSel * 2 + (landSel < st.land ? 1 : 0), i = landSel;
+    if (landBuilt !== key) { buildLandPanel(i); landBuilt = key; }
+    var note = $('#landBody .land-note'), prey = i ? LAND[i - 1].name.toLowerCase() : '';
+    if (i >= st.land) {
+      $('#landSub').textContent = '';
+      note.textContent = i ? 'They will hunt your ' + prey + ', so keep those plentiful.' : 'Your first land creatures.';
+      var buy = $('#landBuy'); buy.disabled = st.bio < LAND[i].unlock; $('span', buy).textContent = fmt(LAND[i].unlock);
+      return;
+    }
+    $('#landSub').textContent = '+' + fmt(LAND[i].value * st.L[i] * derive(st).income) + '/s';
+    note.textContent = i > eq.top ? 'Not enough ' + prey + ' to live on. Upgrade the ' + LAND[i].name.toLowerCase() + ' or grow the food below them.' : '';
+    note.hidden = !note.textContent;
+    Array.prototype.forEach.call(document.querySelectorAll('#landBody [data-up]'), function (b) {
+      var id = b.dataset.up, lv = st.up[id] | 0, max = landMax(st, id), c = landCost(id, lv);
+      $('em', b).textContent = lv + '/' + max; $('span', b).textContent = lv >= max ? 'Max' : fmt(c); b.disabled = lv >= max || st.bio < c;
+    });
+  }
+
+  // The creatures. fx runs across the land (0 by the water, 1 at the far side), p from the far edge to the near one.
+  var LL = { birds: [], snakes: [], eagles: [], worms: [], bits: [], last: 0 };
+  var WSPOT = [[0.16, 0.55], [0.42, 0.82], [0.68, 0.4], [0.3, 0.28], [0.82, 0.72], [0.55, 0.62]];
+  function landCount(i, per, most) { return st.land === 0 ? 1 : i < st.land && st.L[i] > 0.02 ? Math.min(most, Math.ceil(st.L[i] / per)) : 0; }
+  function fit(list, n, make) { while (list.length < n) list.push(make(list.length)); if (list.length > n) list.length = n; }
+  function newBird(i) { return { fx: 0.2 + (i * 0.31) % 0.7, p: 0.3 + (i * 0.47) % 0.6, h: 0, tx: 0, tp: 0, st: 'idle', t: rnd(0.5, 3), dir: i % 2 ? -1 : 1, w: -1 }; }
+  function newSnake(i) { return { fx: 0.75 - i * 0.3, p: 0.45 + i * 0.2, tx: 0.5, tp: 0.6, dir: -1, rest: rnd(2, 5), gone: 0, fed: 0 }; }
+  function newEagle(i) { return { a: i * 3, t: rnd(4, 8), st: 'circle', k: 0, prey: null, fx: 0.5, p: 0.5, h: 110 }; }
+  function toward(o, x, p, v, dt) {
+    var dx = x - o.fx, dp = p - o.p, d = Math.hypot(dx, dp);
+    if (Math.abs(dx) > 0.01) o.dir = dx < 0 ? -1 : 1;
+    if (d <= v * dt) { o.fx = x; o.p = p; return true; }
+    o.fx += dx / d * v * dt; o.p += dp / d * v * dt; return false;
+  }
+  function feathers(o, col) { for (var k = 0; k < 9; k++) LL.bits.push({ fx: o.fx, p: o.p, dx: rnd(-22, 22), dy: rnd(-34, 4), l: 0, col: col }); }
+  function moveLand() {
+    var dt = clamp(clock - LL.last, 0, 0.05); LL.last = clock;
+    fit(LL.worms, landCount(0, 18, 6), function (i) { return { fx: WSPOT[i][0], p: WSPOT[i][1], down: 0, pull: 0 }; });
+    fit(LL.birds, landCount(1, 7, 6), newBird);
+    fit(LL.snakes, landCount(2, 0.7, 3), newSnake);
+    fit(LL.eagles, landCount(3, 1.3, 2), newEagle);
+    if (!S.motion) return;
+    var hunting = st.land > 0;
+    LL.worms.forEach(function (w) { if (w.down > 0) w.down -= dt; });
+    LL.birds.forEach(function (b) {
+      if (b.st === 'gone') { b.t -= dt; if (b.t <= 0) { b.st = 'fly'; b.fx = 1.15; b.p = rnd(0.2, 0.8); b.tx = rnd(0.3, 0.9); b.tp = rnd(0.3, 0.9); b.h = 70; b.w = -1; } return; }
+      if (b.st === 'idle') {
+        b.t -= dt; b.h = 0;
+        if (b.t > 0) return;
+        var free = LL.worms.map(function (w, i) { return i; }).filter(function (i) { return LL.worms[i].down <= 0 && !LL.birds.some(function (o) { return o.w === i; }); });
+        if (hunting && free.length) { b.w = free[Math.floor(Math.random() * free.length)]; b.tx = LL.worms[b.w].fx - 0.035; b.tp = LL.worms[b.w].p; }
+        else { b.tx = rnd(0.05, 0.95); b.tp = rnd(0.2, 0.95); }
+        b.st = 'fly';
+      } else if (b.st === 'fly') {
+        var far = Math.hypot(b.tx - b.fx, b.tp - b.p), there = toward(b, b.tx, b.tp, 0.2, dt);
+        b.h += (Math.min(46, far * 190) - b.h) * Math.min(1, dt * 5);
+        if (there) { b.h = 0; if (b.w >= 0 && LL.worms[b.w]) { b.st = 'peck'; b.t = 1.7; b.dir = 1; } else { b.st = 'idle'; b.t = rnd(1.5, 4); } }
+      } else if (b.st === 'peck') {
+        var w = LL.worms[b.w]; b.t -= dt;
+        if (w) w.pull = clamp((1.2 - b.t) / 0.8, 0, 1);
+        if (b.t <= 0) { if (w) { w.down = rnd(5, 9); w.pull = 0; } b.w = -1; b.st = 'idle'; b.t = rnd(0.8, 2.5); }
+      }
+    });
+    LL.snakes.forEach(function (n) {
+      if (n.gone > 0) { n.gone -= dt; if (n.gone <= 0) { n.fx = 1.12; n.p = rnd(0.3, 0.8); n.tx = 0.7; n.tp = n.p; } return; }
+      if (n.fed > 0) n.fed -= dt;
+      var prey = null, near = 0.24;
+      if (hunting && n.fed <= 0) LL.birds.forEach(function (b) { if (b.st === 'gone' || b.h > 8) return; var d = Math.hypot(b.fx - n.fx, b.p - n.p); if (d < near) { near = d; prey = b; } });
+      if (prey) {
+        if (toward(n, prey.fx - 0.02 * n.dir, prey.p, 0.17, dt) || near < 0.06) { feathers(prey, '#6fc3ff'); if (LL.worms[prey.w]) LL.worms[prey.w].pull = 0; prey.st = 'gone'; prey.t = rnd(3, 6); prey.w = -1; n.fed = rnd(7, 12); n.rest = 2.5; }
+      } else if (n.rest > 0) n.rest -= dt;
+      else if (toward(n, n.tx, n.tp, 0.055, dt)) { n.rest = rnd(1, 4); n.tx = rnd(0.1, 0.95); n.tp = rnd(0.25, 0.95); }
+    });
+    LL.eagles.forEach(function (e) {
+      e.a += dt * 0.7;
+      var cxp = 0.5 + Math.cos(e.a) * 0.38, cp = 0.45 + Math.sin(e.a) * 0.2;
+      if (e.st === 'circle') {
+        e.dir = Math.sin(e.a) > 0 ? -1 : 1; e.fx += (cxp - e.fx) * Math.min(1, dt * 2); e.p += (cp - e.p) * Math.min(1, dt * 2); e.h += (112 - e.h) * Math.min(1, dt * 1.6); e.t -= dt;
+        if (e.t <= 0 && hunting) { var live = LL.snakes.filter(function (n) { return n.gone <= 0 && n.fx < 1; }); if (live.length) { e.prey = live[Math.floor(Math.random() * live.length)]; e.st = 'dive'; e.k = 0; e.x0 = e.fx; e.p0 = e.p; e.h0 = e.h; } else e.t = 3; }
+      } else if (e.st === 'dive') {
+        e.k = Math.min(1, e.k + dt / 1.1);
+        var q = e.k * e.k, n = e.prey;
+        if (n.gone > 0) { e.st = 'circle'; e.t = rnd(5, 9); e.prey = null; return; }
+        e.dir = n.fx < e.x0 ? -1 : 1; e.fx = lerp(e.x0, n.fx, e.k); e.p = lerp(e.p0, n.p, e.k); e.h = lerp(e.h0, 8, q);
+        if (e.k >= 1) { n.gone = rnd(3, 5); e.st = 'carry'; e.k = 0; feathers(n, '#a6d65a'); }
+      } else {
+        e.k += dt / 2.2; e.fx += e.dir * dt * 0.22; e.h += dt * 80;
+        if (e.k >= 1) { e.st = 'circle'; e.t = rnd(11, 18); e.prey = null; }
+      }
+    });
+    for (var j = LL.bits.length - 1; j >= 0; j--) { var f = LL.bits[j]; f.l += dt; if (f.l > 1.1) LL.bits.splice(j, 1); }
+  }
+
+  function wormUp(t, seed, pull, down) {   // a worm's front end, poking out of its hole
+    oval(0, 1, 9, 3.6, 0, '#4a2f1a'); oval(0, 0.4, 6, 2.2, 0, '#1b1008');
+    if (down) return;
+    var sw = Math.sin(t * 2.4 + seed * 9) * (4 - pull * 3), tipx = sw - pull * 15, tipy = -17 - pull * 2 + Math.abs(sw) * 0.5;
+    stroke('#7c3b42', 6.4, [0, 0, sw * 0.2 - pull * 4, -13, tipx, tipy]);
+    stroke('#ee8a8c', 4.6, [0, 0, sw * 0.2 - pull * 4, -13, tipx, tipy]);
+    stroke('#f8b6ae', 1.4, [-0.8, -3, sw * 0.2 - pull * 4 - 1, -12, tipx - 0.8, tipy + 1]);
+    oval(tipx - 0.6, tipy - 0.6, 0.9, 0.9, 0, '#3a1418');
+  }
+  function birdArt(fl, peck, air) {   // a small blue songbird facing right, feet at 0,0
+    if (!air) { stroke('#c8862c', 1.6, [-2, -8, -2, -4, -3, 0]); stroke('#c8862c', 1.6, [3, -8, 4, -4, 4, 0]); stroke('#c8862c', 1.3, [-6, 0, -3, -1, 0, 0]); stroke('#c8862c', 1.3, [1, 0, 4, -1, 7, 0]); }
+    cx.save(); cx.translate(0, -14); cx.rotate(peck * 0.55);
+    cx.fillStyle = '#1f4f7c'; cx.beginPath(); cx.moveTo(-9, -1); cx.lineTo(-24, -7); cx.lineTo(-22, -1); cx.lineTo(-24, 3); cx.lineTo(-8, 5); cx.fill();
+    oval(0, 0, 12, 8.6, -0.12, '#2f78b4'); oval(2.6, 2.8, 8.2, 5, -0.15, '#f2c08a'); oval(-1.5, -3.6, 8, 3.6, -0.15, '#49a0db');
+    cx.save(); cx.translate(peck * 3, peck * 6);
+    oval(9, -8, 6.4, 6, 0, '#2f78b4'); oval(8, -10.5, 4.6, 2.6, 0, '#57b0e8');
+    cx.fillStyle = '#ffc84a'; cx.beginPath(); cx.moveTo(14, -9.6); cx.lineTo(21.5, -7); cx.lineTo(14, -5); cx.fill();
+    oval(10.8, -9, 1.7, 1.7, 0, '#0b1620'); oval(11.3, -9.6, 0.6, 0.6, 0, '#fff');
+    cx.restore();
+    cx.save(); cx.translate(-1, -2); cx.rotate(air ? -fl * 0.9 - 0.3 : 0.18);
+    cx.fillStyle = '#1f5f96'; cx.beginPath(); cx.moveTo(4, -1); cx.quadraticCurveTo(-4, air ? -11 : -5, -15, air ? -9 : 1); cx.quadraticCurveTo(-7, 6, 4, 2); cx.fill();
+    stroke('rgba(190,226,255,.55)', 0.8, [2, 0, -4, -2, -11, air ? -6 : 1]);
+    cx.restore(); cx.restore();
+  }
+  function grassSnake(t, moving) {   // facing right, resting on the ground line
+    var pts = [], i, n = 34;
+    for (i = 0; i <= n; i++) { var q = i / n; pts.push([-46 + q * 80, -5 - Math.sin(q * 9.5 - t * (moving ? 7 : 1.4)) * 6.5 * (1 - q * 0.6) - Math.max(0, q - 0.72) * 40]); }
+    function rad(i) { var q = i / n; return q < 0.35 ? 1.4 + q / 0.35 * 4 : 5.4; }
+    for (i = 0; i <= n; i++) oval(pts[i][0], pts[i][1], rad(i) + 1.2, rad(i) + 1.2, 0, '#23330f');
+    for (i = 0; i <= n; i++) { oval(pts[i][0], pts[i][1], rad(i), rad(i), 0, '#7ba43a'); }
+    for (i = 0; i <= n; i++) oval(pts[i][0], pts[i][1] + rad(i) * 0.45, rad(i) * 0.5, rad(i) * 0.42, 0, '#d3d383');
+    for (i = 5; i < n - 2; i += 4) oval(pts[i][0], pts[i][1] - rad(i) * 0.3, rad(i) * 0.5, rad(i) * 0.36, 0, '#3f5a1a');
+    var h = pts[n];
+    oval(h[0] + 4, h[1], 9.4, 6.6, -0.12, '#23330f'); oval(h[0] + 4, h[1], 8.2, 5.4, -0.12, '#86b142');
+    oval(h[0] + 6.4, h[1] - 1.6, 1.8, 1.8, 0, '#ffd04d'); oval(h[0] + 6.8, h[1] - 1.6, 0.8, 1.3, 0, '#14100a');
+    if (Math.sin(t * 3) > 0.45) stroke('#e0525c', 1.3, [h[0] + 12, h[1] + 1, h[0] + 17, h[1] + 1, h[0] + 20, h[1] - 2]);
+  }
+  function landProps(put, u) {   // every upgrade leaves something to see
+    function lv(id) { return st.up[id] | 0; }
+    function many(id, most, draw) { for (var i = 0; i < Math.min(most, lv(id)); i++) draw(i, (i * 0.618 + most * 0.13) % 1, (i * 0.7548 + 0.2 + id.length * 0.07) % 1); }
+    many('l_soil', 8, function (i, fx, p) { put(fx, p, function (x, y, s) { stroke('#3f7a34', 1.5 * s, [x, y, x + 1 * s, y - 6 * s, x, y - 11 * s]); for (var k = 0; k < 5; k++) oval(x + Math.cos(k * 1.26) * 3 * s, y - 12 * s + Math.sin(k * 1.26) * 3 * s, 2.3 * s, 2.3 * s, 0, i % 2 ? '#fff3c4' : '#f6a6c8'); oval(x, y - 12 * s, 1.8 * s, 1.8 * s, 0, '#e8a020'); }); });
+    many('l_shel0', 5, function (i, fx, p) { put(fx, p, function (x, y, s) { oval(x, y, 11 * s, 4 * s, 0, '#6a4527'); oval(x - 2 * s, y - 2.4 * s, 6 * s, 2.6 * s, 0, '#83582f'); }); });
+    many('l_feed1', 3, function (i, fx) { put(fx, 0.12, function (x, y, s) { stroke('#5d4026', 3 * s, [x, y, x, y - 14 * s, x, y - 28 * s]); cx.fillStyle = '#b07c48'; cx.fillRect(x - 9 * s, y - 44 * s, 18 * s, 17 * s); cx.fillStyle = '#7a4a2a'; cx.beginPath(); cx.moveTo(x - 12 * s, y - 44 * s); cx.lineTo(x, y - 54 * s); cx.lineTo(x + 12 * s, y - 44 * s); cx.fill(); oval(x, y - 36 * s, 3.6 * s, 3.6 * s, 0, '#2a180c'); }); });
+    many('l_shel1', 4, function (i, fx, p) { put(fx, p, function (x, y, s) { oval(x - 9 * s, y - 8 * s, 12 * s, 10 * s, 0, '#2f6a36'); oval(x + 9 * s, y - 9 * s, 13 * s, 11 * s, 0, '#35763c'); oval(x, y - 15 * s, 13 * s, 11 * s, 0, '#3f8844'); for (var k = 0; k < 5; k++) oval(x - 14 * s + k * 7 * s, y - (9 + k % 3 * 5) * s, 1.6 * s, 1.6 * s, 0, '#d8465a'); }); });
+    many('l_feed2', 4, function (i, fx, p) { put(fx, p, function (x, y, s) { oval(x, y - 3 * s, 16 * s, 8 * s, 0, '#7d7a72'); oval(x - 3 * s, y - 6 * s, 9 * s, 4 * s, 0, '#a5a195'); }); });
+    many('l_shel2', 5, function (i, fx, p) { put(fx, p, function (x, y, s) { for (var k = -4; k <= 4; k++) stroke(k % 2 ? '#9bb44c' : '#7d9c3c', 2 * s, [x + k * 2.4 * s, y, x + k * 3.6 * s, y - 14 * s, x + k * 6 * s, y - (28 - Math.abs(k) * 3) * s]); }); });
+    if (lv('l_feed3')) put(0.93, 0.18, function (x, y, s) { var h = (64 + lv('l_feed3') * 3) * s; stroke('#4a3320', 7 * s, [x, y, x - 3 * s, y - h * 0.6, x, y - h]); stroke('#4a3320', 3.4 * s, [x - 1 * s, y - h * 0.62, x - 14 * s, y - h * 0.72, x - 24 * s, y - h * 0.9]); stroke('#4a3320', 3 * s, [x - 1 * s, y - h * 0.8, x + 12 * s, y - h * 0.86, x + 20 * s, y - h]); });
+  }
+  // Hands every creature and prop to drawTop's far-to-near list.
+  function landThings(put, far, B, u, t) {
+    moveLand();
+    var end = W * 2 - 34 * u;
+    function at(fx, p, draw) {
+      put(lerp(shoreX(p) + 70 * u, end, fx), p, draw);
+    }
+    function scaled(x, y, s, dir, draw) { cx.save(); cx.translate(x, y); cx.scale(s * (dir < 0 ? -1 : 1), s); draw(); cx.restore(); }
+    landProps(at, u);
+    LL.worms.forEach(function (w, i) { at(w.fx, w.p, function (x, y, s) { scaled(x, y, s * 1.25, 1, function () { wormUp(t, i, w.pull, w.down > 0); }); }); });
+    LL.birds.forEach(function (b, i) {
+      if (b.st === 'gone') return;
+      at(b.fx, b.p, function (x, y, s) {
+        var air = b.h > 3, hop = !air && b.st === 'idle' ? Math.max(0, Math.sin(t * 6 + i * 2)) * (Math.sin(t * 0.9 + i) > 0.6 ? 5 : 0) : 0;
+        oval(x, y + 1 * s, 14 * s, 3.4 * s, 0, 'rgba(6,24,10,.3)');
+        var peck = b.st === 'peck' ? (b.t > 1.2 ? (1.7 - b.t) * 2 : 0.55 + Math.sin(t * 14) * 0.12) : 0;
+        scaled(x, y - (b.h + hop) * s, s * 1.3, b.dir, function () { birdArt(Math.sin(t * 24 + i), peck, air); });
+      });
+    });
+    LL.snakes.forEach(function (n, i) {
+      if (n.gone > 0) return;
+      at(n.fx, n.p, function (x, y, s) { oval(x - 4 * s, y + 2 * s, 46 * s, 5 * s, 0, 'rgba(6,24,10,.28)'); scaled(x, y, s * 1.1, n.dir, function () { grassSnake(t + i * 2, n.rest <= 0); }); });
+    });
+    LL.eagles.forEach(function (e, i) {
+      at(e.fx, e.p, function (x, y, s) {
+        var sh = clamp(1 - e.h / 200, 0.35, 1), ey = Math.max(y - e.h * s, 34 - viewY());
+        oval(x, y + 3 * s, 30 * s * sh, 6 * s * sh, 0, 'rgba(6,24,10,' + (0.3 * sh).toFixed(2) + ')');
+        if (e.st === 'carry') scaled(x, ey + 14 * s, s * 0.7, e.dir, function () { cx.rotate(0.35 + Math.sin(t * 9) * 0.15); grassSnake(t * 2, true); });
+        scaled(x, ey, s * 2.3, e.dir, function () { if (e.st === 'dive') cx.rotate(0.4 * e.k); eagleArt(e.st === 'dive' ? 0.85 : Math.sin(t * (e.st === 'carry' ? 9 : 3.4) + i)); });
+      });
+    });
+    LL.bits.forEach(function (f) { at(f.fx, f.p, function (x, y, s) { cx.save(); cx.globalAlpha = 1 - f.l / 1.1; oval(x + f.dx * f.l * 1.6 * s, y + (f.dy * f.l + 26 * f.l * f.l - 8) * s, 3.4 * s, 1.4 * s, f.l * 6 + f.dx, f.col); cx.restore(); }); });
+  }
+
   function drawTop(nt) {
-    var k = tip(), B = depthPx(); if (B < 1) return;
+    var B = depthPx(); if (B < 1 && sx < 0.001) return;   // the plain pond view
+    var open = clamp(B / 30, 0, 1);   // 0: seen from the side, everything stands on the ground line
+    var k = clamp(B / (shoreLine() - H * 0.3), 0, 1);
     var far = SURF - B, t = S.motion ? clock : 0, i, x, y, b, end = W * 2 + 40;
     var u = clamp(Math.min(W / 800, H / 620), 0.7, 1.3);
     // hills beyond the far edge
@@ -2458,6 +2807,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
       for (var x = -20; x <= end; x += 14) cx.lineTo(x, far - k * (h[2] + Math.sin(x * h[3] + h[2]) * h[2] * 0.4) * sc);
       cx.lineTo(end, far + 2); cx.fill();
     });
+    if (B >= 1) {
     // water surface
     var wg = cx.createLinearGradient(0, far, 0, SURF);
     wg.addColorStop(0, mixc([134, 196, 204], [30, 70, 90], nt)); wg.addColorStop(1, mixc([62, 164, 180], [18, 62, 80], nt));
@@ -2477,6 +2827,7 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     var gg = cx.createLinearGradient(0, far, 0, SURF);
     gg.addColorStop(0, mixc([112, 160, 88], [30, 68, 50], nt)); gg.addColorStop(1, mixc([142, 194, 100], [40, 86, 54], nt));
     ground(38 * u, gg);
+    }
     // everything standing on the land, drawn far to near
     var things = [], blade = [mixc([74, 126, 62], [34, 78, 52], nt), mixc([70, 134, 56], [54, 112, 70], nt)], tall = 0.35 + 0.65 * k;
     function put(px, p, draw) { things.push({ x: px, p: p, draw: draw }); }
@@ -2492,38 +2843,9 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
         for (j = -2; j <= 2; j++) stroke(mixc([52, 128, 66], [44, 104, 66], nt), 2.6 * s, [x + j * 4 * s, y, x + j * 7 * s, y - 24 * s, x + j * 13 * s + sw * s, y - (44 - j * j * 4) * s]);
       });
     })(i);
-    // the creatures to come: shapes only
-    var ink = mixc([30, 46, 40], [5, 16, 16], nt), rim = 'rgba(205,255,225,.6)';
-    function fill() { cx.fillStyle = ink; cx.fill(); cx.strokeStyle = rim; cx.lineWidth = 1; cx.stroke(); }
-    function creature(fx, p, up, draw) {
-      put(W + W * fx, p, function (x, y, s) {
-        oval(x, y + 4 * s, 36 * s, 7 * s, 0, 'rgba(6,24,10,.35)');
-        cx.save(); cx.translate(x, y - up * s); cx.scale(s * 1.35, s * 1.35); draw(); cx.restore();
-        cx.fillStyle = 'rgba(255,208,77,' + (0.75 + 0.25 * Math.sin(t * 2 + fx * 9)).toFixed(2) + ')'; cx.font = '700 ' + Math.round(20 * s + 6) + 'px Fredoka, sans-serif'; cx.textAlign = 'center'; cx.fillText('?', x, y - up * s - 58 * s);
-      });
-    }
-    creature(0.33, 0.3, 56 + Math.sin(t * 2) * 6, function () {   // dragonfly
-      var f = Math.sin(t * 22) * 2;
-      [[-13, -15, -2.2, 19], [13, -15, -0.95, 19], [-16, -5, -2.85, 17], [17, -6, -0.3, 17]].forEach(function (w) {
-        cx.beginPath(); cx.ellipse(w[0], w[1] + f, w[3], 4.8, w[2], 0, 6.28); cx.fillStyle = 'rgba(200,235,255,.38)'; cx.fill(); cx.strokeStyle = rim; cx.lineWidth = 1; cx.stroke();
-      });
-      cx.beginPath(); cx.ellipse(-8, 0, 20, 2.6, 0, 0, 6.28); fill(); cx.beginPath(); cx.arc(14, -1, 5, 0, 6.28); fill();
-    });
-    creature(0.5, 0.66, 8, function () {   // lizard
-      stroke(ink, 4, [-6, 0, -13, 2, -10, 7]); stroke(ink, 4, [12, -1, 20, 2, 17, 7]);
-      cx.beginPath(); cx.moveTo(-42, 4); cx.quadraticCurveTo(-22, -2, -10, -8); cx.quadraticCurveTo(6, -16, 16, -10); cx.quadraticCurveTo(30, -16, 34, -8); cx.quadraticCurveTo(30, -3, 18, -2); cx.quadraticCurveTo(0, 4, -12, 1); cx.quadraticCurveTo(-26, 6, -42, 4); fill();
-    });
-    creature(0.72, 0.84, 14, function () {   // snake
-      var w = Math.sin(t * 1.5) * 2, path = [-40, 10, -26, -8 + w, -14, 6, -2, 18 - w, 12, 4, 22, -6, 24, -18];
-      stroke(rim, 9, path); stroke(ink, 7, path);
-      cx.beginPath(); cx.ellipse(27, -20, 8, 5, -0.2, 0, 6.28); fill(); if (Math.sin(t * 3) > 0.5) stroke('#d8606a', 1.2, [35, -21, 39, -21, 42, -24]);
-    });
-    creature(0.8, 0.24, 24, function () {   // fox
-      cx.beginPath(); cx.moveTo(14, -2); cx.quadraticCurveTo(44, -4 + Math.sin(t * 1.3) * 3, 40, 18); cx.quadraticCurveTo(30, 26, 12, 20); fill();
-      cx.beginPath(); cx.moveTo(-14, 22); cx.quadraticCurveTo(-16, -2, -8, -12); cx.lineTo(-22, -16); cx.lineTo(-13, -22); cx.lineTo(-14, -36); cx.lineTo(-5, -26); cx.lineTo(3, -35); cx.lineTo(4, -20); cx.quadraticCurveTo(8, -12, 6, -6); cx.quadraticCurveTo(22, 4, 16, 22); cx.closePath(); fill();
-    });
+    landThings(put, far, B, u, t);
     things.sort(function (a, c) { return a.p - c.p; });
-    for (i = 0; i < things.length; i++) { b = things[i]; b.draw(b.x, far + 6 + b.p * Math.max(0, B - 14), u * (0.5 + 0.65 * b.p)); }
+    for (i = 0; i < things.length; i++) { b = things[i]; b.draw(b.x, far - 2 * (1 - open) + (6 + b.p * Math.max(0, B - 14)) * open, u * lerp(0.85, 0.5 + 0.65 * b.p, clamp(B / 220, 0, 1))); }
   }
   // One soil for the whole place, pond floor and land alike, so there is no join to see. The texture
   // is a seamless tile anchored to the world.
@@ -2750,13 +3072,20 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     }
     drawSnake(B.den, t, u * 1.05);
   }
+  var ARROWS = { ArrowRight: [0.25, 0], ArrowLeft: [-0.25, 0], ArrowUp: [0, 0.34], ArrowDown: [0, -0.34] }, held = {};
+  function slant(main, other) { var v = Math.abs(main) - Math.abs(other) * 0.25; return v > 0 ? (main < 0 ? -v : v) : 0; }
+  document.addEventListener('keyup', function (e) { delete held[e.key]; });
+  window.addEventListener('blur', function () { held = {}; });
   document.addEventListener('keydown', function (e) {
-    var d = { ArrowRight: [0.25, 0], ArrowLeft: [-0.25, 0], ArrowUp: [0, 0.34], ArrowDown: [0, -0.34] }[e.key];
-    if (d && shoreOpen() && $('#sheet').hidden) { e.preventDefault(); moveTo(sxT + d[0], lyT + d[1]); }
+    if (!ARROWS[e.key] || !shoreOpen() || !$('#sheet').hidden) return;
+    e.preventDefault(); held[e.key] = true;
+    var dx = 0, dy = 0; for (var k in held) { dx += ARROWS[k][0]; dy += ARROWS[k][1]; }   // two arrows: diagonal
+    var ny = lyT < 0 ? Math.min(0, lyT + dy) : lyT > 0 ? Math.max(0, lyT + dy) : dy;
+    moveTo(lyT < 0 && ny < 0 ? sxT : sxT + dx, ny);
   });
   $('#toShore').addEventListener('click', function () { Snd.init(); setLookMode(false); moveTo(1, lyT); });
   $('#toPond').addEventListener('click', function () { setLookMode(false); moveTo(0, 0); });
-  $('#digBtn').addEventListener('click', function () { setLookMode(false); moveTo(sxT, lyT < -0.3 ? 0 : -1); });
+  $('#digBtn').addEventListener('click', function () { setLookMode(false); moveTo(sxT, lyT > 0.5 ? 0 : 1); });
   $('#lookBtn').addEventListener('click', function () { setLookMode(!lookMode); });
   function drawScene(dt) {
     var night = 0.5 + 0.5 * Math.sin(clock * Math.PI * 2 / 240 + 0.9), nt = clamp((night - 0.3) / 0.4, 0, 1);
@@ -2979,7 +3308,11 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
     if (drag.id === 'two') { if (Object.keys(touches).length < 2) return; p = twoMid(); }
     else if (drag.id !== ev.pointerId) return;
     var dx = p.x - drag.x0, dy = p.y - drag.y0;
-    if (drag.mode === 'move') { moveTo(drag.sx0 - dx / W, drag.ly0 + dy / (H * 0.45)); sx = sxT; ly = lyT; return; }
+    if (drag.mode === 'move') {
+      // Both ways at once. A little slant is ignored, so a sideways swipe doesn't tilt the ground.
+      var ny = drag.ly0 + slant(dy, dx) / (H * 0.45); if (drag.ly0 < 0) ny = Math.min(0, ny); else if (drag.ly0 > 0) ny = Math.max(0, ny);
+      moveTo(drag.ly0 < 0 && ny < 0 ? drag.sx0 : drag.sx0 - slant(dx, dy) / W, ny); sx = sxT; ly = lyT; return;
+    }
     if (!drag.mode) {
       if (Math.hypot(dx, dy) < 12) return;
       // without the shore, a mostly upward or downward drag still scrolls a tall pond
@@ -3055,8 +3388,13 @@ if (typeof module !== 'undefined') module.exports = { PIKE, buyPike, setPike, pi
   }
   function endDrag(ev) { delete touches[ev.pointerId]; if (drag && (drag.id === ev.pointerId || drag.id === 'two')) drag = null; }
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  var wheelAt = 0, wheelHeld = false;
   cv.addEventListener('wheel', function (ev) {
-    if (shoreOpen()) { ev.preventDefault(); var side = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX, up = ev.shiftKey ? 0 : ev.deltaY; moveTo(sxT + side / 700, lyT - up / 500); return; }
+    if (shoreOpen()) { ev.preventDefault(); var side = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX, up = ev.shiftKey ? 0 : ev.deltaY;
+      var rs = side; side = slant(side, up); up = slant(up, rs);
+      var now = performance.now(), ny = lyT - up / 500; if (now - wheelAt > 250) wheelHeld = false; wheelAt = now;
+      if ((lyT < 0 && ny >= 0) || (lyT > 0 && ny <= 0)) { ny = 0; wheelHeld = true; } else if (wheelHeld) ny = lyT;
+      moveTo(lyT < 0 && ny < 0 ? sxT : sxT + side / 700, ny); return; }
     if (camMax() <= 0 || shoreOn()) return; ev.preventDefault(); camT = clamp(camT - ev.deltaY * 0.6, 0, camMax());
   }, { passive: false });
   function spawnFirefly() { var d = Math.random() < 0.5 ? 1 : -1; ff = { x: d > 0 ? -20 : W + 20, y: rnd(SURF + 40, GY - 60), vx: d * rnd(40, 70), base: 0, t: 0, life: 16, ph: rnd(0, 6.28) }; ff.base = ff.y; Snd.event(); toast('A firefly drifts by', 'Catch it before it leaves!', 'spark'); }
