@@ -1,4 +1,4 @@
-import { polygonPoints, pathData, parsePath, anchor } from './svg.js';
+import { polygonPoints, pathData, anchor, PARAMS, endpoints, parsePath, formatPath, changeType, movePoint, shapeToPath } from './svg.js';
 
 const NS = 'http://www.w3.org/2000/svg', KEY = 'svgcraft-doc';
 const $ = id => document.getElementById(id), stage = $('stage'), paper = $('paper'), holder = $('doc'), overlay = $('overlay');
@@ -51,9 +51,19 @@ function fit() {
 	zoom = Math.min((r.width - 40) / vb.width, (r.height - 40) / vb.height) || 1;
 	pan = { x: (r.width - vb.width * zoom) / 2 - 0, y: (r.height - vb.height * zoom) / 2 }; view();
 }
+// Alt switches snapping off while it is held
+const gridSize = () => Math.max(0, +$('grid').value || 0);
+const snapped = v => { const g = $('snap').checked ? gridSize() : 0; return g ? Math.round(v / g) * g : v; };
+function drawGrid() {
+	const g = gridSize(); if (!$('showGrid').checked || !g) return;
+	const vb = svg.viewBox.baseVal, step = g * Math.ceil(6 / (g * zoom));   // skip lines when zoomed far out
+	let d = '';
+	for (let x = Math.ceil(vb.x / step) * step; x <= vb.x + vb.width; x += step) { const a = toScreen(x, vb.y), b = toScreen(x, vb.y + vb.height); d += `M${a.x} ${a.y}V${b.y}`; }
+	for (let y = Math.ceil(vb.y / step) * step; y <= vb.y + vb.height; y += step) { const a = toScreen(vb.x, y), b = toScreen(vb.x + vb.width, y); d += `M${a.x} ${a.y}H${b.x}`; }
+	el('path', { d, class: 'grid' }, overlay);
+}
 function point(e, snap = true) {
-	const r = stage.getBoundingClientRect(), vb = svg.viewBox.baseVal, g = snap ? +$('grid').value : 0;
-	const s = v => (g > 0 ? Math.round(v / g) * g : v);
+	const r = stage.getBoundingClientRect(), vb = svg.viewBox.baseVal, s = snap && !e.altKey ? snapped : v => v;
 	return { x: s((e.clientX - r.left - pan.x) / zoom + vb.x), y: s((e.clientY - r.top - pan.y) / zoom + vb.y) };
 }
 const toScreen = (x, y) => { const vb = svg.viewBox.baseVal; return { x: (x - vb.x) * zoom + pan.x, y: (y - vb.y) * zoom + pan.y }; };
@@ -70,27 +80,116 @@ function bounds(e) {
 
 function draw() {
 	overlay.replaceChildren();
+	drawGrid();
 	for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === tool);
 	document.querySelector('[data-act=undo]').disabled = step <= 0; document.querySelector('[data-act=redo]').disabled = step >= history.length - 1;
 	if (sel && !sel.isConnected) sel = null;
+	geometry();
 	const handle = (x, y, data, round) => { const p = toScreen(x, y); const h = round ? el('circle', { cx: p.x, cy: p.y, r: 5, class: 'h ctl' }, overlay) : el('rect', { x: p.x - 5, y: p.y - 5, width: 10, height: 10, class: 'h' }, overlay); h.dataset.h = data; };
 	if (tool === 'node' && sel?.localName === 'path') {
-		const path = parsePath(sel.getAttribute('d')), m = matrix(sel);
-		if (path) path.pts.forEach((p, i) => {
-			const a = apply(m, p.x, p.y);
-			for (const k of ['i', 'o']) {
-				const c = apply(m, p[k + 'x'], p[k + 'y']), s = toScreen(a.x, a.y), t = toScreen(c.x, c.y);
-				if (Math.hypot(s.x - t.x, s.y - t.y) < 1) continue;
-				el('line', { x1: s.x, y1: s.y, x2: t.x, y2: t.y, class: 'arm' }, overlay); handle(c.x, c.y, `${k}:${i}`, true);
-			}
-			handle(a.x, a.y, `p:${i}`);
-		});
+		const cmds = parsePath(sel.getAttribute('d')), m = matrix(sel);
+		if (cmds) {
+			const ends = endpoints(cmds), at = (px, py) => { const p = apply(m, px, py); return toScreen(p.x, p.y); };
+			const arm = (a, b) => el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'arm' }, overlay);
+			const dot = (px, py, data) => { const p = apply(m, px, py); handle(p.x, p.y, data, true); };
+			cmds.forEach(({ c, v }, i) => {
+				const end = ends[i], from = ends[i - 1];
+				if (c === 'C') { arm(at(from.x, from.y), at(v[0], v[1])); arm(at(end.x, end.y), at(v[2], v[3])); dot(v[0], v[1], `c:${i}:0`); dot(v[2], v[3], `c:${i}:2`); }
+				if (c === 'S') { arm(at(end.x, end.y), at(v[0], v[1])); dot(v[0], v[1], `c:${i}:0`); }
+				if (c === 'Q') { arm(at(from.x, from.y), at(v[0], v[1])); arm(at(end.x, end.y), at(v[0], v[1])); dot(v[0], v[1], `c:${i}:0`); }
+			});
+			cmds.forEach(({ c }, i) => { if (c !== 'Z') { const p = apply(m, ends[i].x, ends[i].y); handle(p.x, p.y, `p:${i}`); } });
+		}
 		return;
 	}
 	if (!sel) return;
 	const b = bounds(sel), p = toScreen(b.x, b.y);
 	el('rect', { x: p.x, y: p.y, width: b.width * zoom, height: b.height * zoom, class: 'box' }, overlay);
 	if (tool === 'select') for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) handle(b.x + fx * b.width, b.y + fy * b.height, `s:${fx}:${fy}`);
+}
+
+// ── Geometry: every parameter of the selected shape ──
+const FIELDS = {
+	rect: ['x', 'y', 'width', 'height', 'rx', 'ry'], circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'], line: ['x1', 'y1', 'x2', 'y2'],
+	text: ['x', 'y', 'font-size', 'font-weight', 'letter-spacing'], image: ['x', 'y', 'width', 'height'], use: ['x', 'y', 'width', 'height']
+};
+const COMMON = ['id', 'transform', 'fill-opacity', 'stroke-opacity', 'stroke-dasharray', 'stroke-dashoffset'];
+const CHOICES = { 'fill-rule': ['nonzero', 'evenodd'], 'stroke-linecap': ['butt', 'round', 'square'], 'stroke-linejoin': ['miter', 'round', 'bevel'] };
+let geoKey = null, refreshers = [];
+
+function field(parent, name, get, set, options) {
+	const label = document.createElement('label'), input = document.createElement(options ? 'select' : 'input');
+	label.append(name, input);
+	if (options === 'flag') { const c = document.createElement('input'); c.type = 'checkbox'; input.replaceWith(c); c.checked = !!get(); c.addEventListener('change', () => { set(c.checked ? 1 : 0); draw(); commit(); }); refreshers.push(() => { c.checked = !!get(); }); parent.append(label); return; }
+	if (options) for (const o of options) input.add(new Option(o || 'default', o));
+	input.setAttribute('aria-label', name); input.value = get();
+	input.addEventListener('input', () => { set(input.value); draw(); });
+	input.addEventListener('change', () => { commit(); draw(); });
+	refreshers.push(() => { if (input !== document.activeElement) input.value = get(); });
+	parent.append(label);
+}
+const attrField = (parent, e, name, options) => field(parent, name, () => e.getAttribute(name) ?? '', v => {
+	v = name === 'id' ? v.replace(/[^\w-]/g, '') : v;
+	if (v === '' || /url\s*\(/i.test(v)) e.removeAttribute(name); else e.setAttribute(name, v);
+}, options);
+const button = (parent, text, run, title = text) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', () => { run(); geoKey = null; draw(); commit(); }); parent.append(b); return b; };
+
+function pathEditor(box, e) {
+	const cmds = parsePath(e.getAttribute('d'));
+	const read = () => parsePath(e.getAttribute('d')), write = list => e.setAttribute('d', formatPath(list));
+	const raw = document.createElement('textarea'); raw.rows = 3; raw.value = e.getAttribute('d') || ''; raw.setAttribute('aria-label', 'Path data');
+	raw.addEventListener('change', () => { if (parsePath(raw.value)) { e.setAttribute('d', raw.value); geoKey = null; draw(); commit(); } else { $('hint').textContent = 'That path data is not valid, so it was not applied.'; raw.value = e.getAttribute('d'); } });
+	refreshers.push(() => { if (raw !== document.activeElement) raw.value = e.getAttribute('d'); });
+	box.append(raw);
+	if (!cmds) return;
+	if (cmds.length > 200) { box.append('This path is too long for the command list. Edit its data above.'); return; }
+	cmds.forEach((cmd, i) => {
+		const set = document.createElement('fieldset'), head = document.createElement('div'); head.className = 'row';
+		const type = document.createElement('select'); type.setAttribute('aria-label', `Command ${i + 1}`);
+		for (const c of Object.keys(PARAMS)) type.add(new Option(`${c} ${{ M: 'move', L: 'line', H: 'horizontal', V: 'vertical', C: 'cubic curve', S: 'smooth cubic', Q: 'quadratic', T: 'smooth quadratic', A: 'arc', Z: 'close' }[c]}`, c));
+		type.value = cmd.c; type.disabled = i === 0;
+		type.addEventListener('change', () => { write(changeType(read(), i, type.value)); geoKey = null; draw(); commit(); });
+		head.append(type);
+		button(head, '+', () => { const list = read(), end = endpoints(list)[i]; list.splice(i + 1, 0, { c: 'L', v: [end.x + 32, end.y + 32] }); write(list); }, 'Insert a command after this one');
+		if (i > 0) button(head, '−', () => { const list = read(); list.splice(i, 1); write(list); }, 'Remove this command');
+		set.append(head);
+		PARAMS[cmd.c].forEach((name, k) => field(set, name, () => +(read()?.[i]?.v[k] ?? 0).toFixed(2), v => {
+			const list = read(); if (!list?.[i] || v === '' || !Number.isFinite(+v)) return;
+			list[i].v[k] = +v; write(list);
+		}, cmd.c === 'A' && (k === 3 || k === 4) ? 'flag' : undefined));
+		box.append(set);
+	});
+}
+
+function geometry() {
+	const e = sel, box = $('geo');
+	// rebuilt only when the selection or its list of commands changes, so typing keeps its focus
+	const key = e ? `${e.localName}|${e.localName === 'path' ? (parsePath(e.getAttribute('d')) || []).map(c => c.c).join('') : ''}|${e.dataset.sides ? 'n' : ''}` : '';
+	if (key === geoKey && e === box.shape) return refreshers.forEach(f => f());
+	geoKey = key; box.shape = e; refreshers = []; box.replaceChildren();
+	if (!e) return box.append('Select a shape to edit its numbers.');
+	const tag = e.localName;
+	for (const name of FIELDS[tag] || []) attrField(box, e, name);
+	if (e.dataset.sides) {
+		const redo = () => e.setAttribute('points', polygonPoints(+e.dataset.cx, +e.dataset.cy, +e.dataset.r, +e.dataset.sides, e.dataset.star === '1', +(e.dataset.inner ?? 0.45)));
+		for (const [label, k] of [['center x', 'cx'], ['center y', 'cy'], ['radius', 'r'], ...(e.dataset.star === '1' ? [['inner ratio', 'inner']] : [])])
+			field(box, label, () => e.dataset[k] ?? 0.45, v => { if (v !== '' && Number.isFinite(+v)) { e.dataset[k] = v; redo(); } });
+	}
+	if (tag === 'polygon' || tag === 'polyline') {
+		const points = document.createElement('textarea'); points.rows = 4; points.value = e.getAttribute('points'); points.setAttribute('aria-label', 'Points');
+		points.addEventListener('change', () => { e.setAttribute('points', points.value); for (const k of ['sides', 'star', 'cx', 'cy', 'r', 'inner']) delete e.dataset[k]; geoKey = null; draw(); commit(); });
+		refreshers.push(() => { if (points !== document.activeElement) points.value = e.getAttribute('points'); });
+		box.append(points);
+	}
+	if (tag === 'path') pathEditor(box, e);
+	for (const name of COMMON) attrField(box, e, name);
+	for (const name in CHOICES) attrField(box, e, name, ['', ...CHOICES[name]]);
+	if (shapeToPath(tag, Object.fromEntries([...e.attributes].map(a => [a.name, a.value])))) button(box, 'Convert to path', () => {
+		const p = el('path', { d: shapeToPath(tag, Object.fromEntries([...e.attributes].map(a => [a.name, a.value]))) });
+		const skip = new Set([...(FIELDS[tag] || []), 'points', 'data-sides', 'data-star', 'data-cx', 'data-cy', 'data-r', 'data-inner']);
+		for (const a of e.attributes) if (!skip.has(a.name)) p.setAttribute(a.name, a.value);
+		e.replaceWith(p); sel = p;
+	});
 }
 
 // ── Style ──
@@ -119,7 +218,7 @@ function style(e, id) {
 		else { e.removeAttribute('stroke'); e.removeAttribute('stroke-width'); }
 	} else if (id === 'opacity') e.setAttribute('opacity', v);
 	else if (id === 'radius' && e.localName === 'rect') e.setAttribute('rx', v);
-	else if (id === 'sides' && e.dataset.sides) { e.dataset.sides = Math.min(40, Math.max(3, +v || 6)); e.setAttribute('points', polygonPoints(+e.dataset.cx, +e.dataset.cy, +e.dataset.r, +e.dataset.sides, e.dataset.star === '1')); }
+	else if (id === 'sides' && e.dataset.sides) { e.dataset.sides = Math.min(40, Math.max(3, +v || 6)); e.setAttribute('points', polygonPoints(+e.dataset.cx, +e.dataset.cy, +e.dataset.r, +e.dataset.sides, e.dataset.star === '1', +(e.dataset.inner ?? 0.45))); }
 	else if (id === 'text' && e.localName === 'text') e.textContent = v;
 	else if (id === 'font' && e.localName === 'text') e.setAttribute('font-family', v);
 	else if (id === 'rotate') {
@@ -144,7 +243,7 @@ function rows() { $('fill2Row').hidden = $('angleRow').hidden = $('fillType').va
 function add(tag, attrs) { const e = el(tag, attrs, svg); setFill(e); for (const id of ['strokeWidth', 'opacity']) style(e, id); return e; }
 
 // ── Pointer ──
-const HINTS = { select: 'Drag to move, corners to resize (Shift keeps proportions). Ctrl+wheel zooms, wheel pans.', node: 'Drag squares to move points and circles to bend curves. Works on pen paths.', pen: 'Click for corners, drag for curves. Click the first point to close, Enter to finish.', text: 'Click where the text should start.' };
+const HINTS = { select: 'Drag to move, corners to resize (Shift keeps proportions). Ctrl+wheel zooms, wheel pans.', node: 'Drag squares to move points and circles to bend curves. Works on any path; convert other shapes first.', pen: 'Click for corners, drag for curves. Click the first point to close, Enter to finish.', text: 'Click where the text should start.' };
 function setTool(t) { finishPen(false); tool = t; if (t !== 'select' && t !== 'node') sel = null; /* style changes now belong to the next shape */ $('hint').textContent = HINTS[t] || 'Drag on the canvas to draw. Shift keeps proportions.'; draw(); }
 function finishPen(closed) {
 	if (!draft) return;
@@ -161,11 +260,11 @@ stage.addEventListener('pointerdown', ev => {
 	else if (h) {
 		const [kind, a, b] = h.split(':');
 		if (kind === 's') { const box = bounds(sel); drag = { kind: 'scale', m: matrix(sel), ox: box.x + (1 - a) * box.width, oy: box.y + (1 - b) * box.height, hx: box.x + +a * box.width, hy: box.y + +b * box.height }; }
-		else drag = { kind: 'anchor', part: kind, i: +a, path: parsePath(sel.getAttribute('d')), inv: matrix(sel).inverse() };
+		else drag = { kind: 'anchor', part: kind, i: +a, k: +b, inv: matrix(sel).inverse() };
 	} else if (tool === 'select' || tool === 'node') {
 		let t = ev.target; while (t && t.parentNode !== svg) t = t.parentNode;
 		sel = t?.matches?.(SHAPES) ? t : null; show(sel);
-		if (sel && tool === 'select') drag = { kind: 'move', p, m: matrix(sel) };
+		if (sel && tool === 'select') drag = { kind: 'move', p: point(ev, false), m: matrix(sel), box: bounds(sel) };
 		else if (!sel) drag = { kind: 'pan', x: ev.clientX - pan.x, y: ev.clientY - pan.y };
 		draw();
 	} else if (tool === 'pen') {
@@ -176,7 +275,7 @@ stage.addEventListener('pointerdown', ev => {
 	} else if (tool === 'text') {
 		sel = add('text', { x: p.x, y: p.y, 'font-size': 64, 'font-weight': 700, 'font-family': $('font').value }); sel.textContent = $('text').value || 'Text'; setTool('select'); commit();
 	} else {
-		const tag = { rect: 'rect', ellipse: 'ellipse', line: 'line', polygon: 'polygon', star: 'polygon' }[tool];
+		const tag = { rect: 'rect', circle: 'circle', ellipse: 'ellipse', line: 'line', polygon: 'polygon', star: 'polygon' }[tool];
 		sel = add(tag, {}); if (tool === 'line' && !+$('strokeWidth').value) { $('strokeWidth').value = 4; style(sel, 'strokeWidth'); }
 		if (tool === 'rect') sel.setAttribute('rx', $('radius').value);
 		drag = { kind: 'draw', p, tool };
@@ -188,17 +287,20 @@ stage.addEventListener('pointermove', ev => {
 	const p = point(ev);
 	if (!drag) return draft.e.setAttribute('d', pathData([...draft.pts, anchor(p.x, p.y)], false));
 	if (drag.kind === 'pan') { pan = { x: ev.clientX - drag.x, y: ev.clientY - drag.y }; return view(); }
-	if (drag.kind === 'move') setMatrix(sel, svg.createSVGMatrix().translate(p.x - drag.p.x, p.y - drag.p.y).multiply(drag.m));
+	if (drag.kind === 'move') {
+		// the shape's top left corner lands on the grid
+		const raw = point(ev, false), to = v => (ev.altKey ? v : snapped(v)), { x, y } = drag.box;
+		setMatrix(sel, svg.createSVGMatrix().translate(to(x + raw.x - drag.p.x) - x, to(y + raw.y - drag.p.y) - y).multiply(drag.m));
+	}
 	else if (drag.kind === 'scale') {
 		let sx = (p.x - drag.ox) / ((drag.hx - drag.ox) || 1), sy = (p.y - drag.oy) / ((drag.hy - drag.oy) || 1);
 		if (ev.shiftKey) sx = sy = Math.max(Math.abs(sx), Math.abs(sy));
 		sx = Math.abs(sx) < 0.01 ? 0.01 : sx; sy = Math.abs(sy) < 0.01 ? 0.01 : sy;
 		setMatrix(sel, svg.createSVGMatrix().translate(drag.ox, drag.oy).scaleNonUniform(sx, sy).translate(-drag.ox, -drag.oy).multiply(drag.m));
 	} else if (drag.kind === 'anchor') {
-		const q = apply(drag.inv, p.x, p.y), a = drag.path.pts[drag.i];
-		if (drag.part === 'p') { const dx = q.x - a.x, dy = q.y - a.y; for (const k of ['', 'i', 'o']) { a[k + 'x'] += dx; a[k + 'y'] += dy; } }
-		else { a[drag.part + 'x'] = q.x; a[drag.part + 'y'] = q.y; }
-		sel.setAttribute('d', pathData(drag.path.pts, drag.path.closed));
+		const q = apply(drag.inv, p.x, p.y), cmds = parsePath(sel.getAttribute('d'));
+		if (drag.part === 'p') movePoint(cmds, drag.i, q.x, q.y); else { cmds[drag.i].v[drag.k] = q.x; cmds[drag.i].v[drag.k + 1] = q.y; }
+		sel.setAttribute('d', formatPath(cmds));
 	} else if (drag.kind === 'pen') {
 		const a = draft.pts.at(-1); a.ox = p.x; a.oy = p.y; a.ix = 2 * a.x - p.x; a.iy = 2 * a.y - p.y;
 		draft.e.setAttribute('d', pathData(draft.pts, false));
@@ -207,6 +309,7 @@ stage.addEventListener('pointermove', ev => {
 		if (ev.shiftKey) { const s = Math.max(Math.abs(w), Math.abs(h)); w = Math.sign(w || 1) * s; h = Math.sign(h || 1) * s; }
 		const set = a => { for (const k in a) sel.setAttribute(k, a[k]); };
 		if (drag.tool === 'rect') set({ x: Math.min(o.x, o.x + w), y: Math.min(o.y, o.y + h), width: Math.abs(w), height: Math.abs(h) });
+		else if (drag.tool === 'circle') set({ cx: o.x, cy: o.y, r: Math.hypot(w, h) });
 		else if (drag.tool === 'ellipse') set({ cx: o.x + w / 2, cy: o.y + h / 2, rx: Math.abs(w) / 2, ry: Math.abs(h) / 2 });
 		else if (drag.tool === 'line') set({ x1: o.x, y1: o.y, x2: o.x + w, y2: o.y + h });
 		else { // polygon and star grow from the centre
@@ -287,10 +390,11 @@ addEventListener('keydown', ev => {
 	const act = mod ? { z: ev.shiftKey ? 'redo' : 'undo', y: 'redo', d: 'duplicate', s: 'save' }[k] : { delete: 'delete', backspace: 'delete', ']': 'up', '[': 'down', '0': 'fit' }[k];
 	if (act) { ev.preventDefault(); ACTIONS[act](); }
 	else if (!mod && draft && (k === 'enter' || k === 'escape')) finishPen(false);
-	else if (!mod) { const t = { v: 'select', n: 'node', r: 'rect', e: 'ellipse', l: 'line', g: 'polygon', s: 'star', p: 'pen', t: 'text' }[k]; if (t) setTool(t); }
+	else if (!mod) { const t = { v: 'select', n: 'node', r: 'rect', c: 'circle', e: 'ellipse', l: 'line', g: 'polygon', s: 'star', p: 'pen', t: 'text' }[k]; if (t) setTool(t); }
 });
 
 let saved; try { saved = localStorage.getItem(KEY); } catch {}
 try { load(saved || blank()); } catch { load(blank()); }
+for (const id of ['grid', 'snap', 'showGrid']) $(id).addEventListener('input', draw);
 commit(); setTool('select'); fit();
 new ResizeObserver(fit).observe(stage);

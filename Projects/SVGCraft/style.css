@@ -18,7 +18,7 @@ main{position:relative;overflow:hidden;min-width:0;min-height:0;touch-action:non
 #overlay .h{fill:#0d1117;stroke:#0ff;stroke-width:1.5;pointer-events:all;cursor:pointer}
 #overlay .arm{stroke:#ff4fd8}
 #overlay .ctl{stroke:#ff4fd8}
-aside{padding:10px 12px;border-left:1px solid rgba(0,255,255,.16);overflow:auto}
+aside{padding:10px 12px;border-left:1px solid rgba(0,255,255,.16);overflow:hidden auto;min-width:0}
 h2{font:700 .8rem Syne,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#0ff;margin:6px 0 8px}
 label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
 label input,label select{width:110px}
@@ -29,3 +29,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 textarea{width:100%;height:60vh;background:#080b11;color:#e8edf8;border:0;padding:10px;font:12px 'JetBrains Mono',monospace}
 dialog div{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 @media(max-width:720px){body{grid-template:auto auto minmax(0,1fr) 32dvh/1fr}header,nav,main,aside{grid-column:1}nav{flex-direction:row;border-right:0;padding:4px 8px}aside{border-left:0;border-top:1px solid rgba(0,255,255,.16)}}
+#overlay .grid{fill:none;stroke:rgba(0,255,255,.22);stroke-width:1;shape-rendering:crispEdges}
+#geo{color:rgba(232,237,248,.8);margin-bottom:10px}
+#geo textarea{height:auto;border:1px solid rgba(255,255,255,.12);border-radius:8px;margin-bottom:7px;padding:6px 8px;resize:vertical}
+#geo label input:not([type=checkbox]),#geo label select{font:inherit;color:inherit;background:#161c26;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px}
+#geo fieldset{min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 7px 0;margin-bottom:7px}
+#geo .row{display:flex;gap:4px;margin-bottom:7px}
+#geo .row select{flex:1;min-width:0}
+#geo .row button{width:32px}
+#geo>button{width:100%;margin-top:4px}
+label input[type=checkbox]{width:18px;height:18px}
