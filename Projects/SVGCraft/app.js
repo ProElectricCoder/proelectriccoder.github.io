@@ -1,4 +1,4 @@
-import { polygonPoints, pathData, anchor, PARAMS, endpoints, parsePath, formatPath, changeType, movePoint, shapeToPath } from './svg.js';
+import { polygonPoints, pathData, anchor, PARAMS, endpoints, parsePath, formatPath, changeType, movePoint, shapeToPath, arcThrough } from './svg.js';
 
 const NS = 'http://www.w3.org/2000/svg', KEY = 'svgcraft-doc';
 const $ = id => document.getElementById(id), stage = $('stage'), paper = $('paper'), holder = $('doc'), overlay = $('overlay');
@@ -97,6 +97,13 @@ function draw() {
 				if (c === 'C') { arm(at(from.x, from.y), at(v[0], v[1])); arm(at(end.x, end.y), at(v[2], v[3])); dot(v[0], v[1], `c:${i}:0`); dot(v[2], v[3], `c:${i}:2`); }
 				if (c === 'S') { arm(at(end.x, end.y), at(v[0], v[1])); dot(v[0], v[1], `c:${i}:0`); }
 				if (c === 'Q') { arm(at(from.x, from.y), at(v[0], v[1])); arm(at(end.x, end.y), at(v[0], v[1])); dot(v[0], v[1], `c:${i}:0`); }
+			});
+			// a round arc gets a middle handle that changes how far it bulges
+			cmds.forEach(({ c, v }, i) => {
+				if (c !== 'A' || Math.abs(v[0] - v[1]) > 0.01) return;
+				const seg = el('path', { d: formatPath([{ c: 'M', v: [ends[i - 1].x, ends[i - 1].y] }, cmds[i]]), fill: 'none' }, overlay);
+				const mid = seg.getPointAtLength(seg.getTotalLength() / 2); seg.remove();
+				dot(mid.x, mid.y, `m:${i}`);
 			});
 			cmds.forEach(({ c }, i) => { if (c !== 'Z') { const p = apply(m, ends[i].x, ends[i].y); handle(p.x, p.y, `p:${i}`); } });
 		}
@@ -275,8 +282,9 @@ stage.addEventListener('pointerdown', ev => {
 	} else if (tool === 'text') {
 		sel = add('text', { x: p.x, y: p.y, 'font-size': 64, 'font-weight': 700, 'font-family': $('font').value }); sel.textContent = $('text').value || 'Text'; setTool('select'); commit();
 	} else {
-		const tag = { rect: 'rect', circle: 'circle', ellipse: 'ellipse', line: 'line', polygon: 'polygon', star: 'polygon' }[tool];
-		sel = add(tag, {}); if (tool === 'line' && !+$('strokeWidth').value) { $('strokeWidth').value = 4; style(sel, 'strokeWidth'); }
+		const tag = { rect: 'rect', circle: 'circle', ellipse: 'ellipse', line: 'line', arc: 'path', polygon: 'polygon', star: 'polygon' }[tool];
+		sel = add(tag, {}); if ((tool === 'line' || tool === 'arc') && !+$('strokeWidth').value) { $('strokeWidth').value = 4; style(sel, 'strokeWidth'); }
+		if (tool === 'arc') sel.setAttribute('fill', 'none');
 		if (tool === 'rect') sel.setAttribute('rx', $('radius').value);
 		drag = { kind: 'draw', p, tool };
 	}
@@ -299,7 +307,11 @@ stage.addEventListener('pointermove', ev => {
 		setMatrix(sel, svg.createSVGMatrix().translate(drag.ox, drag.oy).scaleNonUniform(sx, sy).translate(-drag.ox, -drag.oy).multiply(drag.m));
 	} else if (drag.kind === 'anchor') {
 		const q = apply(drag.inv, p.x, p.y), cmds = parsePath(sel.getAttribute('d'));
-		if (drag.part === 'p') movePoint(cmds, drag.i, q.x, q.y); else { cmds[drag.i].v[drag.k] = q.x; cmds[drag.i].v[drag.k + 1] = q.y; }
+		if (drag.part === 'p') movePoint(cmds, drag.i, q.x, q.y);
+		else if (drag.part === 'm') {
+			const ends = endpoints(cmds), arc = arcThrough(ends[drag.i - 1], q, ends[drag.i]);
+			if (arc) cmds[drag.i].v.splice(0, 5, arc.r, arc.r, 0, arc.large, arc.sweep);
+		} else { cmds[drag.i].v[drag.k] = q.x; cmds[drag.i].v[drag.k + 1] = q.y; }
 		sel.setAttribute('d', formatPath(cmds));
 	} else if (drag.kind === 'pen') {
 		const a = draft.pts.at(-1); a.ox = p.x; a.oy = p.y; a.ix = 2 * a.x - p.x; a.iy = 2 * a.y - p.y;
@@ -312,6 +324,7 @@ stage.addEventListener('pointermove', ev => {
 		else if (drag.tool === 'circle') set({ cx: o.x, cy: o.y, r: Math.hypot(w, h) });
 		else if (drag.tool === 'ellipse') set({ cx: o.x + w / 2, cy: o.y + h / 2, rx: Math.abs(w) / 2, ry: Math.abs(h) / 2 });
 		else if (drag.tool === 'line') set({ x1: o.x, y1: o.y, x2: o.x + w, y2: o.y + h });
+		else if (drag.tool === 'arc') { const r = Math.hypot(w, h) / 2; set({ d: formatPath([{ c: 'M', v: [o.x, o.y] }, { c: 'A', v: [r, r, 0, 0, 1, o.x + w, o.y + h] }]) }); }
 		else { // polygon and star grow from the centre
 			const r = Math.hypot(w, h), star = drag.tool === 'star', sides = Math.min(40, Math.max(3, +$('sides').value || 6));
 			Object.assign(sel.dataset, { cx: o.x, cy: o.y, r, sides, star: star ? '1' : '0' }); set({ points: polygonPoints(o.x, o.y, r, sides, star) });
@@ -327,7 +340,7 @@ function release() {
 	if (d.kind === 'draw') {
 		const b = sel.getBBox();
 		if (b.width < 1 && b.height < 1) { gradientOf(sel)?.remove(); sel.remove(); sel = null; return draw(); }
-		setTool('select');
+		setTool(d.tool === 'arc' ? 'node' : 'select');   // an arc is shaped by its points
 	}
 	commit();
 }
@@ -390,7 +403,7 @@ addEventListener('keydown', ev => {
 	const act = mod ? { z: ev.shiftKey ? 'redo' : 'undo', y: 'redo', d: 'duplicate', s: 'save' }[k] : { delete: 'delete', backspace: 'delete', ']': 'up', '[': 'down', '0': 'fit' }[k];
 	if (act) { ev.preventDefault(); ACTIONS[act](); }
 	else if (!mod && draft && (k === 'enter' || k === 'escape')) finishPen(false);
-	else if (!mod) { const t = { v: 'select', n: 'node', r: 'rect', c: 'circle', e: 'ellipse', l: 'line', g: 'polygon', s: 'star', p: 'pen', t: 'text' }[k]; if (t) setTool(t); }
+	else if (!mod) { const t = { v: 'select', n: 'node', r: 'rect', c: 'circle', e: 'ellipse', l: 'line', a: 'arc', g: 'polygon', s: 'star', p: 'pen', t: 'text' }[k]; if (t) setTool(t); }
 });
 
 let saved; try { saved = localStorage.getItem(KEY); } catch {}

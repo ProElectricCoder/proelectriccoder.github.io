@@ -132,3 +132,13 @@ export function shapeToPath(tag, a) {
 	}
 	return null;
 }
+
+// The circular arc from a to b that passes through q. Null when the three are in a straight line.
+export function arcThrough(a, q, b) {
+	const d = 2 * (a.x * (q.y - b.y) + q.x * (b.y - a.y) + b.x * (a.y - q.y));
+	if (Math.abs(d) < 1e-6) return null;
+	const sq = p => p.x * p.x + p.y * p.y;
+	const c = { x: (sq(a) * (q.y - b.y) + sq(q) * (b.y - a.y) + sq(b) * (a.y - q.y)) / d, y: (sq(a) * (b.x - q.x) + sq(q) * (a.x - b.x) + sq(b) * (q.x - a.x)) / d };
+	const side = p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+	return { r: Math.hypot(a.x - c.x, a.y - c.y), large: side(q) * side(c) > 0 ? 1 : 0, sweep: side(q) < 0 ? 1 : 0 };
+}

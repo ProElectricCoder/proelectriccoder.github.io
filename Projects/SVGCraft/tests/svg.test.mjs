@@ -1,6 +1,6 @@
 // node Projects/SVGCraft/tests/svg.test.mjs
 import assert from 'node:assert/strict';
-import { polygonPoints, pathData, anchor, parsePath, formatPath, endpoints, changeType, movePoint, shapeToPath } from '../svg.js';
+import { polygonPoints, pathData, anchor, arcThrough, parsePath, formatPath, endpoints, changeType, movePoint, shapeToPath } from '../svg.js';
 
 assert.equal(polygonPoints(0, 0, 10, 4), '0,-10 10,0 0,10 -10,0');
 assert.equal(polygonPoints(0, 0, 10, 5, true).split(' ').length, 10);
@@ -23,4 +23,8 @@ const loop = parsePath('M0 0 C1 1 9 1 10 0 C9 -1 1 -1 0 0 Z');
 assert.equal(formatPath(movePoint(loop, 0, 5, 5)), 'M5 5 C6 6 9 1 10 0 C9 -1 6 4 5 5 Z');
 assert.equal(shapeToPath('circle', { cx: 5, cy: 5, r: 5 }), 'M0 5 A5 5 0 0 1 10 5 A5 5 0 0 1 0 5 Z');
 for (const [tag, a] of [['rect', { width: 10, height: 10, rx: 2 }], ['line', { x2: 1 }], ['polygon', { points: '0,0 1,0 1,1' }], ['ellipse', { rx: 2, ry: 1 }]]) assert.ok(parsePath(shapeToPath(tag, a)), tag);
+// arc through three points (y points down): a half circle over the top, then a taller one
+assert.deepEqual(arcThrough({ x: 0, y: 0 }, { x: 5, y: -5 }, { x: 10, y: 0 }), { r: 5, large: 0, sweep: 1 });
+assert.deepEqual(arcThrough({ x: 0, y: 0 }, { x: 5, y: 10 }, { x: 10, y: 0 }), { r: 6.25, large: 1, sweep: 0 });
+assert.equal(arcThrough({ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }), null);
 console.log('svgcraft: ok');
