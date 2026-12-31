@@ -379,7 +379,7 @@ std::vector<std::wstring> ffmpegArgs(const std::wstring &input, const std::wstri
     std::vector<std::wstring> a{L"-hide_banner", L"-nostdin", L"-loglevel", L"error", L"-nostats",
                                 L"-progress", L"pipe:1", L"-y", L"-protocol_whitelist", L"file", L"-i", input};
     const auto add = [&a](std::initializer_list<const wchar_t *> items) { a.insert(a.end(), items.begin(), items.end()); };
-    const bool small = o.preset == Preset::Smallest, fast = o.preset == Preset::Fastest;
+    const bool compact = o.preset == Preset::Smallest, fast = o.preset == Preset::Fastest;
 
     if (kind == Kind::Video) {
         const std::string enc = pickVideoEncoder(o, tools);
@@ -395,34 +395,34 @@ std::vector<std::wstring> ffmpegArgs(const std::wstring &input, const std::wstri
         if (enc.find("_nvenc") != std::string::npos) {
             add({L"-preset", L"p4", L"-rc", L"vbr", L"-b:v", L"0", L"-cq", enc == "av1_nvenc" ? L"32" : L"28"});
         } else if (enc == "libx264") {
-            add({L"-preset", small ? L"slow" : fast ? L"veryfast" : L"medium", L"-crf", small ? L"26" : L"23"});
+            add({L"-preset", compact ? L"slow" : fast ? L"veryfast" : L"medium", L"-crf", compact ? L"26" : L"23"});
         } else if (enc == "libx265") {
-            add({L"-preset", small ? L"slow" : fast ? L"veryfast" : L"medium", L"-crf", small ? L"28" : L"26"});
+            add({L"-preset", compact ? L"slow" : fast ? L"veryfast" : L"medium", L"-crf", compact ? L"28" : L"26"});
         } else if (enc == "libsvtav1") {
-            add({L"-preset", small ? L"4" : fast ? L"10" : L"7", L"-crf", small ? L"34" : L"32"});
+            add({L"-preset", compact ? L"4" : fast ? L"10" : L"7", L"-crf", compact ? L"34" : L"32"});
         } else {
-            add({L"-cpu-used", small ? L"4" : L"6", L"-crf", small ? L"34" : L"32", L"-b:v", L"0"});
+            add({L"-cpu-used", compact ? L"4" : L"6", L"-crf", compact ? L"34" : L"32", L"-b:v", L"0"});
         }
         if (enc == "h264_nvenc" || enc == "libx264") add({L"-pix_fmt", L"yuv420p"});
     } else if (kind == Kind::Audio) {
         add({L"-map", L"0:a:0", L"-map_metadata", L"0"});
         switch (resolveAudio(info, o)) {
-        case AudioFormat::Aac: add({L"-c:a", L"aac", L"-b:a", small ? L"96k" : L"160k"}); break;
-        case AudioFormat::Mp3: add({L"-c:a", L"libmp3lame", L"-q:a", small ? L"6" : L"3"}); break;
+        case AudioFormat::Aac: add({L"-c:a", L"aac", L"-b:a", compact ? L"96k" : L"160k"}); break;
+        case AudioFormat::Mp3: add({L"-c:a", L"libmp3lame", L"-q:a", compact ? L"6" : L"3"}); break;
         case AudioFormat::Flac: add({L"-c:a", L"flac", L"-compression_level", fast ? L"3" : L"12"}); break;
-        default: add({L"-c:a", L"libopus", L"-b:a", small ? L"64k" : L"128k"}); break;
+        default: add({L"-c:a", L"libopus", L"-b:a", compact ? L"64k" : L"128k"}); break;
         }
     } else if (kind == Kind::Image) {
         add({L"-map", L"0:v:0", L"-frames:v", L"1"});
         switch (resolveImage(info, o)) {
         case ImageFormat::Avif:
-            add({L"-c:v", L"libaom-av1", L"-still-picture", L"1", L"-crf", small ? L"32" : L"26",
-                 L"-b:v", L"0", L"-cpu-used", small ? L"4" : L"6"});
+            add({L"-c:v", L"libaom-av1", L"-still-picture", L"1", L"-crf", compact ? L"32" : L"26",
+                 L"-b:v", L"0", L"-cpu-used", compact ? L"4" : L"6"});
             break;
-        case ImageFormat::Jpeg: add({L"-c:v", L"mjpeg", L"-q:v", small ? L"7" : L"4"}); break;
+        case ImageFormat::Jpeg: add({L"-c:v", L"mjpeg", L"-q:v", compact ? L"7" : L"4"}); break;
         default:
-            add({L"-c:v", L"libwebp", L"-quality", small ? L"70" : L"82",
-                 L"-compression_level", small ? L"6" : fast ? L"1" : L"4"});
+            add({L"-c:v", L"libwebp", L"-quality", compact ? L"70" : L"82",
+                 L"-compression_level", compact ? L"6" : fast ? L"1" : L"4"});
             break;
         }
     }
