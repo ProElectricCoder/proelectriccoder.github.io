@@ -81,6 +81,7 @@ function paintLink() {
 	} else if (!signed) {
 		body.appendChild(msg('Sign in first, then this window offers the Connect button.'));
 		body.appendChild(big('Sign in with ProAccount', () => { try { window.App.goProAccount(); } catch { toast('Sign in from the menu, then come back here'); } }, 'btn-s'));
+		body.appendChild(msg('Sign in using email, Google or GitHub.'));
 	} else {
 		body.appendChild(msg('Signed in as ' + (S.displayName || 'you') + '. This shares your chat list with Ampere on this computer and turns the ChatRooms add-on on.'));
 		body.appendChild(big('Connect to Ampere', () => { if (connectAmpere(false, true)) { const b = body.querySelector('.btn-p'); if (b) { b.disabled = true; b.textContent = 'Connecting…'; } } }));

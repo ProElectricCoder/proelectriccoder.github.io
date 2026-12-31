@@ -100,7 +100,7 @@ export const App = {
 			el('ncOfferSDP').value = offer;
 			el('ncOfferGroup')?.classList.remove('hidden'); el('ncAnswerInputGroup')?.classList.remove('hidden');
 			await DB.saveSession(sess); renderChatList(); toast('Offer generated — share it with your peer');
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sessId); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sessId); }
 	},
 	async directConnect() {
 		const ans = el('ncAnswerInput')?.value.trim(); if (!ans) { toast('Paste the answer SDP first'); return; }
@@ -117,7 +117,7 @@ export const App = {
 			const answer = await eng.createAnswerFor(offer);
 			el('ncAnswerSDP').value = answer; el('ncAnswerOutGroup')?.classList.remove('hidden');
 			await DB.saveSession(sess); renderChatList(); toast('Answer generated — send it back');
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 	},
 
 	async fbCreateRoom() {
@@ -142,7 +142,7 @@ export const App = {
 			subscribeGroupMeta(sess);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
 			addSysMsg(sess, `Room "${rid}" created — share this ID`); toast('Room created');
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 	},
 	async fbJoinRoom() {
 		if (!S.user) { toast('Sign in first'); return; }
@@ -169,7 +169,7 @@ export const App = {
 			subscribeGroupMeta(sess);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
 			warnIfNoAnswer(sess);
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 	},
 	async fbCreateGroup() {
 		if (!S.user) { toast('Sign in first'); return; }
@@ -187,7 +187,7 @@ export const App = {
 			subscribeGroupMeta(sess);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
 			addSysMsg(sess, `Group "${gname}" created · Room: ${rid}`); toast('Group created');
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 	},
 	async fbJoinGroup() {
 		if (!S.user) { toast('Sign in first'); return; }
@@ -203,7 +203,7 @@ export const App = {
 			await writeGroupMeta(sess, { members: { [S.user.uid]: { name: S.displayName, avatar: S.avatarUrl, role: 'member', joinedAt: Date.now() } } });
 			subscribeGroupMeta(sess);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 	},
 
 	async cfCreateRoom() {
@@ -231,7 +231,7 @@ export const App = {
 			await eng.createRoom(rid, token);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
 			addSysMsg(sess, `Cloudflare room "${rid}" created — share the room ID`); toast('Room created');
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 	},
 	async cfJoinRoom() {
 		if (!S.user) { toast('Sign in first'); return; }
@@ -257,7 +257,7 @@ export const App = {
 			await eng.joinRoom(rid, token);
 			await DB.saveSession(sess); await selectSess(sess.id); this.closeNewChat();
 			warnIfNoAnswer(sess);
-		} catch (e) { toast('Error: ' + e.message); S.sessions.delete(sess.id); }
+		} catch (e) { toast('Error: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 	},
 
 	async sendMsg() {

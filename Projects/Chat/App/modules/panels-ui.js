@@ -75,8 +75,9 @@ export function syncAuthSection(cid) {
 		</div>`;
 	} else {
 		a.innerHTML = `<div class="col">
-			<div class="note-box" style="margin-bottom:2px"><span>Chats need an account. Sign in with ProAccount (Google, GitHub or email) and you come straight back here.</span></div>
+			<div class="note-box" style="margin-bottom:2px"><span>Chats need an account.</span></div>
 			<button class="btn btn-p btn-full" onclick="App.goProAccount()">Sign in with ProAccount</button>
+			<div style="font-size:.72rem;color:var(--faint);text-align:center;margin-top:6px">Sign in using email, Google or GitHub. You come straight back here.</div>
 		</div>`;
 	}
 }

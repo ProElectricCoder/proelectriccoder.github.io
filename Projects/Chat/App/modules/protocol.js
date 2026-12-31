@@ -30,6 +30,7 @@ function finishPendingNewChat(sess) {
 
 // ── Engine binding ───────────────────────────────────────────────────────
 export function bindEngine(sess, engine) {
+	if (sess.engine && sess.engine !== engine) sess.engine.disconnect();
 	sess.engine = engine;
 	attachAmpereLink(sess, engine);   // shares the room's connection with the Ampere extension when it has one
 	engine.onPeerConnected(peerId => {

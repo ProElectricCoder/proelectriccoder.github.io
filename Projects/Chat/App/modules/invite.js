@@ -46,6 +46,7 @@ export function showInviteBanner() {
 		btn('Sign in with ProAccount', 'btn-p', () => app().goProAccount?.()));
 	row.append(btn('Not now', 'btn-s', clearInvite));
 	box.append(t, room, d, row);
+	if (!verify) { const how = document.createElement('div'); how.style.cssText = 'color:var(--dim,#9db4bd);font-size:.72rem;margin-top:8px'; how.textContent = 'Sign in using email, Google or GitHub.'; box.appendChild(how); }
 	document.body.appendChild(box);
 }
 

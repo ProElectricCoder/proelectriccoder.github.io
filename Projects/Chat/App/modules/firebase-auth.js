@@ -83,15 +83,26 @@ async function _registerChatId(user) {
 
 async function _autoJoinRoom(rid) {
 	if (!S.user) { S._pendingInvite = rid; showInviteBanner(); return; }
-	const existing = findSessByRoomId(rid, false);
-	if (existing) { await selectSess(existing.id); toast('Opened existing room'); return; }
-	const sess = makeSess({ name: rid, type: 'firebase', roomId: rid });
-	const eng = new ChatEngine(); eng.init(firebase.firestore());
+	const existing = findSessByRoomId(rid, false) || findSessByRoomId(rid, true);
+	if (existing) {
+		if (!existing.connected && existing.type === 'firebase') {
+			const again = new ChatEngine({ relay: existing.isGroup && existing.isHost }); again.init(firebase.firestore()); bindEngine(existing, again);
+			(existing.isHost ? again.createRoom(rid) : again.joinRoom(rid)).catch(e => toast(e.message));
+			subscribeGroupMeta(existing);
+		}
+		await selectSess(existing.id); toast('Opened existing chat'); return;
+	}
+	// Only groups record when they were created, so that tells a group invite from a room invite
+	let meta = null;
+	try { meta = (await firebase.firestore().collection('chatRooms').doc(rid).get()).data()?.meta; } catch (e) { console.warn('[Invite]', e); }
+	const isGroup = !!meta?.createdAt, name = isGroup && typeof meta.name === 'string' && meta.name ? meta.name.slice(0, 100) : rid;
+	const sess = makeSess({ name, type: 'firebase', roomId: rid, isGroup, groupName: isGroup ? name : '' });
+	const eng = new ChatEngine({ relay: false }); eng.init(firebase.firestore());
 	S.sessions.set(sess.id, sess); bindEngine(sess, eng);
 	try {
 		await eng.joinRoom(rid);
 		await writeGroupMeta(sess, { members: { [S.user.uid]: { name: S.displayName, avatar: S.avatarUrl, role: 'member', joinedAt: Date.now() } } });
 		subscribeGroupMeta(sess);
 		await DB.saveSession(sess); await selectSess(sess.id); toast('Joined via invite link ✓');
-	} catch (e) { toast('Could not join: ' + e.message); S.sessions.delete(sess.id); }
+	} catch (e) { toast('Could not join: ' + e.message); sess.engine?.disconnect(); S.sessions.delete(sess.id); }
 }
