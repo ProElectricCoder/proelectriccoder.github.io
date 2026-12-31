@@ -1,0 +1,61 @@
+name: Compressor (Windows)
+
+# Builds Projects/Compressor, runs its tests and uploads a ready-to-run folder as an artifact.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Projects/Compressor/**
+      - .github/workflows/compressor-windows.yml
+  push:
+    branches: [main]
+    paths:
+      - Projects/Compressor/**
+      - .github/workflows/compressor-windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compressor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.3
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Build
+        run: |
+          cmake -S Projects/Compressor -B build -A x64
+          cmake --build build --config Release --parallel
+
+      - name: Get FFmpeg for the tests
+        shell: bash
+        run: |
+          curl -sSfLO https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip
+          unzip -q ffmpeg-master-latest-win64-gpl.zip
+          cygpath -w "$PWD/ffmpeg-master-latest-win64-gpl/bin" >> "$GITHUB_PATH"
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package
+        run: |
+          mkdir dist
+          copy build\Release\Compressor.exe dist\
+          windeployqt --release --compiler-runtime dist\Compressor.exe
+        shell: cmd
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Compressor-windows
+          path: dist
