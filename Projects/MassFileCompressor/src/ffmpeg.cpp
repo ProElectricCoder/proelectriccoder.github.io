@@ -168,7 +168,7 @@ std::wstring install(const std::atomic<bool> &cancel, const core::Progress &prog
 std::wstring installDir()
 {
     const std::wstring local = env(L"LOCALAPPDATA");
-    return ((local.empty() ? fs::path(appDir()) : fs::path(local) / APP_NAME) / L"ffmpeg").wstring();
+    return ((local.empty() ? fs::path(appDir()) : fs::path(local) / APP_EXE) / L"ffmpeg").wstring();
 }
 
 core::Tools locate()

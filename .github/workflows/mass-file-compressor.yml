@@ -1,23 +1,23 @@
-name: CubicPress (Windows)
+name: Mass File Compressor (Windows)
 
-# Builds Projects/CubicPress, runs its tests and uploads the single CubicPress.exe.
+# Builds Projects/MassFileCompressor, runs its tests and uploads the single MassFileCompressor.exe.
 on:
   workflow_dispatch:
   pull_request:
     paths:
-      - Projects/CubicPress/**
-      - .github/workflows/cubicpress-windows.yml
+      - Projects/MassFileCompressor/**
+      - .github/workflows/mass-file-compressor.yml
   push:
     branches: [main]
     paths:
-      - Projects/CubicPress/**
-      - .github/workflows/cubicpress-windows.yml
+      - Projects/MassFileCompressor/**
+      - .github/workflows/mass-file-compressor.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: cubicpress-${{ github.ref }}
+  group: mass-file-compressor-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,16 +29,16 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S Projects/CubicPress -B build -A x64
+          cmake -S Projects/MassFileCompressor -B build -A x64
           cmake --build build --config Release --parallel
 
       # Uses the app's own downloader, so this also tests it on real Windows.
       - name: Command line and FFmpeg download
         shell: pwsh
         run: |
-          & build\Release\CubicPress.exe --version | Out-Host
+          & build\Release\MassFileCompressor.exe --version | Out-Host
           if ($LASTEXITCODE -ne 0) { throw "--version failed" }
-          & build\Release\CubicPress.exe --download-ffmpeg | Out-Host
+          & build\Release\MassFileCompressor.exe --download-ffmpeg | Out-Host
           if ($LASTEXITCODE -ne 0) { throw "--download-ffmpeg failed" }
 
       - name: Test
@@ -46,6 +46,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CubicPress
-          path: build/Release/CubicPress.exe
+          name: MassFileCompressor
+          path: build/Release/MassFileCompressor.exe
           if-no-files-found: error

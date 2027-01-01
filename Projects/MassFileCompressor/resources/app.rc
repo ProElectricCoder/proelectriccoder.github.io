@@ -4,8 +4,8 @@
 1 24 "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,2,0,0
- PRODUCTVERSION 0,2,0,0
+ FILEVERSION 0,3,0,0
+ PRODUCTVERSION 0,3,0,0
  FILEOS 0x40004L
  FILETYPE 0x1L
 BEGIN
@@ -14,11 +14,11 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "ProElectricCoder"
-            VALUE "FileDescription", "CubicPress"
-            VALUE "FileVersion", "0.2.0.0"
-            VALUE "OriginalFilename", "CubicPress.exe"
-            VALUE "ProductName", "CubicPress"
-            VALUE "ProductVersion", "0.2.0.0"
+            VALUE "FileDescription", "Mass File Compressor"
+            VALUE "FileVersion", "0.3.0.0"
+            VALUE "OriginalFilename", "MassFileCompressor.exe"
+            VALUE "ProductName", "Mass File Compressor"
+            VALUE "ProductVersion", "0.3.0.0"
         END
     END
     BLOCK "VarFileInfo"

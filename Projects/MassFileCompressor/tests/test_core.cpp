@@ -31,7 +31,7 @@ static int count(const fs::path &dir)
 int main()
 {
     // Non-ASCII and spaces on purpose.
-    const fs::path dir = fs::temp_directory_path() / L"cubicpress test \u00e9\u0639";
+    const fs::path dir = fs::temp_directory_path() / L"compressor test \u00e9\u0639";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const auto path = [&](const wchar_t *name) { return (dir / name).wstring(); };
@@ -51,11 +51,22 @@ int main()
     CHECK(core::detectKind(path(L"noext")) == core::Kind::Image);
 
     const core::MediaInfo parsed = core::parseProbe(
-        "stream|codec_name=h264|codec_type=video|pix_fmt=yuv420p|disposition:attached_pic=0\r\n"
-        "stream|codec_name=aac|codec_type=audio|disposition:attached_pic=0\r\n"
+        "stream|codec_name=h264|codec_type=video|width=1920|height=1080|pix_fmt=yuv420p|bit_rate=N/A|disposition:attached_pic=0\r\n"
+        "stream|codec_name=aac|codec_type=audio|bit_rate=128000|disposition:attached_pic=0\r\n"
         "stream|codec_name=mov_text|codec_type=subtitle|disposition:attached_pic=0\r\n"
-        "format|duration=2.500000\r\n");
-    CHECK(parsed.ok && parsed.describe() == "h264 / aac" && parsed.seconds == 2.5 && parsed.subtitleCodecs.size() == 1);
+        "format|duration=2.500000|bit_rate=4128000\r\n");
+    CHECK(parsed.ok && parsed.describe() == "h264 1920x1080 4000k / aac 128k" && parsed.seconds == 2.5 && parsed.subtitleCodecs.size() == 1);
+
+    // The source's bitrate is the default, and it can be scaled, replaced or switched off.
+    core::Options rate;
+    CHECK(core::targetVideoKbps(parsed, rate) == 4000);
+    rate.videoPercent = 50;
+    CHECK(core::targetVideoKbps(parsed, rate) == 2000);
+    rate.videoKbps = 0;
+    CHECK(core::targetVideoKbps(parsed, rate) == 0);
+    rate.videoKbps = 900;
+    CHECK(core::targetVideoKbps(parsed, rate) == 900);
+    CHECK((core::splitArgs(L"-vf \"crop=10:10, hflip\"  -an") == std::vector<std::wstring>{L"-vf", L"crop=10:10, hflip", L"-an"}));
 
     // Lossless round trip, including the "never overwrite" rule.
     std::string text;
@@ -64,7 +75,7 @@ int main()
     const core::Result packed = core::compress(path(L"notes.txt"), core::Kind::Other, {}, o, t, cancel);
     CHECK(packed.ok && !packed.skipped && packed.after < packed.before);
     CHECK(core::fileName(packed.output) == L"notes.txt.zst");
-    const core::Result unpacked = core::compress(packed.output, core::Kind::Zstd, {}, o, t, cancel);
+    const core::Result unpacked = core::compress(packed.output, core::Kind::Packed, {}, o, t, cancel);
     CHECK(unpacked.ok && core::fileName(unpacked.output) == L"notes (2).txt");
     CHECK(read(unpacked.output) == text);
     CHECK(read(dir / L"notes.txt") == text);
@@ -72,8 +83,20 @@ int main()
     // A cut-off archive is reported and leaves nothing behind.
     write(dir / L"broken.txt.zst", read(packed.output).substr(0, 20));
     const int before = count(dir);
-    CHECK(!core::compress(path(L"broken.txt.zst"), core::Kind::Zstd, {}, o, t, cancel).ok);
+    CHECK(!core::compress(path(L"broken.txt.zst"), core::Kind::Packed, {}, o, t, cancel).ok);
     CHECK(count(dir) == before);
+
+    // xz round trip.
+    o.file = core::FileFormat::Xz;
+    write(dir / L"data.csv", text);
+    const core::Result xz = core::compress(path(L"data.csv"), core::Kind::Other, {}, o, t, cancel);
+    CHECK(xz.ok && core::fileName(xz.output) == L"data.csv.xz" && xz.after < xz.before);
+    CHECK(core::detectKind(xz.output) == core::Kind::Packed);
+    const core::Result back = core::compress(xz.output, core::Kind::Packed, {}, o, t, cancel);
+    CHECK(back.ok && read(back.output) == text);
+    write(dir / L"cut.txt.xz", read(xz.output).substr(0, 40));
+    CHECK(!core::compress(path(L"cut.txt.xz"), core::Kind::Packed, {}, o, t, cancel).ok);
+    o.file = core::FileFormat::Auto;
 
     // Output that is not smaller is thrown away.
     write(dir / L"tiny.bin", "x");
@@ -105,6 +128,32 @@ int main()
             make({L"-f", L"lavfi", L"-i", L"sine=duration=5"}, L"tone.wav"),
             make({L"-f", L"lavfi", L"-i", L"testsrc=size=800x600", L"-frames:v", L"1"}, L"photo.bmp"),
         };
+        // Every codec and format choice has to produce a file.
+        const auto every = [&](const std::wstring &file, int count, auto set) {
+            const core::MediaInfo info = core::probe(file, t);
+            for (int i = 1; i < count; ++i) {
+                core::Options opt;
+                opt.preset = core::Preset::Fastest;
+                set(opt, i);
+                const core::Result r = core::compress(file, core::detectKind(file), info, opt, t, cancel);
+                if (!r.ok) std::printf("choice %d of %s: %s\n", i, core::narrow(core::fileName(file)).c_str(),
+                                       core::narrow(r.message).c_str());
+                CHECK(r.ok);
+            }
+        };
+        every(files[0], 6, [](core::Options &o, int i) { o.video = core::VideoCodec(i); });
+        every(files[1], 7, [](core::Options &o, int i) { o.audio = core::AudioFormat(i); });
+        every(files[2], 6, [](core::Options &o, int i) { o.image = core::ImageFormat(i); });
+
+        // Developer settings, in quality mode and with everything changed at once.
+        core::Options dev;
+        dev.videoKbps = 0; dev.crf = 30; dev.speed = 1; dev.height = 180; dev.fps = 15;
+        dev.audio = core::AudioFormat::Aac; dev.audioKbps = 96; dev.channels = 1; dev.extraArgs = L"-metadata title=\"a b\"";
+        const core::Result custom = core::compress(files[0], core::Kind::Video, core::probe(files[0], t), dev, t, cancel);
+        CHECK(custom.ok && !custom.skipped);
+        const core::MediaInfo made = core::probe(custom.output, t);
+        CHECK(made.height == 180 && made.audioCodec == "aac");
+
         for (auto preset : {core::Preset::Smallest, core::Preset::Balanced, core::Preset::Fastest}) {
             core::Options opt;
             opt.preset = preset;
