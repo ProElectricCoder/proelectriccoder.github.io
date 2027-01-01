@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
-project(CubicPress VERSION 0.2.0 LANGUAGES C CXX RC)
+project(MassFileCompressor VERSION 0.2.0 LANGUAGES C CXX RC)
 
 if(NOT WIN32)
-    message(FATAL_ERROR "CubicPress is Windows only (cross-compile with a mingw-w64 toolchain file).")
+    message(FATAL_ERROR "Mass File Compressor is Windows only (cross-compile with a mingw-w64 toolchain file).")
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
@@ -38,8 +38,8 @@ add_library(core STATIC src/core.cpp src/ffmpeg.cpp)
 target_include_directories(core PUBLIC src ${zstd_SOURCE_DIR}/lib ${xz_SOURCE_DIR}/src/liblzma/api)
 target_link_libraries(core PUBLIC libzstd_static liblzma winhttp bcrypt)
 
-add_executable(CubicPress WIN32 src/main.cpp src/gui.cpp src/cli.cpp resources/app.rc)
-target_link_libraries(CubicPress PRIVATE core gdiplus dwmapi comdlg32 ole32 shell32 uuid)
+add_executable(MassFileCompressor WIN32 src/main.cpp src/gui.cpp src/cli.cpp resources/app.rc)
+target_link_libraries(MassFileCompressor PRIVATE core gdiplus dwmapi comctl32 comdlg32 ole32 shell32 uuid)
 
 add_executable(test_core tests/test_core.cpp)
 target_link_libraries(test_core PRIVATE core)
@@ -48,8 +48,8 @@ add_test(NAME core COMMAND test_core)
 
 if(MSVC)
     # app.rc already embeds the manifest.
-    target_link_options(CubicPress PRIVATE /MANIFEST:NO)
+    target_link_options(MassFileCompressor PRIVATE /MANIFEST:NO)
 else()
-    target_link_options(CubicPress PRIVATE -municode -static)
+    target_link_options(MassFileCompressor PRIVATE -municode -static)
     target_link_options(test_core PRIVATE -static)
 endif()

@@ -1,11 +1,11 @@
-# CubicPress
+# Mass File Compressor
 
-A Windows app that compresses a whole mix of files at once. One `CubicPress.exe`, both a window and a command line.
+A Windows app that compresses a whole mix of files at once. One `MassFileCompressor.exe`, both a window and a command line.
 C++17, plain Win32 and GDI+, with the CubicGradient look.
 
 | Files | What happens | Output |
 |---|---|---|
-| Video | Re-encoded (H.264, H.265, AV1, VP9 or H.266), audio and subtitles copied | `name (compressed).mkv` |
+| Video | Re-encoded (H.264, H.265, AV1, VP9 or H.266) at the source bitrate unless changed; audio and subtitles copied | `name (compressed).mkv` |
 | Audio | Opus, AAC, MP3, FLAC, Vorbis or AC-3 | `name (compressed).opus` etc. |
 | Images | AVIF, WebP, JPEG, JPEG XL or PNG | `name (compressed).webp` etc. |
 | Everything else | zstd or xz (LZMA2), lossless | `name.ext.zst` / `.xz` |
@@ -14,26 +14,35 @@ C++17, plain Win32 and GDI+, with the CubicGradient look.
 - Originals are never changed or overwritten.
 - A result that is not smaller than the original is thrown away.
 - NVENC is used by the Fastest preset when a test encode shows the graphics card supports it.
-- FFmpeg is looked for next to the app, in `%LOCALAPPDATA%\CubicPress\ffmpeg` and on PATH. If missing, the app
+- FFmpeg is looked for next to the app, in `%LOCALAPPDATA%\MassFileCompressor\ffmpeg` and on PATH. If missing, the app
   offers to download [BtbN's build](https://github.com/BtbN/FFmpeg-Builds) and checks its SHA-256.
 
 ## Get it
 
-GitHub → Actions → **CubicPress (Windows)** → latest run → download the `CubicPress` artifact and unzip it.
+GitHub → Actions → **Mass File Compressor (Windows)** → latest run → download the `MassFileCompressor` artifact and unzip it.
 
 ## Command line
 
 ```
-CubicPress [options] <files or folders...>
-CubicPress -p smallest "D:\Videos"
-CubicPress --image webp -o D:\small photo.png notes.txt
-CubicPress --info D:\Music
-CubicPress --download-ffmpeg
-CubicPress --help
+MassFileCompressor [options] <files or folders...>
+MassFileCompressor -p smallest "D:\Videos"
+MassFileCompressor --image webp -o D:\small photo.png notes.txt
+MassFileCompressor --info D:\Music
+MassFileCompressor --download-ffmpeg
+MassFileCompressor --help
 ```
 
-It is one windowed exe, so an interactive `cmd` prompt does not wait for it: use `start /wait CubicPress ...`.
+It is one windowed exe, so an interactive `cmd` prompt does not wait for it: use `start /wait MassFileCompressor ...`.
 Batch files wait by themselves, and in PowerShell add `| Out-Host`.
+
+## Developer settings
+
+Each file has its own codec dropdown. Click a file to give it its own bitrate, CRF, speed, resolution, frame
+rate, audio settings and extra FFmpeg arguments, or to copy its FFmpeg command.
+
+The bitrate defaults to the source's own, so the size stays about the same until you lower it (75%, 50%, 25%,
+a number, or constant quality). The command line has the same settings; see `--help`, and `--dry-run` prints the
+FFmpeg commands without running them.
 
 ## Build
 

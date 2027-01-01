@@ -103,6 +103,30 @@ struct Handle {
 
 }
 
+std::wstring commandLine(const std::wstring &program, const std::vector<std::wstring> &args)
+{
+    std::wstring line = quote(program);
+    for (const auto &a : args) line += L' ' + quote(a);
+    return line;
+}
+
+std::vector<std::wstring> splitArgs(const std::wstring &text)
+{
+    std::vector<std::wstring> out;
+    std::wstring word;
+    bool quoted = false, any = false;
+    for (wchar_t c : text) {
+        if (c == L'"') { quoted = !quoted; any = true; }
+        else if (!quoted && (c == L' ' || c == L'\t')) {
+            if (any) out.push_back(word);
+            word.clear();
+            any = false;
+        } else { word += c; any = true; }
+    }
+    if (any) out.push_back(word);
+    return out;
+}
+
 bool runProcess(const std::wstring &program, const std::vector<std::wstring> &args,
                 const std::atomic<bool> &cancel, const std::function<void(const std::string &)> &onLine,
                 unsigned timeoutMs)
@@ -119,8 +143,7 @@ bool runProcess(const std::wstring &program, const std::vector<std::wstring> &ar
     si.hStdInput = nul.h;
     si.hStdOutput = si.hStdError = write.h;
     PROCESS_INFORMATION pi{};
-    std::wstring line = quote(program);
-    for (const auto &a : args) line += L' ' + quote(a);
+    std::wstring line = commandLine(program, args);
     if (!CreateProcessW(program.c_str(), &line[0], nullptr, nullptr, TRUE,
                         CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr, nullptr, &si, &pi)) return false;
     process.h = pi.hProcess;
@@ -253,45 +276,69 @@ const wchar_t *kindName(Kind kind)
 
 std::string MediaInfo::describe() const
 {
-    if (videoCodec.empty()) return audioCodec;
-    return audioCodec.empty() ? videoCodec : videoCodec + " / " + audioCodec;
+    const auto rate = [](int kbps) { return kbps ? " " + std::to_string(kbps) + "k" : std::string(); };
+    std::string out;
+    if (!videoCodec.empty()) {
+        out = videoCodec;
+        if (width) out += " " + std::to_string(width) + "x" + std::to_string(height);
+        out += rate(videoKbps);
+    }
+    if (!audioCodec.empty()) out += (out.empty() ? "" : " / ") + audioCodec + rate(audioKbps);
+    return out;
 }
 
-// Lines look like: stream|codec_name=h264|codec_type=video|pix_fmt=yuv420p|disposition:attached_pic=0
+// Lines look like: stream|codec_name=h264|codec_type=video|pix_fmt=yuv420p|bit_rate=4200000|disposition:attached_pic=0
 MediaInfo parseProbe(const std::string &text)
 {
     MediaInfo info;
+    int totalKbps = 0;
     std::istringstream lines(text);
     std::string line;
     while (std::getline(lines, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         std::istringstream fields(line);
-        std::string section, field, codec, type, pixels, duration;
+        std::string section, field, codec, type, pixels;
         bool picture = false;
+        int kbps = 0, width = 0, height = 0;
+        double duration = 0;
         std::getline(fields, section, '|');
         while (std::getline(fields, field, '|')) {
             const std::size_t eq = field.find('=');
             if (eq == std::string::npos) continue;
             const std::string key = field.substr(0, eq), value = field.substr(eq + 1);
+            std::istringstream number(value);     // "N/A" simply stays 0
+            number.imbue(std::locale::classic());
+            double n = 0;
+            number >> n;
             if (key == "codec_name") codec = value;
             else if (key == "codec_type") type = value;
             else if (key == "pix_fmt") pixels = value;
-            else if (key == "duration") duration = value;
+            else if (key == "duration") duration = n;
+            else if (key == "bit_rate") kbps = int(n / 1000 + 0.5);
+            else if (key == "width") width = int(n);
+            else if (key == "height") height = int(n);
             else if (key == "disposition:attached_pic") picture = value == "1";
         }
         if (section == "format") {
-            std::istringstream number(duration);
-            number.imbue(std::locale::classic());
-            number >> info.seconds;
+            info.seconds = duration;
+            totalKbps = kbps;
         } else if (type == "video" && !picture && info.videoCodec.empty()) {
             info.videoCodec = codec;
             info.pixelFormat = pixels;
+            info.videoKbps = kbps;
+            info.width = width;
+            info.height = height;
         } else if (type == "audio" && info.audioCodec.empty()) {
             info.audioCodec = codec;
+            info.audioKbps = kbps;
         } else if (type == "subtitle") {
             info.subtitleCodecs.push_back(codec);
         }
     }
+    // MKV and WebM often give only the total bitrate.
+    if (!info.videoCodec.empty() && !info.videoKbps && totalKbps > info.audioKbps)
+        info.videoKbps = totalKbps - info.audioKbps;
+    if (info.videoCodec.empty() && !info.audioKbps) info.audioKbps = totalKbps;
     info.ok = !info.videoCodec.empty() || !info.audioCodec.empty();
     return info;
 }
@@ -303,7 +350,7 @@ MediaInfo probe(const std::wstring &path, const Tools &tools)
     const std::atomic<bool> never{false};
     const bool ok = runProcess(tools.ffprobe,
         {L"-v", L"error", L"-protocol_whitelist", L"file", L"-show_entries",
-         L"stream=codec_type,codec_name,pix_fmt:stream_disposition=attached_pic:format=duration",
+         L"stream=codec_type,codec_name,pix_fmt,bit_rate,width,height:stream_disposition=attached_pic:format=duration,bit_rate",
          L"-of", L"compact", path},
         never, [&](const std::string &line) { out += line + "\n"; }, 30000);
     return ok ? parseProbe(out) : MediaInfo{};
@@ -354,8 +401,9 @@ std::string pickVideoEncoder(const Options &o, const Tools &tools)
     if (codec == VideoCodec::Vp9) return "libvpx-vp9";
     if (codec == VideoCodec::H266) return "libvvenc";
     const std::string hardware = codec == VideoCodec::H264 ? "h264_nvenc" : codec == VideoCodec::H265 ? "hevc_nvenc" : "av1_nvenc";
-    // NVENC only for speed: at equal quality the CPU encoders give smaller files.
-    if (o.preset == Preset::Fastest) {
+    // By default NVENC only for speed: at equal quality the CPU encoders give smaller files.
+    if (o.encoder == Encoder::Nvenc) return hardware;
+    if (o.encoder == Encoder::Auto && o.preset == Preset::Fastest) {
         if (tools.hasNvenc(hardware)) return hardware;
         if (o.video == VideoCodec::Auto) return tools.hasNvenc("h264_nvenc") ? "h264_nvenc" : "libx264";
     }
@@ -389,75 +437,163 @@ std::wstring outputExtension(Kind kind, const MediaInfo &info, const Options &o)
     return resolveFile(o) == FileFormat::Xz ? L"xz" : L"zst";
 }
 
+int targetVideoKbps(const MediaInfo &info, const Options &o)
+{
+    if (o.videoKbps >= 0) return o.videoKbps;
+    return int(static_cast<long long>(info.videoKbps) * o.videoPercent / 100);
+}
+
+namespace {
+
+const wchar_t *audioEncoder(AudioFormat f)
+{
+    switch (f) {
+    case AudioFormat::Aac: return L"aac";
+    case AudioFormat::Mp3: return L"libmp3lame";
+    case AudioFormat::Flac: return L"flac";
+    case AudioFormat::Vorbis: return L"libvorbis";
+    case AudioFormat::Ac3: return L"ac3";
+    default: return L"libopus";
+    }
+}
+
+// Codec, bitrate and layout for one audio stream.
+void audioArgs(std::vector<std::wstring> &a, const MediaInfo &info, const Options &o)
+{
+    const AudioFormat format = resolveAudio(info, o);
+    const bool compact = o.preset == Preset::Smallest;
+    const auto add = [&a](const std::wstring &k, const std::wstring &v) { a.push_back(k); a.push_back(v); };
+    add(L"-c:a", audioEncoder(format));
+    if (format == AudioFormat::Flac) {
+        add(L"-compression_level", o.preset == Preset::Fastest ? L"3" : L"12");
+    } else {
+        // "Same as source" means nothing for a lossless source, so those get the preset's bitrate.
+        int kbps = o.audioKbps > 0 ? o.audioKbps : lossless(info.audioCodec) ? 0 : info.audioKbps;
+        if (!kbps) kbps = compact ? 64 : format == AudioFormat::Opus ? 128 : 160;
+        const int most = format == AudioFormat::Mp3 ? 320 : format == AudioFormat::Ac3 ? 640 : 500;
+        add(L"-b:a", std::to_wstring(std::max(32, std::min(kbps, most))) + L"k");
+    }
+    if (o.sampleRate) add(L"-ar", std::to_wstring(o.sampleRate));
+    if (o.channels) add(L"-ac", std::to_wstring(o.channels));
+}
+
+}
+
 std::vector<std::wstring> ffmpegArgs(const std::wstring &input, const std::wstring &output, Kind kind,
                                      const MediaInfo &info, const Options &o, const Tools &tools)
 {
     std::vector<std::wstring> a{L"-hide_banner", L"-nostdin", L"-loglevel", L"error", L"-nostats",
                                 L"-progress", L"pipe:1", L"-y", L"-protocol_whitelist", L"file", L"-i", input};
     const auto add = [&a](std::initializer_list<const wchar_t *> items) { a.insert(a.end(), items.begin(), items.end()); };
+    const auto set = [&a](const std::wstring &k, const std::wstring &v) { a.push_back(k); a.push_back(v); };
     const bool compact = o.preset == Preset::Smallest, fast = o.preset == Preset::Fastest;
+    // 1 fastest .. 5 slowest; the presets are Fastest = 2, Balanced = 3, Smallest = 4.
+    const int level = std::max(1, std::min(5, o.speed ? o.speed : compact ? 4 : fast ? 2 : 3)) - 1;
 
     if (kind == Kind::Video) {
         const std::string enc = pickVideoEncoder(o, tools);
         add({L"-map", L"0:V:0", L"-map", L"0:a?", L"-map", L"0:s?", L"-map", L"0:t?",
-             L"-c:a", L"copy", L"-c:s", L"copy", L"-c:t", L"copy", L"-c:v"});
-        a.push_back(widen(enc));
+             L"-c:s", L"copy", L"-c:t", L"copy"});
+        // Audio is copied bit for bit unless something about it was changed.
+        if (o.audio == AudioFormat::Auto && o.audioKbps < 0 && !o.sampleRate && !o.channels) set(L"-c:a", L"copy");
+        else audioArgs(a, info, o);
+        set(L"-c:v", widen(enc));
         // MP4 text subtitles cannot be copied into MKV.
         for (std::size_t i = 0; i < info.subtitleCodecs.size(); ++i)
-            if (info.subtitleCodecs[i] == "mov_text") {
-                a.push_back(L"-c:s:" + std::to_wstring(i));
-                a.push_back(L"srt");
-            }
+            if (info.subtitleCodecs[i] == "mov_text") set(L"-c:s:" + std::to_wstring(i), L"srt");
+
+        const int kbps = targetVideoKbps(info, o);
+        const auto quality = [&](int fallback) { return std::to_wstring(o.crf >= 0 ? o.crf : fallback); };
+        const auto rate = [&] { set(L"-b:v", std::to_wstring(kbps) + L"k"); };
+        const auto cap = [&] {
+            set(L"-maxrate", std::to_wstring(kbps + kbps / 2) + L"k");
+            set(L"-bufsize", std::to_wstring(kbps * 2) + L"k");
+        };
         if (enc.find("_nvenc") != std::string::npos) {
-            add({L"-preset", L"p4", L"-rc", L"vbr", L"-b:v", L"0", L"-cq", enc == "av1_nvenc" ? L"32" : L"28"});
-        } else if (enc == "libx264") {
-            add({L"-preset", compact ? L"slow" : fast ? L"veryfast" : L"medium", L"-crf", compact ? L"26" : L"23"});
-        } else if (enc == "libx265") {
-            add({L"-preset", compact ? L"slow" : fast ? L"veryfast" : L"medium", L"-crf", compact ? L"28" : L"26"});
-        } else if (enc == "libvpx-vp9") {
-            add({L"-row-mt", L"1", L"-b:v", L"0", L"-deadline", L"good", L"-cpu-used", compact ? L"2" : fast ? L"5" : L"3",
-                 L"-crf", compact ? L"36" : L"32"});
-        } else if (enc == "libvvenc") {   // 10-bit input only
-            add({L"-preset", compact ? L"medium" : fast ? L"faster" : L"fast", L"-qp", compact ? L"34" : L"32",
-                 L"-pix_fmt", L"yuv420p10le"});
+            const wchar_t *speeds[] = {L"p1", L"p3", L"p4", L"p6", L"p7"};
+            set(L"-preset", speeds[level]);
+            set(L"-rc", L"vbr");
+            if (kbps) { rate(); cap(); }
+            else { set(L"-b:v", L"0"); set(L"-cq", quality(enc == "av1_nvenc" ? 32 : 28)); }
+        } else if (enc == "libx264" || enc == "libx265") {
+            const wchar_t *speeds[] = {L"ultrafast", L"veryfast", L"medium", L"slow", L"veryslow"};
+            set(L"-preset", speeds[level]);
+            if (kbps) { rate(); cap(); }
+            else set(L"-crf", quality(enc == "libx264" ? (compact ? 26 : 23) : (compact ? 28 : 26)));
         } else if (enc == "libsvtav1") {
-            add({L"-preset", compact ? L"4" : fast ? L"10" : L"7", L"-crf", compact ? L"34" : L"32"});
-        } else {
-            add({L"-cpu-used", compact ? L"4" : L"6", L"-crf", compact ? L"34" : L"32", L"-b:v", L"0"});
+            const wchar_t *speeds[] = {L"12", L"10", L"7", L"4", L"2"};
+            set(L"-preset", speeds[level]);
+            if (kbps) rate(); else set(L"-crf", quality(compact ? 34 : 32));
+        } else if (enc == "libvvenc") {   // 10-bit input only
+            const wchar_t *speeds[] = {L"faster", L"fast", L"medium", L"slow", L"slower"};
+            set(L"-preset", speeds[level]);
+            if (kbps) rate(); else set(L"-qp", quality(compact ? 34 : 32));
+            set(L"-pix_fmt", L"yuv420p10le");
+        } else {                          // libvpx-vp9, libaom-av1
+            const wchar_t *speeds[] = {L"6", L"5", L"3", L"2", L"1"};
+            add({L"-row-mt", L"1"});
+            set(L"-cpu-used", speeds[level]);
+            if (kbps) rate(); else { set(L"-b:v", L"0"); set(L"-crf", quality(compact ? 36 : 32)); }
         }
-        if (enc == "h264_nvenc" || enc == "libx264") add({L"-pix_fmt", L"yuv420p"});
+        if (enc == "h264_nvenc" || enc == "libx264") set(L"-pix_fmt", L"yuv420p");
+        if (o.height && info.height > o.height) set(L"-vf", L"scale=-2:" + std::to_wstring(o.height));
+        if (o.fps) set(L"-r", std::to_wstring(o.fps));
     } else if (kind == Kind::Audio) {
         add({L"-map", L"0:a:0", L"-map_metadata", L"0"});
-        switch (resolveAudio(info, o)) {
-        case AudioFormat::Aac: add({L"-c:a", L"aac", L"-b:a", compact ? L"96k" : L"160k"}); break;
-        case AudioFormat::Mp3: add({L"-c:a", L"libmp3lame", L"-q:a", compact ? L"6" : L"3"}); break;
-        case AudioFormat::Flac: add({L"-c:a", L"flac", L"-compression_level", fast ? L"3" : L"12"}); break;
-        case AudioFormat::Vorbis: add({L"-c:a", L"libvorbis", L"-q:a", compact ? L"2" : L"5"}); break;
-        case AudioFormat::Ac3: add({L"-c:a", L"ac3", L"-b:a", compact ? L"128k" : L"192k"}); break;
-        default: add({L"-c:a", L"libopus", L"-b:a", compact ? L"64k" : L"128k"}); break;
-        }
+        audioArgs(a, info, o);
     } else if (kind == Kind::Image) {
         add({L"-map", L"0:v:0", L"-frames:v", L"1"});
+        const int q = o.imageQuality;
         switch (resolveImage(info, o)) {
         case ImageFormat::Avif:
-            add({L"-c:v", L"libaom-av1", L"-still-picture", L"1", L"-crf", compact ? L"32" : L"26",
-                 L"-b:v", L"0", L"-cpu-used", compact ? L"4" : L"6"});
+            add({L"-c:v", L"libaom-av1", L"-still-picture", L"1", L"-b:v", L"0", L"-cpu-used", compact ? L"4" : L"6"});
+            set(L"-crf", std::to_wstring(q ? (100 - q) * 63 / 100 : compact ? 32 : 26));
             break;
-        case ImageFormat::Jpeg: add({L"-c:v", L"mjpeg", L"-q:v", compact ? L"7" : L"4"}); break;
-        case ImageFormat::Jxl:
-            add({L"-c:v", L"libjxl", L"-distance", compact ? L"2.0" : L"1.0", L"-effort", compact ? L"9" : fast ? L"3" : L"7"});
+        case ImageFormat::Jpeg:
+            add({L"-c:v", L"mjpeg"});
+            set(L"-q:v", std::to_wstring(q ? 2 + (100 - q) * 29 / 99 : compact ? 7 : 4));
             break;
+        case ImageFormat::Jxl: {
+            add({L"-c:v", L"libjxl", L"-effort", compact ? L"9" : fast ? L"3" : L"7"});
+            const int tenths = q ? 100 - q : compact ? 20 : 10;
+            set(L"-distance", std::to_wstring(tenths / 10) + L"." + std::to_wstring(tenths % 10));
+            break;
+        }
         case ImageFormat::Png:   // lossless
             add({L"-c:v", L"png", L"-compression_level", fast ? L"3" : L"9", L"-pred", L"mixed"});
             break;
         default:
-            add({L"-c:v", L"libwebp", L"-quality", compact ? L"70" : L"82",
-                 L"-compression_level", compact ? L"6" : fast ? L"1" : L"4"});
+            add({L"-c:v", L"libwebp", L"-compression_level", compact ? L"6" : fast ? L"1" : L"4"});
+            set(L"-quality", std::to_wstring(q ? q : compact ? 70 : 82));
             break;
         }
     }
+    for (const auto &extra : splitArgs(o.extraArgs)) a.push_back(extra);
     a.push_back(output);
     return a;
+}
+
+namespace {
+
+// Is this a plain re-encode into the codec the file already has? Then a bigger result is pointless.
+bool sameCodec(Kind kind, const MediaInfo &info, const Options &o, const Tools &tools)
+{
+    if (o.height || o.fps || o.sampleRate || o.channels || !o.extraArgs.empty()) return false;
+    if (kind == Kind::Video) {
+        const std::string e = pickVideoEncoder(o, tools);
+        const std::string codec = e.find("264") != std::string::npos ? "h264"
+            : e.find("265") != std::string::npos || e.find("hevc") != std::string::npos ? "hevc"
+            : e.find("av1") != std::string::npos ? "av1" : e.find("vp9") != std::string::npos ? "vp9" : "vvc";
+        return codec == info.videoCodec;
+    }
+    if (kind == Kind::Audio) {
+        const char *names[] = {"", "opus", "aac", "mp3", "flac", "vorbis", "ac3"};
+        return info.audioCodec == names[int(resolveAudio(info, o))];
+    }
+    const char *names[] = {"", "av1", "webp", "mjpeg", "jpegxl", "png"};
+    return info.videoCodec == names[int(resolveImage(info, o))];
+}
+
 }
 
 std::wstring freePath(const std::wstring &directory, const std::wstring &base, const std::wstring &extension)
@@ -648,10 +784,13 @@ Result compress(const std::wstring &input, Kind kind, const MediaInfo &info, con
     }
 
     r.after = fileSize(part);
-    if (kind != Kind::Packed && r.after >= r.before) {
+    const bool reencoded = kind == Kind::Video || kind == Kind::Audio || kind == Kind::Image;
+    // A conversion to another codec is kept even when bigger: that was the point of it.
+    const bool pointless = !reencoded || sameCodec(kind, info, o, tools);
+    if (kind != Kind::Packed && r.after >= r.before && pointless) {
         DeleteFileW(part.c_str());
         r.ok = r.skipped = true;
-        r.message = L"Already well compressed, original kept";
+        r.message = L"Not smaller, original kept";
         return r;
     }
     r.output = freePath(directory, base, ext);

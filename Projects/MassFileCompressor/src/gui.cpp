@@ -1,5 +1,6 @@
 // The window: one custom-drawn surface (GDI+) in the ProElectricCoder style, background from cubic::gradient().
 // All layout is in 96-DPI units; paint() records the clickable areas it draws, so hit testing cannot drift.
+// Dropdowns are drawn here too; only typed values use a real EDIT control.
 #include "gui.h"
 #include "app_info.h"
 #include "core.h"
@@ -7,6 +8,7 @@
 #include "ffmpeg.h"
 
 #include <windowsx.h>
+#include <commctrl.h>
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <shobjidl.h>
@@ -44,11 +46,23 @@ struct Item {
     core::Result result;
     bool finished = false;
     double progress = -1;                 // >= 0 while this file is being worked on
+    bool custom = false;                  // has its own settings
+    core::Options own;
 };
 
-enum class Act { None, AddFiles, AddFolder, Clear, Remove, Preset, Video, Audio, Image, Files, Output, ResetOutput,
-                 Start, Cancel, GetFfmpeg, OpenFolder, ScrollBar };
+enum class Act { None, AddFiles, AddFolder, Clear, Remove, Select, Field, RowField, MenuItem, MenuBack, Tab,
+                 Output, ResetOutput, UseGlobal, CopyCommand, Start, Cancel, GetFfmpeg, OpenFolder, ScrollBar };
 struct Hit { gp::RectF r; Act act; int arg; };
+
+// One dropdown (or text box): what it shows, what it offers and what a choice does to the settings.
+struct Choice { std::wstring label, tag; std::function<void(core::Options &)> apply; };
+struct Field {
+    int row = -1;                          // -1 = settings for all files
+    std::wstring value;
+    std::vector<Choice> choices;           // empty = a text box
+    std::function<void(core::Options &, const std::wstring &)> typed;   // "Custom..." or the text box
+    std::wstring initial;
+};
 
 struct App {
     HWND hwnd = nullptr;
@@ -59,18 +73,29 @@ struct App {
     std::wstring status = L"Ready";
     bool busy = false, downloading = false;
     double overall = 0;
+    int selected = -1, tab = 0;            // tab: video, audio, image, other
     float scroll = 0, maxScroll = 0;
     bool dragThumb = false;
     float dragOffset = 0, trackTop = 0, trackHeight = 0, thumbHeight = 0;
     std::atomic<bool> cancel{false};
     std::thread worker;
     std::vector<Hit> hits;
+    std::vector<Field> fields;             // rebuilt by every paint, like hits
+    bool menuOpen = false;
+    Field menu;
+    gp::RectF menuAnchor;
+    HWND edit = nullptr;
+    Field editing;
+    HFONT editFont = nullptr;
+    HBRUSH editBrush = nullptr;
     Hit hover{ {}, Act::None, 0 };
     HBITMAP back = nullptr;               // gradient background, rebuilt on resize
     int backW = 0, backH = 0;
     HICON icon = nullptr;
 };
 App app;
+
+const core::Options &effective(const Item &it) { return it.custom ? it.own : app.options; }
 
 void repaint() { InvalidateRect(app.hwnd, nullptr, FALSE); }
 
@@ -182,9 +207,12 @@ void offerDownload()
     });
 }
 
+void closeEdit(bool commit);
+
 void start()
 {
     if (app.busy || app.items.empty()) return;
+    app.menuOpen = false;
     std::vector<std::pair<int, Item>> todo;
     for (int i = 0; i < int(app.items.size()); ++i)
         if (!app.items[i].finished) todo.push_back({i, app.items[i]});
@@ -202,7 +230,7 @@ void start()
             const bool media = it.kind != core::Kind::Other && it.kind != core::Kind::Packed;
             const core::MediaInfo info = it.probed || !media ? it.info : core::probe(it.path, tools);
             ULONGLONG last = 0;
-            const core::Result r = core::compress(it.path, it.kind, info, options, tools, app.cancel, [&](double f) {
+            const core::Result r = core::compress(it.path, it.kind, info, it.custom ? it.own : options, tools, app.cancel, [&](double f) {
                 if (GetTickCount64() - last < 100) return;
                 last = GetTickCount64();
                 post([row, f, n, total] { app.items[row].progress = f; app.overall = (n + f) / total; repaint(); });
@@ -314,112 +342,456 @@ gp::Color kindColor(core::Kind k)
     }
 }
 
-void drawRow(gp::Graphics &g, const Item &it, int index, const gp::RectF &r)
+// --- settings ------------------------------------------------------------------
+bool isMedia(core::Kind k) { return k == core::Kind::Video || k == core::Kind::Audio || k == core::Kind::Image; }
+
+// A new setting means finished files can be compressed again.
+void resetFinished(int row)
 {
-    const bool hot = app.hover.arg == index && app.hover.act == Act::Remove;
-    box(g, r, 10, gp::Color(hot ? 255 : 215, 16, 21, 38), kLine);
+    for (int i = 0; i < int(app.items.size()); ++i) {
+        Item &it = app.items[i];
+        if (row >= 0 ? i != row : it.custom) continue;
+        it.finished = false;
+        it.result = {};
+    }
+    app.overall = 0;
+    app.status = toolStatus();
+}
+
+void change(int row, const std::function<void(core::Options &)> &apply)
+{
+    if (app.busy || row >= int(app.items.size())) return;
+    if (row >= 0) {
+        Item &it = app.items[row];
+        if (!it.custom) { it.own = app.options; it.custom = true; }
+        apply(it.own);
+    } else {
+        apply(app.options);
+    }
+    resetFinished(row);
+}
+
+template <class T>
+Choice pickOne(const wchar_t *label, const wchar_t *tag, T core::Options::*member, T value)
+{
+    return {label, tag, [member, value](core::Options &o) { o.*member = value; }};
+}
+
+bool toInt(const std::wstring &s, int low, int high, int &out)
+{
+    const int n = _wtoi(s.c_str());
+    if (n < low) return false;
+    out = min(n, high);
+    return true;
+}
+
+std::wstring number(int n) { return std::to_wstring(n); }
+
+// A dropdown of plain numbers, with "as source / automatic" first and an optional "Custom...".
+Field numbers(int row, int current, int core::Options::*member, const wchar_t *zero, int zeroValue,
+              std::initializer_list<int> list, const wchar_t *unit, int low, int high)
+{
+    Field f;
+    f.row = row;
+    f.value = current == zeroValue ? zero : number(current) + unit;
+    f.choices.push_back(pickOne(zero, L"", member, zeroValue));
+    for (int n : list)
+        f.choices.push_back({number(n) + unit, L"", [member, n](core::Options &o) { o.*member = n; }});
+    if (high) {
+        f.typed = [member, low, high](core::Options &o, const std::wstring &s) {
+            int n = 0;
+            if (toInt(s, low, high, n)) o.*member = n;
+        };
+        f.initial = current > 0 ? number(current) : L"";
+    }
+    return f;
+}
+
+Field presetField(int row, const core::Options &o)
+{
+    using P = core::Preset;
+    Field f;
+    f.row = row;
+    f.choices = { pickOne(L"Smallest", L"Smallest", &core::Options::preset, P::Smallest),
+                  pickOne(L"Balanced", L"", &core::Options::preset, P::Balanced),
+                  pickOne(L"Fastest", L"Fastest", &core::Options::preset, P::Fastest) };
+    f.value = f.choices[int(o.preset)].label;
+    return f;
+}
+
+Field videoField(int row, const core::Options &o)
+{
+    using V = core::VideoCodec;
+    const auto c = &core::Options::video;
+    Field f;
+    f.row = row;
+    f.choices = { pickOne(L"Automatic", L"", c, V::Auto),
+                  pickOne(L"AVC (H.264)", L"Fastest", c, V::H264),
+                  pickOne(L"HEVC (H.265)", L"Balanced", c, V::H265),
+                  pickOne(L"AV1", L"Smallest", c, V::Av1),
+                  pickOne(L"VP9", L"Web", c, V::Vp9),
+                  pickOne(L"VVC (H.266)", L"Very slow", c, V::H266) };
+    f.value = f.choices[int(o.video)].label;
+    return f;
+}
+
+Field audioField(int row, const core::Options &o, bool insideVideo)
+{
+    using A = core::AudioFormat;
+    const auto c = &core::Options::audio;
+    Field f;
+    f.row = row;
+    f.choices = { pickOne(insideVideo ? L"Copy (unchanged)" : L"Automatic", L"", c, A::Auto),
+                  pickOne(L"Opus", L"Smallest", c, A::Opus), pickOne(L"AAC", L"Compatible", c, A::Aac),
+                  pickOne(L"MP3", L"", c, A::Mp3), pickOne(L"FLAC", L"Lossless", c, A::Flac),
+                  pickOne(L"Vorbis", L"", c, A::Vorbis), pickOne(L"AC-3", L"", c, A::Ac3) };
+    f.value = f.choices[int(o.audio)].label;
+    return f;
+}
+
+Field imageField(int row, const core::Options &o)
+{
+    using I = core::ImageFormat;
+    const auto c = &core::Options::image;
+    Field f;
+    f.row = row;
+    f.choices = { pickOne(L"Automatic", L"", c, I::Auto), pickOne(L"AVIF", L"Smallest", c, I::Avif),
+                  pickOne(L"WebP", L"Fastest", c, I::WebP), pickOne(L"JPEG", L"Compatible", c, I::Jpeg),
+                  pickOne(L"JPEG XL", L"Small", c, I::Jxl), pickOne(L"PNG", L"Lossless", c, I::Png) };
+    f.value = f.choices[int(o.image)].label;
+    return f;
+}
+
+Field fileField(int row, const core::Options &o)
+{
+    using F = core::FileFormat;
+    const auto c = &core::Options::file;
+    Field f;
+    f.row = row;
+    f.choices = { pickOne(L"Automatic", L"", c, F::Auto), pickOne(L"zstd (.zst)", L"Fastest", c, F::Zstd),
+                  pickOne(L"LZMA2 (.xz)", L"Smallest", c, F::Xz) };
+    f.value = f.choices[int(o.file)].label;
+    return f;
+}
+
+Field bitrateField(int row, const core::Options &o, const core::MediaInfo *info)
+{
+    Field f;
+    f.row = row;
+    const int source = info ? info->videoKbps : 0;
+    const auto share = [source](int percent) {
+        return source ? L"  \u00b7  " + number(int(static_cast<long long>(source) * percent / 100)) + L" kb/s" : std::wstring();
+    };
+    for (int percent : {100, 75, 50, 25}) {
+        const std::wstring label = (percent == 100 ? std::wstring(L"Same as source") : number(percent) + L"% of source") + share(percent);
+        f.choices.push_back({label, percent == 25 ? L"Smallest" : L"", [percent](core::Options &x) { x.videoKbps = -1; x.videoPercent = percent; }});
+        if (o.videoKbps == -1 && o.videoPercent == percent) f.value = label;
+    }
+    f.choices.push_back({L"Constant quality (CRF)", L"", [](core::Options &x) { x.videoKbps = 0; }});
+    if (o.videoKbps == 0) f.value = L"Constant quality (CRF)";
+    if (o.videoKbps > 0) f.value = number(o.videoKbps) + L" kb/s";
+    if (f.value.empty()) f.value = number(o.videoPercent) + L"% of source";
+    f.typed = [](core::Options &x, const std::wstring &s) { toInt(s, 10, 1000000, x.videoKbps); };
+    f.initial = number(o.videoKbps > 0 ? o.videoKbps : source * o.videoPercent / 100);
+    return f;
+}
+
+Field encoderField(int row, const core::Options &o)
+{
+    using E = core::Encoder;
+    const auto c = &core::Options::encoder;
+    Field f;
+    f.row = row;
+    f.choices = { pickOne(L"Automatic", L"", c, E::Auto), pickOne(L"CPU", L"Smallest", c, E::Cpu),
+                  pickOne(L"NVENC (GPU)", L"Fastest", c, E::Nvenc) };
+    f.value = f.choices[int(o.encoder)].label;
+    return f;
+}
+
+Field speedField(int row, const core::Options &o)
+{
+    const auto c = &core::Options::speed;
+    Field f;
+    f.row = row;
+    f.choices = { pickOne(L"From preset", L"", c, 0), pickOne(L"Very fast", L"Fastest", c, 1), pickOne(L"Fast", L"", c, 2),
+                  pickOne(L"Medium", L"", c, 3), pickOne(L"Slow", L"", c, 4), pickOne(L"Very slow", L"Smallest", c, 5) };
+    f.value = f.choices[o.speed].label;
+    return f;
+}
+
+Field textField(int row, const std::wstring &value)
+{
+    Field f;
+    f.row = row;
+    f.value = value;
+    f.initial = value;
+    f.typed = [](core::Options &o, const std::wstring &s) { o.extraArgs = s; };
+    return f;
+}
+
+// The dropdown shown on each file's card.
+Field rowField(int row)
+{
+    const Item &it = app.items[row];
+    const core::Options &o = effective(it);
+    switch (it.kind) {
+    case core::Kind::Video: return videoField(row, o);
+    case core::Kind::Audio: return audioField(row, o, false);
+    case core::Kind::Image: return imageField(row, o);
+    default: return fileField(row, o);
+    }
+}
+
+// --- clipboard -------------------------------------------------------------------
+void copyCommand()
+{
+    if (app.selected < 0 || !app.tools.ready()) return;
+    const Item &it = app.items[app.selected];
+    if (!isMedia(it.kind) || !it.info.ok) return;
+    const core::Options &o = effective(it);
+    const std::size_t dot = it.path.find_last_of(L'.');
+    const std::wstring out = it.path.substr(0, dot) + L" (compressed)." + core::outputExtension(it.kind, it.info, o);
+    const std::wstring line = core::commandLine(app.tools.ffmpeg,
+        core::ffmpegArgs(it.path, out, it.kind, it.info, o, app.tools));
+    if (!OpenClipboard(app.hwnd)) return;
+    EmptyClipboard();
+    const SIZE_T bytes = (line.size() + 1) * sizeof(wchar_t);
+    if (HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, bytes)) {
+        memcpy(GlobalLock(mem), line.c_str(), bytes);
+        GlobalUnlock(mem);
+        if (!SetClipboardData(CF_UNICODETEXT, mem)) GlobalFree(mem);
+    }
+    CloseClipboard();
+    app.status = L"FFmpeg command copied";
+}
+
+// --- widgets ---------------------------------------------------------------------
+gp::Color tagColor(const std::wstring &tag)
+{
+    if (tag == L"Smallest") return kGreen;
+    if (tag == L"Fastest") return kAmber;
+    return kBlue;
+}
+
+void pill(gp::Graphics &g, float right, float y, const std::wstring &tag)
+{
+    const float w = 14 + tag.size() * 6.6f;
+    const gp::Color c = tagColor(tag);
+    const gp::RectF r(right - w, y, w, 17);
+    box(g, r, 8, gp::Color(34, c.GetR(), c.GetG(), c.GetB()));
+    text(g, tag, r, 10.5f, c, Align::Center, true);
+}
+
+// A closed dropdown or text box. Clicking it is handled through app.fields.
+void dropdown(gp::Graphics &g, const gp::RectF &r, Field field, Act act)
+{
+    const int index = int(app.fields.size());
+    const bool hot = !app.busy && hovered(act, index);
+    box(g, r, 8, hot ? gp::Color(255, 22, 32, 52) : kField, hot ? gp::Color(150, 0, 200, 255) : kLine);
+    std::wstring tag;
+    for (const Choice &c : field.choices)
+        if (c.label == field.value) tag = c.tag;
+    const bool box_ = field.choices.empty();
+    const float arrow = box_ ? 8.0f : 22.0f;
+    const float tagW = tag.empty() || r.Width < 200 ? 0 : 18 + tag.size() * 6.6f;
+    const std::wstring shown = field.value.empty() ? L"none" : field.value;
+    text(g, shown, gp::RectF(r.X + 9, r.Y, r.Width - 9 - arrow - tagW, r.Height), 12.5f, field.value.empty() ? kText3 : kText1);
+    if (tagW > 0) pill(g, r.X + r.Width - arrow, r.Y + (r.Height - 17) / 2, tag);
+    if (!box_) {
+        gp::Pen pen(kText3, 1.5f);
+        const float cx = r.X + r.Width - 12, cy = r.Y + r.Height / 2;
+        g.DrawLine(&pen, cx - 4, cy - 2, cx, cy + 2);
+        g.DrawLine(&pen, cx, cy + 2, cx + 4, cy - 2);
+    }
+    if (!app.busy) app.hits.push_back({r, act, index});
+    app.fields.push_back(std::move(field));
+}
+
+void drawRow(gp::Graphics &g, const Item &it, int index, const gp::RectF &r, const gp::RectF &view)
+{
+    const auto visible = [&](const gp::RectF &h) { return h.Y >= view.Y && h.Y + h.Height <= view.Y + view.Height; };
+    const bool chosen = app.selected == index;
+    box(g, r, 10, gp::Color(chosen ? 255 : 215, 16, chosen ? 30 : 21, chosen ? 52 : 38), chosen ? kBlue : kLine);
+    const std::size_t first = app.hits.size();
+    app.hits.push_back({r, Act::Select, index});
+
     const gp::Color accent = kindColor(it.kind);
-    const gp::RectF badge(r.X + 12, r.Y + 14, 58, 28);
+    const gp::RectF badge(r.X + 12, r.Y + 14, 54, 28);
     box(g, badge, 8, gp::Color(36, accent.GetR(), accent.GetG(), accent.GetB()));
     text(g, core::kindName(it.kind), badge, 11.5f, accent, Align::Center, true);
 
-    const float right = r.X + r.Width - 44, stateW = 150;
-    const float nameW = right - stateW - (r.X + 82) - 8;
-    text(g, it.name, gp::RectF(r.X + 82, r.Y + 7, nameW, 22), 13.5f, kText1, Align::Left, true);
+    const float right = r.X + r.Width - 40, stateW = 100, dropW = it.kind == core::Kind::Packed ? 0.0f : 168.0f;
+    const float nameX = r.X + 76, nameW = right - stateW - dropW - 16 - nameX;
+    text(g, (it.custom ? L"\u2022 " : L"") + it.name, gp::RectF(nameX, r.Y + 7, nameW, 22), 13.5f, kText1, Align::Left, true);
 
-    std::wstring detail;
-    if (it.info.ok) detail = core::widen(it.info.describe()) + L"   \u2022   ";
-    else if (it.probed) detail = L"unreadable, will be kept lossless   \u2022   ";
-    detail += core::formatSize(it.size);
-    if (it.finished && !it.result.skipped) detail += L"  \u2192  " + core::formatSize(it.result.after);
-    text(g, detail, gp::RectF(r.X + 82, r.Y + 29, nameW, 20), 12, kText3);
+    std::wstring detail = core::formatSize(it.size);
+    if (it.finished && !it.result.skipped) detail += L" \u2192 " + core::formatSize(it.result.after);
+    if (it.info.ok) detail += L"  \u00b7  " + core::widen(it.info.describe());
+    else if (it.probed) detail += L"  \u00b7  unreadable, kept lossless";
+    text(g, detail, gp::RectF(nameX, r.Y + 29, nameW, 20), 11.5f, kText3);
+
+    if (dropW > 0) {
+        const gp::RectF d(right - stateW - dropW - 8, r.Y + 13, dropW, 30);
+        const std::size_t before = app.hits.size();
+        dropdown(g, d, rowField(index), Act::RowField);
+        if (app.hits.size() > before && !visible(d)) app.hits.pop_back();
+    }
 
     const gp::RectF state(right - stateW, r.Y + 7, stateW, r.Height - 14);
     if (it.progress >= 0) {
-        text(g, std::to_wstring(int(it.progress * 100)) + L"%", gp::RectF(state.X, state.Y, state.Width, 24), 13, kBlue, Align::Right, true);
-        const gp::RectF track(state.X + 40, state.Y + 31, state.Width - 40, 5);
+        text(g, number(int(it.progress * 100)) + L"%", gp::RectF(state.X, state.Y, state.Width, 24), 13, kBlue, Align::Right, true);
+        const gp::RectF track(state.X + 24, state.Y + 31, state.Width - 24, 5);
         box(g, track, 3, kField);
         box(g, gp::RectF(track.X, track.Y, track.Width * float(it.progress), track.Height), 3, kBlue);
     } else if (it.finished && it.result.skipped) {
-        text(g, L"Kept original", state, 12.5f, kAmber, Align::Right);
+        text(g, L"Kept original", state, 12, kAmber, Align::Right);
     } else if (it.finished && it.kind == core::Kind::Packed) {
         text(g, L"Unpacked", state, 13, kGreen, Align::Right, true);
     } else if (it.finished) {
         const double saved = it.result.before ? 100.0 * (1.0 - double(it.result.after) / double(it.result.before)) : 0;
-        text(g, L"\u2212" + std::to_wstring(int(saved)) + L"%", state, 17, kGreen, Align::Right, true);
+        const bool bigger = saved < 0;
+        text(g, (bigger ? L"+" : L"\u2212") + number(int(std::fabs(saved))) + L"%", state, 17, bigger ? kAmber : kGreen, Align::Right, true);
     } else if (!it.result.message.empty()) {
-        text(g, it.result.message, state, 11.5f, kRed, Align::Right);
+        text(g, it.result.message, state, 11, kRed, Align::Right);
     } else {
-        text(g, L"Waiting", state, 12.5f, kText3, Align::Right);
+        text(g, L"Waiting", state, 12, kText3, Align::Right);
     }
 
     if (!app.busy) {
-        const gp::RectF x(r.X + r.Width - 36, r.Y + 14, 28, 28);
+        const gp::RectF x(r.X + r.Width - 34, r.Y + 14, 28, 28);
+        const bool hot = hovered(Act::Remove, index);
         if (hot) box(g, x, 8, gp::Color(255, 56, 22, 30));
         text(g, L"\u00d7", x, 18, hot ? kRed : kText3, Align::Center);
-        app.hits.push_back({x, Act::Remove, index});
+        if (visible(x)) app.hits.push_back({x, Act::Remove, index});
     }
-}
-
-// A labelled group of segmented choices; wraps to two rows when there are many.
-float chips(gp::Graphics &g, float x, float y, float w, const wchar_t *label, std::initializer_list<const wchar_t *> names,
-            int selected, Act act, int perRow)
-{
-    text(g, label, gp::RectF(x, y, w, 18), 11, kText3, Align::Left, true);
-    y += 22;
-    const int count = int(names.size()), rows = (count + perRow - 1) / perRow;
-    const float cell = (w - 6) / perRow;
-    box(g, gp::RectF(x, y, w, rows * 27.0f + 6), 10, kField, kLine);
-    int i = 0;
-    for (const wchar_t *name : names) {
-        const gp::RectF r(x + 3 + (i % perRow) * cell, y + 3 + (i / perRow) * 27.0f, cell, 27);
-        const bool on = i == selected;
-        if (on) box(g, r, 8, kBlue);
-        else if (hovered(act, i) && !app.busy) box(g, r, 8, gp::Color(255, 26, 34, 54));
-        text(g, name, r, 12.5f, on ? gp::Color(255, 2, 10, 20) : kText2, Align::Center, on);
-        if (!app.busy) app.hits.push_back({r, act, i});
-        ++i;
-    }
-    return y + rows * 27.0f + 6 + 10;
+    // Only the part of the card inside the list can be clicked.
+    gp::RectF &card = app.hits[first].r;
+    const float top = max(card.Y, view.Y), bottom = min(card.Y + card.Height, view.Y + view.Height);
+    card.Y = top;
+    card.Height = max(0.0f, bottom - top);
 }
 
 void drawPanel(gp::Graphics &g, const gp::RectF &panel)
 {
     box(g, panel, 14, kCard, kLine);
-    const float x = panel.X + 16, w = panel.Width - 32;
-    float y = panel.Y + 14;
-    y = chips(g, x, y, w, L"PRESET", {L"Smallest", L"Balanced", L"Fastest"}, int(app.options.preset), Act::Preset, 3);
-    const wchar_t *hint = app.options.preset == core::Preset::Smallest ? L"\u2605 BEST COMPRESSION  (slowest)"
-                        : app.options.preset == core::Preset::Balanced ? L"Good size at a reasonable speed"
-                        : L"Uses NVENC when your GPU has it";
-    text(g, hint, gp::RectF(x, y - 11, w, 18), 11.5f, app.options.preset == core::Preset::Smallest ? kGreen : kText3);
-    y += 16;
-    y = chips(g, x, y, w, L"VIDEO CODEC", {L"Auto", L"H.264", L"H.265", L"AV1", L"VP9", L"H.266"}, int(app.options.video), Act::Video, 3);
-    y = chips(g, x, y, w, L"AUDIO FORMAT", {L"Auto", L"Opus", L"AAC", L"MP3", L"FLAC", L"Vorbis", L"AC-3"}, int(app.options.audio), Act::Audio, 4);
-    y = chips(g, x, y, w, L"IMAGE FORMAT", {L"Auto", L"AVIF", L"WebP", L"JPEG", L"JPEG XL", L"PNG"}, int(app.options.image), Act::Image, 3);
-    y = chips(g, x, y, w, L"OTHER FILES (LOSSLESS)", {L"Auto", L"zstd", L"xz (LZMA2)"}, int(app.options.file), Act::Files, 3);
+    const float x = panel.X + 14, w = panel.Width - 28;
+    float y = panel.Y + 12;
 
-    text(g, L"SAVE TO", gp::RectF(x, y, w, 18), 11, kText3, Align::Left, true);
-    y += 22;
-    const bool custom = !app.options.outputDir.empty();
-    const gp::RectF field(x, y, custom ? w - 40 : w, 32);
-    box(g, field, 9, hovered(Act::Output, 0) && !app.busy ? gp::Color(255, 22, 30, 48) : kField, kLine);
-    text(g, custom ? app.options.outputDir : L"Same folder as each file", gp::RectF(field.X + 10, field.Y, field.Width - 20, field.Height),
-         12.5f, custom ? kText1 : kText2, Align::Left, false, true);
-    if (!app.busy) app.hits.push_back({field, Act::Output, 0});
-    if (custom) button(g, gp::RectF(x + w - 32, y, 32, 32), L"\u00d7", Style::Muted, Act::ResetOutput, !app.busy);
+    const int row = app.selected;
+    const Item *it = row >= 0 ? &app.items[row] : nullptr;
+    const core::Options &o = it ? effective(*it) : app.options;
+
+    text(g, it ? it->name : std::wstring(L"Settings for all files"), gp::RectF(x, y, it ? w - 96 : w, 24), 14, kText1, Align::Left, true);
+    if (it) button(g, gp::RectF(x + w - 90, y - 2, 90, 28), L"All files", Style::Ghost, Act::UseGlobal, true);
+    y += 34;
+
+    const auto line = [&](const wchar_t *label, Field field) {
+        text(g, label, gp::RectF(x, y, 92, 29), 12, kText2);
+        dropdown(g, gp::RectF(x + 94, y, w - 94, 29), std::move(field), Act::Field);
+        y += 33;
+    };
+    line(L"Preset", presetField(row, o));
+
+    // tabs; a selected file only has the tabs that apply to it
+    const wchar_t *tabs[] = {L"Video", L"Audio", L"Image", L"Other"};
+    bool allowed[] = {true, true, true, true};
+    if (it) {
+        allowed[0] = it->kind == core::Kind::Video;
+        allowed[1] = it->kind == core::Kind::Video || it->kind == core::Kind::Audio;
+        allowed[2] = it->kind == core::Kind::Image;
+        allowed[3] = it->kind == core::Kind::Other;
+    }
+    if (!allowed[app.tab])
+        for (int i = 0; i < 4; ++i)
+            if (allowed[i]) { app.tab = i; break; }
+    y += 4;
+    box(g, gp::RectF(x, y, w, 32), 9, kField, kLine);
+    for (int i = 0; i < 4; ++i) {
+        const gp::RectF r(x + 3 + i * (w - 6) / 4, y + 3, (w - 6) / 4, 26);
+        const bool on = app.tab == i && allowed[i];
+        if (on) box(g, r, 7, kBlue);
+        text(g, tabs[i], r, 12, on ? gp::Color(255, 2, 10, 20) : allowed[i] ? kText2 : gp::Color(255, 60, 68, 88), Align::Center, on);
+        if (allowed[i]) app.hits.push_back({r, Act::Tab, i});
+    }
+    y += 40;
+
+    const core::MediaInfo *info = it && it->info.ok ? &it->info : nullptr;
+    if (app.tab == 0 && allowed[0]) {
+        line(L"Codec", videoField(row, o));
+        line(L"Encoder", encoderField(row, o));
+        line(L"Bitrate", bitrateField(row, o, info));
+        if (o.videoKbps == 0) line(L"CRF", numbers(row, o.crf, &core::Options::crf, L"From preset", -1, {18, 23, 28, 32, 36}, L"", 1, 63));
+        line(L"Speed", speedField(row, o));
+        line(L"Resolution", numbers(row, o.height, &core::Options::height, L"Same as source", 0, {2160, 1440, 1080, 720, 480}, L"p", 16, 8640));
+        line(L"Frame rate", numbers(row, o.fps, &core::Options::fps, L"Same as source", 0, {60, 30, 24, 15}, L" fps", 1, 480));
+    } else if (app.tab == 1 && allowed[1]) {
+        const bool insideVideo = it && it->kind == core::Kind::Video;
+        line(L"Codec", audioField(row, o, insideVideo));
+        const std::wstring same = info && info->audioKbps ? L"Same as source \u00b7 " + number(info->audioKbps) + L"k" : L"Same as source";
+        line(L"Bitrate", numbers(row, o.audioKbps, &core::Options::audioKbps, same.c_str(), -1, {320, 192, 128, 96, 64}, L" kb/s", 8, 640));
+        line(L"Sample rate", numbers(row, o.sampleRate, &core::Options::sampleRate, L"Same as source", 0, {48000, 44100, 32000}, L" Hz", 8000, 192000));
+        line(L"Channels", numbers(row, o.channels, &core::Options::channels, L"Same as source", 0, {2, 1}, L"", 0, 0));
+    } else if (app.tab == 2 && allowed[2]) {
+        line(L"Format", imageField(row, o));
+        line(L"Quality", numbers(row, o.imageQuality, &core::Options::imageQuality, L"From preset", 0, {95, 85, 75, 60}, L"", 1, 100));
+    } else if (app.tab == 3 && allowed[3]) {
+        line(L"Method", fileField(row, o));
+    }
+    if (app.tab != 3 && allowed[app.tab]) line(L"FFmpeg args", textField(row, o.extraArgs));
+
+    // bottom of the panel: things that are not per tab
+    float b = panel.Y + panel.Height - 46;
+    if (it && isMedia(it->kind))
+        button(g, gp::RectF(x, b, w, 32), L"Copy FFmpeg command", Style::Muted, Act::CopyCommand, info != nullptr && app.tools.ready());
+    else {
+        const bool custom = !app.options.outputDir.empty();
+        text(g, L"Save to", gp::RectF(x, b, 92, 32), 12, kText2);
+        const gp::RectF field(x + 94, b, custom ? w - 132 : w - 94, 32);
+        box(g, field, 8, hovered(Act::Output, 0) && !app.busy ? gp::Color(255, 22, 30, 48) : kField, kLine);
+        text(g, custom ? app.options.outputDir : L"Next to each file", gp::RectF(field.X + 9, field.Y, field.Width - 16, field.Height),
+             12.5f, custom ? kText1 : kText2, Align::Left, false, true);
+        if (!app.busy) app.hits.push_back({field, Act::Output, 0});
+        if (custom) button(g, gp::RectF(x + w - 32, b, 32, 32), L"\u00d7", Style::Muted, Act::ResetOutput, !app.busy);
+    }
+}
+
+// The open dropdown, drawn over everything else.
+void drawMenu(gp::Graphics &g, float W, float H)
+{
+    const std::vector<Choice> &choices = app.menu.choices;
+    const bool custom = bool(app.menu.typed);
+    const int count = int(choices.size()) + custom;
+    const float rowH = 29, height = count * rowH + 10, width = max(app.menuAnchor.Width, 270.0f);
+    const float x = min(app.menuAnchor.X, W - width - 8);
+    float y = app.menuAnchor.Y + app.menuAnchor.Height + 4;
+    if (y + height > H - 8) y = max(8.0f, app.menuAnchor.Y - height - 4);
+
+    app.hits.push_back({gp::RectF(0, 0, W, H), Act::MenuBack, 0});
+    box(g, gp::RectF(x, y, width, height), 10, gp::Color(255, 15, 20, 36), gp::Color(160, 0, 200, 255));
+    for (int i = 0; i < count; ++i) {
+        const gp::RectF r(x + 5, y + 5 + i * rowH, width - 10, rowH);
+        if (hovered(Act::MenuItem, i)) box(g, r, 7, gp::Color(255, 30, 46, 72));
+        const bool extra = i == int(choices.size());
+        const std::wstring label = extra ? L"Custom\u2026" : choices[i].label;
+        const bool on = !extra && label == app.menu.value;
+        text(g, label, gp::RectF(r.X + 8, r.Y, r.Width - 12, r.Height), 12.5f, on ? kBlue : kText1, Align::Left, on);
+        if (!extra && !choices[i].tag.empty()) pill(g, r.X + r.Width - 6, r.Y + 6, choices[i].tag);
+        app.hits.push_back({r, Act::MenuItem, i});
+    }
 }
 
 void paint(gp::Graphics &g, float W, float H)
 {
     app.hits.clear();
+    app.fields.clear();
+    if (app.selected >= int(app.items.size())) app.selected = -1;
     // header
     if (app.icon) {
         HDC dc = g.GetHDC();
         DrawIconEx(dc, int(20 * app.scale), int(16 * app.scale), app.icon, int(40 * app.scale), int(40 * app.scale), 0, nullptr, DI_NORMAL);
         g.ReleaseHDC(dc);
     }
-    text(g, APP_NAME, gp::RectF(68, 12, 300, 28), 22, kText1, Align::Left, true);
+    text(g, APP_NAME, gp::RectF(68, 12, 400, 28), 22, kText1, Align::Left, true);
     text(g, L"Compress anything, keep the originals", gp::RectF(69, 40, 320, 18), 12, kText3);
 
     // FFmpeg / NVENC pill
@@ -432,7 +804,7 @@ void paint(gp::Graphics &g, float W, float H)
     text(g, pill, pr, 12, tone, Align::Center, true);
     if (!ready && !app.busy) app.hits.push_back({pr, Act::GetFfmpeg, 0});
 
-    const float top = 72, bottom = H - 86, panelW = 308;
+    const float top = 72, bottom = H - 86, panelW = 336;
     const gp::RectF list(16, top, W - panelW - 44, bottom - top);
     drawPanel(g, gp::RectF(W - panelW - 16, top, panelW, bottom - top));
 
@@ -471,13 +843,7 @@ void paint(gp::Graphics &g, float W, float H)
         for (std::size_t i = first; i < app.items.size(); ++i) {
             const float y = view.Y + i * (rowH + gap) - app.scroll;
             if (y > view.Y + view.Height) break;
-            const std::size_t hitsBefore = app.hits.size();
-            drawRow(g, app.items[i], int(i), gp::RectF(view.X, y, rowW, rowH));
-            // Rows scrolled partly out of view must not be clickable outside it.
-            if (app.hits.size() > hitsBefore) {
-                const gp::RectF &h = app.hits.back().r;
-                if (h.Y < view.Y || h.Y + h.Height > view.Y + view.Height) app.hits.pop_back();
-            }
+            drawRow(g, app.items[i], int(i), gp::RectF(view.X, y, rowW, rowH), view);
         }
         g.Restore(state);
         if (scrolls) {
@@ -514,6 +880,7 @@ void paint(gp::Graphics &g, float W, float H)
                app.busy ? Act::Cancel : Act::OpenFolder, true);
     button(g, gp::RectF(bar.X + bar.Width - 166, bar.Y + 9, 152, 40), app.busy ? L"Working..." : L"Compress", Style::Primary,
            Act::Start, !app.busy && !app.items.empty());
+    if (app.menuOpen) drawMenu(g, W, H);
 }
 
 // The background is cubicGradient() run diagonally, the same call SEP Encryptor's look comes from.
@@ -592,37 +959,94 @@ void dragTo(float y)
     repaint();
 }
 
-// A new setting means finished files can be compressed again.
-void resetFinished()
+// Commits (or drops) the text box that is open.
+void closeEdit(bool commit)
 {
-    for (Item &it : app.items) { it.finished = false; it.result = {}; }
-    app.overall = 0;
-    app.status = toolStatus();
+    if (!app.edit) return;
+    HWND edit = app.edit;
+    app.edit = nullptr;                    // destroying it sends WM_KILLFOCUS back here
+    if (commit) {
+        std::wstring value(GetWindowTextLengthW(edit), L'\0');
+        if (!value.empty()) GetWindowTextW(edit, &value[0], int(value.size()) + 1);
+        const auto typed = app.editing.typed;
+        change(app.editing.row, [&](core::Options &o) { typed(o, value); });
+    }
+    DestroyWindow(edit);
+    repaint();
+}
+
+LRESULT CALLBACK editProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR)
+{
+    if (msg == WM_KEYDOWN && (wp == VK_RETURN || wp == VK_ESCAPE)) {
+        closeEdit(wp == VK_RETURN);
+        SetFocus(app.hwnd);
+        return 0;
+    }
+    if (msg == WM_CHAR && (wp == VK_RETURN || wp == VK_ESCAPE)) return 0;   // no beep
+    if (msg == WM_KILLFOCUS) { closeEdit(true); return 0; }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+void openEdit(const Field &field, const gp::RectF &r)
+{
+    const float s = app.scale;
+    app.editing = field;
+    app.edit = CreateWindowExW(0, L"EDIT", field.initial.c_str(), WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
+                               int(r.X * s), int((r.Y + 3) * s), int(r.Width * s), int((r.Height - 6) * s),
+                               app.hwnd, nullptr, nullptr, nullptr);
+    if (!app.editFont)
+        app.editFont = CreateFontW(-int(14 * s), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+    SendMessageW(app.edit, WM_SETFONT, reinterpret_cast<WPARAM>(app.editFont), TRUE);
+    SetWindowSubclass(app.edit, editProc, 1, 0);
+    SetFocus(app.edit);
+    SendMessageW(app.edit, EM_SETSEL, 0, -1);
 }
 
 void click(const Hit &h, float y)
 {
     // The clickable areas can be one frame old, so check again.
-    if (app.busy && h.act != Act::Cancel && h.act != Act::ScrollBar && h.act != Act::OpenFolder) return;
-    const core::Options before = app.options;
+    if (app.busy && h.act != Act::Cancel && h.act != Act::ScrollBar && h.act != Act::OpenFolder
+        && h.act != Act::Select && h.act != Act::Tab) return;
     switch (h.act) {
     case Act::AddFiles: addPaths(pick(false, true)); break;
     case Act::AddFolder: addPaths(pick(true, true)); break;
-    case Act::Clear: app.items.clear(); app.overall = 0; app.scroll = 0; app.status = toolStatus(); break;
+    case Act::Clear: app.items.clear(); app.selected = -1; app.overall = 0; app.scroll = 0; app.status = toolStatus(); break;
     case Act::Remove:
-        if (h.arg < int(app.items.size())) app.items.erase(app.items.begin() + h.arg);
+        if (h.arg < int(app.items.size())) {
+            app.items.erase(app.items.begin() + h.arg);
+            app.selected = -1;
+        }
         break;
-    case Act::Preset: app.options.preset = core::Preset(h.arg); break;
-    case Act::Video: app.options.video = core::VideoCodec(h.arg); break;
-    case Act::Audio: app.options.audio = core::AudioFormat(h.arg); break;
-    case Act::Image: app.options.image = core::ImageFormat(h.arg); break;
-    case Act::Files: app.options.file = core::FileFormat(h.arg); break;
+    case Act::Select: app.selected = app.selected == h.arg ? -1 : h.arg; break;
+    case Act::UseGlobal:
+        if (app.selected >= 0 && app.items[app.selected].custom) {
+            app.items[app.selected].custom = false;
+            resetFinished(app.selected);
+        }
+        app.selected = -1;
+        break;
+    case Act::Tab: app.tab = h.arg; break;
+    case Act::Field:
+    case Act::RowField:
+        if (h.arg < int(app.fields.size())) {
+            const Field field = app.fields[h.arg];
+            if (field.choices.empty()) openEdit(field, h.r);
+            else { app.menu = field; app.menuAnchor = h.r; app.menuOpen = true; }
+        }
+        break;
+    case Act::MenuBack: app.menuOpen = false; break;
+    case Act::MenuItem:
+        app.menuOpen = false;
+        if (h.arg < int(app.menu.choices.size())) change(app.menu.row, app.menu.choices[h.arg].apply);
+        else openEdit(app.menu, app.menuAnchor);
+        break;
+    case Act::CopyCommand: copyCommand(); break;
     case Act::Output: {
         const auto picked = pick(true, false);
-        if (!picked.empty()) app.options.outputDir = picked[0];
+        if (!picked.empty()) { app.options.outputDir = picked[0]; for (Item &it : app.items) it.own.outputDir = picked[0]; }
         break;
     }
-    case Act::ResetOutput: app.options.outputDir.clear(); break;
+    case Act::ResetOutput: app.options.outputDir.clear(); for (Item &it : app.items) it.own.outputDir.clear(); break;
     case Act::Start: start(); break;
     case Act::Cancel: app.cancel = true; app.status = L"Cancelling..."; break;
     case Act::GetFfmpeg: offerDownload(); break;
@@ -644,8 +1068,6 @@ void click(const Hit &h, float y)
     }
     default: break;
     }
-    if (before.preset != app.options.preset || before.video != app.options.video || before.audio != app.options.audio
-        || before.image != app.options.image || before.file != app.options.file || before.outputDir != app.options.outputDir) resetFinished();
     repaint();
 }
 
@@ -655,10 +1077,10 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     switch (msg) {
     case WM_PAINT: onPaint(); return 0;
     case WM_ERASEBKGND: return 1;
-    case WM_SIZE: repaint(); return 0;
+    case WM_SIZE: closeEdit(true); app.menuOpen = false; repaint(); return 0;
     case WM_GETMINMAXINFO: {
         auto *info = reinterpret_cast<MINMAXINFO *>(lp);
-        info->ptMinTrackSize = { LONG(940 * app.scale), LONG(700 * app.scale) };
+        info->ptMinTrackSize = { LONG(1060 * app.scale), LONG(690 * app.scale) };
         return 0;
     }
     case WM_DPICHANGED: {
@@ -682,18 +1104,32 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             return TRUE;
         }
         break;
-    case WM_LBUTTONDOWN: click(hitAt(x, y), y); return 0;
+    case WM_LBUTTONDOWN: SetFocus(hwnd); closeEdit(true); click(hitAt(x, y), y); return 0;
+    case WM_LBUTTONDBLCLK: SendMessageW(hwnd, WM_LBUTTONDOWN, wp, lp); return 0;
+    case WM_CTLCOLOREDIT: {
+        HDC dc = reinterpret_cast<HDC>(wp);
+        SetTextColor(dc, RGB(232, 237, 248));
+        SetBkColor(dc, RGB(13, 16, 30));
+        if (!app.editBrush) app.editBrush = CreateSolidBrush(RGB(13, 16, 30));
+        return reinterpret_cast<LRESULT>(app.editBrush);
+    }
     case WM_LBUTTONUP:
         if (app.dragThumb) { app.dragThumb = false; ReleaseCapture(); repaint(); }
         return 0;
     case WM_MOUSEWHEEL:
+        if (app.menuOpen || app.edit) return 0;
         app.scroll -= GET_WHEEL_DELTA_WPARAM(wp) / 120.0f * 64;
         repaint();
         return 0;
     case WM_KEYDOWN:
         if (wp == 'O' && GetKeyState(VK_CONTROL) < 0 && !app.busy) addPaths(pick(false, true));
         else if (wp == VK_RETURN) start();
-        else if (wp == VK_ESCAPE && app.busy) app.cancel = true;
+        else if (wp == VK_ESCAPE) {
+            if (app.menuOpen) app.menuOpen = false;
+            else if (app.busy) app.cancel = true;
+            else app.selected = -1;
+            repaint();
+        }
         return 0;
     case WM_DROPFILES: {
         const HDROP drop = reinterpret_cast<HDROP>(wp);
@@ -739,11 +1175,12 @@ int run(HINSTANCE instance, int show, const std::vector<std::wstring> &paths)
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
+    wc.style = CS_DBLCLKS;
     wc.lpfnWndProc = proc;
     wc.hInstance = instance;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
-    wc.lpszClassName = L"CubicPressWindow";
+    wc.lpszClassName = L"MassFileCompressorWindow";
     RegisterClassExW(&wc);
 
     HDC screen = GetDC(nullptr);
@@ -751,9 +1188,9 @@ int run(HINSTANCE instance, int show, const std::vector<std::wstring> &paths)
     ReleaseDC(nullptr, screen);
     app.icon = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, 256, 256, LR_DEFAULTCOLOR));
 
-    RECT r{ 0, 0, LONG(1080 * app.scale), LONG(700 * app.scale) };
+    RECT r{ 0, 0, LONG(1180 * app.scale), LONG(720 * app.scale) };
     AdjustWindowRectEx(&r, WS_OVERLAPPEDWINDOW, FALSE, 0);
-    app.hwnd = CreateWindowExW(0, wc.lpszClassName, APP_NAME, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
+    app.hwnd = CreateWindowExW(0, wc.lpszClassName, APP_NAME, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT,
                                r.right - r.left, r.bottom - r.top, nullptr, nullptr, instance, nullptr);
     const BOOL dark = TRUE;
     DwmSetWindowAttribute(app.hwnd, 20 /* immersive dark title bar */, &dark, sizeof(dark));
