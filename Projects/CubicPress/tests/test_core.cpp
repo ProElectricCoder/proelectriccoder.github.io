@@ -64,7 +64,7 @@ int main()
     const core::Result packed = core::compress(path(L"notes.txt"), core::Kind::Other, {}, o, t, cancel);
     CHECK(packed.ok && !packed.skipped && packed.after < packed.before);
     CHECK(core::fileName(packed.output) == L"notes.txt.zst");
-    const core::Result unpacked = core::compress(packed.output, core::Kind::Zstd, {}, o, t, cancel);
+    const core::Result unpacked = core::compress(packed.output, core::Kind::Packed, {}, o, t, cancel);
     CHECK(unpacked.ok && core::fileName(unpacked.output) == L"notes (2).txt");
     CHECK(read(unpacked.output) == text);
     CHECK(read(dir / L"notes.txt") == text);
@@ -72,8 +72,20 @@ int main()
     // A cut-off archive is reported and leaves nothing behind.
     write(dir / L"broken.txt.zst", read(packed.output).substr(0, 20));
     const int before = count(dir);
-    CHECK(!core::compress(path(L"broken.txt.zst"), core::Kind::Zstd, {}, o, t, cancel).ok);
+    CHECK(!core::compress(path(L"broken.txt.zst"), core::Kind::Packed, {}, o, t, cancel).ok);
     CHECK(count(dir) == before);
+
+    // xz round trip.
+    o.file = core::FileFormat::Xz;
+    write(dir / L"data.csv", text);
+    const core::Result xz = core::compress(path(L"data.csv"), core::Kind::Other, {}, o, t, cancel);
+    CHECK(xz.ok && core::fileName(xz.output) == L"data.csv.xz" && xz.after < xz.before);
+    CHECK(core::detectKind(xz.output) == core::Kind::Packed);
+    const core::Result back = core::compress(xz.output, core::Kind::Packed, {}, o, t, cancel);
+    CHECK(back.ok && read(back.output) == text);
+    write(dir / L"cut.txt.xz", read(xz.output).substr(0, 40));
+    CHECK(!core::compress(path(L"cut.txt.xz"), core::Kind::Packed, {}, o, t, cancel).ok);
+    o.file = core::FileFormat::Auto;
 
     // Output that is not smaller is thrown away.
     write(dir / L"tiny.bin", "x");
@@ -105,6 +117,23 @@ int main()
             make({L"-f", L"lavfi", L"-i", L"sine=duration=5"}, L"tone.wav"),
             make({L"-f", L"lavfi", L"-i", L"testsrc=size=800x600", L"-frames:v", L"1"}, L"photo.bmp"),
         };
+        // Every codec and format choice has to produce a file.
+        const auto every = [&](const std::wstring &file, int count, auto set) {
+            const core::MediaInfo info = core::probe(file, t);
+            for (int i = 1; i < count; ++i) {
+                core::Options opt;
+                opt.preset = core::Preset::Fastest;
+                set(opt, i);
+                const core::Result r = core::compress(file, core::detectKind(file), info, opt, t, cancel);
+                if (!r.ok) std::printf("choice %d of %s: %s\n", i, core::narrow(core::fileName(file)).c_str(),
+                                       core::narrow(r.message).c_str());
+                CHECK(r.ok);
+            }
+        };
+        every(files[0], 6, [](core::Options &o, int i) { o.video = core::VideoCodec(i); });
+        every(files[1], 7, [](core::Options &o, int i) { o.audio = core::AudioFormat(i); });
+        every(files[2], 6, [](core::Options &o, int i) { o.image = core::ImageFormat(i); });
+
         for (auto preset : {core::Preset::Smallest, core::Preset::Balanced, core::Preset::Fastest}) {
             core::Options opt;
             opt.preset = preset;

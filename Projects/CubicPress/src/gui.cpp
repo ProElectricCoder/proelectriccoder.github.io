@@ -46,7 +46,7 @@ struct Item {
     double progress = -1;                 // >= 0 while this file is being worked on
 };
 
-enum class Act { None, AddFiles, AddFolder, Clear, Remove, Preset, Video, Audio, Image, Output, ResetOutput,
+enum class Act { None, AddFiles, AddFolder, Clear, Remove, Preset, Video, Audio, Image, Files, Output, ResetOutput,
                  Start, Cancel, GetFfmpeg, OpenFolder, ScrollBar };
 struct Hit { gp::RectF r; Act act; int arg; };
 
@@ -110,7 +110,7 @@ void probeNew()
     std::vector<std::pair<int, std::wstring>> todo;
     for (int i = 0; i < int(app.items.size()); ++i) {
         const Item &it = app.items[i];
-        if (!it.probed && it.kind != core::Kind::Other && it.kind != core::Kind::Zstd) todo.push_back({i, it.path});
+        if (!it.probed && it.kind != core::Kind::Other && it.kind != core::Kind::Packed) todo.push_back({i, it.path});
     }
     if (todo.empty()) return;
     app.status = L"Detecting codecs...";
@@ -199,7 +199,7 @@ void start()
             const Item &it = todo[n].second;
             const double total = double(todo.size());
             post([row] { app.items[row].progress = 0; repaint(); });
-            const bool media = it.kind != core::Kind::Other && it.kind != core::Kind::Zstd;
+            const bool media = it.kind != core::Kind::Other && it.kind != core::Kind::Packed;
             const core::MediaInfo info = it.probed || !media ? it.info : core::probe(it.path, tools);
             ULONGLONG last = 0;
             const core::Result r = core::compress(it.path, it.kind, info, options, tools, app.cancel, [&](double f) {
@@ -309,7 +309,7 @@ gp::Color kindColor(core::Kind k)
     case core::Kind::Video: return gp::Color(255, 120, 110, 255);
     case core::Kind::Audio: return gp::Color(255, 255, 170, 60);
     case core::Kind::Image: return gp::Color(255, 0, 220, 150);
-    case core::Kind::Zstd: return gp::Color(255, 240, 100, 190);
+    case core::Kind::Packed: return gp::Color(255, 240, 100, 190);
     default: return gp::Color(255, 0, 180, 240);
     }
 }
@@ -342,7 +342,7 @@ void drawRow(gp::Graphics &g, const Item &it, int index, const gp::RectF &r)
         box(g, gp::RectF(track.X, track.Y, track.Width * float(it.progress), track.Height), 3, kBlue);
     } else if (it.finished && it.result.skipped) {
         text(g, L"Kept original", state, 12.5f, kAmber, Align::Right);
-    } else if (it.finished && it.kind == core::Kind::Zstd) {
+    } else if (it.finished && it.kind == core::Kind::Packed) {
         text(g, L"Unpacked", state, 13, kGreen, Align::Right, true);
     } else if (it.finished) {
         const double saved = it.result.before ? 100.0 * (1.0 - double(it.result.after) / double(it.result.before)) : 0;
@@ -369,10 +369,10 @@ float chips(gp::Graphics &g, float x, float y, float w, const wchar_t *label, st
     y += 22;
     const int count = int(names.size()), rows = (count + perRow - 1) / perRow;
     const float cell = (w - 6) / perRow;
-    box(g, gp::RectF(x, y, w, rows * 30.0f + 6), 10, kField, kLine);
+    box(g, gp::RectF(x, y, w, rows * 27.0f + 6), 10, kField, kLine);
     int i = 0;
     for (const wchar_t *name : names) {
-        const gp::RectF r(x + 3 + (i % perRow) * cell, y + 3 + (i / perRow) * 30.0f, cell, 30);
+        const gp::RectF r(x + 3 + (i % perRow) * cell, y + 3 + (i / perRow) * 27.0f, cell, 27);
         const bool on = i == selected;
         if (on) box(g, r, 8, kBlue);
         else if (hovered(act, i) && !app.busy) box(g, r, 8, gp::Color(255, 26, 34, 54));
@@ -380,7 +380,7 @@ float chips(gp::Graphics &g, float x, float y, float w, const wchar_t *label, st
         if (!app.busy) app.hits.push_back({r, act, i});
         ++i;
     }
-    return y + rows * 30.0f + 6 + 14;
+    return y + rows * 27.0f + 6 + 10;
 }
 
 void drawPanel(gp::Graphics &g, const gp::RectF &panel)
@@ -394,9 +394,10 @@ void drawPanel(gp::Graphics &g, const gp::RectF &panel)
                         : L"Uses NVENC when your GPU has it";
     text(g, hint, gp::RectF(x, y - 11, w, 18), 11.5f, app.options.preset == core::Preset::Smallest ? kGreen : kText3);
     y += 16;
-    y = chips(g, x, y, w, L"VIDEO CODEC", {L"Auto", L"H.264", L"HEVC", L"AV1"}, int(app.options.video), Act::Video, 4);
-    y = chips(g, x, y, w, L"AUDIO FORMAT", {L"Auto", L"Opus", L"AAC", L"MP3", L"FLAC"}, int(app.options.audio), Act::Audio, 5);
-    y = chips(g, x, y, w, L"IMAGE FORMAT", {L"Auto", L"AVIF", L"WebP", L"JPEG"}, int(app.options.image), Act::Image, 4);
+    y = chips(g, x, y, w, L"VIDEO CODEC", {L"Auto", L"H.264", L"H.265", L"AV1", L"VP9", L"H.266"}, int(app.options.video), Act::Video, 3);
+    y = chips(g, x, y, w, L"AUDIO FORMAT", {L"Auto", L"Opus", L"AAC", L"MP3", L"FLAC", L"Vorbis", L"AC-3"}, int(app.options.audio), Act::Audio, 4);
+    y = chips(g, x, y, w, L"IMAGE FORMAT", {L"Auto", L"AVIF", L"WebP", L"JPEG", L"JPEG XL", L"PNG"}, int(app.options.image), Act::Image, 3);
+    y = chips(g, x, y, w, L"OTHER FILES (LOSSLESS)", {L"Auto", L"zstd", L"xz (LZMA2)"}, int(app.options.file), Act::Files, 3);
 
     text(g, L"SAVE TO", gp::RectF(x, y, w, 18), 11, kText3, Align::Left, true);
     y += 22;
@@ -496,7 +497,7 @@ void paint(gp::Graphics &g, float W, float H)
     std::uint64_t before = 0, after = 0;
     int failed = 0;
     for (const Item &it : app.items) {
-        if (it.finished && !it.result.skipped && it.kind != core::Kind::Zstd) { before += it.result.before; after += it.result.after; }
+        if (it.finished && !it.result.skipped && it.kind != core::Kind::Packed) { before += it.result.before; after += it.result.after; }
         if (!it.finished && !it.result.message.empty()) ++failed;
     }
     std::wstring summary = app.status;
@@ -615,6 +616,7 @@ void click(const Hit &h, float y)
     case Act::Video: app.options.video = core::VideoCodec(h.arg); break;
     case Act::Audio: app.options.audio = core::AudioFormat(h.arg); break;
     case Act::Image: app.options.image = core::ImageFormat(h.arg); break;
+    case Act::Files: app.options.file = core::FileFormat(h.arg); break;
     case Act::Output: {
         const auto picked = pick(true, false);
         if (!picked.empty()) app.options.outputDir = picked[0];
@@ -643,7 +645,7 @@ void click(const Hit &h, float y)
     default: break;
     }
     if (before.preset != app.options.preset || before.video != app.options.video || before.audio != app.options.audio
-        || before.image != app.options.image || before.outputDir != app.options.outputDir) resetFinished();
+        || before.image != app.options.image || before.file != app.options.file || before.outputDir != app.options.outputDir) resetFinished();
     repaint();
 }
 

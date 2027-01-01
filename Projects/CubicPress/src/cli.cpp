@@ -44,9 +44,10 @@ const wchar_t *kHelp =
     L"Usage: CubicPress [options] <files or folders...>\n"
     L"\n"
     L"  -p, --preset <smallest|balanced|fastest>   default: balanced\n"
-    L"      --video <auto|h264|hevc|av1>\n"
-    L"      --audio <auto|opus|aac|mp3|flac>\n"
-    L"      --image <auto|avif|webp|jpeg>\n"
+    L"      --video <auto|h264|h265|av1|vp9|h266>\n"
+    L"      --audio <auto|opus|aac|mp3|flac|vorbis|ac3>\n"
+    L"      --image <auto|avif|webp|jpeg|jxl|png>\n"
+    L"      --files <auto|zstd|xz>                 lossless method for other files\n"
     L"  -o, --output <folder>     save here instead of next to each original\n"
     L"      --info                only show what was detected\n"
     L"      --download-ffmpeg     download FFmpeg if it is missing\n"
@@ -54,7 +55,7 @@ const wchar_t *kHelp =
     L"  -h, --help\n"
     L"\n"
     L"Videos, audio and images are re-encoded with FFmpeg. Other files are compressed\n"
-    L"losslessly to .zst, and .zst files are unpacked. Originals are never changed.\n"
+    L"losslessly to .zst or .xz, and those files are unpacked. Originals are never changed.\n"
     L"With no arguments the window opens. In an interactive cmd prompt use\n"
     L"\"start /wait CubicPress ...\" so the prompt waits for the job.\n";
 
@@ -103,12 +104,15 @@ int run(const std::vector<std::wstring> &args)
         if (a == L"--version") { print(std::wstring(APP_NAME) + L" " + APP_VERSION + L"\n"); return 0; }
         if (a == L"--info") { infoOnly = true; continue; }
         if (a == L"--download-ffmpeg") { getFfmpeg = true; continue; }
-        const std::wstring value = i + 1 < args.size() ? args[i + 1] : L"";
+        std::wstring value = i + 1 < args.size() ? args[i + 1] : L"";
+        if (value == L"hevc") value = L"h265";
+        if (value == L"vvc") value = L"h266";
         bool ok = !value.empty();
         if (a == L"-p" || a == L"--preset") ok = choose(value, {L"smallest", L"balanced", L"fastest"}, o.preset);
-        else if (a == L"--video") ok = choose(value, {L"auto", L"h264", L"hevc", L"av1"}, o.video);
-        else if (a == L"--audio") ok = choose(value, {L"auto", L"opus", L"aac", L"mp3", L"flac"}, o.audio);
-        else if (a == L"--image") ok = choose(value, {L"auto", L"avif", L"webp", L"jpeg"}, o.image);
+        else if (a == L"--video") ok = choose(value, {L"auto", L"h264", L"h265", L"av1", L"vp9", L"h266"}, o.video);
+        else if (a == L"--audio") ok = choose(value, {L"auto", L"opus", L"aac", L"mp3", L"flac", L"vorbis", L"ac3"}, o.audio);
+        else if (a == L"--image") ok = choose(value, {L"auto", L"avif", L"webp", L"jpeg", L"jxl", L"png"}, o.image);
+        else if (a == L"--files") ok = choose(value, {L"auto", L"zstd", L"xz"}, o.file);
         else if (a == L"-o" || a == L"--output") o.outputDir = value;
         else ok = false;
         if (!ok) { print(L"Unknown option or value: " + a + L"\nTry --help\n", STD_ERROR_HANDLE); return 2; }
@@ -146,7 +150,7 @@ int run(const std::vector<std::wstring> &args)
     std::uint64_t before = 0, after = 0;
     for (std::size_t i = 0; i < files.size() && !g_cancel; ++i) {
         const core::Kind kind = core::detectKind(files[i]);
-        const bool media = kind != core::Kind::Other && kind != core::Kind::Zstd;
+        const bool media = kind != core::Kind::Other && kind != core::Kind::Packed;
         const core::MediaInfo info = media ? core::probe(files[i], tools) : core::MediaInfo{};
         const std::wstring prefix = L"[" + std::to_wstring(i + 1) + L"/" + std::to_wstring(files.size()) + L"] "
                                   + core::fileName(files[i]);

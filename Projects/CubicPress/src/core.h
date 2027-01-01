@@ -9,17 +9,19 @@
 
 namespace core {
 
-enum class Kind { Video, Audio, Image, Other, Zstd };   // Zstd = a .zst file we can unpack
+enum class Kind { Video, Audio, Image, Other, Packed };   // Packed = a .zst or .xz file we can unpack
 enum class Preset { Smallest, Balanced, Fastest };
-enum class VideoCodec { Auto, H264, Hevc, Av1 };
-enum class AudioFormat { Auto, Opus, Aac, Mp3, Flac };
-enum class ImageFormat { Auto, Avif, WebP, Jpeg };
+enum class VideoCodec { Auto, H264, H265, Av1, Vp9, H266 };
+enum class AudioFormat { Auto, Opus, Aac, Mp3, Flac, Vorbis, Ac3 };
+enum class ImageFormat { Auto, Avif, WebP, Jpeg, Jxl, Png };
+enum class FileFormat { Auto, Zstd, Xz };          // lossless, for everything that is not media
 
 struct Options {
     Preset preset = Preset::Balanced;
     VideoCodec video = VideoCodec::Auto;
     AudioFormat audio = AudioFormat::Auto;
     ImageFormat image = ImageFormat::Auto;
+    FileFormat file = FileFormat::Auto;
     std::wstring outputDir;                 // empty = next to the original
 };
 

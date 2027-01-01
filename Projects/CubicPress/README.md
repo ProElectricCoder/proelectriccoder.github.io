@@ -5,11 +5,11 @@ C++17, plain Win32 and GDI+, with the CubicGradient look.
 
 | Files | What happens | Output |
 |---|---|---|
-| Video | Re-encoded (H.264, HEVC or AV1), audio and subtitles copied | `name (compressed).mkv` |
-| Audio | Opus, AAC, MP3 or FLAC | `name (compressed).opus` etc. |
-| Images | AVIF, WebP or JPEG | `name (compressed).webp` etc. |
-| Everything else | zstd, lossless | `name.ext.zst` |
-| `.zst` files | Unpacked | `name.ext` |
+| Video | Re-encoded (H.264, H.265, AV1, VP9 or H.266), audio and subtitles copied | `name (compressed).mkv` |
+| Audio | Opus, AAC, MP3, FLAC, Vorbis or AC-3 | `name (compressed).opus` etc. |
+| Images | AVIF, WebP, JPEG, JPEG XL or PNG | `name (compressed).webp` etc. |
+| Everything else | zstd or xz (LZMA2), lossless | `name.ext.zst` / `.xz` |
+| `.zst` and `.xz` files | Unpacked | `name.ext` |
 
 - Originals are never changed or overwritten.
 - A result that is not smaller than the original is thrown away.
@@ -43,7 +43,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
-MSVC or mingw-w64 (cross-compiling from Linux works with a toolchain file). zstd is fetched and linked statically.
+MSVC or mingw-w64 (cross-compiling from Linux works with a toolchain file). zstd and xz are fetched and linked statically.
 
 ## Reusing CubicGradient
 

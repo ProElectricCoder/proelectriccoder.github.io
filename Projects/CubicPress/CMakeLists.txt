@@ -26,9 +26,17 @@ FetchContent_Declare(zstd
     SOURCE_SUBDIR build/cmake)
 FetchContent_MakeAvailable(zstd)
 
+# xz / LZMA2
+set(BUILD_SHARED_LIBS OFF)
+set(BUILD_TESTING OFF)
+FetchContent_Declare(xz
+    URL https://github.com/tukaani-project/xz/releases/download/v5.6.3/xz-5.6.3.tar.gz
+    URL_HASH SHA256=b1d45295d3f71f25a4c9101bd7c8d16cb56348bbef3bbc738da0351e17c73317)
+FetchContent_MakeAvailable(xz)
+
 add_library(core STATIC src/core.cpp src/ffmpeg.cpp)
-target_include_directories(core PUBLIC src ${zstd_SOURCE_DIR}/lib)
-target_link_libraries(core PUBLIC libzstd_static winhttp bcrypt)
+target_include_directories(core PUBLIC src ${zstd_SOURCE_DIR}/lib ${xz_SOURCE_DIR}/src/liblzma/api)
+target_link_libraries(core PUBLIC libzstd_static liblzma winhttp bcrypt)
 
 add_executable(CubicPress WIN32 src/main.cpp src/gui.cpp src/cli.cpp resources/app.rc)
 target_link_libraries(CubicPress PRIVATE core gdiplus dwmapi comdlg32 ole32 shell32 uuid)
